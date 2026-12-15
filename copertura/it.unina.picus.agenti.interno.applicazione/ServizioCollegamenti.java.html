@@ -93,7 +93,9 @@ public class ServizioCollegamenti {
 <span class="fc" id="L93">    }</span>
 
     /**
-     * Registra un nuovo collegamento, appena l'account ha dato il consenso e il client ha ricevuto i token.
+     * Registra un nuovo collegamento, appena l'account ha dato il consenso e il client ha ricevuto i token. Un
+     * assistente ha un solo collegamento per account: il nuovo consenso (per esempio quello che aggiunge le azioni)
+     * prende il posto dei precedenti dello stesso client, che smettono di valere.
      *
      * @param collegamento collegamento da salvare
      * @param tokenRinnovo valore del primo token di rinnovo, di cui si salva l'impronta
@@ -101,8 +103,13 @@ public class ServizioCollegamenti {
      */
     @Transactional
     public void aggiungi(Collegamento collegamento, String tokenRinnovo, Instant emessoIl) {
-<span class="fc" id="L104">        archivio.aggiungi(collegamento, impronta(tokenRinnovo), emessoIl);</span>
-<span class="fc" id="L105">    }</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">        for (String sostituito : archivio.revocaDelClient(collegamento.accountId(), collegamento.clientId(),</span>
+<span class="fc" id="L107">                collegamento.creatoIl())) {</span>
+<span class="fc" id="L108">            LOG.info(&quot;Collegamento {} sostituito da {}&quot;, sostituito, collegamento.id());</span>
+<span class="fc" id="L109">            invalidaDopoCommit(sostituito);</span>
+<span class="fc" id="L110">        }</span>
+<span class="fc" id="L111">        archivio.aggiungi(collegamento, impronta(tokenRinnovo), emessoIl);</span>
+<span class="fc" id="L112">    }</span>
 
     /**
      * Sostituisce il token di rinnovo dopo un rinnovo riuscito.
@@ -116,7 +123,7 @@ public class ServizioCollegamenti {
      */
     @Transactional
     public boolean ruota(String id, String improntaAttuale, String nuovoToken, Instant emessoIl, Instant scadeIl) {
-<span class="fc" id="L119">        return archivio.ruota(id, improntaAttuale, impronta(nuovoToken), emessoIl, scadeIl);</span>
+<span class="fc" id="L126">        return archivio.ruota(id, improntaAttuale, impronta(nuovoToken), emessoIl, scadeIl);</span>
     }
 
     /**
@@ -128,19 +135,19 @@ public class ServizioCollegamenti {
      */
     @Transactional
     public Optional&lt;Collegamento&gt; perRinnovo(String tokenRinnovo) {
-<span class="fc" id="L131">        String impronta = impronta(tokenRinnovo);</span>
-<span class="fc" id="L132">        Instant adesso = clock.instant();</span>
-<span class="fc" id="L133">        Optional&lt;Collegamento&gt; trovato = archivio.perRinnovo(impronta);</span>
-<span class="fc bfc" id="L134" title="All 2 branches covered.">        if (trovato.isPresent()) {</span>
-<span class="fc" id="L135">            return trovato.filter(c -&gt; c.attivoIl(adesso));</span>
+<span class="fc" id="L138">        String impronta = impronta(tokenRinnovo);</span>
+<span class="fc" id="L139">        Instant adesso = clock.instant();</span>
+<span class="fc" id="L140">        Optional&lt;Collegamento&gt; trovato = archivio.perRinnovo(impronta);</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">        if (trovato.isPresent()) {</span>
+<span class="fc" id="L142">            return trovato.filter(c -&gt; c.attivoIl(adesso));</span>
         }
-<span class="fc" id="L137">        archivio.perRinnovoPrecedente(impronta).ifPresent(id -&gt; {</span>
-<span class="pc bpc" id="L138" title="1 of 2 branches missed.">            if (archivio.revoca(id, adesso)) {</span>
-<span class="fc" id="L139">                LOG.warn(&quot;Token di rinnovo già sostituito usato di nuovo: collegamento {} chiuso&quot;, id);</span>
+<span class="fc" id="L144">        archivio.perRinnovoPrecedente(impronta).ifPresent(id -&gt; {</span>
+<span class="pc bpc" id="L145" title="1 of 2 branches missed.">            if (archivio.revoca(id, adesso)) {</span>
+<span class="fc" id="L146">                LOG.warn(&quot;Token di rinnovo già sostituito usato di nuovo: collegamento {} chiuso&quot;, id);</span>
             }
-<span class="fc" id="L141">            invalidaDopoCommit(id);</span>
-<span class="fc" id="L142">        });</span>
-<span class="fc" id="L143">        return Optional.empty();</span>
+<span class="fc" id="L148">            invalidaDopoCommit(id);</span>
+<span class="fc" id="L149">        });</span>
+<span class="fc" id="L150">        return Optional.empty();</span>
     }
 
     /**
@@ -150,13 +157,13 @@ public class ServizioCollegamenti {
      * @return collegamento attivo; vuoto se revocato, scaduto o sconosciuto
      */
     public Optional&lt;Collegamento&gt; attivo(String id) {
-<span class="fc" id="L153">        Instant adesso = clock.instant();</span>
-<span class="fc" id="L154">        Letto letto = letti.get(id);</span>
-<span class="pc bpc" id="L155" title="1 of 4 branches missed.">        if (letto == null || !adesso.isBefore(letto.letto().plus(VALIDITA_COPIA))) {</span>
-<span class="fc" id="L156">            letto = new Letto(adesso, archivio.collegamento(id));</span>
-<span class="fc" id="L157">            letti.put(id, letto);</span>
+<span class="fc" id="L160">        Instant adesso = clock.instant();</span>
+<span class="fc" id="L161">        Letto letto = letti.get(id);</span>
+<span class="pc bpc" id="L162" title="1 of 4 branches missed.">        if (letto == null || !adesso.isBefore(letto.letto().plus(VALIDITA_COPIA))) {</span>
+<span class="fc" id="L163">            letto = new Letto(adesso, archivio.collegamento(id));</span>
+<span class="fc" id="L164">            letti.put(id, letto);</span>
         }
-<span class="fc" id="L159">        return letto.collegamento().filter(c -&gt; c.attivoIl(adesso));</span>
+<span class="fc" id="L166">        return letto.collegamento().filter(c -&gt; c.attivoIl(adesso));</span>
     }
 
     /**
@@ -167,11 +174,11 @@ public class ServizioCollegamenti {
      */
     @Transactional
     public void revoca(String id, String motivo) {
-<span class="fc bfc" id="L170" title="All 2 branches covered.">        if (archivio.revoca(id, clock.instant())) {</span>
-<span class="fc" id="L171">            LOG.info(&quot;Collegamento {} chiuso: {}&quot;, id, motivo);</span>
+<span class="fc bfc" id="L177" title="All 2 branches covered.">        if (archivio.revoca(id, clock.instant())) {</span>
+<span class="fc" id="L178">            LOG.info(&quot;Collegamento {} chiuso: {}&quot;, id, motivo);</span>
         }
-<span class="fc" id="L173">        invalidaDopoCommit(id);</span>
-<span class="fc" id="L174">    }</span>
+<span class="fc" id="L180">        invalidaDopoCommit(id);</span>
+<span class="fc" id="L181">    }</span>
 
     /**
      * Segna l'uso del collegamento, al più una volta al minuto: l'account vede quando il suo assistente ha chiamato.
@@ -179,34 +186,34 @@ public class ServizioCollegamenti {
      * @param id collegamento della chiamata
      */
     public void segnaUso(String id) {
-<span class="fc" id="L182">        Instant adesso = clock.instant();</span>
-<span class="fc" id="L183">        Instant ultimo = usiSegnati.get(id);</span>
-<span class="pc bpc" id="L184" title="1 of 4 branches missed.">        if (ultimo != null &amp;&amp; adesso.isBefore(ultimo.plus(PASSO_ULTIMO_USO))) {</span>
-<span class="fc" id="L185">            return;</span>
+<span class="fc" id="L189">        Instant adesso = clock.instant();</span>
+<span class="fc" id="L190">        Instant ultimo = usiSegnati.get(id);</span>
+<span class="pc bpc" id="L191" title="1 of 4 branches missed.">        if (ultimo != null &amp;&amp; adesso.isBefore(ultimo.plus(PASSO_ULTIMO_USO))) {</span>
+<span class="fc" id="L192">            return;</span>
         }
-<span class="fc" id="L187">        usiSegnati.put(id, adesso);</span>
-<span class="fc" id="L188">        archivio.segnaUso(id, adesso);</span>
-<span class="fc" id="L189">    }</span>
+<span class="fc" id="L194">        usiSegnati.put(id, adesso);</span>
+<span class="fc" id="L195">        archivio.segnaUso(id, adesso);</span>
+<span class="fc" id="L196">    }</span>
 
     /** Invalida entrambe le copie quando la revoca è visibile alle altre transazioni. */
     private void invalidaDopoCommit(String id) {
-<span class="pc bpc" id="L193" title="1 of 2 branches missed.">        if (!TransactionSynchronizationManager.isSynchronizationActive()) {</span>
-<span class="nc" id="L194">            dimentica(id);</span>
-<span class="nc" id="L195">            return;</span>
+<span class="pc bpc" id="L200" title="1 of 2 branches missed.">        if (!TransactionSynchronizationManager.isSynchronizationActive()) {</span>
+<span class="nc" id="L201">            dimentica(id);</span>
+<span class="nc" id="L202">            return;</span>
         }
-<span class="fc" id="L197">        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {</span>
+<span class="fc" id="L204">        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {</span>
             @Override
             public void afterCommit() {
-<span class="fc" id="L200">                dimentica(id);</span>
-<span class="fc" id="L201">            }</span>
+<span class="fc" id="L207">                dimentica(id);</span>
+<span class="fc" id="L208">            }</span>
         });
-<span class="fc" id="L203">    }</span>
+<span class="fc" id="L210">    }</span>
 
     private void dimentica(String id) {
-<span class="fc" id="L206">        letti.remove(id);</span>
-<span class="fc" id="L207">        usiSegnati.remove(id);</span>
-<span class="fc" id="L208">    }</span>
+<span class="fc" id="L213">        letti.remove(id);</span>
+<span class="fc" id="L214">        usiSegnati.remove(id);</span>
+<span class="fc" id="L215">    }</span>
 
-<span class="fc" id="L210">    private record Letto(Instant letto, Optional&lt;Collegamento&gt; collegamento) {}</span>
+<span class="fc" id="L217">    private record Letto(Instant letto, Optional&lt;Collegamento&gt; collegamento) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

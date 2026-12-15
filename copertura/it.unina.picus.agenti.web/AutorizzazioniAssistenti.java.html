@@ -15,6 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -46,8 +47,8 @@ import it.unina.picus.utenze.api.AccessiAssistentiApi;
 final class AutorizzazioniAssistenti implements OAuth2AuthorizationService {
 
     /** Impronta del token di rinnovo con cui l'autorizzazione è stata riletta, per sostituirlo al rinnovo. */
-<span class="fc" id="L49">    static final String ATTRIBUTO_IMPRONTA = AutorizzazioniAssistenti.class.getName() + &quot;.impronta&quot;;</span>
-<span class="fc" id="L50">    private static final Duration DURATA_IN_CORSO = Duration.ofMinutes(10);</span>
+<span class="fc" id="L50">    static final String ATTRIBUTO_IMPRONTA = AutorizzazioniAssistenti.class.getName() + &quot;.impronta&quot;;</span>
+<span class="fc" id="L51">    private static final Duration DURATA_IN_CORSO = Duration.ofMinutes(10);</span>
     private static final int MASSIMO_IN_CORSO = 1000;
 
     private final ServizioCollegamenti collegamenti;
@@ -55,68 +56,68 @@ final class AutorizzazioniAssistenti implements OAuth2AuthorizationService {
     private final AccessiAssistentiApi accessi;
     private final AnnotazioniApi registro;
     private final Clock clock;
-<span class="fc" id="L58">    private final Map&lt;String, InCorso&gt; inCorso = new ConcurrentHashMap&lt;&gt;();</span>
+<span class="fc" id="L59">    private final Map&lt;String, InCorso&gt; inCorso = new ConcurrentHashMap&lt;&gt;();</span>
 
     AutorizzazioniAssistenti(ServizioCollegamenti collegamenti, RegisteredClientRepository client,
-<span class="fc" id="L61">            AccessiAssistentiApi accessi, AnnotazioniApi registro, Clock clock) {</span>
-<span class="fc" id="L62">        this.collegamenti = collegamenti;</span>
-<span class="fc" id="L63">        this.client = client;</span>
-<span class="fc" id="L64">        this.accessi = accessi;</span>
-<span class="fc" id="L65">        this.registro = registro;</span>
-<span class="fc" id="L66">        this.clock = clock;</span>
-<span class="fc" id="L67">    }</span>
+<span class="fc" id="L62">            AccessiAssistentiApi accessi, AnnotazioniApi registro, Clock clock) {</span>
+<span class="fc" id="L63">        this.collegamenti = collegamenti;</span>
+<span class="fc" id="L64">        this.client = client;</span>
+<span class="fc" id="L65">        this.accessi = accessi;</span>
+<span class="fc" id="L66">        this.registro = registro;</span>
+<span class="fc" id="L67">        this.clock = clock;</span>
+<span class="fc" id="L68">    }</span>
 
     @Override
     public void save(OAuth2Authorization autorizzazione) {
-<span class="fc" id="L71">        Instant adesso = clock.instant();</span>
-<span class="fc" id="L72">        OAuth2Authorization.Token&lt;OAuth2RefreshToken&gt; rinnovo = autorizzazione.getRefreshToken();</span>
-<span class="fc bfc" id="L73" title="All 2 branches covered.">        if (rinnovo == null) {</span>
-<span class="fc" id="L74">            pulisci(adesso);</span>
-<span class="fc" id="L75">            inCorso.put(autorizzazione.getId(), new InCorso(adesso, autorizzazione));</span>
-<span class="fc" id="L76">            return;</span>
+<span class="fc" id="L72">        Instant adesso = clock.instant();</span>
+<span class="fc" id="L73">        OAuth2Authorization.Token&lt;OAuth2RefreshToken&gt; rinnovo = autorizzazione.getRefreshToken();</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">        if (rinnovo == null) {</span>
+<span class="fc" id="L75">            pulisci(adesso);</span>
+<span class="fc" id="L76">            inCorso.put(autorizzazione.getId(), new InCorso(adesso, autorizzazione));</span>
+<span class="fc" id="L77">            return;</span>
         }
-<span class="fc bfc" id="L78" title="All 2 branches covered.">        if (rinnovo.isInvalidated()) {</span>
-<span class="fc" id="L79">            collegamenti.revoca(autorizzazione.getId(), &quot;token di rinnovo revocato dal client&quot;);</span>
-<span class="fc" id="L80">            return;</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        if (rinnovo.isInvalidated()) {</span>
+<span class="fc" id="L80">            collegamenti.revoca(autorizzazione.getId(), &quot;token di rinnovo revocato dal client&quot;);</span>
+<span class="fc" id="L81">            return;</span>
         }
-<span class="fc" id="L82">        String improntaLetta = autorizzazione.getAttribute(ATTRIBUTO_IMPRONTA);</span>
-<span class="fc" id="L83">        OAuth2RefreshToken token = rinnovo.getToken();</span>
-<span class="fc bfc" id="L84" title="All 2 branches covered.">        if (improntaLetta != null) {</span>
-<span class="fc bfc" id="L85" title="All 2 branches covered.">            if (!collegamenti.ruota(autorizzazione.getId(), improntaLetta, token.getTokenValue(),</span>
-<span class="fc" id="L86">                    token.getIssuedAt(), token.getExpiresAt())) {</span>
-<span class="fc" id="L87">                throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);</span>
+<span class="fc" id="L83">        String improntaLetta = autorizzazione.getAttribute(ATTRIBUTO_IMPRONTA);</span>
+<span class="fc" id="L84">        OAuth2RefreshToken token = rinnovo.getToken();</span>
+<span class="fc bfc" id="L85" title="All 2 branches covered.">        if (improntaLetta != null) {</span>
+<span class="fc bfc" id="L86" title="All 2 branches covered.">            if (!collegamenti.ruota(autorizzazione.getId(), improntaLetta, token.getTokenValue(),</span>
+<span class="fc" id="L87">                    token.getIssuedAt(), token.getExpiresAt())) {</span>
+<span class="fc" id="L88">                throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);</span>
             }
-<span class="fc" id="L89">            return;</span>
+<span class="fc" id="L90">            return;</span>
         }
-<span class="fc" id="L91">        nuovoCollegamento(autorizzazione, token, adesso);</span>
-<span class="fc" id="L92">    }</span>
+<span class="fc" id="L92">        nuovoCollegamento(autorizzazione, token, adesso);</span>
+<span class="fc" id="L93">    }</span>
 
     @Override
     public void remove(OAuth2Authorization autorizzazione) {
-<span class="fc" id="L96">        inCorso.remove(autorizzazione.getId());</span>
-<span class="fc" id="L97">        collegamenti.revoca(autorizzazione.getId(), &quot;autorizzazione rimossa&quot;);</span>
-<span class="fc" id="L98">    }</span>
+<span class="fc" id="L97">        inCorso.remove(autorizzazione.getId());</span>
+<span class="fc" id="L98">        collegamenti.revoca(autorizzazione.getId(), &quot;autorizzazione rimossa&quot;);</span>
+<span class="fc" id="L99">    }</span>
 
     @Override
     public OAuth2Authorization findById(String id) {
-<span class="nc" id="L102">        InCorso trovata = inCorso.get(id);</span>
-<span class="nc bnc" id="L103" title="All 4 branches missed.">        return trovata == null || scaduta(trovata, clock.instant()) ? null : trovata.autorizzazione();</span>
+<span class="nc" id="L103">        InCorso trovata = inCorso.get(id);</span>
+<span class="nc bnc" id="L104" title="All 4 branches missed.">        return trovata == null || scaduta(trovata, clock.instant()) ? null : trovata.autorizzazione();</span>
     }
 
     @Override
     public OAuth2Authorization findByToken(String token, OAuth2TokenType tipo) {
-<span class="pc bpc" id="L108" title="1 of 2 branches missed.">        if (token == null) {</span>
-<span class="nc" id="L109">            return null;</span>
+<span class="pc bpc" id="L109" title="1 of 2 branches missed.">        if (token == null) {</span>
+<span class="nc" id="L110">            return null;</span>
         }
-<span class="fc bfc" id="L111" title="All 2 branches covered.">        if (tipo == null) {</span>
-<span class="fc" id="L112">            return Optional.ofNullable(cercaInCorso(perStato(token).or(perCodice(token))))</span>
-<span class="fc" id="L113">                    .orElseGet(() -&gt; rinnovo(token));</span>
+<span class="fc bfc" id="L112" title="All 2 branches covered.">        if (tipo == null) {</span>
+<span class="fc" id="L113">            return Optional.ofNullable(cercaInCorso(perStato(token).or(perCodice(token))))</span>
+<span class="fc" id="L114">                    .orElseGet(() -&gt; rinnovo(token));</span>
         }
-<span class="pc bpc" id="L115" title="1 of 4 branches missed.">        return switch (tipo.getValue()) {</span>
-<span class="fc" id="L116">            case OAuth2ParameterNames.STATE -&gt; cercaInCorso(perStato(token));</span>
-<span class="fc" id="L117">            case OAuth2ParameterNames.CODE -&gt; cercaInCorso(perCodice(token));</span>
-<span class="fc" id="L118">            case OAuth2ParameterNames.REFRESH_TOKEN -&gt; rinnovo(token);</span>
-<span class="nc" id="L119">            default -&gt; null;</span>
+<span class="pc bpc" id="L116" title="1 of 4 branches missed.">        return switch (tipo.getValue()) {</span>
+<span class="fc" id="L117">            case OAuth2ParameterNames.STATE -&gt; cercaInCorso(perStato(token));</span>
+<span class="fc" id="L118">            case OAuth2ParameterNames.CODE -&gt; cercaInCorso(perCodice(token));</span>
+<span class="fc" id="L119">            case OAuth2ParameterNames.REFRESH_TOKEN -&gt; rinnovo(token);</span>
+<span class="nc" id="L120">            default -&gt; null;</span>
         };
     }
 
@@ -129,12 +130,12 @@ final class AutorizzazioniAssistenti implements OAuth2AuthorizationService {
      * @return la richiesta; vuoto se non c'è, è scaduta o aspetta il consenso di un altro utente
      */
     Optional&lt;OAuth2AuthorizationRequest&gt; inAttesaDiConsenso(String stato, String principale) {
-<span class="pc bpc" id="L132" title="1 of 4 branches missed.">        if (stato == null || principale == null) {</span>
-<span class="fc" id="L133">            return Optional.empty();</span>
+<span class="pc bpc" id="L133" title="1 of 4 branches missed.">        if (stato == null || principale == null) {</span>
+<span class="fc" id="L134">            return Optional.empty();</span>
         }
-<span class="fc" id="L135">        return Optional.ofNullable(cercaInCorso(perStato(stato)))</span>
-<span class="fc" id="L136">                .filter(autorizzazione -&gt; principale.equals(autorizzazione.getPrincipalName()))</span>
-<span class="fc" id="L137">                .map(autorizzazione -&gt; autorizzazione.getAttribute(OAuth2AuthorizationRequest.class.getName()));</span>
+<span class="fc" id="L136">        return Optional.ofNullable(cercaInCorso(perStato(stato)))</span>
+<span class="fc" id="L137">                .filter(autorizzazione -&gt; principale.equals(autorizzazione.getPrincipalName()))</span>
+<span class="fc" id="L138">                .map(autorizzazione -&gt; autorizzazione.getAttribute(OAuth2AuthorizationRequest.class.getName()));</span>
     }
 
     /**
@@ -142,25 +143,31 @@ final class AutorizzazioniAssistenti implements OAuth2AuthorizationService {
      * codice, solo quella che lo rimuove può registrare il collegamento.
      */
     private void nuovoCollegamento(OAuth2Authorization autorizzazione, OAuth2RefreshToken token, Instant adesso) {
-<span class="fc" id="L145">        InCorso consumata = inCorso.remove(autorizzazione.getId());</span>
-<span class="pc bpc" id="L146" title="1 of 4 branches missed.">        if (consumata == null || scaduta(consumata, adesso)) {</span>
-<span class="fc" id="L147">            throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);</span>
+<span class="fc" id="L146">        InCorso consumata = inCorso.remove(autorizzazione.getId());</span>
+<span class="pc bpc" id="L147" title="1 of 4 branches missed.">        if (consumata == null || scaduta(consumata, adesso)) {</span>
+<span class="fc" id="L148">            throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);</span>
         }
-<span class="fc" id="L149">        Authentication principale = autorizzazione.getAttribute(Principal.class.getName());</span>
-<span class="fc" id="L150">        TitolareCollegamento titolare = titolare(principale)</span>
-<span class="pc" id="L151">                .orElseThrow(() -&gt; new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT));</span>
-<span class="fc" id="L152">        RegisteredClient registrato = client.findById(autorizzazione.getRegisteredClientId());</span>
-<span class="pc bpc" id="L153" title="1 of 2 branches missed.">        if (registrato == null) {</span>
-<span class="nc" id="L154">            throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);</span>
+<span class="fc" id="L150">        Authentication principale = autorizzazione.getAttribute(Principal.class.getName());</span>
+<span class="fc" id="L151">        TitolareCollegamento titolare = titolare(principale)</span>
+<span class="pc" id="L152">                .orElseThrow(() -&gt; new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT));</span>
+<span class="fc" id="L153">        RegisteredClient registrato = client.findById(autorizzazione.getRegisteredClientId());</span>
+<span class="pc bpc" id="L154" title="1 of 2 branches missed.">        if (registrato == null) {</span>
+<span class="nc" id="L155">            throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);</span>
         }
-<span class="fc" id="L156">        Set&lt;Ambito&gt; ambiti = EnumSet.noneOf(Ambito.class);</span>
-<span class="fc" id="L157">        autorizzazione.getAuthorizedScopes().stream().map(Ambito::da).flatMap(Optional::stream).forEach(ambiti::add);</span>
-<span class="fc" id="L158">        collegamenti.aggiungi(new Collegamento(autorizzazione.getId(), titolare.accountId(), titolare.ruolo(),</span>
-<span class="fc" id="L159">                titolare.versioneCredenziali(), registrato.getClientId(), registrato.getClientName(), ambiti, adesso,</span>
-<span class="fc" id="L160">                null, token.getExpiresAt(), null), token.getTokenValue(), token.getIssuedAt());</span>
-<span class="fc" id="L161">        registro.annota(adesso, OperazioniTracciateAgenti.COLLEGATO, 200, titolare.accountId(), titolare.ruolo(),</span>
+<span class="fc" id="L157">        Set&lt;Ambito&gt; ambiti = EnumSet.noneOf(Ambito.class);</span>
+<span class="fc" id="L158">        autorizzazione.getAuthorizedScopes().stream().map(Ambito::da).flatMap(Optional::stream).forEach(ambiti::add);</span>
+        try {
+<span class="fc" id="L160">            collegamenti.aggiungi(new Collegamento(autorizzazione.getId(), titolare.accountId(), titolare.ruolo(),</span>
+<span class="fc" id="L161">                    titolare.versioneCredenziali(), registrato.getClientId(), registrato.getClientName(), ambiti,</span>
+<span class="fc" id="L162">                    adesso, null, token.getExpiresAt(), null), token.getTokenValue(), token.getIssuedAt());</span>
+<span class="fc" id="L163">        } catch (DataIntegrityViolationException e) {</span>
+            // Il vincolo «un collegamento aperto per account e client» ha fermato un inserimento: il client riceve
+            // il rifiuto del codice e ricomincia il collegamento, senza token per un collegamento non salvato.
+<span class="fc" id="L166">            throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);</span>
+<span class="fc" id="L167">        }</span>
+<span class="fc" id="L168">        registro.annota(adesso, OperazioniTracciateAgenti.COLLEGATO, 200, titolare.accountId(), titolare.ruolo(),</span>
                 null, null);
-<span class="fc" id="L163">    }</span>
+<span class="fc" id="L170">    }</span>
 
     /**
      * Titolare del consenso: la sessione del browser al primo scambio, quello riletto dal collegamento ai rinnovi.
@@ -169,76 +176,76 @@ final class AutorizzazioniAssistenti implements OAuth2AuthorizationService {
      * @return titolare; vuoto se il principale non è di PICUS
      */
     Optional&lt;TitolareCollegamento&gt; titolare(Authentication principale) {
-<span class="pc bpc" id="L172" title="1 of 2 branches missed.">        if (principale == null) {</span>
-<span class="nc" id="L173">            return Optional.empty();</span>
+<span class="pc bpc" id="L179" title="1 of 2 branches missed.">        if (principale == null) {</span>
+<span class="nc" id="L180">            return Optional.empty();</span>
         }
-<span class="fc bfc" id="L175" title="All 2 branches covered.">        if (principale.getPrincipal() instanceof TitolareCollegamento titolare) {</span>
-<span class="fc" id="L176">            return Optional.of(titolare);</span>
+<span class="fc bfc" id="L182" title="All 2 branches covered.">        if (principale.getPrincipal() instanceof TitolareCollegamento titolare) {</span>
+<span class="fc" id="L183">            return Optional.of(titolare);</span>
         }
-<span class="fc" id="L178">        return accessi.titolare(principale.getPrincipal())</span>
-<span class="fc" id="L179">                .map(sessione -&gt; new TitolareCollegamento(sessione.identita().accountId(),</span>
-<span class="fc" id="L180">                        sessione.identita().ruolo(), sessione.versioneCredenziali()));</span>
+<span class="fc" id="L185">        return accessi.titolare(principale.getPrincipal())</span>
+<span class="fc" id="L186">                .map(sessione -&gt; new TitolareCollegamento(sessione.identita().accountId(),</span>
+<span class="fc" id="L187">                        sessione.identita().ruolo(), sessione.versioneCredenziali()));</span>
     }
 
     private OAuth2Authorization rinnovo(String token) {
-<span class="fc" id="L184">        Optional&lt;Collegamento&gt; trovato = collegamenti.perRinnovo(token);</span>
-<span class="fc bfc" id="L185" title="All 2 branches covered.">        if (trovato.isEmpty()) {</span>
-<span class="fc" id="L186">            return null;</span>
+<span class="fc" id="L191">        Optional&lt;Collegamento&gt; trovato = collegamenti.perRinnovo(token);</span>
+<span class="fc bfc" id="L192" title="All 2 branches covered.">        if (trovato.isEmpty()) {</span>
+<span class="fc" id="L193">            return null;</span>
         }
-<span class="fc" id="L188">        Collegamento collegamento = trovato.get();</span>
-<span class="fc" id="L189">        RegisteredClient registrato = client.findByClientId(collegamento.clientId());</span>
-<span class="pc bpc" id="L190" title="1 of 2 branches missed.">        if (registrato == null) {</span>
-<span class="nc" id="L191">            return null;</span>
+<span class="fc" id="L195">        Collegamento collegamento = trovato.get();</span>
+<span class="fc" id="L196">        RegisteredClient registrato = client.findByClientId(collegamento.clientId());</span>
+<span class="pc bpc" id="L197" title="1 of 2 branches missed.">        if (registrato == null) {</span>
+<span class="nc" id="L198">            return null;</span>
         }
-<span class="fc" id="L193">        TitolareCollegamento titolare = new TitolareCollegamento(collegamento.accountId(), collegamento.ruolo(),</span>
-<span class="fc" id="L194">                collegamento.versioneCredenziali());</span>
-<span class="fc" id="L195">        Authentication principale = UsernamePasswordAuthenticationToken.authenticated(titolare, null,</span>
-<span class="fc" id="L196">                List.of(new SimpleGrantedAuthority(&quot;ROLE_&quot; + collegamento.ruolo().name())));</span>
-<span class="fc" id="L197">        Instant emesso = collegamento.creatoIl();</span>
-<span class="fc" id="L198">        return OAuth2Authorization.withRegisteredClient(registrato)</span>
-<span class="fc" id="L199">                .id(collegamento.id())</span>
-<span class="fc" id="L200">                .principalName(titolare.getName())</span>
-<span class="fc" id="L201">                .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)</span>
-<span class="fc" id="L202">                .authorizedScopes(collegamento.ambiti().stream().map(Ambito::valore)</span>
-<span class="fc" id="L203">                        .collect(Collectors.toSet()))</span>
-<span class="fc" id="L204">                .refreshToken(new OAuth2RefreshToken(token, emesso, collegamento.scadeIl()))</span>
-<span class="fc" id="L205">                .attribute(Principal.class.getName(), principale)</span>
-<span class="fc" id="L206">                .attribute(ATTRIBUTO_IMPRONTA, ServizioCollegamenti.impronta(token))</span>
-<span class="fc" id="L207">                .build();</span>
+<span class="fc" id="L200">        TitolareCollegamento titolare = new TitolareCollegamento(collegamento.accountId(), collegamento.ruolo(),</span>
+<span class="fc" id="L201">                collegamento.versioneCredenziali());</span>
+<span class="fc" id="L202">        Authentication principale = UsernamePasswordAuthenticationToken.authenticated(titolare, null,</span>
+<span class="fc" id="L203">                List.of(new SimpleGrantedAuthority(&quot;ROLE_&quot; + collegamento.ruolo().name())));</span>
+<span class="fc" id="L204">        Instant emesso = collegamento.creatoIl();</span>
+<span class="fc" id="L205">        return OAuth2Authorization.withRegisteredClient(registrato)</span>
+<span class="fc" id="L206">                .id(collegamento.id())</span>
+<span class="fc" id="L207">                .principalName(titolare.getName())</span>
+<span class="fc" id="L208">                .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)</span>
+<span class="fc" id="L209">                .authorizedScopes(collegamento.ambiti().stream().map(Ambito::valore)</span>
+<span class="fc" id="L210">                        .collect(Collectors.toSet()))</span>
+<span class="fc" id="L211">                .refreshToken(new OAuth2RefreshToken(token, emesso, collegamento.scadeIl()))</span>
+<span class="fc" id="L212">                .attribute(Principal.class.getName(), principale)</span>
+<span class="fc" id="L213">                .attribute(ATTRIBUTO_IMPRONTA, ServizioCollegamenti.impronta(token))</span>
+<span class="fc" id="L214">                .build();</span>
     }
 
     private OAuth2Authorization cercaInCorso(Predicate&lt;OAuth2Authorization&gt; criterio) {
-<span class="fc" id="L211">        Instant adesso = clock.instant();</span>
-<span class="pc bpc" id="L212" title="1 of 2 branches missed.">        return inCorso.values().stream().filter(voce -&gt; !scaduta(voce, adesso))</span>
-<span class="fc" id="L213">                .map(InCorso::autorizzazione).filter(criterio).findFirst().orElse(null);</span>
+<span class="fc" id="L218">        Instant adesso = clock.instant();</span>
+<span class="pc bpc" id="L219" title="1 of 2 branches missed.">        return inCorso.values().stream().filter(voce -&gt; !scaduta(voce, adesso))</span>
+<span class="fc" id="L220">                .map(InCorso::autorizzazione).filter(criterio).findFirst().orElse(null);</span>
     }
 
     private static Predicate&lt;OAuth2Authorization&gt; perStato(String token) {
-<span class="fc" id="L217">        return autorizzazione -&gt; token.equals(autorizzazione.getAttribute(OAuth2ParameterNames.STATE));</span>
+<span class="fc" id="L224">        return autorizzazione -&gt; token.equals(autorizzazione.getAttribute(OAuth2ParameterNames.STATE));</span>
     }
 
     private static Predicate&lt;OAuth2Authorization&gt; perCodice(String token) {
-<span class="fc" id="L221">        return autorizzazione -&gt; {</span>
-<span class="fc" id="L222">            OAuth2Authorization.Token&lt;OAuth2AuthorizationCode&gt; codice =</span>
-<span class="fc" id="L223">                    autorizzazione.getToken(OAuth2AuthorizationCode.class);</span>
-<span class="fc bfc" id="L224" title="All 4 branches covered.">            return codice != null &amp;&amp; Objects.equals(token, codice.getToken().getTokenValue());</span>
+<span class="fc" id="L228">        return autorizzazione -&gt; {</span>
+<span class="fc" id="L229">            OAuth2Authorization.Token&lt;OAuth2AuthorizationCode&gt; codice =</span>
+<span class="fc" id="L230">                    autorizzazione.getToken(OAuth2AuthorizationCode.class);</span>
+<span class="fc bfc" id="L231" title="All 4 branches covered.">            return codice != null &amp;&amp; Objects.equals(token, codice.getToken().getTokenValue());</span>
         };
     }
 
     private void pulisci(Instant adesso) {
-<span class="fc" id="L229">        inCorso.values().removeIf(voce -&gt; scaduta(voce, adesso));</span>
-<span class="pc bpc" id="L230" title="1 of 2 branches missed.">        if (inCorso.size() &gt;= MASSIMO_IN_CORSO) {</span>
+<span class="fc" id="L236">        inCorso.values().removeIf(voce -&gt; scaduta(voce, adesso));</span>
+<span class="pc bpc" id="L237" title="1 of 2 branches missed.">        if (inCorso.size() &gt;= MASSIMO_IN_CORSO) {</span>
             // Troppi consensi lasciati a metà: si scartano i più vecchi piuttosto che crescere senza limite.
-<span class="nc" id="L232">            inCorso.entrySet().stream().sorted(Map.Entry.comparingByValue(</span>
-<span class="nc" id="L233">                            Comparator.comparing(InCorso::iniziata)))</span>
-<span class="nc" id="L234">                    .limit(MASSIMO_IN_CORSO / 10).map(Map.Entry::getKey).toList().forEach(inCorso::remove);</span>
+<span class="nc" id="L239">            inCorso.entrySet().stream().sorted(Map.Entry.comparingByValue(</span>
+<span class="nc" id="L240">                            Comparator.comparing(InCorso::iniziata)))</span>
+<span class="nc" id="L241">                    .limit(MASSIMO_IN_CORSO / 10).map(Map.Entry::getKey).toList().forEach(inCorso::remove);</span>
         }
-<span class="fc" id="L236">    }</span>
+<span class="fc" id="L243">    }</span>
 
     private static boolean scaduta(InCorso voce, Instant adesso) {
-<span class="pc bpc" id="L239" title="1 of 2 branches missed.">        return !adesso.isBefore(voce.iniziata().plus(DURATA_IN_CORSO));</span>
+<span class="pc bpc" id="L246" title="1 of 2 branches missed.">        return !adesso.isBefore(voce.iniziata().plus(DURATA_IN_CORSO));</span>
     }
 
-<span class="fc" id="L242">    private record InCorso(Instant iniziata, OAuth2Authorization autorizzazione) {}</span>
+<span class="fc" id="L249">    private record InCorso(Instant iniziata, OAuth2Authorization autorizzazione) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

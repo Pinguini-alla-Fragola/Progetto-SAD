@@ -81,16 +81,17 @@ class PagineAssistentiController {
 <span class="fc" id="L81">            return &quot;assistenti/consenso&quot;;</span>
         }
 <span class="fc" id="L83">        RichiestaInAttesa trovata = richiesta.get();</span>
-<span class="fc" id="L84">        risposta.setHeader(PoliticaConsenso.INTESTAZIONE, PoliticaConsenso.per(trovata.ritorno()));</span>
-<span class="fc" id="L85">        modello.addAttribute(&quot;attivi&quot;, impostazioni.attivi(attore.ruolo()));</span>
-<span class="fc" id="L86">        modello.addAttribute(&quot;nome&quot;, trovata.documento().nome());</span>
-<span class="fc" id="L87">        modello.addAttribute(&quot;dominio&quot;, trovata.documento().host());</span>
-<span class="fc" id="L88">        modello.addAttribute(&quot;clientId&quot;, clientId);</span>
-<span class="fc" id="L89">        modello.addAttribute(&quot;stato&quot;, stato);</span>
-<span class="fc" id="L90">        modello.addAttribute(&quot;permessi&quot;, trovata.ambiti().stream()</span>
-<span class="fc bfc" id="L91" title="All 2 branches covered.">                .map(ambito -&gt; new PermessoChiesto(ambito.valore(), ambito.descrizione(), ambito == Ambito.LETTURA))</span>
-<span class="fc" id="L92">                .toList());</span>
-<span class="fc" id="L93">        return &quot;assistenti/consenso&quot;;</span>
+<span class="fc" id="L84">        risposta.setHeader(PoliticaConsenso.INTESTAZIONE, PoliticaConsenso.per(trovata.ritorno(),</span>
+<span class="fc" id="L85">                trovata.documento().originiCompletamento()));</span>
+<span class="fc" id="L86">        modello.addAttribute(&quot;attivi&quot;, impostazioni.attivi(attore.ruolo()));</span>
+<span class="fc" id="L87">        modello.addAttribute(&quot;nome&quot;, trovata.documento().nome());</span>
+<span class="fc" id="L88">        modello.addAttribute(&quot;dominio&quot;, trovata.documento().host());</span>
+<span class="fc" id="L89">        modello.addAttribute(&quot;clientId&quot;, clientId);</span>
+<span class="fc" id="L90">        modello.addAttribute(&quot;stato&quot;, stato);</span>
+<span class="fc" id="L91">        modello.addAttribute(&quot;permessi&quot;, trovata.ambiti().stream()</span>
+<span class="fc bfc" id="L92" title="All 2 branches covered.">                .map(ambito -&gt; new PermessoChiesto(ambito.valore(), ambito.descrizione(), ambito == Ambito.LETTURA))</span>
+<span class="fc" id="L93">                .toList());</span>
+<span class="fc" id="L94">        return &quot;assistenti/consenso&quot;;</span>
     }
 
     /**
@@ -100,19 +101,19 @@ class PagineAssistentiController {
      * @param ritorno indirizzo a cui il browser torna dopo la risposta
      * @param ambiti permessi chiesti; la lettura c'è sempre
      */
-<span class="fc" id="L103">    private record RichiestaInAttesa(DocumentoClient documento, String ritorno, Set&lt;Ambito&gt; ambiti) {</span>
+<span class="fc" id="L104">    private record RichiestaInAttesa(DocumentoClient documento, String ritorno, Set&lt;Ambito&gt; ambiti) {</span>
 
         static Optional&lt;RichiestaInAttesa&gt; da(OAuth2AuthorizationRequest richiesta, DocumentoClient documento) {
-<span class="fc" id="L106">            String ritorno = richiesta.getRedirectUri();</span>
-<span class="pc bpc" id="L107" title="3 of 4 branches missed.">            if (ritorno == null &amp;&amp; documento.redirectUris().size() == 1) {</span>
-<span class="nc" id="L108">                ritorno = documento.redirectUris().getFirst();</span>
+<span class="fc" id="L107">            String ritorno = richiesta.getRedirectUri();</span>
+<span class="pc bpc" id="L108" title="3 of 4 branches missed.">            if (ritorno == null &amp;&amp; documento.redirectUris().size() == 1) {</span>
+<span class="nc" id="L109">                ritorno = documento.redirectUris().getFirst();</span>
             }
-<span class="pc bpc" id="L110" title="1 of 2 branches missed.">            if (ritorno == null) {</span>
-<span class="nc" id="L111">                return Optional.empty();</span>
+<span class="pc bpc" id="L111" title="1 of 2 branches missed.">            if (ritorno == null) {</span>
+<span class="nc" id="L112">                return Optional.empty();</span>
             }
-<span class="fc" id="L113">            Set&lt;Ambito&gt; ambiti = EnumSet.of(Ambito.LETTURA);</span>
-<span class="fc" id="L114">            richiesta.getScopes().stream().map(Ambito::da).flatMap(Optional::stream).forEach(ambiti::add);</span>
-<span class="fc" id="L115">            return Optional.of(new RichiestaInAttesa(documento, ritorno, ambiti));</span>
+<span class="fc" id="L114">            Set&lt;Ambito&gt; ambiti = EnumSet.of(Ambito.LETTURA);</span>
+<span class="fc" id="L115">            richiesta.getScopes().stream().map(Ambito::da).flatMap(Optional::stream).forEach(ambiti::add);</span>
+<span class="fc" id="L116">            return Optional.of(new RichiestaInAttesa(documento, ritorno, ambiti));</span>
         }
     }
 
@@ -123,7 +124,7 @@ class PagineAssistentiController {
      * @param descrizione cosa permette
      * @param obbligatorio la lettura serve sempre; le azioni si possono togliere
      */
-<span class="fc" id="L126">    record PermessoChiesto(String valore, String descrizione, boolean obbligatorio) {</span>
+<span class="fc" id="L127">    record PermessoChiesto(String valore, String descrizione, boolean obbligatorio) {</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

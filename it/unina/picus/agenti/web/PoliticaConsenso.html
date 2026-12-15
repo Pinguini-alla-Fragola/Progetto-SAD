@@ -66,7 +66,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#per(java.lang.String)" tabindex="0">per(String)</a></li>
+<li><a href="#per(java.lang.String,java.util.List)" tabindex="0">per(String, List)</a></li>
 </ol>
 </li>
 </ol>
@@ -86,8 +86,9 @@ loadScripts(document, 'script');</script>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Content Security Policy della pagina di consenso. È quella di tutte le pagine, con una differenza: il modulo del
 consenso va a <code>/oauth2/authorize</code>, che risponde con un redirect all'assistente, e i browser applicano
-<code>form-action</code> anche a quel redirect. Per questo la pagina ammette, oltre a PICUS, solo l'origine a cui torna
-la richiesta in attesa.</div>
+<code>form-action</code> anche a quel redirect e a quelli che seguono. Per questo la pagina ammette, oltre a PICUS, solo
+l'origine a cui torna la richiesta in attesa e le origini di completamento che PICUS conosce per quel client (Muse
+passa da <code>agent.meta.ai</code> a <code>muse.ai</code>).</div>
 </div>
 </section>
 <section class="summary">
@@ -121,7 +122,8 @@ la richiesta in attesa.</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#per(java.lang.String)" class="member-name-link">per</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;ritorno)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#per(java.lang.String,java.util.List)" class="member-name-link">per</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;ritorno,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;completamento)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Politica della pagina per una richiesta che torna a questo indirizzo.</div>
 </div>
@@ -168,14 +170,16 @@ la richiesta in attesa.</div>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="per(java.lang.String)">
+<section class="detail" id="per(java.lang.String,java.util.List)">
 <h3>per</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">per</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;ritorno)</span></div>
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">per</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;ritorno,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;completamento)</span></div>
 <div class="block">Politica della pagina per una richiesta che torna a questo indirizzo.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>ritorno</code> - <code>redirect_uri</code> della richiesta in attesa, già confrontato con il documento del client</dd>
+<dd><code>completamento</code> - origini HTTPS a cui il client rimanda il browser dopo il ritorno, dal suo documento</dd>
 <dt>Returns:</dt>
 <dd>le direttive della politica</dd>
 </dl>

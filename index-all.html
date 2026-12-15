@@ -6744,6 +6744,10 @@ chiudono le sessioni che vi sono legate.</div>
 <dd>
 <div class="block">Espone le stesse scelte che il lettore accetta, indicando il valore predefinito.</div>
 </dd>
+<dt><a href="it/unina/picus/agenti/interno/dominio/DocumentoClient.html#conOriginiCompletamento(java.lang.Object)" class="member-name-link">conOriginiCompletamento(Object)</a> - Method in record class it.unina.picus.agenti.interno.dominio.<a href="it/unina/picus/agenti/interno/dominio/DocumentoClient.html" title="class in it.unina.picus.agenti.interno.dominio">DocumentoClient</a></dt>
+<dd>
+<div class="block">Lo stesso client con le origini a cui rimanda il browser dopo il ritorno.</div>
+</dd>
 <dt><a href="it/unina/picus/agenti/interno/applicazione/strumenti/StrumentoDiLettura.html#conPagina(it.unina.picus.agenti.interno.applicazione.SchemaArgomenti)" class="member-name-link">conPagina(SchemaArgomenti)</a> - Static method in class it.unina.picus.agenti.interno.applicazione.strumenti.<a href="it/unina/picus/agenti/interno/applicazione/strumenti/StrumentoDiLettura.html" title="class in it.unina.picus.agenti.interno.applicazione.strumenti">StrumentoDiLettura</a></dt>
 <dd>
 <div class="block">Aggiunge allo schema l'argomento della pagina.</div>
@@ -9632,6 +9636,10 @@ gli stessi controlli dei documenti pubblicati dai client.</div>
 Document, la registrazione dei client prevista da MCP).</div>
 </dd>
 <dt><a href="it/unina/picus/agenti/interno/dominio/DocumentoClient.html#%3Cinit%3E(java.net.URI,java.lang.String,java.util.List)" class="member-name-link">DocumentoClient(URI, String, List)</a> - Constructor for record class it.unina.picus.agenti.interno.dominio.<a href="it/unina/picus/agenti/interno/dominio/DocumentoClient.html" title="class in it.unina.picus.agenti.interno.dominio">DocumentoClient</a></dt>
+<dd>
+<div class="block">Client senza origini di completamento, come tutti quelli letti dalla rete.</div>
+</dd>
+<dt><a href="it/unina/picus/agenti/interno/dominio/DocumentoClient.html#%3Cinit%3E(java.net.URI,java.lang.String,java.util.List,java.util.List)" class="member-name-link">DocumentoClient(URI, String, List, List)</a> - Constructor for record class it.unina.picus.agenti.interno.dominio.<a href="it/unina/picus/agenti/interno/dominio/DocumentoClient.html" title="class in it.unina.picus.agenti.interno.dominio">DocumentoClient</a></dt>
 <dd>
 <div class="block">Creates an instance of a <code>DocumentoClient</code> record class.</div>
 </dd>
@@ -22745,6 +22753,14 @@ Banco ha scelto la conferma all'apertura, oppure il pulsante «Confermo la lettu
 <div class="block">Controlla che autore e ruolo siano entrambi presenti o entrambi assenti e riduce l'istante
 ai microsecondi, così chi lo riceve vede lo stesso valore salvato nello storico.</div>
 </dd>
+<dt><a href="it/unina/picus/agenti/interno/integrazioni/DocumentiCustoditiRisorse.html#ORIGINI_COMPLETAMENTO" class="member-name-link">ORIGINI_COMPLETAMENTO</a> - Static variable in class it.unina.picus.agenti.interno.integrazioni.<a href="it/unina/picus/agenti/interno/integrazioni/DocumentiCustoditiRisorse.html" title="class in it.unina.picus.agenti.interno.integrazioni">DocumentiCustoditiRisorse</a></dt>
+<dd>
+<div class="block">Campo proprio di PICUS: le origini a cui l'assistente rimanda il browser dopo il ritorno.</div>
+</dd>
+<dt><a href="it/unina/picus/agenti/interno/dominio/DocumentoClient.html#originiCompletamento()" class="member-name-link">originiCompletamento()</a> - Method in record class it.unina.picus.agenti.interno.dominio.<a href="it/unina/picus/agenti/interno/dominio/DocumentoClient.html" title="class in it.unina.picus.agenti.interno.dominio">DocumentoClient</a></dt>
+<dd>
+<div class="block">Returns the value of the <a href="./it/unina/picus/agenti/interno/dominio/DocumentoClient.html#param-originiCompletamento"><code>originiCompletamento</code></a> record component.</div>
+</dd>
 <dt><a href="it/unina/picus/utenze/interno/applicazione/AppAndroid.html#originiPasskey()" class="member-name-link">originiPasskey()</a> - Method in class it.unina.picus.utenze.interno.applicazione.<a href="it/unina/picus/utenze/interno/applicazione/AppAndroid.html" title="class in it.unina.picus.utenze.interno.applicazione">AppAndroid</a></dt>
 <dd>
 <div class="block">Origini WebAuthn dell'app: il prefisso Android seguito dall'impronta in Base64 URL senza padding.</div>
@@ -23408,7 +23424,7 @@ senza servizi esterni, controllato all'attivazione e al recupero (<a href="it/un
 </dd>
 <dt><a href="it/unina/picus/agenti/interno/applicazione/StrumentiAssistenti.html#per(it.unina.picus.utenze.api.RuoloUtente)" class="member-name-link">per(RuoloUtente)</a> - Method in class it.unina.picus.agenti.interno.applicazione.<a href="it/unina/picus/agenti/interno/applicazione/StrumentiAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">StrumentiAssistenti</a></dt>
 <dd>&nbsp;</dd>
-<dt><a href="it/unina/picus/agenti/web/PoliticaConsenso.html#per(java.lang.String)" class="member-name-link">per(String)</a> - Static method in class it.unina.picus.agenti.web.<a href="it/unina/picus/agenti/web/PoliticaConsenso.html" title="class in it.unina.picus.agenti.web">PoliticaConsenso</a></dt>
+<dt><a href="it/unina/picus/agenti/web/PoliticaConsenso.html#per(java.lang.String,java.util.List)" class="member-name-link">per(String, List)</a> - Static method in class it.unina.picus.agenti.web.<a href="it/unina/picus/agenti/web/PoliticaConsenso.html" title="class in it.unina.picus.agenti.web">PoliticaConsenso</a></dt>
 <dd>
 <div class="block">Politica della pagina per una richiesta che torna a questo indirizzo.</div>
 </dd>
@@ -25876,6 +25892,12 @@ dalla stessa proposta accettata.</div>
 <dd>
 <div class="block">Creates an instance of a <code>RevocaAccount</code> record class.</div>
 </dd>
+<dt><a href="it/unina/picus/agenti/interno/applicazione/ArchivioAssistenti.html#revocaDelClient(java.util.UUID,java.lang.String,java.time.Instant)" class="member-name-link">revocaDelClient(UUID, String, Instant)</a> - Method in interface it.unina.picus.agenti.interno.applicazione.<a href="it/unina/picus/agenti/interno/applicazione/ArchivioAssistenti.html" title="interface in it.unina.picus.agenti.interno.applicazione">ArchivioAssistenti</a></dt>
+<dd>
+<div class="block">Revoca i collegamenti non ancora revocati di un account a un client, per far posto a uno nuovo.</div>
+</dd>
+<dt><a href="it/unina/picus/agenti/interno/persistenza/ArchivioAssistentiJdbc.html#revocaDelClient(java.util.UUID,java.lang.String,java.time.Instant)" class="member-name-link">revocaDelClient(UUID, String, Instant)</a> - Method in class it.unina.picus.agenti.interno.persistenza.<a href="it/unina/picus/agenti/interno/persistenza/ArchivioAssistentiJdbc.html" title="class in it.unina.picus.agenti.interno.persistenza">ArchivioAssistentiJdbc</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/RevocaOperatoriController.html#revocaOperatore(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" class="member-name-link">revocaOperatore(IdentitaAutenticata, UUID)</a> - Method in class it.unina.picus.utenze.web.<a href="it/unina/picus/utenze/web/RevocaOperatoriController.html" title="class in it.unina.picus.utenze.web">RevocaOperatoriController</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="it/unina/picus/utenze/web/RevocaOperatoriController.html" class="type-name-link" title="class in it.unina.picus.utenze.web">RevocaOperatoriController</a> - Class in <a href="it/unina/picus/utenze/web/package-summary.html">it.unina.picus.utenze.web</a></dt>

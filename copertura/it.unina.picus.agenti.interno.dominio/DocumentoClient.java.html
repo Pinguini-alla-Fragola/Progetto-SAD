@@ -19,21 +19,57 @@ import java.util.regex.Pattern;
  * @param clientId indirizzo del documento, che è anche l'identificativo del client
  * @param nome nome da mostrare a chi dà il consenso; senza nome nel documento, l'host del client
  * @param redirectUris indirizzi a cui il client riceve il codice di autorizzazione
+ * @param originiCompletamento origini HTTPS a cui l'assistente rimanda il browser dopo il ritorno, per completare il
+ *        collegamento; le dichiara solo un documento custodito da PICUS, mai uno letto dalla rete
  */
-public record DocumentoClient(URI clientId, String nome, List&lt;String&gt; redirectUris) {
+public record DocumentoClient(URI clientId, String nome, List&lt;String&gt; redirectUris,
+        List&lt;String&gt; originiCompletamento) {
 
     /** Lunghezza massima del nome mostrato nel consenso. */
     public static final int NOME_MASSIMO = 80;
     private static final int REDIRECT_MASSIMI = 10;
     private static final int REDIRECT_LUNGHEZZA_MASSIMA = 512;
-<span class="fc" id="L29">    private static final Set&lt;String&gt; HOST_LOCALI = Set.of(&quot;localhost&quot;, &quot;127.0.0.1&quot;, &quot;[::1]&quot;);</span>
+<span class="fc" id="L32">    private static final Set&lt;String&gt; HOST_LOCALI = Set.of(&quot;localhost&quot;, &quot;127.0.0.1&quot;, &quot;[::1]&quot;);</span>
     /** Schema privato di un'app installata (RFC 8252, 7.1): un nome di dominio rovesciato, con almeno un punto. */
-<span class="fc" id="L31">    private static final Pattern SCHEMA_PRIVATO = Pattern.compile(&quot;[a-z][a-z0-9+-]*+(?:\\.[a-z0-9+-]++)++&quot;);</span>
-<span class="fc" id="L32">    private static final Pattern CONTROLLO = Pattern.compile(&quot;[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]&quot;);</span>
+<span class="fc" id="L34">    private static final Pattern SCHEMA_PRIVATO = Pattern.compile(&quot;[a-z][a-z0-9+-]*+(?:\\.[a-z0-9+-]++)++&quot;);</span>
+<span class="fc" id="L35">    private static final Pattern CONTROLLO = Pattern.compile(&quot;[\\p{Cc}\\p{Cf}\\p{Zl}\\p{Zp}]&quot;);</span>
 
-<span class="fc" id="L34">    public DocumentoClient {</span>
-<span class="fc" id="L35">        redirectUris = List.copyOf(redirectUris);</span>
-<span class="fc" id="L36">    }</span>
+<span class="fc" id="L37">    public DocumentoClient {</span>
+<span class="fc" id="L38">        redirectUris = List.copyOf(redirectUris);</span>
+<span class="fc" id="L39">        originiCompletamento = List.copyOf(originiCompletamento);</span>
+<span class="fc" id="L40">    }</span>
+
+    /**
+     * Client senza origini di completamento, come tutti quelli letti dalla rete.
+     *
+     * @param clientId indirizzo del documento
+     * @param nome nome da mostrare a chi dà il consenso
+     * @param redirectUris indirizzi a cui il client riceve il codice di autorizzazione
+     */
+    public DocumentoClient(URI clientId, String nome, List&lt;String&gt; redirectUris) {
+<span class="fc" id="L50">        this(clientId, nome, redirectUris, List.of());</span>
+<span class="fc" id="L51">    }</span>
+
+    /**
+     * Lo stesso client con le origini a cui rimanda il browser dopo il ritorno.
+     *
+     * @param valore elenco di origini HTTPS, solo schema, host ed eventuale porta; {@code null} se non ce ne sono
+     * @return il client con le origini
+     * @throws DocumentoClientNonValidoException se l'elenco non è fatto di origini HTTPS
+     */
+    public DocumentoClient conOriginiCompletamento(Object valore) {
+<span class="fc bfc" id="L61" title="All 2 branches covered.">        if (valore == null) {</span>
+<span class="fc" id="L62">            return this;</span>
+        }
+<span class="pc bpc" id="L64" title="2 of 4 branches missed.">        if (!(valore instanceof List&lt;?&gt; elenco) || elenco.size() &gt; REDIRECT_MASSIMI) {</span>
+<span class="nc" id="L65">            throw new DocumentoClientNonValidoException(&quot;origini di completamento non valide&quot;);</span>
+        }
+<span class="fc" id="L67">        List&lt;String&gt; origini = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">        for (Object voce : elenco) {</span>
+<span class="fc" id="L69">            origini.add(origineHttps(voce));</span>
+<span class="fc" id="L70">        }</span>
+<span class="fc" id="L71">        return new DocumentoClient(clientId, nome, redirectUris, origini);</span>
+    }
 
     /**
      * Legge e controlla il documento del client.
@@ -44,20 +80,20 @@ public record DocumentoClient(URI clientId, String nome, List&lt;String&gt; redi
      * @throws DocumentoClientNonValidoException se il documento non descrive un client pubblico utilizzabile
      */
     public static DocumentoClient leggi(URI indirizzo, Map&lt;String, Object&gt; json) {
-<span class="pc bpc" id="L47" title="1 of 4 branches missed.">        if (!(json.get(&quot;client_id&quot;) instanceof String dichiarato) || !dichiarato.equals(indirizzo.toString())) {</span>
-<span class="fc" id="L48">            throw new DocumentoClientNonValidoException(&quot;client_id diverso dall'indirizzo del documento&quot;);</span>
+<span class="pc bpc" id="L83" title="1 of 4 branches missed.">        if (!(json.get(&quot;client_id&quot;) instanceof String dichiarato) || !dichiarato.equals(indirizzo.toString())) {</span>
+<span class="fc" id="L84">            throw new DocumentoClientNonValidoException(&quot;client_id diverso dall'indirizzo del documento&quot;);</span>
         }
-<span class="pc bpc" id="L50" title="1 of 4 branches missed.">        if (json.containsKey(&quot;client_secret&quot;) || json.containsKey(&quot;client_secret_expires_at&quot;)) {</span>
-<span class="fc" id="L51">            throw new DocumentoClientNonValidoException(&quot;il documento contiene un segreto&quot;);</span>
+<span class="pc bpc" id="L86" title="1 of 4 branches missed.">        if (json.containsKey(&quot;client_secret&quot;) || json.containsKey(&quot;client_secret_expires_at&quot;)) {</span>
+<span class="fc" id="L87">            throw new DocumentoClientNonValidoException(&quot;il documento contiene un segreto&quot;);</span>
         }
-<span class="fc" id="L53">        Object metodo = json.get(&quot;token_endpoint_auth_method&quot;);</span>
-<span class="pc bpc" id="L54" title="1 of 4 branches missed.">        if (metodo != null &amp;&amp; !&quot;none&quot;.equals(metodo)) {</span>
-<span class="fc" id="L55">            throw new DocumentoClientNonValidoException(&quot;solo client pubblici (token_endpoint_auth_method none)&quot;);</span>
+<span class="fc" id="L89">        Object metodo = json.get(&quot;token_endpoint_auth_method&quot;);</span>
+<span class="pc bpc" id="L90" title="1 of 4 branches missed.">        if (metodo != null &amp;&amp; !&quot;none&quot;.equals(metodo)) {</span>
+<span class="fc" id="L91">            throw new DocumentoClientNonValidoException(&quot;solo client pubblici (token_endpoint_auth_method none)&quot;);</span>
         }
-<span class="fc" id="L57">        richiedeValore(json, &quot;grant_types&quot;, &quot;authorization_code&quot;);</span>
-<span class="fc" id="L58">        richiedeValore(json, &quot;response_types&quot;, &quot;code&quot;);</span>
-<span class="fc" id="L59">        List&lt;String&gt; redirect = redirect(json.get(&quot;redirect_uris&quot;));</span>
-<span class="fc" id="L60">        return new DocumentoClient(indirizzo, nome(json.get(&quot;client_name&quot;), indirizzo), redirect);</span>
+<span class="fc" id="L93">        richiedeValore(json, &quot;grant_types&quot;, &quot;authorization_code&quot;);</span>
+<span class="fc" id="L94">        richiedeValore(json, &quot;response_types&quot;, &quot;code&quot;);</span>
+<span class="fc" id="L95">        List&lt;String&gt; redirect = redirect(json.get(&quot;redirect_uris&quot;));</span>
+<span class="fc" id="L96">        return new DocumentoClient(indirizzo, nome(json.get(&quot;client_name&quot;), indirizzo), redirect);</span>
     }
 
     /**
@@ -68,7 +104,7 @@ public record DocumentoClient(URI clientId, String nome, List&lt;String&gt; redi
      * @return vero se ammesso
      */
     public boolean ammetteRedirect(String richiesto) {
-<span class="nc" id="L71">        return corrisponde(redirectUris, richiesto);</span>
+<span class="nc" id="L107">        return corrisponde(redirectUris, richiesto);</span>
     }
 
     /**
@@ -80,83 +116,94 @@ public record DocumentoClient(URI clientId, String nome, List&lt;String&gt; redi
      * @return vero se ammesso
      */
     public static boolean corrisponde(Collection&lt;String&gt; registrati, String richiesto) {
-<span class="fc bfc" id="L83" title="All 2 branches covered.">        if (richiesto == null) {</span>
-<span class="fc" id="L84">            return false;</span>
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (richiesto == null) {</span>
+<span class="fc" id="L120">            return false;</span>
         }
-<span class="fc bfc" id="L86" title="All 2 branches covered.">        if (registrati.contains(richiesto)) {</span>
-<span class="fc" id="L87">            return true;</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">        if (registrati.contains(richiesto)) {</span>
+<span class="fc" id="L123">            return true;</span>
         }
-<span class="fc" id="L89">        URI uri = uri(richiesto);</span>
-<span class="pc bpc" id="L90" title="2 of 8 branches missed.">        if (uri == null || !loopback(uri) || uri.getRawFragment() != null || uri.getRawUserInfo() != null) {</span>
-<span class="fc" id="L91">            return false;</span>
+<span class="fc" id="L125">        URI uri = uri(richiesto);</span>
+<span class="pc bpc" id="L126" title="2 of 8 branches missed.">        if (uri == null || !loopback(uri) || uri.getRawFragment() != null || uri.getRawUserInfo() != null) {</span>
+<span class="fc" id="L127">            return false;</span>
         }
-<span class="fc" id="L93">        return registrati.stream().map(DocumentoClient::uri)</span>
-<span class="pc bpc" id="L94" title="1 of 4 branches missed.">                .anyMatch(registrato -&gt; registrato != null &amp;&amp; loopback(registrato)</span>
-<span class="fc bfc" id="L95" title="All 2 branches covered.">                        &amp;&amp; registrato.getHost().equalsIgnoreCase(uri.getHost())</span>
-<span class="fc bfc" id="L96" title="All 2 branches covered.">                        &amp;&amp; registrato.getRawPath().equals(uri.getRawPath())</span>
-<span class="fc bfc" id="L97" title="All 2 branches covered.">                        &amp;&amp; Objects.equals(registrato.getRawQuery(), uri.getRawQuery()));</span>
+<span class="fc" id="L129">        return registrati.stream().map(DocumentoClient::uri)</span>
+<span class="pc bpc" id="L130" title="1 of 4 branches missed.">                .anyMatch(registrato -&gt; registrato != null &amp;&amp; loopback(registrato)</span>
+<span class="fc bfc" id="L131" title="All 2 branches covered.">                        &amp;&amp; registrato.getHost().equalsIgnoreCase(uri.getHost())</span>
+<span class="fc bfc" id="L132" title="All 2 branches covered.">                        &amp;&amp; registrato.getRawPath().equals(uri.getRawPath())</span>
+<span class="fc bfc" id="L133" title="All 2 branches covered.">                        &amp;&amp; Objects.equals(registrato.getRawQuery(), uri.getRawQuery()));</span>
     }
 
     /** {@return host del client, da mostrare accanto al nome} */
     public String host() {
-<span class="fc" id="L102">        return clientId.getHost().toLowerCase(Locale.ROOT);</span>
+<span class="fc" id="L138">        return clientId.getHost().toLowerCase(Locale.ROOT);</span>
     }
 
     private static void richiedeValore(Map&lt;String, Object&gt; json, String campo, String valore) {
-<span class="fc" id="L106">        Object elenco = json.get(campo);</span>
-<span class="pc bpc" id="L107" title="1 of 6 branches missed.">        if (elenco != null &amp;&amp; !(elenco instanceof List&lt;?&gt; valori &amp;&amp; valori.contains(valore))) {</span>
-<span class="fc" id="L108">            throw new DocumentoClientNonValidoException(campo + &quot; senza &quot; + valore);</span>
+<span class="fc" id="L142">        Object elenco = json.get(campo);</span>
+<span class="pc bpc" id="L143" title="1 of 6 branches missed.">        if (elenco != null &amp;&amp; !(elenco instanceof List&lt;?&gt; valori &amp;&amp; valori.contains(valore))) {</span>
+<span class="fc" id="L144">            throw new DocumentoClientNonValidoException(campo + &quot; senza &quot; + valore);</span>
         }
-<span class="fc" id="L110">    }</span>
+<span class="fc" id="L146">    }</span>
 
     private static List&lt;String&gt; redirect(Object valore) {
-<span class="pc bpc" id="L113" title="1 of 6 branches missed.">        if (!(valore instanceof List&lt;?&gt; elenco) || elenco.isEmpty() || elenco.size() &gt; REDIRECT_MASSIMI) {</span>
-<span class="fc" id="L114">            throw new DocumentoClientNonValidoException(&quot;redirect_uris mancanti o troppi&quot;);</span>
+<span class="pc bpc" id="L149" title="1 of 6 branches missed.">        if (!(valore instanceof List&lt;?&gt; elenco) || elenco.isEmpty() || elenco.size() &gt; REDIRECT_MASSIMI) {</span>
+<span class="fc" id="L150">            throw new DocumentoClientNonValidoException(&quot;redirect_uris mancanti o troppi&quot;);</span>
         }
-<span class="fc" id="L116">        List&lt;String&gt; redirect = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L117" title="All 2 branches covered.">        for (Object voce : elenco) {</span>
-<span class="pc bpc" id="L118" title="2 of 4 branches missed.">            if (!(voce instanceof String indirizzo) || indirizzo.length() &gt; REDIRECT_LUNGHEZZA_MASSIMA</span>
-<span class="fc bfc" id="L119" title="All 2 branches covered.">                    || !redirectAmmesso(indirizzo)) {</span>
-<span class="fc" id="L120">                throw new DocumentoClientNonValidoException(&quot;redirect_uri non ammesso&quot;);</span>
+<span class="fc" id="L152">        List&lt;String&gt; redirect = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L153" title="All 2 branches covered.">        for (Object voce : elenco) {</span>
+<span class="pc bpc" id="L154" title="2 of 4 branches missed.">            if (!(voce instanceof String indirizzo) || indirizzo.length() &gt; REDIRECT_LUNGHEZZA_MASSIMA</span>
+<span class="fc bfc" id="L155" title="All 2 branches covered.">                    || !redirectAmmesso(indirizzo)) {</span>
+<span class="fc" id="L156">                throw new DocumentoClientNonValidoException(&quot;redirect_uri non ammesso&quot;);</span>
             }
-<span class="fc" id="L122">            redirect.add(indirizzo);</span>
-<span class="fc" id="L123">        }</span>
-<span class="fc" id="L124">        return redirect;</span>
+<span class="fc" id="L158">            redirect.add(indirizzo);</span>
+<span class="fc" id="L159">        }</span>
+<span class="fc" id="L160">        return redirect;</span>
+    }
+
+    private static String origineHttps(Object voce) {
+<span class="fc bfc" id="L164" title="All 2 branches covered.">        URI uri = voce instanceof String testo ? uri(testo) : null;</span>
+<span class="pc bpc" id="L165" title="1 of 6 branches missed.">        boolean origine = uri != null &amp;&amp; &quot;https&quot;.equals(uri.getScheme()) &amp;&amp; uri.getHost() != null</span>
+<span class="pc bpc" id="L166" title="2 of 6 branches missed.">                &amp;&amp; uri.getRawUserInfo() == null &amp;&amp; uri.getRawPath().isEmpty() &amp;&amp; uri.getRawQuery() == null</span>
+<span class="pc bpc" id="L167" title="1 of 2 branches missed.">                &amp;&amp; uri.getRawFragment() == null;</span>
+<span class="fc bfc" id="L168" title="All 2 branches covered.">        if (!origine) {</span>
+<span class="fc" id="L169">            throw new DocumentoClientNonValidoException(&quot;origine di completamento non HTTPS&quot;);</span>
+        }
+<span class="fc" id="L171">        return uri.toString().toLowerCase(Locale.ROOT);</span>
     }
 
     private static boolean redirectAmmesso(String indirizzo) {
-<span class="fc" id="L128">        URI uri = uri(indirizzo);</span>
-<span class="pc bpc" id="L129" title="1 of 8 branches missed.">        if (uri == null || !uri.isAbsolute() || uri.getRawFragment() != null || uri.getRawUserInfo() != null) {</span>
-<span class="fc" id="L130">            return false;</span>
+<span class="fc" id="L175">        URI uri = uri(indirizzo);</span>
+<span class="pc bpc" id="L176" title="1 of 8 branches missed.">        if (uri == null || !uri.isAbsolute() || uri.getRawFragment() != null || uri.getRawUserInfo() != null) {</span>
+<span class="fc" id="L177">            return false;</span>
         }
-<span class="fc" id="L132">        String schema = uri.getScheme().toLowerCase(Locale.ROOT);</span>
-<span class="fc bfc" id="L133" title="All 3 branches covered.">        return switch (schema) {</span>
-<span class="pc bpc" id="L134" title="1 of 2 branches missed.">            case &quot;https&quot; -&gt; uri.getHost() != null;</span>
-<span class="fc" id="L135">            case &quot;http&quot; -&gt; loopback(uri);</span>
-<span class="fc" id="L136">            default -&gt; SCHEMA_PRIVATO.matcher(schema).matches();</span>
+<span class="fc" id="L179">        String schema = uri.getScheme().toLowerCase(Locale.ROOT);</span>
+<span class="fc bfc" id="L180" title="All 3 branches covered.">        return switch (schema) {</span>
+<span class="pc bpc" id="L181" title="1 of 2 branches missed.">            case &quot;https&quot; -&gt; uri.getHost() != null;</span>
+<span class="fc" id="L182">            case &quot;http&quot; -&gt; loopback(uri);</span>
+<span class="fc" id="L183">            default -&gt; SCHEMA_PRIVATO.matcher(schema).matches();</span>
         };
     }
 
     private static boolean loopback(URI uri) {
-<span class="pc bpc" id="L141" title="1 of 4 branches missed.">        return &quot;http&quot;.equalsIgnoreCase(uri.getScheme()) &amp;&amp; uri.getHost() != null</span>
-<span class="pc bpc" id="L142" title="1 of 4 branches missed.">                &amp;&amp; HOST_LOCALI.contains(uri.getHost().toLowerCase(Locale.ROOT)) &amp;&amp; uri.getRawPath() != null;</span>
+<span class="pc bpc" id="L188" title="1 of 4 branches missed.">        return &quot;http&quot;.equalsIgnoreCase(uri.getScheme()) &amp;&amp; uri.getHost() != null</span>
+<span class="pc bpc" id="L189" title="1 of 4 branches missed.">                &amp;&amp; HOST_LOCALI.contains(uri.getHost().toLowerCase(Locale.ROOT)) &amp;&amp; uri.getRawPath() != null;</span>
     }
 
     private static String nome(Object valore, URI indirizzo) {
-<span class="fc bfc" id="L146" title="All 2 branches covered.">        if (valore instanceof String scritto) {</span>
-<span class="fc" id="L147">            String pulito = CONTROLLO.matcher(scritto).replaceAll(&quot;&quot;).strip();</span>
-<span class="pc bpc" id="L148" title="1 of 2 branches missed.">            if (!pulito.isEmpty()) {</span>
-<span class="fc bfc" id="L149" title="All 2 branches covered.">                return pulito.length() &gt; NOME_MASSIMO ? pulito.substring(0, NOME_MASSIMO) : pulito;</span>
+<span class="fc bfc" id="L193" title="All 2 branches covered.">        if (valore instanceof String scritto) {</span>
+<span class="fc" id="L194">            String pulito = CONTROLLO.matcher(scritto).replaceAll(&quot;&quot;).strip();</span>
+<span class="pc bpc" id="L195" title="1 of 2 branches missed.">            if (!pulito.isEmpty()) {</span>
+<span class="fc bfc" id="L196" title="All 2 branches covered.">                return pulito.length() &gt; NOME_MASSIMO ? pulito.substring(0, NOME_MASSIMO) : pulito;</span>
             }
         }
-<span class="fc" id="L152">        return indirizzo.getHost();</span>
+<span class="fc" id="L199">        return indirizzo.getHost();</span>
     }
 
     private static URI uri(String testo) {
         try {
-<span class="fc" id="L157">            return new URI(testo);</span>
-<span class="nc" id="L158">        } catch (URISyntaxException e) {</span>
-<span class="nc" id="L159">            return null;</span>
+<span class="fc" id="L204">            return new URI(testo);</span>
+<span class="nc" id="L205">        } catch (URISyntaxException e) {</span>
+<span class="nc" id="L206">            return null;</span>
         }
     }
 }

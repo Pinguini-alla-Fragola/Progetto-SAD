@@ -269,7 +269,9 @@ vede e scollega i propri. Del token di rinnovo si conserva solo l'impronta.</div
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">aggiungi</span><wbr><span class="parameters">(<a href="../dominio/Collegamento.html" title="class in it.unina.picus.agenti.interno.dominio">Collegamento</a>&nbsp;collegamento,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenRinnovo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;emessoIl)</span></div>
-<div class="block">Registra un nuovo collegamento, appena l'account ha dato il consenso e il client ha ricevuto i token.</div>
+<div class="block">Registra un nuovo collegamento, appena l'account ha dato il consenso e il client ha ricevuto i token. Un
+assistente ha un solo collegamento per account: il nuovo consenso (per esempio quello che aggiunge le azioni)
+prende il posto dei precedenti dello stesso client, che smettono di valere.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>collegamento</code> - collegamento da salvare</dd>

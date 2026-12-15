@@ -28,38 +28,41 @@ import tools.jackson.databind.json.JsonMapper;
 class DocumentiCustoditiRisorse implements DocumentiCustoditi {
 
     static final String PERCORSO = &quot;classpath*:agenti/documenti-custoditi/*.json&quot;;
-<span class="fc" id="L31">    private static final TypeReference&lt;Map&lt;String, Object&gt;&gt; OGGETTO = new TypeReference&lt;&gt;() {</span>
+    /** Campo proprio di PICUS: le origini a cui l'assistente rimanda il browser dopo il ritorno. */
+    static final String ORIGINI_COMPLETAMENTO = &quot;origini_completamento&quot;;
+<span class="fc" id="L33">    private static final TypeReference&lt;Map&lt;String, Object&gt;&gt; OGGETTO = new TypeReference&lt;&gt;() {</span>
     };
 
     private final Map&lt;URI, DocumentoClient&gt; documenti;
 
-<span class="fc" id="L36">    DocumentiCustoditiRisorse(ResourcePatternResolver risorse) throws IOException {</span>
-<span class="fc" id="L37">        JsonMapper json = JsonMapper.builder().build();</span>
-<span class="fc" id="L38">        Map&lt;URI, DocumentoClient&gt; letti = new HashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L39" title="All 2 branches covered.">        for (Resource risorsa : risorse.getResources(PERCORSO)) {</span>
-<span class="fc" id="L40">            DocumentoClient documento = leggi(risorsa, json);</span>
-<span class="fc bfc" id="L41" title="All 2 branches covered.">            if (letti.putIfAbsent(documento.clientId(), documento) != null) {</span>
-<span class="fc" id="L42">                throw new IllegalStateException(&quot;client_id ripetuto nei documenti custoditi: &quot; + documento.clientId());</span>
+<span class="fc" id="L38">    DocumentiCustoditiRisorse(ResourcePatternResolver risorse) throws IOException {</span>
+<span class="fc" id="L39">        JsonMapper json = JsonMapper.builder().build();</span>
+<span class="fc" id="L40">        Map&lt;URI, DocumentoClient&gt; letti = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L41" title="All 2 branches covered.">        for (Resource risorsa : risorse.getResources(PERCORSO)) {</span>
+<span class="fc" id="L42">            DocumentoClient documento = leggi(risorsa, json);</span>
+<span class="fc bfc" id="L43" title="All 2 branches covered.">            if (letti.putIfAbsent(documento.clientId(), documento) != null) {</span>
+<span class="fc" id="L44">                throw new IllegalStateException(&quot;client_id ripetuto nei documenti custoditi: &quot; + documento.clientId());</span>
             }
         }
-<span class="fc" id="L45">        documenti = Map.copyOf(letti);</span>
-<span class="fc" id="L46">    }</span>
+<span class="fc" id="L47">        documenti = Map.copyOf(letti);</span>
+<span class="fc" id="L48">    }</span>
 
     @Override
     public Optional&lt;DocumentoClient&gt; documento(URI clientId) {
-<span class="fc" id="L50">        return Optional.ofNullable(documenti.get(clientId));</span>
+<span class="fc" id="L52">        return Optional.ofNullable(documenti.get(clientId));</span>
     }
 
     private static DocumentoClient leggi(Resource risorsa, JsonMapper json) {
-<span class="fc" id="L54">        try (InputStream corpo = risorsa.getInputStream()) {</span>
-<span class="fc" id="L55">            Map&lt;String, Object&gt; campi = json.readValue(corpo, OGGETTO);</span>
-<span class="pc bpc" id="L56" title="1 of 2 branches missed.">            if (!(campi.get(&quot;client_id&quot;) instanceof String clientId)</span>
-<span class="fc bfc" id="L57" title="All 2 branches covered.">                    || !DominiAmmessi.indirizzoDocumento(URI.create(clientId))) {</span>
-<span class="fc" id="L58">                throw new DocumentoClientNonValidoException(&quot;client_id non è un indirizzo HTTPS&quot;);</span>
+<span class="fc" id="L56">        try (InputStream corpo = risorsa.getInputStream()) {</span>
+<span class="fc" id="L57">            Map&lt;String, Object&gt; campi = json.readValue(corpo, OGGETTO);</span>
+<span class="pc bpc" id="L58" title="1 of 2 branches missed.">            if (!(campi.get(&quot;client_id&quot;) instanceof String clientId)</span>
+<span class="fc bfc" id="L59" title="All 2 branches covered.">                    || !DominiAmmessi.indirizzoDocumento(URI.create(clientId))) {</span>
+<span class="fc" id="L60">                throw new DocumentoClientNonValidoException(&quot;client_id non è un indirizzo HTTPS&quot;);</span>
             }
-<span class="fc" id="L60">            return DocumentoClient.leggi(URI.create(clientId), campi);</span>
-<span class="fc" id="L61">        } catch (IOException | JacksonException | IllegalArgumentException | DocumentoClientNonValidoException e) {</span>
-<span class="fc" id="L62">            throw new IllegalStateException(&quot;Documento custodito non leggibile: &quot; + risorsa.getDescription(), e);</span>
+<span class="fc" id="L62">            return DocumentoClient.leggi(URI.create(clientId), campi)</span>
+<span class="fc" id="L63">                    .conOriginiCompletamento(campi.get(ORIGINI_COMPLETAMENTO));</span>
+<span class="fc" id="L64">        } catch (IOException | JacksonException | IllegalArgumentException | DocumentoClientNonValidoException e) {</span>
+<span class="fc" id="L65">            throw new IllegalStateException(&quot;Documento custodito non leggibile: &quot; + risorsa.getDescription(), e);</span>
         }
     }
 }
