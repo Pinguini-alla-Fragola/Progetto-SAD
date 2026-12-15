@@ -512,6 +512,13 @@ body[data-area] { background: var(--color-white); }
 }
 @keyframes segnaposto { to { opacity: .55; } }
 
+/* Risposta al tocco: niente riquadro grigio del sistema né attesa del doppio tocco, il tocco si vede sull'elemento. */
+a, button, summary, label, [role="button"] { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+@media (prefers-reduced-motion: no-preference) {
+    .btn { transition: scale .1s ease-out; }
+    .btn:active:not(:disabled, [aria-disabled="true"]) { scale: .97; }
+}
+
 .list-columns { display: grid; gap: 1rem; border-bottom: 1px solid var(--color-line); color: var(--color-slate-600); font-size: .8125rem; }
 .list-pagination { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; padding-top: .875rem; }
 .page-size, .page-buttons { display: flex; align-items: center; gap: .75rem; }
