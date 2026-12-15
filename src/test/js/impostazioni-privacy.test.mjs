@@ -205,7 +205,7 @@ test('se un altro account l’ha cambiata nel frattempo rilegge e mostra l’imp
     await pagina.clic(pagina.leva);
     assert.deepEqual(pagina.chiamate.map(({ metodo }) => metodo), ['GET', 'PUT', 'GET']);
     assert.equal(pagina.leva.getAttribute('aria-checked'), 'true');
-    assert.match(pagina.esito.textContent, /^Un altro account del Banco ha cambiato l’impostazione nel frattempo/);
+    assert.match(pagina.esito.textContent, /^Un altro account ha appena cambiato l’impostazione/);
 
     // La scelta ripetuta parte dalla revisione appena riletta.
     await pagina.clic(pagina.leva, 'conferma');
@@ -241,7 +241,7 @@ test('se dopo il conflitto la rilettura non riesce resta solo «Riprova»', asyn
     server.risposte.lettura = () => Response.json({ messaggio: 'Database non raggiungibile' }, { status: 500 });
 
     await pagina.clic(pagina.leva);
-    assert.equal(pagina.esito.textContent, 'L’impostazione è cambiata nel frattempo e non si è potuta rileggere. Database non raggiungibile');
+    assert.equal(pagina.esito.textContent, 'L’impostazione è cambiata e non si è potuta rileggere. Database non raggiungibile');
     assert.equal(pagina.leva.hidden, true);
     assert.equal(pagina.rigaServizio.hidden, true);
     assert.equal(pagina.riprova.hidden, false);
