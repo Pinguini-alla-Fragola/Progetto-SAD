@@ -16,7 +16,7 @@ Schede per [QS-04A](../quality-scenarios/QS-04A-invio-richiesta-smartphone.md), 
 
 ## QS-04A · Inviare una richiesta
 
-**Consegna al referente OPT** — «Accedi con l’utenza di prova e invia al Banco una richiesta per la misura ___, nel comune ___, per ___ [persona o nucleo]. Dimmi quando l’invio è confermato».
+**Consegna al referente OPT** — «Accedi con l’utenza di prova e invia al Banco una richiesta per la misura [nome della misura], nel comune di [comune], per [una persona o un nucleo]. Dimmi quando l’invio è confermato».
 
 Partire dalla schermata di accesso con credenziali valide e misura disponibile. Cronometrare dalla prima interazione con la schermata fino alla comparsa della conferma. Confrontare i tre dati salvati con la consegna. Per un successo occorrono invio corretto, conferma, nessun aiuto e **tempo ≤ 120 s**.
 
@@ -30,7 +30,7 @@ Partire dalla schermata di accesso con credenziali valide e misura disponibile. 
 
 ## QS-04B · Ritrovare un appuntamento
 
-**Consegna al referente OPT** — «Per la pratica ___, indicami quando e dove si terrà l’appuntamento».
+**Consegna al referente OPT** — «Per la pratica [riferimento], indicami quando e dove si terrà l’appuntamento».
 
 Partire dalla pagina iniziale dopo l’accesso. Predisporre più pratiche della stessa OPT, fra cui quella *Confermata* con incontro in presenza. Conservare separatamente la soluzione attesa. Cronometrare dall’inizio della ricerca alla comunicazione di tutti e tre i dati. Per un successo occorrono pratica, data, ora e luogo corretti, nessun aiuto e **tempo ≤ 60 s**.
 
@@ -44,7 +44,7 @@ Partire dalla pagina iniziale dopo l’accesso. Predisporre più pratiche della 
 
 ## QS-04C · Rispondere a una richiesta di disponibilità
 
-**Consegna all’operatore** — «Per la misura della notifica sei ___ [disponibile o indisponibile]. Comunica al Banco la tua risposta e dimmi quando viene registrata».
+**Consegna all’operatore** — «Per la misura della notifica sei [disponibile o indisponibile]. Comunica al Banco la tua risposta e dimmi quando viene registrata».
 
 Usare un operatore interno o esterno pagato dal Banco, già autenticato. Preparare una pratica *Presa in carico* con notifica presente nell’app. Cronometrare dall’apertura della notifica alla conferma. Per un successo occorrono risposta prevista registrata, conferma, nessun aiuto e **tempo ≤ 60 s**.
 
