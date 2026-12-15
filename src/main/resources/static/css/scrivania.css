@@ -110,6 +110,13 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
     /* Il colore resta quello chiaro del rosso anche nell’aspetto scuro: la barra è sempre scura. */
     .barra-schede .contatore-notifiche { position: absolute; top: -.25rem; left: calc(50% + .5rem); min-width: 1.125rem; margin: 0; padding: 0 .3125rem; border-radius: 999px;
         background: #9c3844; color: #fff; box-shadow: 0 0 0 2px var(--color-chrome); font: 700 .6875rem/1.125rem var(--font-ui); font-variant-numeric: tabular-nums; }
+    /* Passaggio fra le sezioni (navigazione.js, .sezione-entra): il pannello che arriva scivola di poco dal lato della
+       voce scelta. 180 ms, solo transform e opacity; con meno movimento richiesto resta una dissolvenza. */
+    @media (prefers-reduced-motion: no-preference) {
+        .sezione-entra { animation: sezione-entra .18s cubic-bezier(.2, .8, .2, 1); }
+        .sezione-entra[data-verso="indietro"] { --sezione-da: -1.25rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { .sezione-entra { animation: sezione-dissolvi .18s ease-out; } }
     /* Senza sfocatura, o per chi chiede meno trasparenze, la barra torna piena: le scritte restano leggibili. */
     @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
         .barra-schede { background: var(--color-chrome); }
@@ -1586,3 +1593,6 @@ input[type="checkbox"].leva-casella:focus-visible { outline: 2px solid var(--col
     .pannello-laterale-testa, .pannello-laterale-corpo { padding-inline: 1rem; }
     .pannello-laterale-piede { padding-inline: 1rem; }
 }
+
+@keyframes sezione-entra { from { opacity: 0; transform: translateX(var(--sezione-da, 1.25rem)); } }
+@keyframes sezione-dissolvi { from { opacity: 0; } }
