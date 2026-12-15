@@ -68,6 +68,8 @@ test('scrivere, cancellare e muovere il cursore in un campo non cambiano il modo
     tasto('ArrowRight', { inCampo: true, ctrlKey: true });
     tasto('Enter', { inCampo: 'area' });
     tasto('è', { inCampo: true, isComposing: true });
+    tasto('@', { inCampo: true, ctrlKey: true, altKey: true });
+    tasto('€', { inCampo: true, altKey: true });
     assert.equal(radice.dataset.input, 'puntatore');
 });
 
