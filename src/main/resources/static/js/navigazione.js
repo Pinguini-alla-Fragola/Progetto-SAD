@@ -51,11 +51,11 @@ export function collegaNavigazioneSezioni(doc = document) {
     const posizioni = new Map();
     let mostrata = null;
     /** Mostra la sezione dell'hash; {@return il pannello e se prima ne era mostrato un altro} */
-    function selezionaSezione(hash) {
+    function selezionaSezione(hash, scorrimentoUscente = window.scrollY) {
         const attiva = sezioneDi(hash);
         const cambiata = mostrata !== null && mostrata !== attiva;
         if (cambiata) {
-            if (typeof window.scrollY === 'number') posizioni.set(mostrata.pannello, window.scrollY);
+            if (typeof scorrimentoUscente === 'number') posizioni.set(mostrata.pannello, scorrimentoUscente);
             attiva.pannello.dataset.verso = sezioni.indexOf(attiva) < sezioni.indexOf(mostrata) ? 'indietro' : 'avanti';
             attiva.pannello.classList.add('sezione-entra');
         }
@@ -77,9 +77,16 @@ export function collegaNavigazioneSezioni(doc = document) {
         return true;
     }
     selezionaSezione(location.hash);
+    // Con Indietro e Avanti il browser rimette da solo lo scorrimento della voce di cronologia prima di hashchange:
+    // a popstate la pagina è ancora dove la sezione uscente era rimasta, ed è quella la posizione da ricordare. Poi
+    // la sezione che torna ritrova la sua, zero compreso, qualunque cosa abbia fatto il browser.
+    let scorrimentoAPopstate = null;
+    window.addEventListener('popstate', () => { scorrimentoAPopstate = window.scrollY; });
     window.addEventListener('hashchange', () => {
-        const { pannello, cambiata } = selezionaSezione(location.hash);
-        if (cambiata) ritrovaScorrimento(pannello);
+        const uscente = scorrimentoAPopstate ?? window.scrollY;
+        scorrimentoAPopstate = null;
+        const { pannello, cambiata } = selezionaSezione(location.hash, uscente);
+        if (cambiata) window.scrollTo(0, posizioni.get(pannello) ?? 0);
     });
     doc.querySelector('.skip-link').addEventListener('click', event => {
         event.preventDefault();

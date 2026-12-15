@@ -5,11 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="|${titolo} · PICUS|">Azione da confermare · PICUS</title>
-    <link rel="icon" href="/img/picus.svg" type="image/svg+xml">
-    <link rel="stylesheet" th:href="@{/css/picus.css}">
-    <script th:src="@{/js/ricarica-versione.js}"></script>
-    <link rel="stylesheet" th:href="@{/css/scrivania.css}">
-    <link rel="stylesheet" th:href="@{/css/assistenti.css}">
+    <th:block th:replace="~{fragments/pagina-assistente :: risorse}"></th:block>
 </head>
 <!--/*
     Azione preparata da un assistente AI. La pagina mostra cosa farà, con i dati letti adesso per l'account della
@@ -20,11 +16,7 @@
 <body class="auth-page">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
 <main id="contenuto" class="picus-container auth-shell" tabindex="-1">
-    <div class="auth-brand-panel">
-        <div class="auth-brand-mark"><img src="/img/picus.svg" width="112" height="112" alt=""><p>PICUS</p></div>
-        <p class="auth-brand-description">Coordinare le risorse.<br> Accompagnare le persone.</p>
-        <a class="auth-angolo auth-indietro" th:href="${ritorno}" href="/"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#back"></use></svg>Area di lavoro</a>
-    </div>
+    <div th:replace="~{fragments/pagina-assistente :: marchio}"></div>
 
     <div class="auth-content consenso azione-assistente" th:with="descrizione=${azione.descrizione}">
         <p class="etichetta-sezione" th:text="${azione.etichetta}">Presa in carico di una richiesta</p>

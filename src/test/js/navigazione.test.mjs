@@ -70,9 +70,19 @@ function dashboard(t, hashIniziale = '') {
         indirizzo.hash = hash;
         finestra.dispatchEvent(new Event('hashchange'));
     };
+    /**
+     * Indietro o Avanti come li fa il browser con il ripristino automatico: popstate con la pagina ancora dov'era,
+     * poi lo scorrimento della voce di cronologia rimesso dal browser, poi hashchange.
+     */
+    const cronologia = (hash, scorrimentoDelBrowser) => {
+        indirizzo.hash = hash;
+        finestra.dispatchEvent(new Event('popstate'));
+        finestra.scrollY = scorrimentoDelBrowser;
+        finestra.dispatchEvent(new Event('hashchange'));
+    };
     const visibili = () => Object.values(pannelli).filter(p => !p.hidden).map(p => p.id);
     const corrente = () => voci.filter(v => v.attributi.get('aria-current') === 'location').map(v => v.hash);
-    return { doc, voci, pannelli, titolo, registro, indietro, visibili, corrente, finestra };
+    return { doc, voci, pannelli, titolo, registro, indietro, cronologia, visibili, corrente, finestra };
 }
 
 test('un tocco su Richieste mostra una sola sezione, con il suo titolo e una sola voce nella cronologia', t => {
@@ -201,4 +211,34 @@ test('il pannello che arriva entra dal lato della voce scelta, ma non all\u2019a
     d.voci[0].tocca();
     assert.ok(d.pannelli.panoramica.classi.has('sezione-entra'));
     assert.equal(d.pannelli.panoramica.dataset.verso, 'indietro');
+});
+
+test('con il ripristino del browser, Indietro e Avanti ricordano lo scorrimento della sezione uscente, non quello già rimesso', t => {
+    const d = dashboard(t);
+    d.finestra.scrollY = 850;
+    d.voci[1].tocca();
+    d.finestra.scrollY = 1320;
+    d.cronologia('', 850);
+    assert.deepEqual(d.visibili(), ['panoramica']);
+    assert.deepEqual(d.registro.scrollTo.at(-1), [0, 850]);
+    d.voci[1].tocca();
+    assert.deepEqual(d.registro.scrollTo.at(-1), [0, 1320], 'Richieste era rimasta a 1320');
+
+    d.finestra.scrollY = 1320;
+    d.cronologia('', 850);
+    d.finestra.scrollY = 600;
+    d.cronologia('#richieste', 1320);
+    assert.deepEqual(d.visibili(), ['richieste']);
+    assert.deepEqual(d.registro.scrollTo.at(-1), [0, 1320], 'Avanti ritrova Richieste');
+    d.voci[0].tocca();
+    assert.deepEqual(d.registro.scrollTo.at(-1), [0, 600], 'e Panoramica quella lasciata prima di Avanti');
+});
+
+test('tornando con Indietro a una sezione lasciata in cima, la pagina torna in cima', t => {
+    const d = dashboard(t);
+    d.finestra.scrollY = 0;
+    d.voci[1].tocca();
+    d.finestra.scrollY = 900;
+    d.cronologia('', 900);
+    assert.deepEqual(d.registro.scrollTo.at(-1), [0, 0]);
 });

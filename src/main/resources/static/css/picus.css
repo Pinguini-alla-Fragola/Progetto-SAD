@@ -162,6 +162,9 @@ code { font: .9em var(--font-mono); overflow-wrap: anywhere; }
 fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
 ::selection { background: var(--color-selection); color: var(--color-deep); }
 :focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+/* Dopo un tocco o un clic il contorno non si mostra, neppure sul fuoco spostato dalla pagina: resta per chi usa la
+   tastiera (modo-input.js). Vince sulle regole dei singoli componenti, che disegnano il contorno solo per la tastiera. */
+:root[data-input="puntatore"] :is(:focus-visible, :focus-visible *) { outline: none !important; }
 main:focus, .area-panel:focus { outline: none; }
 /* Campi in cui si scrive o si sceglie: niente anello colorato, il bordo prende il colore del testo e si ispessisce.
    I campi di testo risultano «visibili» anche al clic, quindi la stessa resa vale per mouse e tastiera. */
@@ -517,6 +520,15 @@ body[data-area] { background: var(--color-white); }
 @media (max-width: 660px) {
     .list-items > [role="listitem"] { content-visibility: auto; contain-intrinsic-size: auto 4.5rem; }
     .list-items > [role="listitem"]:is(:focus-within, :has([open], [aria-expanded="true"])) { content-visibility: visible; }
+}
+/* Con meno movimento richiesto scrivania.css spegne ogni animazione, compresa quella che fa comparire i puntini e il
+   caricamento: qui compaiono fermi e subito, senza attesa né pulsazione. */
+@media (prefers-reduced-motion: reduce) {
+    .list-view[aria-busy="true"] > .list-items:empty::before,
+    .list-view[aria-busy="true"] > .list-items:empty::after { opacity: 1; }
+    .btn[aria-busy="true"] { color: transparent; }
+    .btn[aria-busy="true"] > :not(.puntini) { opacity: 0; }
+    .btn[aria-busy="true"] .puntini { opacity: 1; }
 }
 
 /* Risposta al tocco: niente riquadro grigio del sistema né attesa del doppio tocco, il tocco si vede sull'elemento. */

@@ -6,6 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SOGLIA_TRASCINAMENTO, collegaTrascinamento } from '../../main/resources/static/js/barra-schede.js';
+import { collegaGestoIndietro } from '../../main/resources/static/js/gesto-indietro.js';
 
 /** Elenco di classi come classList, per leggere le classi nei controlli. */
 function classi() {
@@ -25,7 +26,8 @@ function barraFinta() {
     const doc = {
         defaultView: finestra,
         createElement: () => ({ className: '', hidden: false, offsetWidth: 56, style: {}, setAttribute() {} }),
-        elementFromPoint: x => ({ closest: () => voci[Math.floor(x / 100)] ?? null })
+        // Le voci occupano la barra da x = 0 a x = 300 e da y = 0 a y = 64: sopra c'è la pagina.
+        elementFromPoint: (x, y) => ({ closest: () => (y >= 0 && y <= 64 ? voci[Math.floor(x / 100)] : null) ?? null })
     };
     const barra = Object.assign(new EventTarget(), {
         ownerDocument: doc,
@@ -34,7 +36,7 @@ function barraFinta() {
         prepend(nodo) { this.cursore = nodo; },
         contains: nodo => voci.includes(nodo),
         setPointerCapture(id) { this.catture.push(id); },
-        getBoundingClientRect: () => ({ left: 0, right: 300, top: 0, width: 300, height: 64 }),
+        getBoundingClientRect: () => ({ left: 0, right: 300, top: 0, bottom: 64, width: 300, height: 64 }),
         querySelector(selettore) {
             if (selettore === '.pastiglia') return voci[0].pastiglia;
             if (selettore === 'a[aria-current="page"] .pastiglia') return voci.find(v => v.aperta)?.pastiglia ?? null;
@@ -51,8 +53,8 @@ function barraFinta() {
             }
         });
     }
-    const dito = (tipo, x, { id = 1, pointerType = 'touch', isPrimary = true } = {}) =>
-        barra.dispatchEvent(Object.assign(new Event(tipo), { clientX: x, pointerId: id, pointerType, isPrimary }));
+    const dito = (tipo, x, { y = 32, id = 1, pointerType = 'touch', isPrimary = true } = {}) =>
+        barra.dispatchEvent(Object.assign(new Event(tipo), { clientX: x, clientY: y, pointerId: id, pointerType, isPrimary }));
     /** Il clic che il browser manda da solo dopo il rilascio: isTrusted non si può impostare, si simula. */
     const clicDelSistema = () => {
         const evento = new Event('click', { cancelable: true });
@@ -62,7 +64,7 @@ function barraFinta() {
     };
     const sottoDito = () => voci.filter(v => v.classList.contains('sotto-dito')).map(v => v.nome);
     const collegata = collegaTrascinamento(barra);
-    return { barra, voci, dito, clicDelSistema, sottoDito, collegata, ritardati };
+    return { barra, doc, voci, dito, clicDelSistema, sottoDito, collegata, ritardati };
 }
 
 test('la pastiglia nasce sulla voce aperta, senza scivolare, e da lì in poi scivola', () => {
@@ -165,3 +167,70 @@ test('ogni nuova voce sotto il dito vibra una volta, nell\u2019app con il plugin
     dito('pointerup', 160);
     assert.deepEqual(vibrazioni, ['LIGHT', 'LIGHT'], 'Panoramica e Richieste; il rilascio non vibra di nuovo');
 });
+
+test('passando su una voce e uscendo dalla barra, di lato o verso l\u2019alto, al rilascio non si apre nulla', () => {
+    for (const uscita of [{ x: 299.5, y: 32, oltre: 310 }, { x: 150, y: -40 }]) {
+        const { barra, voci, dito, sottoDito } = barraFinta();
+        dito('pointerdown', 50);
+        dito('pointermove', 150);
+        assert.deepEqual(sottoDito(), ['richieste']);
+        dito('pointermove', uscita.oltre ?? uscita.x, { y: uscita.y });
+        assert.deepEqual(sottoDito(), [], 'fuori dalla barra nessuna voce resta accesa');
+        dito('pointerup', uscita.oltre ?? uscita.x, { y: uscita.y });
+        assert.deepEqual(voci.map(v => v.clic), [0, 0, 0], JSON.stringify(uscita));
+        assert.equal(barra.cursore.style.translate, '22px 8px', 'la pastiglia torna sulla sezione aperta');
+    }
+});
+
+test('nell\u2019app per iPhone, con anche il gesto Indietro collegato, il trascinamento sulla barra apre la voce senza tornare indietro', () => {
+    const { barra, doc, voci, dito } = barraFinta();
+    const ascoltatori = {};
+    Object.assign(doc, {
+        addEventListener: (tipo, fn) => (ascoltatori[tipo] ??= []).push(fn),
+        querySelector: () => null,
+        body: { append() {} }
+    });
+    finestraDelGesto(doc);
+    let indietro = 0;
+    let ms = 0;
+    collegaGestoIndietro(() => { indietro++; }, {
+        radice: doc, agente: 'Mozilla/5.0 (iPhone) PICUS-App/1.0.3 (iOS)', barraInBasso: () => true, adesso: () => ms
+    });
+    // Lo stesso dito arriva al documento come tocco e alla barra come puntatore, dall'icona di Panoramica.
+    const icona = { parentElement: null, scrollLeft: 0, scrollWidth: 0, clientWidth: 0,
+        closest: selettore => (selettore.includes('.barra-schede') ? barra : null) };
+    const tocco = (tipo, x) => {
+        for (const fn of ascoltatori[tipo] ?? []) fn({ touches: tipo === 'touchend' ? [] : [{ clientX: x, clientY: 32 }], target: icona });
+    };
+    tocco('touchstart', 50);
+    dito('pointerdown', 50);
+    for (const x of [90, 150, 210, 250]) {
+        ms += 16;
+        tocco('touchmove', x);
+        dito('pointermove', x);
+    }
+    dito('pointerup', 250);
+    tocco('touchend', 250);
+    assert.equal(voci[2].clic, 1, 'si apre la voce sotto il dito');
+    assert.equal(indietro, 0, 'e la pagina non torna subito alla sezione di prima');
+
+    // Sul contenuto lo stesso scorrimento continua a tornare indietro.
+    const contenuto = { parentElement: null, scrollLeft: 0, scrollWidth: 0, clientWidth: 0, closest: () => null };
+    const scorri = (tipo, x) => { for (const fn of ascoltatori[tipo] ?? []) fn({ touches: tipo === 'touchend' ? [] : [{ clientX: x, clientY: 400 }], target: contenuto }); };
+    scorri('touchstart', 50);
+    for (const x of [90, 150, 210, 250]) { ms += 16; scorri('touchmove', x); }
+    scorri('touchend', 250);
+    assert.equal(indietro, 1);
+});
+
+/** Quanto serve al gesto Indietro della finestra finta: stili calcolati e supporto dei selettori. */
+function finestraDelGesto(doc) {
+    Object.assign(doc.defaultView, {
+        getComputedStyle: () => ({ overflowX: 'visible' }),
+        CSS: { supports: () => false }
+    });
+    doc.createElement = (creaPrima => tag => (tag === 'div'
+        ? { className: '', style: { setProperty() {} }, setAttribute() {}, toggleAttribute() {}, append() {} }
+        : creaPrima(tag)))(doc.createElement);
+    doc.createElementNS = () => ({ setAttribute() {}, append() {} });
+}
