@@ -12,8 +12,7 @@ import { descriviPrivacy, initPrivacyBanco } from '../../main/resources/static/j
 import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
 
 const ENDPOINT = '/api/richieste/privacy';
-const NON_RISPONDE_ATTIVO = 'Il servizio che oscura i dati non risponde: finché non torna, le OPT inviano le richieste '
-    + 'senza descrizione.';
+const NON_RISPONDE_ATTIVO = 'Finché il servizio non torna, le OPT inviano le richieste senza descrizione.';
 
 const nodo = (tag, id, campi = {}) => Object.assign(new NodoFinto(tag, { id }), campi);
 
@@ -121,9 +120,9 @@ test('la scheda si legge quando si vede: interruttore acceso, data della scelta 
     assert.equal(pagina.stato.textContent, 'Attivo dal 5 dic 2026, 10:30');
     assert.equal(pagina.stato.dataset.tono, 'ok');
     assert.equal(pagina.rigaServizio.hidden, false);
-    assert.equal(pagina.statoServizio.textContent, 'Disponibile');
+    assert.equal(pagina.statoServizio.textContent, 'Servizio attivo');
     assert.equal(pagina.statoServizio.dataset.tono, 'ok');
-    assert.equal(pagina.spiegaServizio.textContent, 'Il servizio che oscura i dati risponde.');
+    assert.equal(pagina.spiegaServizio.textContent, '', 'con il servizio attivo non serve spiegare nulla');
 
     await pagina.mostraScheda();
     assert.equal(pagina.letture(), 1, 'tornare sulla scheda nella stessa apertura non rilegge');
@@ -150,7 +149,7 @@ test('con il servizio non disponibile lo dice, con il testo giusto per l’inter
     const server = serverPrivacy({ servizioDisponibile: false, aggiornataIl: null });
     const pagina = paginaPrivacy(t, server, { visibile: true });
     await pagina.avvia();
-    assert.equal(pagina.statoServizio.textContent, 'Non disponibile');
+    assert.equal(pagina.statoServizio.textContent, 'Servizio non disponibile');
     assert.equal(pagina.statoServizio.dataset.tono, 'no');
     assert.equal(pagina.spiegaServizio.textContent, NON_RISPONDE_ATTIVO);
     assert.equal(pagina.stato.textContent, '', 'senza modifiche registrate l’interruttore basta');
@@ -356,9 +355,8 @@ test('descriviPrivacy: data della scelta solo se c’è, servizio con il testo p
     assert.deepEqual(descriviPrivacy({ oscuramentoAttivo: false, servizioDisponibile: false, aggiornataIl: null }), {
         stato: { testo: '', tono: '' },
         servizio: {
-            testo: 'Non disponibile', tono: 'no',
-            spiega: 'Il servizio che oscura i dati non risponde: se attivi l’oscuramento, finché non torna le OPT '
-                + 'inviano le richieste senza descrizione.'
+            testo: 'Servizio non disponibile', tono: 'no',
+            spiega: 'Se attivi l’oscuramento, finché il servizio non torna le OPT inviano le richieste senza descrizione.'
         }
     });
     assert.equal(descriviPrivacy({ oscuramentoAttivo: true, servizioDisponibile: false }).servizio.spiega, NON_RISPONDE_ATTIVO);

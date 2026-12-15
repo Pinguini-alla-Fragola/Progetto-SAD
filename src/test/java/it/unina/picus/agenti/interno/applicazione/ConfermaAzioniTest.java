@@ -33,6 +33,7 @@ import it.unina.picus.agenti.interno.dominio.AzionePreparata;
 import it.unina.picus.agenti.interno.dominio.Collegamento;
 import it.unina.picus.agenti.interno.dominio.StatoAzione;
 import it.unina.picus.agenti.interno.dominio.TipoAzione;
+import it.unina.picus.comunicazioni.api.NotificheAssistentiApi;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 
@@ -45,6 +46,7 @@ class ConfermaAzioniTest {
     private final ArchivioAzioni archivio = mock(ArchivioAzioni.class);
     private final ArchivioAssistenti assistenti = mock(ArchivioAssistenti.class);
     private final ServizioImpostazioniAssistenti impostazioni = mock(ServizioImpostazioniAssistenti.class);
+    private final NotificheAssistentiApi notifiche = mock(NotificheAssistentiApi.class);
     private final IdentitaAutenticata attore = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.OPT);
     private final Esecutore esecutore = new Esecutore();
     private ConfermaAzioni conferme;
@@ -53,7 +55,7 @@ class ConfermaAzioniTest {
     @BeforeEach
     void prepara() {
         conferme = new ConfermaAzioni(archivio, assistenti, impostazioni, List.of(esecutore),
-                Clock.fixed(ADESSO, ZoneOffset.UTC), TransactionOperations.withoutTransaction());
+                Clock.fixed(ADESSO, ZoneOffset.UTC), TransactionOperations.withoutTransaction(), notifiche);
         azione = new AzionePreparata(UUID.randomUUID(), attore.accountId(), RuoloUtente.OPT, COLLEGAMENTO,
                 TipoAzione.CONFERMA_LETTURA, Map.of(), ADESSO.minusSeconds(60),
                 ADESSO.minusSeconds(60).plus(AzionePreparata.DURATA), StatoAzione.IN_ATTESA, null, null);
@@ -157,7 +159,7 @@ class ConfermaAzioniTest {
                 .satisfies(voce -> assertThat(voce.assistente()).isEqualTo("Assistente di prova"));
 
         assertThatThrownBy(() -> new ConfermaAzioni(archivio, assistenti, impostazioni,
-                List.of(esecutore, new Esecutore()), Clock.systemUTC(), TransactionOperations.withoutTransaction()))
+                List.of(esecutore, new Esecutore()), Clock.systemUTC(), TransactionOperations.withoutTransaction(), notifiche))
                 .isInstanceOf(IllegalStateException.class);
     }
 

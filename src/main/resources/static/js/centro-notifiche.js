@@ -4,7 +4,8 @@ import { api } from './area-client.js';
 import { caricaComuni } from './catalogo-condiviso.js';
 import { inSerie, numeroMostrato } from './contatori.js';
 import { el, elSvg } from './dom.js';
-import { formattaDataOra } from './formato-data.js';
+import { EVENTO_AZIONI_ASSISTENTI } from './eventi-area.js';
+import { formattaDataOra, formattaOra } from './formato-data.js';
 import { LetturaRecente } from './lettura-recente.js';
 import { collegaPannelloTestata } from './pannello-testata.js';
 import { registraErrore } from './registro-errori.js';
@@ -43,8 +44,41 @@ const RITORNI = Object.freeze({
     PROPOSTA_APPUNTAMENTO: 'assegnazioni', PROPOSTA_ACCETTATA: 'assegnazioni'
 });
 
-/** {@return titolo della notifica} */
-export function titoloNotifica(notifica) {
+/** Tipo della notifica di un'azione preparata da un assistente AI, che si conferma o si annulla dalla notifica. */
+export const TIPO_AZIONE_ASSISTENTE = 'AZIONE_ASSISTENTE';
+
+/** {@return il testo con la prima lettera minuscola, per metterlo dopo «Da confermare:»} */
+const minuscola = testo => (testo ? testo.charAt(0).toLocaleLowerCase('it-IT') + testo.slice(1) : '');
+
+/**
+ * {@return a che punto è l'azione di una notifica: «attesa» finché si può scegliere, poi «ESEGUITA», «NON_RIUSCITA»,
+ * «ANNULLATA» o «scaduta»}
+ *
+ * @param {object} azione azione della notifica
+ * @param {number} [adesso] istante attuale, in millisecondi
+ */
+export function statoAzione(azione, adesso = Date.now()) {
+    if (azione.esito) return azione.esito;
+    return Date.parse(azione.scadeIl) > adesso ? 'attesa' : 'scaduta';
+}
+
+/** Titolo della notifica di un'azione, per come è andata. */
+const TITOLI_AZIONE = Object.freeze({
+    attesa: azione => `Da confermare: ${minuscola(azione.etichetta)}`,
+    ESEGUITA: azione => `Fatto: ${minuscola(azione.etichetta)}`,
+    NON_RIUSCITA: azione => `Non riuscita: ${minuscola(azione.etichetta)}`,
+    ANNULLATA: () => 'Annullata: non è cambiato nulla',
+    scaduta: () => 'Scaduta: non è partita'
+});
+
+/**
+ * {@return titolo della notifica}
+ *
+ * @param {object} notifica notifica del server
+ * @param {number} [adesso] istante attuale, per le azioni che scadono
+ */
+export function titoloNotifica(notifica, adesso = Date.now()) {
+    if (notifica.azione) return TITOLI_AZIONE[statoAzione(notifica.azione, adesso)]?.(notifica.azione) ?? 'Azione di un assistente';
     return TITOLI[notifica.tipo] ?? 'Notifica';
 }
 
@@ -56,6 +90,7 @@ export function titoloNotifica(notifica) {
  * @param {string} area area dell'account: banco, opt o operatore
  */
 export function indirizzoNotifica(notifica, area) {
+    if (notifica.azione) return '/assistenti/azioni/' + encodeURIComponent(notifica.azione.id);
     if (notifica.contattoId) return '/richieste/contatti/' + encodeURIComponent(notifica.contattoId);
     if (notifica.richiestaId) {
         const ritorno = area === 'banco' ? 'coda' : RITORNI[notifica.tipo];
@@ -76,6 +111,11 @@ export function indirizzoNotifica(notifica, area) {
  * @param {Map<string, string>} comuni nomi dei comuni per codice
  */
 export function dettaglioNotifica(notifica, comuni = new Map()) {
+    if (notifica.azione) {
+        const { riepilogo, assistente } = notifica.azione;
+        const inizio = riepilogo ? riepilogo.trim() + (/[.!?]$/.test(riepilogo.trim()) ? ' ' : '. ') : '';
+        return `${inizio}Preparata da ${assistente}.`;
+    }
     if (notifica.trimestre) return `${notifica.trimestre}° trimestre ${notifica.anno}`;
     const comune = notifica.comuneCodice && (comuni.get(notifica.comuneCodice) ?? notifica.comuneCodice);
     return [notifica.nomeMisura, comune].filter(Boolean).join(' · ');
@@ -122,6 +162,7 @@ export function motivoErrore(causa) {
 
 /** {@return testo dell'elenco vuoto per i filtri scelti} */
 export function testoVuoto({ categoria, etichetta, soloNonLette }) {
+    if (categoria === 'da_confermare') return 'Nessuna azione da confermare.';
     const quali = soloNonLette ? 'Nessuna notifica non letta' : 'Nessuna notifica';
     return categoria && etichetta ? `${quali} in ${etichetta}.` : `${quali}.`;
 }
@@ -134,7 +175,9 @@ export function testoVuoto({ categoria, etichetta, soloNonLette }) {
  * @param {{area: string, comuni: Map<string, string>, apri: Function, segna: Function}} contesto area dell'account,
  *        nomi dei comuni e azioni su clic del collegamento e del pulsante
  */
-export function rigaNotifica(notifica, { area, comuni, apri, segna }) {
+export function rigaNotifica(notifica, contesto) {
+    if (notifica.azione) return disegnaAzione(el('li'), notifica, contesto);
+    const { area, comuni, apri, segna } = contesto;
     const voce = el('li', null, 'notifica');
     const letta = Boolean(notifica.lettaIl);
     voce.dataset.letta = String(letta);
@@ -162,6 +205,60 @@ export function rigaNotifica(notifica, { area, comuni, apri, segna }) {
 }
 
 /**
+ * Riempie la riga della notifica di un'azione preparata da un assistente: titolo, dettaglio, ora e scadenza; finché si
+ * può scegliere, «Conferma» e «Annulla», o «Completa e conferma» che apre la pagina dell'azione. Dopo la scelta o la
+ * scadenza la stessa riga si ridisegna senza pulsanti.
+ *
+ * @param {HTMLElement} voce riga dell'elenco, vuota o già disegnata
+ * @param {object} notifica notifica del server, con l'azione
+ * @param {{area: string, apri: Function, decidi?: Function, adesso?: () => number}} contesto area dell'account,
+ *        azioni su clic del collegamento e dei pulsanti, istante attuale
+ */
+export function disegnaAzione(voce, notifica, { area, apri, decidi, adesso = () => Date.now() }) {
+    const { azione } = notifica;
+    const istante = adesso();
+    const stato = statoAzione(azione, istante);
+    const attesa = stato === 'attesa';
+    const letta = Boolean(notifica.lettaIl) || !attesa;
+    voce.replaceChildren();
+    voce.className = attesa ? 'notifica notifica-assistente' : 'notifica';
+    voce.dataset.letta = String(letta);
+    voce.dataset.azione = stato;
+    const collegamento = el('a', null, 'notifica-apri');
+    collegamento.href = indirizzoNotifica(notifica, area);
+    const titolo = el('span', titoloNotifica(notifica, istante), 'notifica-titolo');
+    if (!letta) titolo.append(el('span', ', non letta', 'sr-only'));
+    const quando = el('time', formattaDataOra(notifica.registrataIl), 'notifica-quando');
+    quando.dateTime = notifica.registrataIl;
+    if (attesa) quando.append(' · ', el('span', `scade alle ${formattaOra(azione.scadeIl)}`, 'notifica-scade'));
+    collegamento.append(titolo, el('span', dettaglioNotifica(notifica), 'notifica-dettaglio'), quando);
+    collegamento.addEventListener('click', evento => apri(notifica, collegamento, evento));
+    const comandi = el('div', null, 'notifica-comandi');
+    if (attesa && azione.completa) {
+        const completa = el('a', 'Completa e conferma', 'btn btn-secondary btn-sm');
+        completa.href = collegamento.href;
+        comandi.append(completa);
+    } else if (attesa) {
+        for (const [testo, passo, classe] of [['Conferma', 'conferma', 'btn btn-primary btn-sm'],
+            ['Annulla', 'annullamento', 'btn btn-ghost btn-sm']]) {
+            const pulsante = el('button', testo, classe);
+            pulsante.type = 'button';
+            pulsante.setAttribute('aria-label', `${testo}: ${minuscola(azione.etichetta)}`);
+            pulsante.addEventListener('click', () => decidi?.(notifica, voce, passo, pulsante));
+            comandi.append(pulsante);
+        }
+    }
+    voce.append(collegamento, comandi);
+    return voce;
+}
+
+/** {@return il testo da annunciare dopo una scelta sull'azione di una notifica} */
+function testoScelta(passo, risposta) {
+    if (passo === 'annullamento') return 'Annullata: non è cambiato nulla.';
+    return risposta?.messaggio || 'Fatto.';
+}
+
+/**
  * Campanella della testata e suo pannello (#384). Il contatore si rilegge all'apertura della pagina, a ogni segnale
  * sulle notifiche (#441), all'apertura del pannello e dopo ogni lettura; l'elenco si legge quando il pannello si apre e
  * quando cambiano i filtri, e a pannello aperto si rilegge con i segnali. Aprire una notifica non letta la segna come
@@ -185,7 +282,14 @@ class CentroNotifiche {
     vista = null;
     segnaTutteInCorso = false;
 
-    constructor(pannello, doc, leggi, finestra, segui) {
+    /** Timer della prima scadenza tra le azioni in attesa mostrate. */
+    timerScadenza = null;
+
+    /** Notifiche di cui si sta registrando la lettura prima di aprirne la pagina. */
+    inApertura = new Set();
+
+    constructor(pannello, doc, leggi, finestra, segui, adesso) {
+        this.adesso = adesso;
         this.pannello = pannello;
         this.doc = doc;
         this.leggi = leggi;
@@ -212,7 +316,9 @@ class CentroNotifiche {
         this.azioniRiga = {
             area: this.area,
             apri: (notifica, collegamento, evento) => this.apri(notifica, collegamento, evento),
-            segna: (notifica, voce, collegamento, pulsante) => this.segnaDaPulsante(notifica, voce, collegamento, pulsante)
+            segna: (notifica, voce, collegamento, pulsante) => this.segnaDaPulsante(notifica, voce, collegamento, pulsante),
+            decidi: (notifica, voce, passo, pulsante) => this.decidi(notifica, voce, passo, pulsante),
+            adesso: () => this.adesso()
         };
     }
 
@@ -470,6 +576,7 @@ class CentroNotifiche {
         this.aggiornaSegnaTutte();
         parti.stato.textContent = this.mostrate.length ? '' : testoVuoto(filtro);
         if (!this.mostrate.length) this.annuncia(parti.stato.textContent);
+        this.programmaScadenza();
         return righe;
     }
 
@@ -507,13 +614,26 @@ class CentroNotifiche {
         void this.aggiornaContatore();
     }
 
-    /** Prima si registra la lettura, poi si apre la pagina: la richiesta non si perde con la navigazione. */
+    /**
+     * Prima si registra la lettura, poi si apre la pagina: la richiesta non si perde con la navigazione. Un altro tocco
+     * sulla stessa notifica mentre la lettura è in corso non la ripete e non apre una seconda pagina, anche se il
+     * pannello l'ha ridisegnata, già letta, nel frattempo.
+     */
     apri(notifica, collegamento, evento) {
-        if (notifica.lettaIl || !clicSemplice(evento)) return;
+        if (!clicSemplice(evento)) return;
+        if (this.inApertura.has(notifica.id)) {
+            evento.preventDefault();
+            return;
+        }
+        if (notifica.lettaIl) return;
         evento.preventDefault();
+        this.inApertura.add(notifica.id);
         void this.segnaLetta(notifica)
             .catch(causa => registraErrore('Lettura della notifica non registrata', causa))
-            .finally(() => this.finestra.location.assign(collegamento.href));
+            .finally(() => {
+                this.inApertura.delete(notifica.id);
+                this.finestra.location.assign(collegamento.href);
+            });
     }
 
     /** aria-disabled e non disabled: un pulsante disabilitato perderebbe il focus durante la lettura. */
@@ -537,6 +657,64 @@ class CentroNotifiche {
         collegamento.querySelector('.sr-only')?.remove();
         pulsante.remove();
         collegamento.focus();
+    }
+
+    /**
+     * Conferma o annulla l'azione di una notifica. La riga si ridisegna con l'esito e il contatore si rilegge, perché il
+     * server segna la notifica come letta. Se l'azione non si può più scegliere (scaduta, già conclusa), si dice il
+     * motivo e si rilegge l'elenco; un errore di rete lascia i pulsanti per riprovare.
+     */
+    async decidi(notifica, voce, passo, pulsante) {
+        const comandi = [...voce.querySelectorAll('.notifica-comandi button')];
+        if (pulsante.getAttribute('aria-disabled') === 'true') return;
+        for (const comando of comandi) comando.setAttribute('aria-disabled', 'true');
+        try {
+            const risposta = await this.leggi(`/api/assistenti/azioni/${encodeURIComponent(notifica.azione.id)}/${passo}`,
+                { method: 'POST' });
+            notifica.azione.esito = risposta?.esito ?? (passo === 'conferma' ? 'ESEGUITA' : 'ANNULLATA');
+            notifica.lettaIl ??= new Date(this.adesso()).toISOString();
+            disegnaAzione(voce, notifica, { ...this.azioniRiga, comuni: new Map() });
+            voce.querySelector('a')?.focus();
+            this.annuncia(testoScelta(passo, risposta));
+        } catch (causa) {
+            if (!causa?.stato || [401, 403, 429].includes(causa.stato)) {
+                for (const comando of comandi) comando.removeAttribute('aria-disabled');
+                this.annuncia('Scelta non registrata. ' + motivoErrore(causa));
+                return;
+            }
+            this.annuncia(causa.messaggioServer || motivoErrore(causa));
+            await this.rileggiAperto().catch(errore => registraErrore('Notifiche non rilette', errore));
+        }
+        void this.aggiornaContatore();
+        this.doc.dispatchEvent(new CustomEvent(EVENTO_AZIONI_ASSISTENTI));
+    }
+
+    /**
+     * Alla prima scadenza tra le azioni in attesa mostrate, le loro righe diventano «Scaduta» e il contatore si
+     * rilegge: le azioni scadute non contano tra le non lette.
+     */
+    programmaScadenza() {
+        clearTimeout(this.timerScadenza);
+        const adesso = this.adesso();
+        const scadenze = this.mostrate.filter(notifica => notifica.azione && statoAzione(notifica.azione, adesso) === 'attesa')
+            .map(notifica => Date.parse(notifica.azione.scadeIl));
+        if (!scadenze.length) return;
+        this.timerScadenza = setTimeout(() => this.segnaScadute(), Math.min(2 ** 31 - 1, Math.min(...scadenze) - adesso + 250));
+        this.timerScadenza?.unref?.();
+    }
+
+    segnaScadute() {
+        const adesso = this.adesso();
+        const { elenco } = this.parti;
+        let scadute = 0;
+        this.mostrate.forEach((notifica, indice) => {
+            const voce = elenco.children[indice];
+            if (!notifica.azione || voce?.dataset.azione !== 'attesa' || statoAzione(notifica.azione, adesso) !== 'scaduta') return;
+            disegnaAzione(voce, notifica, { ...this.azioniRiga, comuni: new Map() });
+            scadute += 1;
+        });
+        if (scadute) void this.aggiornaContatore();
+        this.programmaScadenza();
     }
 
     /**
@@ -569,14 +747,16 @@ class CentroNotifiche {
  * restano come sono.
  *
  * @param {Document} doc pagina con la campanella
- * @param {{leggi?: typeof api, finestra?: Window, segui?: typeof iscrivi}} dipendenze chiamate al server, finestra e
- *     iscrizione ai segnali del server, sostituibili nei test
+ * @param {{leggi?: typeof api, finestra?: Window, segui?: typeof iscrivi, adesso?: () => number}} dipendenze chiamate
+ *     al server, finestra, iscrizione ai segnali del server e istante attuale, sostituibili nei test
  * @returns {CentroNotifiche | null} centro collegato, con area e aggiornaContatore
  */
-export function collegaCentroNotifiche(doc = document, { leggi = api, finestra = window, segui = iscrivi } = {}) {
+export function collegaCentroNotifiche(doc = document, {
+    leggi = api, finestra = window, segui = iscrivi, adesso = () => Date.now()
+} = {}) {
     const pannello = doc.getElementById('centro-notifiche');
     if (!pannello) return null;
-    const centro = new CentroNotifiche(pannello, doc, leggi, finestra, segui);
+    const centro = new CentroNotifiche(pannello, doc, leggi, finestra, segui, adesso);
     centro.collega();
     return centro;
 }

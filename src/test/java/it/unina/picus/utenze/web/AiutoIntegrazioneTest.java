@@ -82,9 +82,8 @@ class AiutoIntegrazioneTest {
             assertThat(informativa.id()).as(percorso).contains("menu-account");
             assertThat(informativa.conClasse("nav-link")).as(percorso)
                 .extracting(a -> a.getAttributeValue("href")).contains(dashboard);
-            assertThat(informativa.tutti("a").stream()
-                .anyMatch(a -> PREFERENZE_EMAIL.equals(a.getAttributeValue("href"))))
-                .as("preferenze email per %s in %s", ruolo, percorso).isEqualTo(ruolo != RuoloUtente.BANCO);
+            assertThat(informativa.tutti("a")).as("niente preferenze email per %s in %s", ruolo, percorso)
+                .extracting(a -> a.getAttributeValue("href")).doesNotContain(PREFERENZE_EMAIL);
         }
     }
 
@@ -98,7 +97,7 @@ class AiutoIntegrazioneTest {
             .andExpect(status().isOk())
             .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
             .andExpect(content().string(allOf(containsString("<h1>Manuale d’uso</h1>"),
-                containsString("datetime=\"2026-12-13\""), not(containsString("manuale-versione")),
+                containsString("datetime=\"2026-12-14\""), not(containsString("manuale-versione")),
                 containsString("id=\"" + area + "-"))));
         for (String altra : AREE) {
             if (!altra.equals(area)) {
@@ -108,7 +107,7 @@ class AiutoIntegrazioneTest {
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"/login", "/attiva", "/recupera", "/legale/termini", "/legale/informativa"})
+    @ValueSource(strings = {"/login", "/attiva", "/recupera", "/legale/termini"})
     @DisplayName("Le pagine di accesso e i testi legali collegano entrambe le informative")
     void collegamentiPubblici(String percorso) throws Exception {
         DocumentoHtml pagina = pagina(mvc.perform(get(percorso).accept(MediaType.TEXT_HTML)));
@@ -137,9 +136,21 @@ class AiutoIntegrazioneTest {
     }
 
     @Test
-    @DisplayName("Login, manuale e informative seguono la durata configurata per il cookie di accesso")
+    @DisplayName("Il login rimanda a Cookie policy e Privacy policy e non indica la durata dell'accesso")
+    void loginConInformative() throws Exception {
+        String html = mvc.perform(get("/login").accept(MediaType.TEXT_HTML))
+            .andExpect(status().isOk())
+            .andExpect(content().string(allOf(not(containsString("36 ore")), not(containsString("30 giorni")))))
+            .andReturn().getResponse().getContentAsString();
+
+        assertThat(DocumentoHtml.di(html).tutti("a")).extracting(a -> a.getAttributeValue("href"))
+            .contains(COOKIE, PRIVACY);
+    }
+
+    @Test
+    @DisplayName("Manuale e informative seguono la durata configurata per il cookie di accesso")
     void durataConfigurata() throws Exception {
-        for (String percorso : List.of("/login", COOKIE, PRIVACY)) {
+        for (String percorso : List.of(COOKIE, PRIVACY)) {
             mvc.perform(get(percorso)).andExpect(status().isOk())
                 .andExpect(content().string(allOf(containsString("36 ore"), not(containsString("30 giorni")))));
         }

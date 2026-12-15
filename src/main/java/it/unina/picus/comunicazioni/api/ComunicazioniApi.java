@@ -75,10 +75,37 @@ public final class ComunicazioniApi {
      * @param trimestre numero del trimestre delle schede complete, da 1 a 4
      * @param nomeMisura misura della pratica, se nota
      * @param comuneCodice comune della pratica, se noto
+     * @param azione azione preparata da un assistente, solo per {@link TipoAvviso#AZIONE_ASSISTENTE}
      */
     public record Notifica(UUID id, TipoAvviso tipo, CategoriaNotifica categoria, Instant registrataIl,
             Instant lettaIl, UUID richiestaId, UUID contattoId, UUID comunicazioneId, Integer anno,
-            Integer trimestre, String nomeMisura, String comuneCodice) {}
+            Integer trimestre, String nomeMisura, String comuneCodice, AzioneNotificata azione) {}
+
+    /**
+     * Azione preparata da un assistente che aspetta la conferma della persona in PICUS. Testi scritti da PICUS, senza
+     * dati degli assistiti.
+     *
+     * @param id identificativo dell'azione, per confermarla o annullarla
+     * @param tipo nome dello strumento che l'ha preparata
+     * @param etichetta nome dell'azione
+     * @param riepilogo cosa farà l'azione
+     * @param assistente nome dell'assistente che l'ha preparata
+     * @param scadeIl istante oltre il quale non si conferma più
+     * @param esito {@code null} finché è in attesa
+     * @param completa se va completata nella pagina dell'azione prima di confermarla
+     */
+    public record AzioneNotificata(UUID id, String tipo, String etichetta, String riepilogo, String assistente,
+            Instant scadeIl, EsitoAzioneNotificata esito, boolean completa) {}
+
+    /** Come è finita un'azione notificata. */
+    public enum EsitoAzioneNotificata {
+        /** Confermata ed eseguita. */
+        ESEGUITA,
+        /** Confermata ma PICUS non l'ha potuta eseguire. */
+        NON_RIUSCITA,
+        /** Annullata dalla persona. */
+        ANNULLATA
+    }
 
     /** Filtri del centro notifiche: ogni tipo notificabile appartiene a uno solo. */
     public enum CategoriaNotifica {
@@ -89,7 +116,9 @@ public final class ComunicazioniApi {
         /** Comunicazioni e promemoria ricevuti dal Banco. */
         COMUNICAZIONI,
         /** Rendicontazione trimestrale. */
-        MONITORAGGIO;
+        MONITORAGGIO,
+        /** Azioni preparate da un assistente che aspettano la conferma della persona. */
+        DA_CONFERMARE;
 
         /** {@return tipi notificabili della categoria} */
         public Set<TipoAvviso> tipi() {
@@ -135,7 +164,9 @@ public final class ComunicazioniApi {
         /** Al Banco: ogni operatore attivo ha inviato la scheda del trimestre. */
         SCHEDE_TRIMESTRE_COMPLETE(CategoriaNotifica.MONITORAGGIO),
         /** Al Banco: un trimestre già completo attende di nuovo delle schede, per esempio di un operatore attivato. */
-        SCHEDE_TRIMESTRE_RIAPERTO(CategoriaNotifica.MONITORAGGIO);
+        SCHEDE_TRIMESTRE_RIAPERTO(CategoriaNotifica.MONITORAGGIO),
+        /** All'account per cui un assistente ha preparato un'azione da confermare in PICUS. */
+        AZIONE_ASSISTENTE(CategoriaNotifica.DA_CONFERMARE);
 
         private final CategoriaNotifica categoria;
 

@@ -86,18 +86,11 @@
             <li><strong>Proteggere accessi e dati.</strong> Per prevenire abusi, ricostruire operazioni e gestire
                 incidenti si valuta l’interesse legittimo del Banco alla sicurezza (art. 6.1.f), limitando
                 informazioni, accessi e tempi di conservazione.</li>
-            <li><strong>Stimare le aperture delle email.</strong> Per capire se gli avvisi via email sono utili,
-                si valuta l’interesse legittimo del Banco (art. 6.1.f). Il titolare deve verificare che il
-                trattamento sia necessario e che i tuoi diritti e interessi non prevalgano. Come indicato dal
-                Garante, le statistiche complessive sulle aperture si possono raccogliere senza consenso solo
-                se si impedisce di misurare il comportamento del singolo destinatario. Puoi
-                <a href="#diritti">opporti al trattamento</a> (art. 21). Dal profilo puoi
-                <a href="#email">disattivare la misurazione per le email successive</a> senza perdere gli avvisi.</li>
         </ul>
         <p>Senza i dati di accesso non puoi usare l’area riservata. Per OPT e operatori l’attivazione richiede
             l’accettazione dei Termini. Se mancano dati necessari a una pratica o alla scheda, per esempio
-            il codice fiscale per la scheda operatore, non puoi completare quell’invio. Foto, passkey
-            e misurazione delle email restano facoltative.</p>
+            il codice fiscale per la scheda operatore, non puoi completare quell’invio. Foto e passkey
+            restano facoltative.</p>
         <h3>Come si prendono le decisioni</h3>
         <p>PICUS ordina gli erogatori anche per vicinanza, tipologia e carico di lavoro. Il Banco sceglie
             chi contattare, assegna la pratica e conferma l’appuntamento. La revoca di un account può annullare
@@ -141,22 +134,22 @@
         <p><strong>In PICUS</strong> il Banco vede quale account ha confermato la lettura e quando. Di norma
             la prima apertura della comunicazione nell’app vale come conferma. Se il Banco ha scelto la modalità
             esplicita, conta il pulsante «Confermo la lettura».</p>
-        <p><strong>Nella posta</strong> il caricamento di un’immagine invisibile può stimare l’apertura
-            degli avvisi HTML di comunicazioni, promemoria e solleciti. Non vale come conferma di lettura.
-            Alcuni programmi scaricano le immagini in anticipo o le bloccano. Attivazione, recupero, messaggi
-            di sicurezza e versioni solo testo sono esclusi.</p>
-        <p>La misurazione delle aperture è attiva per impostazione predefinita. Il Banco può disattivarla.
-            Il pixel ha un codice comune a tutti i destinatari dello stesso invio. Viene inserito solo se
-            ci sono almeno 10 destinatari misurabili. Il conteggio inizia quando almeno 10 email con il pixel
-            sono state inviate con successo. Ogni caricamento valido, anche ripetuto, aumenta il totale.
-            Le aperture possono quindi superare gli invii.</p>
-        <p>Il Banco vede i totali per mese di invio e tipo di messaggio. La misurazione non associa le aperture
-            agli account e non conserva IP o dati del programma di posta.</p>
-        <p>OPT e operatori possono escludersi all’attivazione o in <strong>Profilo → Email e privacy → Misurazione
-            delle aperture</strong> e riattivare la funzione in seguito. L’esclusione vale per le email successive.
-            Le email già ricevute conservano l’immagine comune e possono ancora contribuire ai totali. Leggi
-            l’<a href="/legale/informativa">informativa sulla misurazione delle aperture</a>.</p>
-        <p th:replace="~{legale/comune :: sceltaEmail}"></p>
+        <p><strong>Nella posta</strong> gli avvisi di comunicazioni, promemoria e solleciti contengono solo il
+            pulsante per aprire la comunicazione in PICUS, senza immagini invisibili. Il pulsante porta un codice
+            casuale, diverso per ogni destinatario. Quando lo usi dopo l’accesso con il tuo account, PICUS salva sul
+            tuo avviso la data e l’ora del primo clic. Non contano i clic successivi, quelli fatti con un altro
+            account e quelli dei filtri antispam. Se apri la comunicazione direttamente da PICUS, non si registra
+            nessun clic.</p>
+        <p><strong>A cosa serve e chi lo vede.</strong> Il conteggio serve a capire se gli avvisi via email
+            aiutano a raggiungere i destinatari. Per ogni comunicazione il Banco vede solo quante persone hanno
+            ricevuto l’email con il pulsante e quante l’hanno aperta da lì, senza nomi. Con pochi destinatari il
+            totale può far capire chi ha usato il pulsante. La data del clic si conserva con l’avviso della
+            comunicazione.</p>
+        <p><strong>Il clic non è una conferma di lettura.</strong> Resta un dato separato, anche quando il Banco
+            chiede il pulsante «Confermo la lettura». Il Banco vede chi ha confermato la lettura, non chi ha usato
+            il pulsante dell’email.</p>
+        <p>Prima dell’uso con persone reali il titolare deve confermare la base giuridica di questo conteggio e
+            il tempo di conservazione.</p>
     </section>
 
     <section class="manuale-sezione" id="tempi" aria-labelledby="titolo-tempi">
@@ -172,9 +165,6 @@
                 prevede 5 anni dalla revoca per lo storico. Nella versione attuale quel termine limita il
                 ripristino del profilo e la visibilità di alcune pratiche. Le schede già inviate restano nei
                 riepiloghi e la cancellazione automatica completa non è ancora garantita.</li>
-            <li><strong>Aperture email.</strong> Il codice comune scade 168 ore dopo l’ultima email
-                inviata con successo per quella campagna. I totali si conservano per 12 mesi dalla fine
-                del mese d’invio. La preferenza dell’account è registrata separatamente.</li>
             <li><strong>Altre copie.</strong> La procedura standard di backup, se eseguita, rimuove le copie
                 locali più vecchie di 14 giorni. Il titolare deve ancora fissare e verificare i tempi per
                 comunicazioni, allegati, prove delle scelte, registri tecnici e copie esterne in base alle

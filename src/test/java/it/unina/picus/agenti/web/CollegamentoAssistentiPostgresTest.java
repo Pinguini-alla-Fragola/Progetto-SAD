@@ -245,16 +245,23 @@ class CollegamentoAssistentiPostgresTest {
     }
 
     @Test
-    @DisplayName("Un client di un dominio non ammesso non arriva al consenso")
+    @DisplayName("Un client di un dominio non ammesso non arriva al consenso: la pagina spiega che il Banco è avvisato")
     void dominioNonAmmesso() throws Exception {
         String altro = "https://altro.example/client.json";
         documenti.pubblica(new DocumentoClient(URI.create(altro), "Altro assistente",
                 List.of("https://altro.example/callback")));
         AssistenteDiProva sconosciuto = new AssistenteDiProva(mvc, altro, "https://altro.example/callback");
 
-        browserOpt.esegui(sconosciuto.autorizzazione(AssistenteDiProva.verificatore(), "s", LETTURA,
+        String pagina = browserOpt.esegui(sconosciuto.autorizzazione(AssistenteDiProva.verificatore(), "s", LETTURA,
                         AssistenteDiProva.RISORSA, "https://altro.example/callback"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isFound()).andReturn().getResponse().getRedirectedUrl();
+        assertThat(pagina).endsWith(ConfigurazioneAssistenti.PAGINA_CONSENSO + "?bloccato=non-ammesso");
+        browserOpt.get(ConfigurazioneAssistenti.PAGINA_CONSENSO + "?bloccato=non-ammesso")
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("abbiamo avvisato il Banco")))
+                .andExpect(content().string(not(containsString("name=\"scope\""))));
+        assertThat(jdbc.queryForObject("select count(*) from agenti_tentativi where host = 'altro.example'",
+                Integer.class)).isEqualTo(1);
     }
 
     @Test
@@ -607,21 +614,23 @@ class CollegamentoAssistentiPostgresTest {
     }
 
     @Test
-    @DisplayName("La pagina «Assistenti AI» mostra l'indirizzo da dare all'assistente e quelli collegati")
-    void paginaAssistenti() throws Exception {
+    @DisplayName("«Assistenti AI» è una scheda del profilo: l'indirizzo e i collegati arrivano dalle API dell'account")
+    void schedaAssistenti() throws Exception {
         browserOpt.get("/assistenti")
+                .andExpect(status().isFound())
+                .andExpect(header().string("Location", "/opt/dashboard?vista=assistenti#profilo"));
+        browserOpt.get("/api/assistenti/account")
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("value=\"" + AssistenteDiProva.RISORSA + "\"")))
-                .andExpect(content().string(containsString("data-assistenti-vuoto")))
-                .andExpect(content().string(not(containsString("data-scollega"))));
+                .andExpect(jsonPath("$.indirizzo").value(AssistenteDiProva.RISORSA))
+                .andExpect(jsonPath("$.collegati.length()").value(0))
+                .andExpect(jsonPath("$.daConfermare.length()").value(0));
 
         assistente.collega(browserOpt, LETTURA, AZIONI);
 
-        browserOpt.get("/assistenti")
+        browserOpt.get("/api/assistenti/account")
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString(NOME)))
-                .andExpect(content().string(containsString("Azioni da confermare")))
-                .andExpect(content().string(containsString("data-scollega")));
+                .andExpect(jsonPath("$.collegati[0].nome").value(NOME))
+                .andExpect(jsonPath("$.collegati[0].azioni").value(true));
     }
 
     private void cambiaRuolo(String ruolo, boolean attivi) throws Exception {

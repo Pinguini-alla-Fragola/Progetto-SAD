@@ -42,8 +42,8 @@ class ContenutoAiutoTest {
     }
 
     @ParameterizedTest(name = "{1}")
-    @CsvSource({"manuale, Manuale d’uso, 2026-12-13", "cookie-policy, Cookie policy, 2026-12-13",
-        "privacy-policy, Privacy policy, 2026-12-13"})
+    @CsvSource({"manuale, Manuale d’uso, 2026-12-14", "cookie-policy, Cookie policy, 2026-12-14",
+        "privacy-policy, Privacy policy, 2026-12-14"})
     @DisplayName("Ogni pagina ha il proprio titolo, il template omonimo e la data di aggiornamento")
     void paginaDelMenu(String nome, String titolo, LocalDate data) {
         assertThat(ContenutoAiuto.pagina(nome, true)).contains(

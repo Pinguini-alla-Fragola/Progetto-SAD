@@ -12,9 +12,11 @@ const contiene = (fascia, ora) => fascia.inizio <= ora && ora < fascia.fine;
  */
 export class OrariAppuntamento {
     constructor(fasce, adesso = () => new Date()) {
-        this.legenda = 'Orari abituali dell’OPT';
+        this.legenda = 'Giorni in cui l’OPT riceve';
         this.etichettaGiorno = 'orari dell’OPT disponibili';
         this.etichettaOra = 'in fascia dell’OPT';
+        this.gruppoInFascia = 'Negli orari dell’OPT';
+        this.altriOrari = 'Altri orari';
         this.settimana = Array.from({ length: 7 }, (_, i) => intervalliDelGiorno(fasce ?? [], i + 1));
         this.adesso = adesso;
         this.stato = fasce == null ? 'Orari non disponibili' : '';
@@ -86,6 +88,13 @@ export class OrariAppuntamento {
         if (this.stato || !data) return this.stato;
         const intervalli = this.delGiorno(data).map(f => f.inizio + '–' + f.fine);
         return intervalli.length ? intervalli.join(', ') : 'Nessuna fascia per questo giorno';
+    }
+
+    /** Frase sopra gli orari del giorno scelto, con le stesse fasce di {@link descrizione}. */
+    riceve(data) {
+        if (this.stato || !data) return this.stato;
+        return this.delGiorno(data).length ? 'L’OPT riceve ' + this.descrizione(data)
+            : 'Nessuna fascia per questo giorno: puoi proporre lo stesso un orario.';
     }
 
     /** Stesso messaggio per la bozza nel calendario e il valore scritto a mano. */

@@ -6,6 +6,7 @@ import it.unina.picus.catalogo.interno.dominio.DatiMisuraNonValidiException;
 import it.unina.picus.catalogo.interno.dominio.MisuraNonOffribileException;
 import it.unina.picus.catalogo.interno.dominio.MisuraNonTrovataException;
 import it.unina.picus.catalogo.interno.dominio.OffertaNonTrovataException;
+import it.unina.picus.catalogo.interno.dominio.OrariCambiatiException;
 import it.unina.picus.catalogo.interno.dominio.StatoMisuraCambiatoException;
 import it.unina.picus.shared.ErroreApi;
 import java.util.Map;
@@ -29,7 +30,7 @@ class ErroriCatalogo {
      */
     @ExceptionHandler(CodiceMisuraDuplicatoException.class)
     public ResponseEntity<ErroreApi> codiceDuplicato(CodiceMisuraDuplicatoException ex) {
-        return ErroreApi.risposta(HttpStatus.CONFLICT, "Esiste già una misura con questo codice", ex.campi());
+        return ErroreApi.risposta(HttpStatus.CONFLICT, "Questo codice è già usato da un’altra misura: scegline un altro.", ex.campi());
     }
 
     /**
@@ -40,6 +41,17 @@ class ErroriCatalogo {
      */
     @ExceptionHandler(StatoMisuraCambiatoException.class)
     public ResponseEntity<ErroreApi> statoCambiato(StatoMisuraCambiatoException ex) {
+        return ErroreApi.risposta(HttpStatus.CONFLICT, ex.getMessage(), ex.campi());
+    }
+
+    /**
+     * Gestisce gli orari cambiati in un'altra scheda dopo la lettura ({@code 409 Conflict}).
+     *
+     * @param ex eccezione con il campo da segnalare
+     * @return risposta HTTP 409 con indicazione sul campo {@code versione}
+     */
+    @ExceptionHandler(OrariCambiatiException.class)
+    public ResponseEntity<ErroreApi> orariCambiati(OrariCambiatiException ex) {
         return ErroreApi.risposta(HttpStatus.CONFLICT, ex.getMessage(), ex.campi());
     }
 

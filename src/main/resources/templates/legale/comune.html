@@ -3,9 +3,8 @@
 <head><title>Parti comuni dei testi legali</title></head>
 <body>
 <!--/*
-    Parti comuni di Termini e informativa (#262), pagine pubbliche: chi attiva l'account non ha ancora una sessione.
-    Versione e data vengono da TestoLegale: un testo nuovo cambia lì la versione, e chi aveva scelto sulla precedente
-    ritrova la scelta da rifare nel profilo.
+    Parti comuni dei testi legali (#262), pagine pubbliche: chi attiva l'account non ha ancora una sessione.
+    Versione e data vengono da TestoLegale: un testo nuovo cambia lì la versione.
 */-->
 <header th:fragment="testata" class="picus-navbar">
     <div class="nav-inner"><a th:replace="~{fragments/layout :: brand}" href="/">PICUS</a></div>
@@ -14,14 +13,13 @@
 <header th:fragment="intestazione" class="mobile-header manuale-testata">
     <div>
         <h1 th:text="${titolo}">Termini e condizioni di PICUS</h1>
-        <p class="manuale-aggiornamento">Versione <span th:text="${versione}">prova-2026-12-12-2</span> del
-            <time th:datetime="${data}" th:text="${dataEstesa}">12 dicembre 2026</time></p>
+        <p class="manuale-aggiornamento">Versione <span th:text="${versione}">prova-2026-12-14</span> del
+            <time th:datetime="${data}" th:text="${dataEstesa}">14 dicembre 2026</time></p>
     </div>
     <nav class="manuale-indice" aria-labelledby="legale-altri-testi">
         <h2 id="legale-altri-testi">Testi di PICUS</h2>
         <ol>
             <li><a th:href="${termini}" href="/legale/termini">Termini e condizioni</a></li>
-            <li><a th:href="${informativa}" href="/legale/informativa">Informativa sulla misurazione delle aperture</a></li>
             <th:block th:if="${informativeDisponibili}">
                 <li><a href="/aiuto/cookie-policy">Cookie policy</a></li>
                 <li><a href="/aiuto/privacy-policy">Privacy policy</a></li>
@@ -30,16 +28,19 @@
     </nav>
 </header>
 
+<!--/* Sotto i pulsanti di accesso: chi entra accetta la cookie policy e ha letto la privacy policy. */-->
+<p th:fragment="consensoAccesso" th:if="${informativeDisponibili}" class="auth-consenso">Accedendo accetti la
+    <a href="/aiuto/cookie-policy" target="_blank" rel="noopener noreferrer">Cookie policy<span class="sr-only"> (si apre in una nuova scheda)</span></a>
+    e confermi di aver letto la
+    <a href="/aiuto/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy policy<span class="sr-only"> (si apre in una nuova scheda)</span></a>
+    di PICUS.</p>
+
 <!--/* Mantiene aperto il modulo, anche quando il link di attivazione è già stato verificato. */-->
 <nav th:fragment="informative" th:if="${informativeDisponibili}" class="auth-help" aria-label="Informative di PICUS">
     <a href="/aiuto/cookie-policy" target="_blank" rel="noopener noreferrer">Cookie policy<span class="sr-only"> (si apre in una nuova scheda)</span></a>
     <span aria-hidden="true">·</span>
     <a href="/aiuto/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy policy<span class="sr-only"> (si apre in una nuova scheda)</span></a>
 </nav>
-
-<p th:fragment="sceltaEmail" th:if="${testataAccount?.area == 'opt' or testataAccount?.area == 'operatore'}">
-    <a href="/account/preferenze-email">Gestisci la misurazione delle aperture nel tuo profilo</a>
-</p>
 
 <p th:fragment="prova" class="legale-prova" role="note" th:if="${diProva}">
     <strong>Versione di prova.</strong> Questo testo serve al collaudo di PICUS con dati inventati e non è ancora stato

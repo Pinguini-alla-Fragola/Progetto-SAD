@@ -37,12 +37,12 @@ public final class DatiSintetici {
      * deve aggiungerla qui.
      */
     static final Set<String> TABELLE_DI_RIFERIMENTO = Set.of(
+            "agenti_impostazioni",
             "agenti_ruoli",
             "catalogo_adiacenze",
             "catalogo_comuni",
             "catalogo_misure",
             "comunicazioni_impostazione_lettura",
-            "comunicazioni_impostazioni_misurazione",
             "monitoraggio_elenco_figure",
             "monitoraggio_figure",
             "monitoraggio_finestre_rettifica",
@@ -83,9 +83,9 @@ public final class DatiSintetici {
                         + " aggiornata_il = null, aggiornata_da = null",
                 "update agenti_ruoli set attivi = false, versione_record = 0, aggiornata_il = null,"
                         + " aggiornata_da = null",
+                "update agenti_impostazioni set conferma = 'CHAT', versione_record = 0, aggiornata_il = null,"
+                        + " aggiornata_da = null",
                 "update catalogo_misure set attiva = true, erogabile_a_distanza = false",
-                "update comunicazioni_impostazioni_misurazione set attiva = true, versione_record = 0,"
-                        + " aggiornata_il = null, aggiornata_da = null",
                 "delete from monitoraggio_figure where id not in ('" + FigureDiProva.ASSISTENTE_SOCIALE + "', '"
                         + FigureDiProva.PSICOLOGO + "', '" + FigureDiProva.MEDIATORE + "')",
                 // Anche le tre del modello si eliminano: chi l'ha tolta in un test la ritrova nel successivo.

@@ -93,13 +93,12 @@ class PagineAiutoTest {
     void informativa(String nome, String titolo, String altra) {
         DocumentoHtml pagina = contenuto(nome, new ExtendedModelMap());
         assertThat(pagina.tutti("h1")).extracting(DocumentoHtml::testo).containsExactly(titolo);
-        assertThat(pagina.tutti("time")).extracting(t -> t.getAttributeValue("datetime")).contains("2026-12-13");
+        assertThat(pagina.tutti("time")).extracting(t -> t.getAttributeValue("datetime")).contains("2026-12-14");
         assertThat(DocumentoHtml.testo(pagina.tutti("main").getFirst()))
-            .contains("Versione di prova", "attiva per impostazione predefinita",
-                "codice comune a tutti i destinatari dello stesso invio", "anche ripetuto",
-                "L’esclusione vale per le email successive", "Le email già ricevute");
+            .contains("Versione di prova")
+            .doesNotContain("pixel", "immagine invisibile", "misurazione");
         assertThat(pagina.tutti("a")).extracting(a -> a.getAttributeValue("href"))
-            .contains(altra, "/legale/informativa");
+            .contains(altra).doesNotContain("/legale/informativa", "/account/preferenze-email");
         verificaAccessibilita(pagina);
         verificaIndice(pagina);
         verificaTitoli(pagina);
@@ -127,9 +126,9 @@ class PagineAiutoTest {
             assertThat(pagina.tutti("h1")).extracting(DocumentoHtml::testo).containsExactly("Manuale d’uso");
             assertThat(pagina.conClasse("manuale-versione")).as("nessuna versione").isEmpty();
             Element aggiornamento = pagina.conClasse("manuale-aggiornamento").getFirst();
-            assertThat(DocumentoHtml.testo(aggiornamento)).isEqualTo("Aggiornato il 13 dicembre 2026");
+            assertThat(DocumentoHtml.testo(aggiornamento)).isEqualTo("Aggiornato il 14 dicembre 2026");
             assertThat(DocumentoHtml.dentro(aggiornamento, "time"))
-                .extracting(t -> t.getAttributeValue("datetime")).containsExactly("2026-12-13");
+                .extracting(t -> t.getAttributeValue("datetime")).containsExactly("2026-12-14");
         }
 
         @ParameterizedTest(name = "{0}")
@@ -199,6 +198,51 @@ class PagineAiutoTest {
         void collegamentiAlleSchedeDelleRichieste() {
             assertThat(collegamenti(RuoloUtente.BANCO))
                 .contains("/banco/dashboard?vista=archivio#richieste", "/banco/dashboard?vista=avvisi#richieste");
+        }
+
+        @Test
+        @DisplayName("L'OPT apre «Richieste inviate» e «Richieste di disponibilità» ognuna sulla propria scheda")
+        void collegamentiAlleSchedeDelleRichiesteOpt() {
+            assertThat(collegamenti(RuoloUtente.OPT))
+                .contains("/opt/dashboard?vista=mie#richieste", "/opt/dashboard?vista=assegnazioni#richieste")
+                .doesNotContain("/opt/dashboard#richieste");
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @EnumSource(RuoloUtente.class)
+        @DisplayName("Solo il Banco ha la mappa, con due sedi e spiegazioni disponibili anche senza script")
+        void esempioMappa(RuoloUtente ruolo) {
+            DocumentoHtml pagina = manuale(ruolo);
+            if (ruolo != RuoloUtente.BANCO) {
+                assertThat(pagina.conClasse("guida-mappa")).isEmpty();
+                return;
+            }
+
+            Element mappa = pagina.conClasse("guida-mappa").getFirst();
+            assertThat(DocumentoHtml.dentro(mappa, "button"))
+                .extracting(t -> t.getAttributeValue("aria-controls"))
+                .containsExactly("esempio-sede", "esempio-municipio");
+            assertThat(pagina.id()).contains("banco-mappa", "esempio-sede", "esempio-municipio");
+            assertThat(DocumentoHtml.testo(pagina.conClasse("guida-legenda").getFirst()))
+                .contains("Sede di Pozzuoli", "Municipio di Quarto");
+            assertThat(DocumentoHtml.dentro(mappa, "img")).singleElement().satisfies(img -> {
+                assertThat(img.getAttributeValue("alt")).contains("Pozzuoli", "Quarto");
+                assertThat(getClass().getResource("/static" + img.getAttributeValue("src"))).isNotNull();
+            });
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @EnumSource(RuoloUtente.class)
+        @DisplayName("L’indice contiene i capitoli operativi e non rimanda alle vecchie preferenze sulle aperture")
+        void istruzioniAggiornate(RuoloUtente ruolo) {
+            DocumentoHtml pagina = manuale(ruolo);
+            assertThat(pagina.id()).contains("accesso", "dati-personali");
+            String testo = DocumentoHtml.testo(pagina.tutti("article").getFirst());
+            assertThat(testo).doesNotContain("Email e privacy", "Misurazione delle aperture");
+            if (ruolo != RuoloUtente.BANCO) {
+                assertThat(pagina.id()).contains(area(ruolo) + "-pratiche", area(ruolo) + "-disponibilita");
+                assertThat(testo).contains("Confermo la lettura", "Il clic sul pulsante");
+            }
         }
 
         private static List<String> collegamenti(RuoloUtente ruolo) {
