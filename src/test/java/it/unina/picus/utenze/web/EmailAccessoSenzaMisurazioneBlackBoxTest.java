@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import java.io.IOException;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -15,7 +16,11 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.locks.LockSupport;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
+import org.attoparser.dom.Element;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -44,6 +49,7 @@ import it.unina.picus.shared.ClientHttp;
 import it.unina.picus.shared.ClientHttp.Csrf;
 import it.unina.picus.shared.ClientHttp.SessioneAnonima;
 import it.unina.picus.shared.DatiSintetici;
+import it.unina.picus.shared.DocumentoHtml;
 import it.unina.picus.shared.ScenarioAccessi.Account;
 
 import jakarta.mail.Address;
@@ -54,22 +60,24 @@ import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
 
 /*
-G1 della #324 (US-262): con la misurazione accesa e almeno 10 OPT misurabili, le email di accesso (attivazione,
-reinvio del link, recupero della password, avviso di sicurezza dopo un cambio delle credenziali) non portano
-l'immagine delle aperture né il collegamento alle preferenze email. Le email partono dalle rotte reali e passano
-dall'adattatore SMTP vero (spring.mail.host di prova); il JavaMailSender di questa classe le trattiene in memoria
-senza aprire connessioni, con tutti i destinatari. Controllo positivo nello stesso contesto: un avviso di
-comunicazione a 10 OPT, catturato dalla stessa posta, porta l'immagine.
+C4 della #324 (US-262, contratto della #680): le email di accesso (attivazione, reinvio del link, recupero della
+password, avviso di sicurezza dopo un cambio delle credenziali) non contengono il link con da-email, che è solo degli
+avvisi di comunicazioni e promemoria. Le email partono dalle rotte reali e passano dall'adattatore SMTP vero
+(spring.mail.host di prova); il JavaMailSender di questa classe le trattiene in memoria senza aprire connessioni, con
+tutti i destinatari. Controllo positivo nello stesso contesto: l'avviso di una comunicazione, catturato dalla stessa
+posta, contiene il link. L'attivazione chiede solo i Termini, senza scelte sulla misurazione.
 */
 @Tag("US-262")
-@DisplayName("US-262 · G1 · Le email di accesso non sono misurate")
+@DisplayName("US-262 · C4 · Le email di accesso non portano il link misurato")
 @Import(EmailAccessoSenzaMisurazioneBlackBoxTest.Configurazione.class)
 @TestPropertySource(properties = "spring.mail.host=posta-g1.picus.test")
 @Execution(ExecutionMode.SAME_THREAD)
 class EmailAccessoSenzaMisurazioneBlackBoxTest extends BlackBoxPostgresTest {
 
     private static final Duration ATTESA_EMAIL = Duration.ofSeconds(20);
-    private static final int MISURABILI = 10;
+    private static final String PARAMETRO = "da-email";
+    private static final Pattern TOKEN = Pattern.compile("#token=([^\"'\\s<>]+)");
+    private static final Pattern MISURAZIONE = Pattern.compile("(?i)misur|apertur|tracci|pixel");
 
     /** Posta trattenuta del solo contesto di questa classe. */
     @TestConfiguration(proxyBeanMethods = false)
@@ -91,18 +99,11 @@ class EmailAccessoSenzaMisurazioneBlackBoxTest extends BlackBoxPostgresTest {
     private final Map<UUID, MockHttpSession> sessioni = new HashMap<>();
     private final Map<UUID, Csrf> token = new HashMap<>();
     private Account banco;
-    private List<Account> misurabili;
 
     @BeforeEach
-    void prepara() throws Exception {
+    void prepara() {
         http = new ClientHttp(web);
         banco = scenario.banco();
-        misurabili = new ArrayList<>();
-        for (int i = 0; i < MISURABILI; i++) {
-            misurabili.add(scenario.optRichiedente());
-        }
-        assertThat(json(api(banco, get("/api/comunicazioni/misurazione-aperture")), 200))
-                .as("misurazione accesa").containsEntry("attiva", true);
     }
 
     @AfterEach
@@ -111,19 +112,56 @@ class EmailAccessoSenzaMisurazioneBlackBoxTest extends BlackBoxPostgresTest {
     }
 
     @Test
-    @DisplayName("G1 · Attivazione (OPT in attesa creata dal Banco): l'email non contiene /email/aperture/ né"
-            + " preferenze-email")
+    @DisplayName("C4 · Attivazione (OPT in attesa creata dal Banco): l'email non contiene da-email; la verifica del"
+            + " link e la pagina chiedono solo i Termini")
     void attivazione() throws Exception {
         String email = indirizzo("attivazione");
 
         creaOptInAttesa(email);
 
-        assertEmailDiAccesso(attendi(email, 1).getFirst());
+        Trattenuta attivazione = attendi(email, 1).getFirst();
+        assertEmailDiAccesso(attivazione);
+
+        // Solo i Termini: chiavi e controlli aggiuntivi sono ammessi, purché nessuno riguardi misurazione o aperture.
+        Matcher link = TOKEN.matcher(attivazione.testoCompleto());
+        assertThat(link.find()).as("link di attivazione con il token").isTrue();
+        String tokenLink = URLDecoder.decode(link.group(1), StandardCharsets.UTF_8);
+        Map<String, Object> verifica = json(anonima(post("/api/auth/attiva/verifica"),
+                "{\"token\":\"" + tokenLink + "\"}"), 200);
+        assertThat(verifica).containsEntry("valido", true).containsKeys("consensiRichiesti", "versioneTermini");
+        assertThat(verifica.keySet()).as("nessuna chiave sulla misurazione o sulle aperture")
+                .noneMatch(chiave -> MISURAZIONE.matcher(chiave).find());
+        // consensiRichiesti è un booleano (true: la pagina mostra i Termini con la casella); l'unico testo da accettare
+        // di cui la verifica dà la versione sono i Termini.
+        assertThat(verifica).containsEntry("consensiRichiesti", true);
+        assertThat(verifica.keySet()).filteredOn(chiave -> chiave.startsWith("versione"))
+                .containsExactly("versioneTermini");
+        assertThat((String) verifica.get("versioneTermini")).isNotBlank();
+
+        MockHttpServletResponse paginaAttiva = http.esegui(get("/attiva").accept(MediaType.TEXT_HTML));
+        assertThat(paginaAttiva.getStatus()).isEqualTo(200);
+        DocumentoHtml pagina = DocumentoHtml.di(paginaAttiva.getContentAsString(StandardCharsets.UTF_8));
+        List<Element> caselle = pagina.tutti("input").stream()
+                .filter(input -> "checkbox".equals(input.getAttributeValue("type"))).toList();
+        assertThat(caselle).as("casella dei Termini")
+                .filteredOn(casella -> "accetta-termini".equals(casella.getAttributeValue("id"))).singleElement().satisfies(termini -> {
+                    assertThat(termini.hasAttribute("required")).as("obbligatoria").isTrue();
+                    assertThat(termini.hasAttribute("checked")).as("inizialmente deselezionata").isFalse();
+                });
+        assertThat(caselle).as("nessuna casella sulla misurazione").noneMatch(casella -> Stream.of("id", "name",
+                "aria-label", "aria-describedby").map(casella::getAttributeValue)
+                .anyMatch(valore -> valore != null && MISURAZIONE.matcher(valore).find()));
+        assertThat(pagina.tutti("label")).as("nessuna etichetta di casella sulla misurazione")
+                .filteredOn(etichetta -> DocumentoHtml.dentro(etichetta, "input").stream()
+                        .anyMatch(input -> "checkbox".equals(input.getAttributeValue("type"))))
+                .noneMatch(etichetta -> MISURAZIONE.matcher(DocumentoHtml.testo(etichetta)).find());
+        json(anonima(post("/api/auth/attiva/conferma"), "{\"token\":\"" + tokenLink + "\",\"nuovaPassword\":"
+                + "\"Lume-Sereno-4821!\",\"accettaTermini\":true,\"versioneTermini\":\""
+                + verifica.get("versioneTermini") + "\"}"), 200);
     }
 
     @Test
-    @DisplayName("G1 · Reinvio del link (OPT in attesa, POST /api/auth/attiva/reinvio): l'email non contiene"
-            + " /email/aperture/ né preferenze-email")
+    @DisplayName("C4 · Reinvio del link (OPT in attesa, POST /api/auth/attiva/reinvio): l'email non contiene da-email")
     void reinvioDelLink() throws Exception {
         String email = indirizzo("reinvio");
         creaOptInAttesa(email);
@@ -136,10 +174,9 @@ class EmailAccessoSenzaMisurazioneBlackBoxTest extends BlackBoxPostgresTest {
     }
 
     @Test
-    @DisplayName("G1 · Recupero password (OPT attiva e misurabile, POST /api/auth/recupera): l'email non contiene"
-            + " /email/aperture/ né preferenze-email")
+    @DisplayName("C4 · Recupero password (OPT attiva, POST /api/auth/recupera): l'email non contiene da-email")
     void recuperoPassword() throws Exception {
-        Account opt = misurabili.getFirst();
+        Account opt = scenario.optRichiedente();
 
         MockHttpServletResponse risposta = anonima(post("/api/auth/recupera"), "{\"email\":\"" + opt.email() + "\"}");
         assertThat(risposta.getStatus()).isEqualTo(200);
@@ -148,10 +185,10 @@ class EmailAccessoSenzaMisurazioneBlackBoxTest extends BlackBoxPostgresTest {
     }
 
     @Test
-    @DisplayName("G1 · Avviso di sicurezza dopo il cambio dell'email di accesso (OPT attiva e misurabile): l'email"
-            + " non contiene /email/aperture/ né preferenze-email")
+    @DisplayName("C4 · Avviso di sicurezza dopo il cambio dell'email di accesso (OPT attiva): l'email non contiene"
+            + " da-email")
     void avvisoDiSicurezza() throws Exception {
-        Account opt = misurabili.getFirst();
+        Account opt = scenario.optRichiedente();
 
         json(api(banco, put("/api/opt/{id}/email", opt.id()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"email\":\"" + indirizzo("nuova") + "\"}")), 200);
@@ -160,37 +197,36 @@ class EmailAccessoSenzaMisurazioneBlackBoxTest extends BlackBoxPostgresTest {
     }
 
     @Test
-    @DisplayName("G1 · Controllo positivo: nello stesso contesto un avviso di comunicazione a 10 OPT misurabili porta"
-            + " l'immagine")
+    @DisplayName("C4 · Controllo positivo: nello stesso contesto l'avviso di una comunicazione contiene da-email")
     void controlloPositivoComunicazione() throws Exception {
-        String ids = String.join(",", misurabili.stream().map(a -> "\"" + a.id() + "\"").toList());
+        List<Account> gruppo = List.of(scenario.optRichiedente(), scenario.optRichiedente());
+        String ids = String.join(",", gruppo.stream().map(a -> "\"" + a.id() + "\"").toList());
         json(api(banco, post("/api/comunicazioni").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"titolo\":\"Avviso di prova G1\",\"contenuto\":\"Testo sintetico\","
-                        + "\"destinatariTipo\":\"GRUPPO_OPT_E_OPERATORI\",\"gruppo\":[" + ids + "]}")), 201);
+                .content("{\"titolo\":\"Avviso di prova C4\",\"contenuto\":\"Testo sintetico\","
+                        + "\"destinatariTipo\":\"GRUPPO_OPT\",\"gruppo\":[" + ids + "]}")), 201);
         DatiSintetici.attendiQuiete();
         GiriAvvisiEmail.esegui(web);
 
-        for (Account opt : misurabili) {
+        for (Account opt : gruppo) {
             Trattenuta avviso = attendi(opt.email(), 1).getFirst();
             assertThat(avviso.html()).as("avviso passato dall'adattatore SMTP").isTrue();
-            assertThat(avviso.testoCompleto()).contains("/email/aperture/", "preferenze-email");
+            assertThat(avviso.testoCompleto()).contains(PARAMETRO + "=");
         }
     }
 
     // ================================================================== supporto
 
-    /** L'email è arrivata dall'adattatore SMTP reale (parte HTML) e nessuna sua parte nomina la misurazione. */
+    /** L'email è arrivata dall'adattatore SMTP reale (parte HTML) e nessuna sua parte contiene il link misurato. */
     private static void assertEmailDiAccesso(Trattenuta email) {
         assertThat(email.html()).as("parte HTML scritta dall'adattatore SMTP").isTrue();
-        assertThat(email.testi()).isNotEmpty().allSatisfy(parte -> assertThat(parte)
-                .doesNotContain("/email/aperture/").doesNotContain("preferenze-email"));
-        assertThat(email.oggetto()).doesNotContain("/email/aperture/", "preferenze-email");
+        assertThat(email.testi()).isNotEmpty().allSatisfy(parte -> assertThat(parte).doesNotContain(PARAMETRO));
+        assertThat(email.oggetto()).doesNotContain(PARAMETRO);
     }
 
     private void creaOptInAttesa(String email) throws Exception {
-        String codice = "G1-" + UUID.randomUUID().toString().substring(0, 8);
+        String codice = "C4-" + UUID.randomUUID().toString().substring(0, 8);
         Map<String, Object> creata = json(api(banco, post("/api/opt").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"nome\":\"OPT di prova G1\",\"codiceStruttura\":\"" + codice + "\","
+                .content("{\"nome\":\"OPT di prova C4\",\"codiceStruttura\":\"" + codice + "\","
                         + "\"comune\":\"napoli\",\"email\":\"" + email + "\"}")), 201);
         assertThat(creata).containsEntry("invitoInviato", true);
     }
@@ -208,7 +244,7 @@ class EmailAccessoSenzaMisurazioneBlackBoxTest extends BlackBoxPostgresTest {
     }
 
     private static String indirizzo(String uso) {
-        return "g1-" + uso + "-" + UUID.randomUUID() + "@picus.test";
+        return "c4-" + uso + "-" + UUID.randomUUID() + "@picus.test";
     }
 
     private MockHttpServletResponse anonima(MockHttpServletRequestBuilder richiesta, String corpo) throws Exception {
@@ -219,21 +255,17 @@ class EmailAccessoSenzaMisurazioneBlackBoxTest extends BlackBoxPostgresTest {
 
     private MockHttpServletResponse api(Account attore, MockHttpServletRequestBuilder richiesta) throws Exception {
         richiesta.accept(MediaType.APPLICATION_JSON);
-        MockHttpSession sessione = sessioni.computeIfAbsent(attore.id(), id -> accedi(attore));
+        MockHttpSession sessione = sessioni.get(attore.id());
+        if (sessione == null) {
+            sessione = http.accedi(attore);
+            sessioni.put(attore.id(), sessione);
+        }
         Csrf csrf = token.get(attore.id());
         if (csrf == null) {
             csrf = http.csrf(sessione);
             token.put(attore.id(), csrf);
         }
         return http.esegui(richiesta.session(sessione).header(csrf.header(), csrf.token()));
-    }
-
-    private MockHttpSession accedi(Account attore) {
-        try {
-            return http.accedi(attore);
-        } catch (Exception e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     private static Map<String, Object> json(MockHttpServletResponse risposta, int stato) throws Exception {
