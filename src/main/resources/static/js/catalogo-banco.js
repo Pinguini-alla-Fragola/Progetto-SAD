@@ -7,6 +7,7 @@ import { messaggioErrore, messaggioRete, mostraErroriForm, pulisciErroriForm } f
 import { confermaOperazione } from './conferma.js';
 import { EVENTI, pubblica } from './eventi-area.js';
 import { LetturaRecente } from './lettura-recente.js';
+import { chiudiConClicSulVelo } from './pannello-laterale.js';
 
 const URL_CATALOGO = '/api/catalogo/misure/tutte';
 
@@ -132,7 +133,8 @@ function pulsanteAzione(testo, classe, tipo, azione) {
 
 /**
  * Modulo di modifica di una misura, con i valori della bozza in corso, in un pannello che si apre da destra: l'elenco
- * resta visibile dietro. Il pannello è un dialog modale, quindi Esc e il focus intrappolato li gestisce il browser.
+ * resta visibile dietro. Il pannello è un dialog modale, quindi Esc e il focus intrappolato li gestisce il browser;
+ * un clic sul velo lo chiude come «Annulla».
  */
 function editorMisura(misura, bozza, aperto) {
     const pannello = el('dialog', null, 'pannello-laterale');
@@ -178,6 +180,13 @@ function editorMisura(misura, bozza, aperto) {
     return { pannello, editor, btnSalva, btnAnnulla, btnChiudi, esitoEditor };
 }
 
+/** Errore dell'ultimo salvataggio sul modulo: messaggio accanto ai pulsanti e campi segnati. */
+function mostraErroreEditor(editor, esitoEditor, { testo, campi }) {
+    esitoEditor.classList.add('picus-errore');
+    esitoEditor.textContent = testo;
+    mostraErroriForm(editor, campi);
+}
+
 const valoriEditor = form => ({
     codice: form.elements.codice.value,
     nome: form.elements.nome.value,
@@ -199,6 +208,11 @@ class CatalogoBanco {
         this.letture = new LetturaRecente();
         this.modificaApertaId = null;
         this.bozze = new Map();
+        /** Errori dell'ultimo salvataggio non riuscito, per misura: restano sul modulo anche dopo un ridisegno. */
+        this.erroriEditor = new Map();
+        /** Misura con il salvataggio in corso: fino alla risposta l'elenco non si ridisegna e il pannello resta. */
+        this.salvataggioCorrente = null;
+        this.ridisegnoRinviato = false;
         this.primaLettura = true;
         this.inCaricamento = false;
         this.creazioneInCorso = false;
@@ -291,30 +305,39 @@ class CatalogoBanco {
     collegaEditor(misura, { pannello, editor, btnSalva, btnAnnulla, btnChiudi, esitoEditor }) {
         editor.addEventListener('input', () => this.salvaBozza(misura, editor));
         editor.addEventListener('change', () => this.salvaBozza(misura, editor));
+        // Finché il salvataggio è in corso nessun percorso chiude il pannello: l'esito del PUT riguarda questa modifica
+        // e non deve chiudere o sovrascrivere una bozza aperta dopo.
         const annulla = () => {
+            if (this.salvataggioInCorso) return;
             this.modificaApertaId = null;
             this.bozze.delete(misura.id);
+            this.erroriEditor.delete(misura.id);
             this.mostra({ misuraId: misura.id, azione: 'modifica' });
         };
         btnAnnulla.addEventListener('click', annulla);
         btnChiudi.addEventListener('click', annulla);
-        // Esc chiude il pannello come «Annulla»: l'elenco si ridisegna e il focus torna su «Modifica».
+        // Esc e un clic fuori dal pannello lo chiudono come «Annulla»: l'elenco si ridisegna e il focus torna su
+        // «Modifica».
         pannello.addEventListener('cancel', event => {
             event.preventDefault();
             annulla();
         });
-        let salvataggioInCorso = false;
+        chiudiConClicSulVelo(pannello, annulla);
         editor.addEventListener('submit', async event => {
             event.preventDefault();
-            if (salvataggioInCorso) return;
+            if (this.salvataggioInCorso) return;
             const { attivaLetta } = this.bozzaDi(misura);
             const payload = { ...valoriEditor(editor), attivaLetta };
-            salvataggioInCorso = true;
+            // Ogni invio ha il suo contrassegno: solo chi ha preso il blocco può rilasciarlo, anche se nel frattempo
+            // è partito un altro salvataggio della stessa misura.
+            const operazione = Symbol(misura.id);
+            this.salvataggioCorrente = operazione;
             if (attivaLetta && !payload.attiva && !await this.conferma(misura.dati.codice)) {
-                salvataggioInCorso = false;
+                this.concludiSalvataggio(operazione);
                 return;
             }
-            btnSalva.disabled = btnAnnulla.disabled = true;
+            this.erroriEditor.delete(misura.id);
+            btnSalva.disabled = btnAnnulla.disabled = btnChiudi.disabled = true;
             pulisciErroriForm(editor);
             esitoEditor.classList.remove('picus-errore');
             esitoEditor.textContent = 'Salvataggio in corso…';
@@ -322,6 +345,7 @@ class CatalogoBanco {
                 const aggiornata = await api(`/api/catalogo/misure/${encodeURIComponent(misura.id)}`, { method: 'PUT', body: payload });
                 this.bozze.delete(misura.id);
                 this.modificaApertaId = null;
+                this.concludiSalvataggio(operazione, false);
                 this.applicaAggiornamento(aggiornata, this.focusInternoOPagina() ? { misuraId: aggiornata.id, azione: 'modifica' } : null);
                 await this.aggiornaDopoSalvataggio(`Misura ${aggiornata.dati.codice} aggiornata.`);
             } catch (causa) {
@@ -330,14 +354,35 @@ class CatalogoBanco {
                     editor.elements.attiva.checked = !attivaLetta;
                     this.salvaBozza(misura, editor, !attivaLetta);
                 } else this.salvaBozza(misura, editor);
-                esitoEditor.classList.add('picus-errore');
-                esitoEditor.textContent = messaggioCatalogo(causa, 'Impossibile aggiornare la misura. Riprova.');
-                mostraErroriForm(editor, causa?.campi);
+                this.erroriEditor.set(misura.id, {
+                    testo: messaggioCatalogo(causa, 'Impossibile aggiornare la misura. Riprova.'), campi: causa?.campi
+                });
+                mostraErroreEditor(editor, esitoEditor, this.erroriEditor.get(misura.id));
             } finally {
-                salvataggioInCorso = false;
-                btnSalva.disabled = btnAnnulla.disabled = false;
+                btnSalva.disabled = btnAnnulla.disabled = btnChiudi.disabled = false;
+                this.concludiSalvataggio(operazione);
             }
         });
+    }
+
+    get salvataggioInCorso() {
+        return this.salvataggioCorrente != null;
+    }
+
+    /**
+     * Fine del salvataggio di una misura. Se intanto è arrivata una rilettura dell'elenco, la mostra ora: la bozza e
+     * l'errore del modulo restano, perché il nuovo pannello li riprende. Non fa nulla se il blocco è già stato
+     * rilasciato o appartiene a un invio successivo.
+     *
+     * @param {symbol} operazione il contrassegno dell'invio che termina
+     * @param {boolean} [ridisegna] false quando chi chiama ridisegna già l'elenco con la misura salvata
+     */
+    concludiSalvataggio(operazione, ridisegna = true) {
+        if (this.salvataggioCorrente !== operazione) return;
+        this.salvataggioCorrente = null;
+        const rinviato = this.ridisegnoRinviato;
+        this.ridisegnoRinviato = false;
+        if (rinviato && ridisegna) this.mostra();
     }
 
     pulsanteDisattiva(misura, btnModifica) {
@@ -382,6 +427,8 @@ class CatalogoBanco {
         btnModifica.setAttribute('aria-haspopup', 'dialog');
         const parti = editorMisura(misura, this.bozzaDi(misura), aperta);
         this.collegaEditor(misura, parti);
+        const errore = this.erroriEditor.get(misura.id);
+        if (errore) mostraErroreEditor(parti.editor, parti.esitoEditor, errore);
         btnModifica.addEventListener('click', () => {
             this.modificaApertaId = misura.id;
             this.mostra({ misuraId: misura.id, campo: 'codice' });
@@ -430,7 +477,13 @@ class CatalogoBanco {
         const idx = this.misure.findIndex(m => m.id === misura.id);
         if (idx >= 0) this.misure[idx] = misura;
         else this.misure.push(misura);
-        this.mostra(targetFocus);
+        this.ridisegna(targetFocus);
+    }
+
+    /** Ridisegna l'elenco, o lo rinvia alla fine del salvataggio in corso perché il pannello aperto resti lo stesso. */
+    ridisegna(targetFocus = undefined) {
+        if (this.salvataggioInCorso) this.ridisegnoRinviato = true;
+        else this.mostra(targetFocus);
     }
 
     /**
@@ -468,7 +521,7 @@ class CatalogoBanco {
             if (!lettura.attuale()) return true;
             this.misure = Array.isArray(dati) ? dati : [];
             pubblica(EVENTI.MISURE_AGGIORNATE, this.misure);
-            this.mostra();
+            this.ridisegna();
             if (!rilettura) this.mostraEsito(messaggioSuccesso);
             this.inCaricamento = false;
             return true;

@@ -70,6 +70,21 @@ class VerificaRiferimentiCatalogo implements RiferimentiCatalogo {
     }
 
     @Override
+    public Map<Long, String> codiciMisure(Collection<Long> misuraIds) {
+        return catalogo.cercaMisure(misuraIds).values().stream()
+                .collect(Collectors.toUnmodifiableMap(Misura::id, misura -> misura.dati().codice()));
+    }
+
+    /** Un codice ripetuto tra misure attive non identifica una misura: resta fuori e la riga del CSV si scarta. */
+    @Override
+    public Map<String, Long> misureAttivePerCodice() {
+        var perCodice = catalogo.elencoMisureAttive().stream()
+                .collect(Collectors.groupingBy(misura -> misura.dati().codice()));
+        return perCodice.entrySet().stream().filter(voce -> voce.getValue().size() == 1)
+                .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, voce -> voce.getValue().getFirst().id()));
+    }
+
+    @Override
     public Set<String> cercaComuniPerNome(String parola) {
         return catalogo.cercaComuniPerNome(parola);
     }
