@@ -520,8 +520,7 @@ test('lato OPT: dichiara una misura attiva con la modalità scelta e la mostra n
         ['PUT', '/api/catalogo/offerte-opt/misure', dichiarazione([2], true)]
     ]);
     assert.equal(server.comandi()[0].headers['X-CSRF-TOKEN'], 'csrf-168');
-    assert.equal(ui.esitoForm.textContent,
-        'M02 · Informazione consulenza e orientamento aggiunta all’offerta (Tramite professionista esterno).');
+    assert.equal(ui.esitoForm.textContent, '', 'la misura nuova si vede già nell’offerta');
     assert.equal(ui.esitoForm.classList.contains('picus-errore'), false);
     assert.equal(server.letture('/api/catalogo/offerte-opt/opt-a'), 2, 'dopo il salvataggio l’offerta viene riletta');
     assert.deepEqual(ui.ordineRighe(), ['1', '2', '3']);
@@ -548,7 +547,7 @@ test('lato OPT: più misure spuntate partono insieme in un solo comando con la s
     assert.deepEqual(server.comandi().map(c => [c.metodo, c.url, c.body]), [
         ['PUT', '/api/catalogo/offerte-opt/misure', dichiarazione([1, 2], false)]
     ]);
-    assert.equal(ui.esitoForm.textContent, '2 misure aggiunte all’offerta (Direttamente dall’organizzazione).');
+    assert.equal(ui.esitoForm.textContent, '', 'le misure nuove si vedono già nell’offerta');
     assert.deepEqual(ui.ordineRighe(), ['1', '2']);
     assert.deepEqual(ui.scelte().map(([id, , spuntata, spenta]) => [id, spuntata, spenta]),
         [['1', true, true], ['2', true, true]], 'tutte e due sono ora nell’offerta, grigie');
@@ -670,7 +669,7 @@ test('lato OPT: gli orari si salvano sulla versione letta e un conflitto resta n
         ['/api/catalogo/offerte-opt/misure/1/orari', { versione: 1, fasce: [pomeriggio] }]
     ]);
     assert.match(ui.riga(1).textContent, /Lun14:00–16:00/);
-    assert.equal(ui.esitoLista.textContent, 'Orari aggiornati per M01 · Accoglienza e ascolto.');
+    assert.equal(ui.esitoLista.textContent, '', 'la riga mostra già gli orari nuovi');
     assert.equal(server.offerte['opt-a'].get('1').tramiteProfessionista, false, 'la modalità non cambia');
 });
 
@@ -725,7 +724,7 @@ test('lato OPT: gli orari di una misura ritirata altrove non si salvano', async 
     server.offerte['opt-a'].delete('1');
     await testoPulsante(pannello, 'Salva orari').dispatch('click');
     assert.equal(pannello.open, true);
-    assert.match(pannello.textContent, /Misura ritirata\. Nessuna modifica salvata\./);
+    assert.match(pannello.textContent, /Questa misura non è più nell’offerta: nessuna modifica salvata\./);
     assert.deepEqual(ui.ordineRighe(), ['3']);
 });
 
@@ -753,7 +752,7 @@ test('lato OPT: cambiare la modalità dalla riga invia la nuova modalità per qu
         ['PUT', '/api/catalogo/offerte-opt/misure/1/modalita', JSON.stringify({ tramiteProfessionista: true })]
     ]);
     assert.equal(ui.pulsante(1, 'Professionista esterno').getAttribute('aria-pressed'), 'true');
-    assert.equal(ui.esitoLista.textContent, 'M01 · Accoglienza e ascolto: Tramite professionista esterno.');
+    assert.equal(ui.esitoLista.textContent, '', 'la riga mostra già la modalità nuova');
 });
 
 test('lato OPT: annullando la conferma il ritiro non parte e la misura resta nell’offerta', async t => {
@@ -781,7 +780,7 @@ test('lato OPT: confermando il ritiro la misura esce dall’offerta corrente', a
     ]);
     assert.equal(server.comandi()[0].headers['X-CSRF-TOKEN'], 'csrf-168');
     assert.deepEqual(ui.ordineRighe(), ['3']);
-    assert.equal(ui.esitoLista.textContent, 'M01 · Accoglienza e ascolto ritirata dall’offerta.');
+    assert.equal(ui.esitoLista.textContent, '', 'la misura ritirata non è più nell’elenco');
     assert.deepEqual(ui.scelte().find(([id]) => id === '1'), ['1', 'M01 · Accoglienza e ascolto', false, false],
         'la misura ritirata si può dichiarare di nuovo');
 });
@@ -937,7 +936,7 @@ test('lato Banco: consulta in sola lettura l’offerta corrente di un’organizz
         'M01Accoglienza e ascoltoLun09:00–11:00 · 14:00–16:00Mer09:15–11:30Modalità dichiarataDirettamente dall’organizzazioneStato in catalogoAttiva',
         'M03Accompagnamento ai serviziOrari da completareModalità dichiarataTramite professionista esternoStato in catalogoDisattivata'
     ]);
-    assert.equal(ui.esito.textContent, 'OPT Alfa: 2 misure dichiarate.');
+    assert.equal(ui.esito.textContent, '', 'l’elenco dice già le misure');
     assert.equal(ui.lista.querySelectorAll('article.offerta-voce button').length, 0, 'nessuna azione sull’offerta');
     assert.deepEqual(server.comandi(), [], 'la consultazione non invia comandi');
 });
@@ -956,7 +955,7 @@ test('lato Banco: dopo il ritiro della OPT la nuova consultazione mostra solo l�
 
     assert.equal(server.letture('/api/catalogo/offerte-opt/opt-a'), 2, 'ogni consultazione rilegge l’offerta dal server');
     assert.deepEqual(ui.codiciVoci(), ['M02']);
-    assert.equal(ui.esito.textContent, 'OPT Alfa: 1 misura dichiarata.');
+    assert.equal(ui.esito.textContent, '', 'l’elenco dice già le misure');
 });
 
 test('lato Banco: un’organizzazione senza misure ha un’offerta vuota dichiarata', async t => {
@@ -965,7 +964,7 @@ test('lato Banco: un’organizzazione senza misure ha un’offerta vuota dichiar
 
     await ui.scegli('opt-b');
 
-    assert.equal(ui.esito.textContent, 'Nessuna misura dichiarata da OPT Beta.');
+    assert.equal(ui.esito.textContent, '', 'l’elenco dice già le misure');
     assert.equal(ui.voci().length, 0);
     assert.match(ui.lista.textContent, /Nessuna misura attualmente dichiarata dall’organizzazione selezionata\./);
 });
@@ -999,7 +998,7 @@ test('lato Banco: una risposta tardiva non sostituisce l’offerta dell’organi
     await attendiGiri();
 
     assert.deepEqual(ui.codiciVoci(), ['M02']);
-    assert.equal(ui.esito.textContent, 'OPT Beta: 1 misura dichiarata.');
+    assert.equal(ui.esito.textContent, '', 'l’elenco dice già le misure');
 });
 
 test('lato Banco: un rifiuto del server è mostrato come errore senza voci', async t => {
@@ -1097,7 +1096,7 @@ test('avvio della dashboard Banco: la consultazione dell’offerta di un’organ
     assert.equal(ui.lista.hidden, false);
     assert.deepEqual(ui.codiciVoci(), ['M01']);
     assert.match(ui.testoVoci()[0], /Tramite professionista esterno/);
-    assert.equal(ui.esito.textContent, 'OPT Alfa: 1 misura dichiarata.');
+    assert.equal(ui.esito.textContent, '', 'l’elenco dice già le misure');
     assert.deepEqual(server.comandi(), []);
 });
 

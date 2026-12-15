@@ -6,7 +6,8 @@ import { iscrivi, rileggiAModuloFermo } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { collegaCampoComune } from './campo-comune.js';
 import { el, elSvg } from './dom.js';
-import { mostraErroriForm, mostraEsito, mostraSchedaDelPrimoErrore, pulisciErroriForm } from './esiti-form.js';
+import { mostraFatto } from './attesa-pulsante.js';
+import { mostraAttesa, mostraErroriForm, mostraEsito, mostraSchedaDelPrimoErrore, pulisciErroriForm } from './esiti-form.js';
 
 const URL_PROFILO = '/api/operatore/profilo';
 const CAMPI = { nome: 'Indica il tuo nome', cognome: 'Indica il tuo cognome' };
@@ -108,7 +109,6 @@ function collegaComuniLavoro(modulo, esito, collegaComune) {
     };
     const modificato = messaggio => {
         if (annuncio) annuncio.textContent = messaggio;
-        mostraEsito(esito, 'Premi «Salva» per confermare i comuni.');
     };
 
     select.addEventListener('change', () => {
@@ -201,10 +201,12 @@ export function collegaProfiloOperatore(doc = document,
         for (const pulsante of invii()) pulsante.disabled = true;
         blocca(modulo, campi, true);
         comuni?.blocca(true);
-        mostraEsito(esito, 'Salvataggio…');
+        mostraAttesa(esito, 'Salvataggio');
         try {
             mostra(await chiamata(URL_PROFILO, { method: 'PUT', body: corpo }));
-            mostraEsito(esito, 'Profilo salvato.');
+            // Il profilo mostra già i dati salvati: basta la spunta sul pulsante premuto.
+            mostraEsito(esito, '');
+            mostraFatto(evento.submitter ?? invio, 'Salvato');
         } catch (causa) {
             const errori = Object.keys(causa?.campi ?? {});
             if (errori.some(nome => nome in CAMPI || nome === CAMPO_COMUNI)) {
@@ -213,7 +215,7 @@ export function collegaProfiloOperatore(doc = document,
                 mostraSchedaDelPrimoErrore(modulo, doc);
                 if (!errori.some(nome => nome in CAMPI)) comuni?.focus();
             } else {
-                mostraEsito(esito, causa?.message || 'Impossibile salvare il profilo. Riprova.',
+                mostraEsito(esito, causa?.message || 'Profilo non salvato. Riprova.',
                     { errore: true, mostraLogin: causa?.stato === 401 });
             }
         } finally {

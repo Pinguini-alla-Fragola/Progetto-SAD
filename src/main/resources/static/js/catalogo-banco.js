@@ -3,7 +3,9 @@ import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { leggiElenco, ricordaElenco } from './catalogo-condiviso.js';
 import { el } from './dom.js';
-import { messaggioErrore, messaggioRete, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
+import {
+    messaggioErrore, messaggioRete, mostraAttesa, mostraEsito as mostraEsitoNodo, mostraErroriForm, pulisciErroriForm
+} from './esiti-form.js';
 import { confermaOperazione } from './conferma.js';
 import { EVENTI, pubblica } from './eventi-area.js';
 import { LetturaRecente } from './lettura-recente.js';
@@ -182,8 +184,7 @@ function editorMisura(misura, bozza, aperto) {
 
 /** Errore dell'ultimo salvataggio sul modulo: messaggio accanto ai pulsanti e campi segnati. */
 function mostraErroreEditor(editor, esitoEditor, { testo, campi }) {
-    esitoEditor.classList.add('picus-errore');
-    esitoEditor.textContent = testo;
+    mostraEsitoNodo(esitoEditor, testo, { errore: true });
     mostraErroriForm(editor, campi);
 }
 
@@ -266,19 +267,12 @@ class CatalogoBanco {
 
     mostraEsito(testo, { errore = false, mostraLogin = false, azioneRiprova = null } = {}) {
         const esito = this.esitoLista;
-        esito.classList.toggle('picus-errore', errore);
-        esito.replaceChildren();
-        if (testo) esito.append(document.createTextNode(testo));
+        mostraEsitoNodo(esito, testo, { errore, mostraLogin });
         if (azioneRiprova) {
             const btn = el('button', 'Riprova', 'btn btn-secondary btn-sm');
             btn.type = 'button';
             btn.addEventListener('click', azioneRiprova);
             esito.append(' ', btn);
-        }
-        if (mostraLogin) {
-            const link = el('a', 'Accedi di nuovo', 'btn btn-secondary btn-sm');
-            link.href = '/login';
-            esito.append(' ', link);
         }
     }
 
@@ -339,15 +333,15 @@ class CatalogoBanco {
             this.erroriEditor.delete(misura.id);
             btnSalva.disabled = btnAnnulla.disabled = btnChiudi.disabled = true;
             pulisciErroriForm(editor);
-            esitoEditor.classList.remove('picus-errore');
-            esitoEditor.textContent = 'Salvataggio in corso…';
+            mostraAttesa(esitoEditor, 'Salvataggio');
             try {
                 const aggiornata = await api(`/api/catalogo/misure/${encodeURIComponent(misura.id)}`, { method: 'PUT', body: payload });
                 this.bozze.delete(misura.id);
                 this.modificaApertaId = null;
                 this.concludiSalvataggio(operazione, false);
                 this.applicaAggiornamento(aggiornata, this.focusInternoOPagina() ? { misuraId: aggiornata.id, azione: 'modifica' } : null);
-                await this.aggiornaDopoSalvataggio(`Misura ${aggiornata.dati.codice} aggiornata.`);
+                // La riga mostra già la misura aggiornata: nessun testo di conferma.
+                await this.aggiornaDopoSalvataggio();
             } catch (causa) {
                 if (causa?.stato === 409 && causa.campi?.attiva) {
                     // Lo stato salvato è l'opposto di quello letto: il modulo lo mostra e il resto della bozza resta.
@@ -355,7 +349,7 @@ class CatalogoBanco {
                     this.salvaBozza(misura, editor, !attivaLetta);
                 } else this.salvaBozza(misura, editor);
                 this.erroriEditor.set(misura.id, {
-                    testo: messaggioCatalogo(causa, 'Impossibile aggiornare la misura. Riprova.'), campi: causa?.campi
+                    testo: messaggioCatalogo(causa, 'Misura non aggiornata. Riprova.'), campi: causa?.campi
                 });
                 mostraErroreEditor(editor, esitoEditor, this.erroriEditor.get(misura.id));
             } finally {
@@ -396,7 +390,7 @@ class CatalogoBanco {
                 return;
             }
             btnDisattiva.disabled = btnModifica.disabled = true;
-            this.mostraEsito(`Disattivazione di ${misura.dati.codice} in corso…`);
+            mostraAttesa(this.esitoLista, `Disattivazione di ${misura.dati.codice}`);
             try {
                 const disattivata = await api(`/api/catalogo/misure/${encodeURIComponent(misura.id)}/disattivazione`, { method: 'POST' });
                 if (this.modificaApertaId === misura.id) {
@@ -404,9 +398,9 @@ class CatalogoBanco {
                     this.modificaApertaId = null;
                 }
                 this.applicaAggiornamento(disattivata, this.focusInternoOPagina() ? { misuraId: disattivata.id, azione: 'modifica' } : null);
-                await this.aggiornaDopoSalvataggio(`Misura ${disattivata.dati.codice} disattivata per le nuove selezioni.`);
+                await this.aggiornaDopoSalvataggio();
             } catch (causa) {
-                this.mostraEsito(messaggioCatalogo(causa, 'Impossibile disattivare la misura. Riprova.'), {
+                this.mostraEsito(messaggioCatalogo(causa, 'Misura non disattivata. Riprova.'), {
                     errore: true,
                     mostraLogin: causa?.stato === 401
                 });
@@ -513,7 +507,7 @@ class CatalogoBanco {
         lista.setAttribute('aria-busy', 'true');
         if (!this.misure.length) {
             this.inCaricamento = true;
-            this.mostraEsito('Caricamento del catalogo in corso…');
+            mostraAttesa(this.esitoLista, 'Caricamento del catalogo');
         }
         try {
             const dati = await this.leggi(lettura.signal, automatica);
@@ -543,13 +537,10 @@ class CatalogoBanco {
     }
 
     /** Le scelte delle misure negli altri pannelli seguono il catalogo, prima e dopo la rilettura. */
-    async aggiornaDopoSalvataggio(messaggioSalvataggio) {
+    async aggiornaDopoSalvataggio() {
         pubblica(EVENTI.MISURE_AGGIORNATE, this.misure);
-        if (!await this.carica({ messaggioSuccesso: messaggioSalvataggio })) {
-            this.mostraEsito(
-                `${messaggioSalvataggio} Aggiornamento completo dell’elenco non riuscito: usa Riprova per sincronizzare.`,
-                { errore: true, azioneRiprova: () => this.carica() }
-            );
+        if (!await this.carica()) {
+            this.mostraEsito('Salvato, ma l’elenco non si è aggiornato.', { errore: true, azioneRiprova: () => this.carica() });
             return;
         }
         pubblica(EVENTI.MISURE_AGGIORNATE, this.misure);
@@ -562,10 +553,7 @@ class CatalogoBanco {
         const submitBtn = formNuova.querySelector('button[type="submit"]');
         if (submitBtn) submitBtn.disabled = true;
         pulisciErroriForm(formNuova);
-        if (esitoNuova) {
-            esitoNuova.classList.remove('picus-errore');
-            esitoNuova.textContent = 'Salvataggio misura in corso…';
-        }
+        mostraAttesa(esitoNuova, 'Salvataggio della misura');
         const payload = {
             nome: formNuova.elements.titolo.value,
             descrizione: formNuova.elements.descrizione.value,
@@ -575,14 +563,11 @@ class CatalogoBanco {
             const creata = await creaMisuraConCodice(payload);
             formNuova.reset();
             this.applicaAggiornamento(creata);
-            const msg = `Misura ${creata.dati.codice} · ${creata.dati.nome} creata.`;
-            if (esitoNuova) esitoNuova.textContent = msg;
-            await this.aggiornaDopoSalvataggio(msg);
+            // Il codice lo assegna PICUS: la conferma lo dice, una volta sola, accanto al modulo.
+            mostraEsitoNodo(esitoNuova, `Misura ${creata.dati.codice} creata.`);
+            await this.aggiornaDopoSalvataggio();
         } catch (causa) {
-            if (esitoNuova) {
-                esitoNuova.classList.add('picus-errore');
-                esitoNuova.textContent = messaggioCatalogo(causa, 'Impossibile salvare la misura. Riprova.');
-            }
+            mostraEsitoNodo(esitoNuova, messaggioCatalogo(causa, 'Misura non salvata. Riprova.'), { errore: true });
             mostraErroriForm(formNuova, causa?.campi, MAPPA_CAMPI_NUOVA);
         } finally {
             this.creazioneInCorso = false;

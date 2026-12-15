@@ -6,7 +6,8 @@ import { renderList, listRow } from './list-view.js';
 import { confermaOperazione } from './conferma.js';
 import { el, pulsante } from './dom.js';
 import { apriPannelloOrari, icona, riepilogoOrari } from './orari-offerta.js';
-import { mostraEsito, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
+import { mostraAttesa, mostraEsito, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
+import { mostraFatto } from './attesa-pulsante.js';
 import { LetturaRecente } from './lettura-recente.js';
 import { descrizioneModalita, risolviEtichettaMisura, risolviMisureSconosciute } from './offerte-comune.js';
 
@@ -196,15 +197,14 @@ class OffertaOpt {
      */
     async dopoRifiuto(causa) {
         if (causa?.stato === 404) {
-            const avviso = 'Misura ritirata. Nessuna modifica salvata.';
-            await this.carica({ preservaMessaggio: avviso });
-            throw new Error(avviso);
+            await this.carica({ dopoAzione: true });
+            throw new Error('Questa misura non è più nell’offerta: nessuna modifica salvata.');
         }
         if (causa?.stato === 409) await this.carica({ automatica: true });
         throw causa;
     }
 
-    async cambiaModalita(id, tramiteProfessionista, messaggio) {
+    async cambiaModalita(id, tramiteProfessionista) {
         try {
             await api(`/api/catalogo/offerte-opt/misure/${encodeURIComponent(id)}/modalita`, {
                 method: 'PUT', body: { tramiteProfessionista }
@@ -212,7 +212,7 @@ class OffertaOpt {
         } catch (causa) {
             await this.dopoRifiuto(causa);
         }
-        await this.carica({ preservaMessaggio: messaggio });
+        await this.carica({ dopoAzione: true });
     }
 
     /**
@@ -239,7 +239,7 @@ class OffertaOpt {
                     }
                     await this.dopoRifiuto(causa);
                 }
-                await this.carica({ preservaMessaggio: 'Orari aggiornati per ' + info.titolo + '.' });
+                await this.carica({ dopoAzione: true });
             },
             allaChiusura: () => this.ripristinaFocusOrari(id)
         });
@@ -259,12 +259,12 @@ class OffertaOpt {
         btnCambia.addEventListener('click', async () => {
             if (riga.occupata) return;
             riga.occupa(true);
-            mostraEsito(riga.esito, `Aggiornamento di ${info.titolo}…`);
+            mostraAttesa(riga.esito, `Aggiornamento di ${info.titolo}`);
             try {
-                const msg = `${info.titolo}: ${descrizioneModalita(prossimoValore)}.`;
-                await this.cambiaModalita(id, prossimoValore, msg);
+                // La riga mostra già la modalità scelta: nessun testo di conferma.
+                await this.cambiaModalita(id, prossimoValore);
             } catch (causa) {
-                mostraEsito(riga.esito, causa?.campi?.misuraId || causa?.message || 'Aggiornamento non riuscito.', {
+                mostraEsito(riga.esito, causa?.campi?.misuraId || causa?.message || 'Modalità non cambiata. Riprova.', {
                     errore: true,
                     mostraLogin: causa?.stato === 401
                 });
@@ -337,14 +337,13 @@ class OffertaOpt {
                 chiudiMenu(true);
                 return;
             }
-            mostraEsito(riga.esito, `Ritiro di ${info.titolo} in corso…`);
+            mostraAttesa(riga.esito, `Ritiro di ${info.titolo}`);
             try {
                 await api(`/api/catalogo/offerte-opt/misure/${encodeURIComponent(id)}`, { method: 'DELETE' });
-                const msg = `${info.titolo} ritirata dall’offerta.`;
-                mostraEsito(this.dom.esitoLista, msg);
-                await this.carica({ preservaMessaggio: msg });
+                // La riga sparisce dall'offerta: nessun testo di conferma.
+                await this.carica({ dopoAzione: true });
             } catch (causa) {
-                mostraEsito(riga.esito, causa?.message || 'Impossibile ritirare la misura.', {
+                mostraEsito(riga.esito, causa?.message || 'Misura non ritirata. Riprova.', {
                     errore: true,
                     mostraLogin: causa?.stato === 401
                 });
@@ -433,12 +432,12 @@ class OffertaOpt {
      * o l'offerta è cambiata in un'altra scheda, chiede di nuovo anche le misure, lascia com'è l'esito mostrato e,
      * se non riesce, anche l'offerta già letta; con {@code rilancia} l'errore torna agli aggiornamenti.
      */
-    async carica({ preservaMessaggio = '', automatica = false, rilancia = false } = {}) {
+    async carica({ dopoAzione = false, automatica = false, rilancia = false } = {}) {
         const lettura = this.letture.avvia();
         const { lista, esitoLista } = this.dom;
         const rilettura = automatica && this.letta;
         lista.setAttribute('aria-busy', 'true');
-        if (!preservaMessaggio && !rilettura) mostraEsito(esitoLista, 'Caricamento dell’offerta in corso…');
+        if (!dopoAzione && !rilettura) mostraAttesa(esitoLista, 'Caricamento dell’offerta');
         try {
             const [attiveRes, offertaRes] = await Promise.all([
                 rilettura ? this.misureDalServer(lettura.signal) : leggiElenco('/api/catalogo/misure'),
@@ -456,12 +455,12 @@ class OffertaOpt {
             this.mostraOfferte();
             this.popolaSceltaMisure();
             if (this.fieldset) this.fieldset.disabled = this.invioInCorso;
-            if (!rilettura) mostraEsito(esitoLista, preservaMessaggio);
+            if (!rilettura) mostraEsito(esitoLista, '');
             this.letta = true;
         } catch (causa) {
             if (!lettura.attuale()) return;
             if (!rilettura) {
-                mostraEsito(esitoLista, causa?.message || 'Impossibile caricare l’offerta corrente.', {
+                mostraEsito(esitoLista, causa?.message || 'Offerta non caricata. Riprova.', {
                     errore: true,
                     mostraLogin: causa?.stato === 401
                 });
@@ -503,22 +502,21 @@ class OffertaOpt {
         this.invioInCorso = true;
         this.bloccaModulo(true);
         if (submitBtn) submitBtn.disabled = true;
-        mostraEsito(esitoForm, scelte.length === 1 ? 'Salvataggio della misura in corso…' : `Salvataggio di ${scelte.length} misure in corso…`);
+        mostraAttesa(esitoForm, 'Salvataggio');
         try {
             await api('/api/catalogo/offerte-opt/misure', {
                 method: 'PUT',
                 body: { misure: scelte.map(Number), tramiteProfessionista, fascePerMisura }
             });
-            const conferma = scelte.length === 1
-                ? `${risolviEtichettaMisura(scelte[0], this.mappaMisure).titolo} aggiunta all’offerta (${descrizioneModalita(tramiteProfessionista)}).`
-                : `${scelte.length} misure aggiunte all’offerta (${descrizioneModalita(tramiteProfessionista)}).`;
-            mostraEsito(esitoForm, conferma);
+            // Le misure aggiunte compaiono nell'offerta: basta la spunta sul pulsante.
+            mostraEsito(esitoForm, '');
+            if (submitBtn) mostraFatto(submitBtn, 'Salvato');
             // Si tolgono soltanto le spunte salvate: dopo la rilettura quelle misure sono già nell'offerta.
             for (const casella of this.caselleLibere().filter(c => inviate.has(c.value))) casella.checked = false;
             for (const id of inviate) this.bozze.delete(id);
-            await this.carica({ preservaMessaggio: conferma });
+            await this.carica({ dopoAzione: true });
         } catch (causa) {
-            mostraEsito(esitoForm, causa?.message || 'Impossibile salvare l’offerta.', {
+            mostraEsito(esitoForm, causa?.message || 'Offerta non salvata. Riprova.', {
                 errore: true,
                 mostraLogin: causa?.stato === 401
             });
@@ -527,7 +525,7 @@ class OffertaOpt {
                 // Una misura scelta è stata disattivata nel frattempo: si rilegge anche il catalogo, così sparisce.
                 const attive = await api('/api/catalogo/misure').catch(() => null);
                 if (Array.isArray(attive)) ricordaElenco('/api/catalogo/misure', attive);
-                await this.carica({ preservaMessaggio: '' });
+                await this.carica();
             }
         } finally {
             this.invioInCorso = false;
