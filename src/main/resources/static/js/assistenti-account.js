@@ -1,5 +1,6 @@
 import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
+import { conAttesa, inAttesa } from './attesa-pulsante.js';
 import { el, elSvg, pulsante } from './dom.js';
 import { EVENTI, EVENTO_AZIONI_ASSISTENTI, ascolta } from './eventi-area.js';
 import { messaggioErrore, mostraEsito } from './esiti-form.js';
@@ -7,8 +8,6 @@ import { formattaOra, quandoAParole } from './formato-data.js';
 
 /** Assistenti e azioni da confermare dell'account che usa la pagina. */
 export const API_ACCOUNT_ASSISTENTI = '/api/assistenti/account';
-/** Per quanto resta il «Copiato» sotto l'indirizzo. */
-const TEMPO_COPIA = 4000;
 /** Il timer più lungo che i browser accettano: una scadenza più lontana si ricontrolla alla prossima lettura. */
 const ATTESA_MASSIMA = 2 ** 31 - 1;
 
@@ -28,10 +27,16 @@ export function descriviAzione({ riepilogo, assistente, preparataIl }) {
     return [riepilogo, `preparata da ${assistente} alle ${formattaOra(preparataIl)}`].filter(Boolean).join(' · ');
 }
 
-/** {@return la riga sotto un assistente collegato: ultimo uso e giorno del collegamento} */
+/** {@return cosa può fare un assistente collegato, in una frase} */
+export const descriviPermessi = ({ azioni }) => azioni
+    ? 'Legge i dati del tuo ruolo e prepara azioni che confermi tu.'
+    : 'Legge i dati del tuo ruolo.';
+
+/** {@return quando l'assistente ha chiamato l'ultima volta; se non l'ha ancora fatto, quando è stato collegato} */
 export function descriviUso({ ultimoUsoIl, collegatoIl }, adesso = Date.now()) {
-    const uso = ultimoUsoIl ? `Usato ${quandoAParole(ultimoUsoIl, adesso)}` : 'Non ancora usato';
-    return `${uso} · collegato ${quandoAParole(collegatoIl, adesso)}`;
+    return ultimoUsoIl
+        ? `Usato ${quandoAParole(ultimoUsoIl, adesso)}`
+        : `Collegato ${quandoAParole(collegatoIl, adesso)}, non ancora usato`;
 }
 
 /** Testi di un'azione conclusa, per come si è conclusa. */
@@ -316,9 +321,8 @@ class BloccoAssistenti {
         const riga = el('li', null, 'assistenti-riga');
         riga.dataset.collegamento = collegato.id;
         const testo = el('span', null, 'assistenti-testo');
-        const permessi = el('span', null, 'assistenti-permessi');
-        permessi.append(...(collegato.permessi ?? []).map(permesso => el('span', permesso, 'badge-stato')));
-        testo.append(el('strong', collegato.nome), el('span', descriviUso(collegato, this.adesso()), 'picus-meta'), permessi);
+        testo.append(el('strong', collegato.nome), el('span', descriviPermessi(collegato), 'assistenti-fa'),
+            el('span', descriviUso(collegato, this.adesso()), 'picus-meta'));
         const azioni = el('span', null, 'assistenti-azioni');
         const scollega = pulsante('Scollega', () => this.chiediScollega(collegato, riga, azioni, scollega),
             'btn btn-ghost btn-ghost-danger btn-sm');
@@ -357,7 +361,7 @@ class BloccoAssistenti {
             await this.chiama(indirizzoCollegamento(collegato.id), { method: 'DELETE' });
             riga.dataset.scollegato = '';
             riga.querySelector('.picus-meta').textContent = 'Scollegato adesso.';
-            riga.querySelector('.assistenti-permessi')?.replaceChildren();
+            riga.querySelector('.assistenti-fa')?.remove();
             riga.querySelector('.assistenti-azioni').replaceChildren();
             riga.tabIndex = -1;
             riga.focus();
@@ -372,17 +376,20 @@ class BloccoAssistenti {
         }
     }
 
-    /** «Copia» mette l'indirizzo negli appunti; se il browser non lo permette, lo seleziona per la copia a mano. */
+    /**
+     * «Copia» mette l'indirizzo negli appunti e lo conferma sul pulsante; se il browser non lo permette, lo seleziona
+     * per la copia a mano e lo dice accanto al pulsante.
+     */
     async copia(pulsanteCopia) {
         const area = pulsanteCopia.closest('[data-copia-area]');
         const esito = area?.querySelector('[data-copia-esito]');
-        clearTimeout(this.timerCopia);
+        if (inAttesa(pulsanteCopia)) return;
+        mostraEsito(esito, '');
         try {
-            if (!this.appunti || !this.indirizzo) throw new Error('Appunti non disponibili');
-            await this.appunti.writeText(this.indirizzo);
-            mostraEsito(esito, 'Indirizzo copiato.');
-            this.timerCopia = setTimeout(() => mostraEsito(esito, ''), TEMPO_COPIA);
-            this.timerCopia?.unref?.();
+            await conAttesa(pulsanteCopia, () => {
+                if (!this.appunti || !this.indirizzo) throw new Error('Appunti non disponibili');
+                return this.appunti.writeText(this.indirizzo);
+            }, { fatto: 'Copiato' });
         } catch {
             const codice = area?.querySelector('[data-indirizzo]');
             if (codice) this.documento.getSelection?.()?.selectAllChildren(codice);

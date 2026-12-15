@@ -1,0 +1,5 @@
+.env
+risultati/
+.git
+*.md
+!README.md

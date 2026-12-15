@@ -11,8 +11,8 @@ import { conEventi } from './supporto/documento-eventi.mjs';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
 import { EVENTI, EVENTO_AZIONI_ASSISTENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
 import {
-    API_ACCOUNT_ASSISTENTI, avviaAssistentiAccount, azioneInAttesa, descriviAzione, descriviUso, indirizzoCollegamento,
-    indirizzoDecisione
+    API_ACCOUNT_ASSISTENTI, avviaAssistentiAccount, azioneInAttesa, descriviAzione, descriviPermessi, descriviUso,
+    indirizzoCollegamento, indirizzoDecisione
 } from '../../main/resources/static/js/assistenti-account.js';
 
 /** 14 dicembre 2026, 18:20 a Roma. */
@@ -52,7 +52,7 @@ const collegato = (campi = {}) => ({
 });
 
 /** La scheda come la scrive il frammento assistenti-account, con il server simulato. */
-function pagina(t, { dati = {}, risposte = {}, visibile = true, modo = 'completo' } = {}) {
+function pagina(t, { dati = {}, risposte = {}, visibile = true, modo = 'completo', appunti = null } = {}) {
     const area = nodo('section', { class: 'area-panel' });
     const pannello = nodo('section', { role: 'tabpanel', hidden: !visibile });
     const radice = nodo('div', { 'data-assistenti-account': '', 'data-modo': modo },
@@ -92,7 +92,7 @@ function pagina(t, { dati = {}, risposte = {}, visibile = true, modo = 'completo
         documento,
         segui: () => () => {},
         adesso: () => ADESSO,
-        appunti: { writeText: async testo => { copiati.push(testo); } },
+        appunti: appunti ?? { writeText: async testo => { copiati.push(testo); } },
         chiama: async (url, opzioni = {}) => {
             chiamate.push({ url, metodo: opzioni.method ?? 'GET' });
             const risposta = risposte[url];
@@ -129,8 +129,10 @@ test('indirizzi delle API e testi delle righe', () => {
     assert.equal(indirizzoCollegamento('c 1'), '/api/assistenti/collegamenti/c%201');
     assert.equal(descriviAzione(azione()),
         'Misura di prova · Comune di Prova · preparata da Assistente Esempio alle 18:14');
-    assert.equal(descriviUso(collegato(), ADESSO), 'Usato oggi alle 18:14 · collegato il 2 dicembre');
-    assert.equal(descriviUso(collegato({ ultimoUsoIl: null }), ADESSO), 'Non ancora usato · collegato il 2 dicembre');
+    assert.equal(descriviUso(collegato(), ADESSO), 'Usato oggi alle 18:14');
+    assert.equal(descriviUso(collegato({ ultimoUsoIl: null }), ADESSO), 'Collegato il 2 dicembre, non ancora usato');
+    assert.equal(descriviPermessi(collegato()), 'Legge i dati del tuo ruolo e prepara azioni che confermi tu.');
+    assert.equal(descriviPermessi(collegato({ azioni: false })), 'Legge i dati del tuo ruolo.');
     assert.equal(azioneInAttesa(azione(), ADESSO), true);
     assert.equal(azioneInAttesa(azione({ scadeIl: '2026-12-14T17:19:00Z' }), ADESSO), false);
     assert.equal(azioneInAttesa(azione({ esito: 'ESEGUITA' }), ADESSO), false);
@@ -167,10 +169,49 @@ test('senza assistenti: i tre passi con l’indirizzo, senza «Da confermare» n
     await p.radice.dispatch('click', { target: copia });
     await attendiGiri(2);
     assert.deepEqual(p.copiati, [INDIRIZZO]);
-    assert.equal(p.parte('[data-assistenti-passi] [data-copia-esito]').textContent, 'Indirizzo copiato.');
+    assert.equal(copia.textContent, 'Copiato', 'la conferma è sul pulsante');
+    assert.equal(copia.classList.contains('fatto'), true);
+    assert.equal(p.parte('[data-assistenti-passi] [data-copia-esito]').textContent, '', 'nessun testo sotto l’indirizzo');
 });
 
-test('con assistenti: «I tuoi assistenti» con uso, collegamento e permessi, al posto dei tre passi', async t => {
+test('due tocchi ravvicinati su «Copia» scrivono negli appunti una volta sola', async t => {
+    let fine;
+    let scritture = 0;
+    const appunti = { writeText: () => { scritture += 1; return new Promise(risolvi => { fine = risolvi; }); } };
+    const p = pagina(t, { appunti });
+    await p.avvio;
+    await attendiGiri(3);
+    const copia = p.parte('[data-assistenti-passi] [data-copia]');
+
+    await p.radice.dispatch('click', { target: copia });
+    await p.radice.dispatch('click', { target: copia });
+    assert.equal(scritture, 1);
+    fine();
+    await attendiGiri(2);
+    assert.equal(copia.textContent, 'Copiato');
+});
+
+test('una copia non riuscita dopo una riuscita non lascia la conferma accanto all’errore', async t => {
+    let riesce = true;
+    const appunti = { writeText: async () => { if (!riesce) throw new Error('negato'); } };
+    const p = pagina(t, { appunti });
+    await p.avvio;
+    await attendiGiri(3);
+    const copia = p.parte('[data-assistenti-passi] [data-copia]');
+
+    await p.radice.dispatch('click', { target: copia });
+    await attendiGiri(2);
+    assert.equal(copia.textContent, 'Copiato');
+    riesce = false;
+    await p.radice.dispatch('click', { target: copia });
+    await attendiGiri(2);
+
+    assert.equal(copia.classList.contains('fatto'), false);
+    assert.notEqual(copia.textContent, 'Copiato');
+    assert.match(p.parte('[data-assistenti-passi] [data-copia-esito]').textContent, /Copia non riuscita/);
+});
+
+test('con assistenti: «I tuoi assistenti» con cosa può fare e ultimo uso, al posto dei tre passi', async t => {
     const p = pagina(t, { dati: { collegati: [collegato()] } });
     await p.avvio;
     await attendiGiri(3);
@@ -180,9 +221,9 @@ test('con assistenti: «I tuoi assistenti» con uso, collegamento e permessi, al
     const [riga] = p.righeCollegati();
     assert.equal(riga.dataset.collegamento, 'c1');
     assert.match(riga.textContent, /Assistente Esempio/);
-    assert.match(riga.textContent, /Usato oggi alle 18:14 · collegato il 2 dicembre/);
-    assert.deepEqual(riga.querySelectorAll('.badge-stato').map(badge => badge.textContent),
-        ['Leggere il tuo lavoro', 'Preparare azioni da confermare']);
+    assert.equal(riga.querySelector('.assistenti-fa').textContent,
+        'Legge i dati del tuo ruolo e prepara azioni che confermi tu.');
+    assert.equal(riga.querySelector('.picus-meta').textContent, 'Usato oggi alle 18:14');
     assert.equal(p.pulsante(riga, 'Scollega').getAttribute('aria-label'), 'Scollega Assistente Esempio');
 });
 
@@ -328,6 +369,7 @@ test('confermato «Scollega», il server riceve il collegamento e la riga dice �
     await p.clic(riga.querySelector('.btn-danger'));
     assert.deepEqual(p.chiamate.at(-1), { url: '/api/assistenti/collegamenti/c1', metodo: 'DELETE' });
     assert.equal(riga.querySelector('.picus-meta').textContent, 'Scollegato adesso.');
+    assert.equal(riga.querySelector('.assistenti-fa'), null);
     assert.equal(riga.querySelectorAll('button').length, 0);
     assert.equal(p.parte('[data-collegati-esito]').textContent, 'Assistente Esempio è scollegato.');
 });

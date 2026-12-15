@@ -54,7 +54,7 @@
 .azione-pagina a { display: inline-flex; align-items: center; gap: .375rem; }
 .azione-pagina .icon { width: .875rem; height: .875rem; }
 
-/* Assistenti collegati all'account: righe con nome, uso, permessi e «Scollega». */
+/* Assistenti collegati all'account: una riga per assistente con nome, cosa può fare, ultimo uso e «Scollega». */
 .assistenti-elenco { margin: 0; padding: 0; list-style: none; }
 .assistenti-elenco:has(.assistenti-riga) { border-top: 1px solid var(--color-line); }
 .assistenti-riga { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) auto; align-items: center; gap: .875rem; padding-block: .875rem; border-bottom: 1px solid var(--color-line); }
@@ -63,8 +63,7 @@
 .assistenti-testo { display: grid; gap: .125rem; min-width: 0; overflow-wrap: anywhere; }
 .assistenti-testo strong { font-size: .9375rem; }
 .assistenti-testo .picus-meta { margin: 0; font-size: .8125rem; text-wrap: pretty; }
-.assistenti-permessi { display: flex; flex-wrap: wrap; gap: .375rem; margin-top: .375rem; }
-.assistenti-permessi:empty { display: none; }
+.assistenti-testo .assistenti-fa { margin: 0; color: var(--color-slate-700); font-size: .875rem; text-wrap: pretty; }
 
 /* Scheda «Assistenti AI» del profilo e delle impostazioni: blocchi con titolo, uno sotto l'altro. */
 .assistenti-blocco { display: grid; gap: .75rem; margin-top: 1.75rem; }
@@ -115,8 +114,10 @@
 [data-copia-area] { display: grid; gap: .5rem; }
 
 .scollega-conferma { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; font-size: .875rem; }
-.garanzie-piccole { margin-top: 1.75rem; padding-top: 1.25rem; border-top: 1px solid var(--color-line); }
-.garanzie-piccole h3 { margin: 0 0 .625rem; font-size: 1rem; }
+/* «Collega un altro assistente» e «Cosa resta fuori»: chiusi, si aprono quando servono. */
+.collega-altro .indirizzo-copia, .collega-altro .copia-esito { margin-top: .625rem; }
+.garanzie-piccole { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--color-line); }
+.garanzie-piccole .consenso-garanzie { margin-top: .625rem; }
 
 /* Banco: tentativi bloccati, assistenti ammessi con levetta, modalità di conferma. */
 .tentativi-elenco { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }

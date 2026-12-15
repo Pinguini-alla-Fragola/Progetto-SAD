@@ -5,8 +5,8 @@ import { APP_IOS, sezioniInBasso } from './gesto-menu.js';
  * gesto indietro delle app di sistema: vale da qualunque punto dello schermo, non solo dal bordo. Sul telefono l'app
  * non ha il menu laterale (le sezioni sono nella barra in basso), quindi il gesto non contende il bordo sinistro al
  * menu di gesto-menu.js; sugli schermi più larghi, come l'iPad, il bordo resta al menu e questo gesto non c'è.
- * Il gesto non parte dove il trascinamento ha già un significato: la mappa, la testa del pannello, i campi di testo
- * e gli elenchi che scorrono di lato. Non parte nemmeno con una finestra o un pannello della testata aperti, come il
+ * Il gesto non parte dove il trascinamento ha già un significato: la mappa, la testa del pannello, la barra delle
+ * sezioni, i campi di testo e gli elenchi che scorrono di lato. Non parte nemmeno con una finestra o un pannello della testata aperti, come il
  * menu dell'account e le notifiche. Le sezioni della dashboard entrano nella cronologia (navigazione.js), così
  * «indietro» riporta anche alla sezione aperta prima.
  */
@@ -19,8 +19,12 @@ const RAPPORTO = 2;
 const DIREZIONE_PX = 12;
 /** Un dito fermo più a lungo sta selezionando il testo, non scorrendo. */
 const ATTESA_MAX_MS = 400;
-/** Elementi che usano già il trascinamento o la selezione del testo. */
-const GESTI_PROPRI = '.mappa-svg, .pannello-testa, input, textarea, select, [contenteditable]';
+/**
+ * Elementi che usano già il trascinamento o la selezione del testo. Sulla barra delle sezioni il dito sposta la
+ * pastiglia da una voce all'altra (barra-schede.js): lì uno scorrimento verso destra sceglie una sezione, non torna
+ * indietro.
+ */
+const GESTI_PROPRI = '.mappa-svg, .pannello-testa, .barra-schede, input, textarea, select, [contenteditable]';
 
 /**
  * {@return il selettore delle finestre e dei pannelli aperti sopra la pagina: i dialog e i popover della testata,

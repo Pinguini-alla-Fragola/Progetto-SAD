@@ -35,6 +35,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
@@ -161,6 +162,37 @@ class CollegamentoAssistentiPostgresTest {
     }
 
     @Test
+    @DisplayName("Un nuovo consenso dello stesso assistente prende il posto del precedente, che smette di valere")
+    void nuovoConsensoSostituisce() throws Exception {
+        AssistenteDiProva.Token primo = assistente.collega(browserOpt, LETTURA);
+        AssistenteDiProva.Token secondo = assistente.collega(browserOpt, LETTURA, AZIONI);
+
+        assertThat(collegamentiAperti()).isEqualTo(1);
+        assistente.strumenti(primo.accesso()).andExpect(status().isUnauthorized());
+        assistente.strumenti(secondo.accesso()).andExpect(status().isOk());
+        browserOpt.get("/api/assistenti/account")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.collegati.length()").value(1))
+                .andExpect(jsonPath("$.collegati[0].azioni").value(true));
+    }
+
+    @Test
+    @DisplayName("Se il vincolo del database ferma il nuovo collegamento, il client riceve invalid_grant e nessun token")
+    void collegamentoFermatoDalVincolo() throws Exception {
+        Mockito.doThrow(new DataIntegrityViolationException("uk_agenti_collegamenti_aperto")).when(collegamenti)
+                .aggiungi(Mockito.any(), Mockito.anyString(), Mockito.any());
+        AssistenteDiProva.Richiesta richiesta = assistente.chiedi(browserOpt, LETTURA);
+        String codice = AssistenteDiProva.parametri(assistente.acconsenti(browserOpt, richiesta, LETTURA)
+                .andExpect(status().isFound()).andReturn().getResponse().getRedirectedUrl()).get("code");
+
+        assistente.scambia(codice, richiesta.verificatore())
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("invalid_grant"))
+                .andExpect(jsonPath("$.access_token").doesNotExist());
+        assertThat(collegamentiAperti()).isZero();
+    }
+
+    @Test
     @DisplayName("Senza il permesso delle azioni l'assistente riceve la sola lettura")
     void soloLettura() throws Exception {
         AssistenteDiProva.Token token = assistente.collega(browserOpt, LETTURA);
@@ -282,6 +314,9 @@ class CollegamentoAssistentiPostgresTest {
 
         banco.post("/api/assistenti/impostazioni/domini", "{\"dominio\": \"agent.meta.ai\"}")
                 .andExpect(status().isOk());
+        browserOpt.esegui(get(URI.create(muse.chiedi(browserOpt, LETTURA).consenso())))
+                .andExpect(header().string("Content-Security-Policy",
+                        containsString("form-action 'self' https://agent.meta.ai https://muse.ai;")));
         AssistenteDiProva.Token token = muse.collega(browserOpt, LETTURA);
 
         assertThat(token.ambiti()).containsExactly(LETTURA);

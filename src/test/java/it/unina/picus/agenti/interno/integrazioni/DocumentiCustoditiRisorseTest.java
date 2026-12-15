@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -34,6 +35,7 @@ class DocumentiCustoditiRisorseTest {
             assertThat(muse.nome()).isEqualTo("Muse");
             assertThat(muse.host()).isEqualTo("agent.meta.ai");
             assertThat(muse.redirectUris()).containsExactly("https://agent.meta.ai/api/hatch/oauth/callback");
+            assertThat(muse.originiCompletamento()).containsExactly("https://muse.ai");
         });
     }
 
@@ -58,6 +60,13 @@ class DocumentiCustoditiRisorseTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> new DocumentiCustoditiRisorse(risorse("{non json")))
                 .isInstanceOf(IllegalStateException.class);
+        List<String> nonValide = List.of("\"http://muse.example\"", "\"https://muse.example/percorso\"",
+                "\"muse\"", "7");
+        for (String origine : nonValide) {
+            String conOrigine = VALIDO.replace("}", ", \"origini_completamento\": [" + origine + "]}");
+            assertThatThrownBy(() -> new DocumentiCustoditiRisorse(risorse(conOrigine))).as(origine)
+                    .isInstanceOf(IllegalStateException.class);
+        }
         assertThatThrownBy(() -> new DocumentiCustoditiRisorse(risorse(VALIDO, VALIDO)))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("ripetuto");
     }
