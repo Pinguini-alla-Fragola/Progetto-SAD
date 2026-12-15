@@ -1,0 +1,35 @@
+# PICUS · Quarta review del gruppo 01
+
+**Pinguini Alla Fragola · Software Architecture Design · 17 dicembre 2026**
+
+Il Banco coordina le richieste delle organizzazioni partner territoriali (OPT). Il percorso principale termina quando la OPT conosce l’appuntamento concordato o il rifiuto definitivo. Le prestazioni effettivamente erogate sono rendicontate con dati aggregati trimestrali.
+
+## Materiali della review
+
+| Materiale | Dove consultarlo | Stato al 15 dicembre |
+| --- | --- | --- |
+| Presentazione | [Quarta review in PowerPoint](reviews/review-iterazione-4.pptx) | Comprende note per chi presenta e schermate con dati sintetici. |
+| Dimostrazione | [Scaletta degli otto minuti](reviews/scaletta-demo-4.md) e [guida al coordinamento](reviews/demo-coordinamento.md) | La registrazione è in preparazione. |
+| Software | [Codice sottoposto alla prova di avvio](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/tree/bfc68143f8f83b60ca103ffdc65c38766078c390) e [README](../README.md#avvio-locale) | La prova riguarda la revisione `bfc6814`. Il tag della review è da fissare. |
+| Elaborato | [Documento di progetto 0.15](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/1ee8c926602f75652663014044f8d957be42b3a4/docs/Documentazione_SAD_2026.pdf) | La [PR #438](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/438) contiene la nuova versione e le figure dell’appendice D3. |
+| Backlog | [Project del gruppo](https://github.com/orgs/Pinguini-alla-Fragola/projects/2) e [issue](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues) | Le schede distinguono il primo MVP dagli incrementi successivi. |
+
+Le verifiche riportano la revisione effettivamente esaminata. Le misure ancora da consolidare rimangono in sospeso fino alla chiusura del lavoro e alla scelta della versione della review.
+
+## Evidenze per il questionario
+
+| Domande | Scheda | Contenuto |
+| --- | --- | --- |
+| 8–27 | [Completezza funzionale](verifica-finale/completezza-funzionale.md) | Percorso MVP, aree, storie, PR, prove e limiti. |
+| 28–32 | [Scenari di qualità](verifica-finale/scenari-qualita.md) | Soglie richieste, prove disponibili e [protocollo di usabilità mobile](verifica-finale/protocollo-usabilita.md). |
+| 33–45 | [Architettura](verifica-finale/verifica-architettura.md) | Confronto tra le viste e il software, diagrammi di supporto e decisioni. |
+| 46–49 | [Avvio da clone pulito](verifica-finale/avvio-clone-pulito.md) | Ambiente, configurazione, controlli sui servizi e prova del percorso. |
+| 50–55 | [Test e copertura](verifica-finale/risultati-test.md) | Perimetro dei test Java e JavaScript, CI, prove end-to-end, difetti e rischi. |
+| 56–60 | [Attività su GitHub](verifica-finale/statistiche-github.md) | Criteri di conteggio e correzione tracciata dal difetto al collaudo. |
+
+## Percorsi di lettura
+
+- Per ripercorrere il progetto partire dai [requisiti](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/1ee8c926602f75652663014044f8d957be42b3a4/docs/requirements/README.md), dal [registro dei chiarimenti](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/1ee8c926602f75652663014044f8d957be42b3a4/docs/requirements/open-questions.md) e dagli [scenari di qualità](quality-scenarios/README.md).
+- Per discutere l’architettura aprire le [viste tecniche](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/1ee8c926602f75652663014044f8d957be42b3a4/docs/architecture/README.md#diagrammi), la [matrice dei dati](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/1ee8c926602f75652663014044f8d957be42b3a4/docs/architecture/proprieta-dati.md) e il [registro delle decisioni](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/1ee8c926602f75652663014044f8d957be42b3a4/docs/adr/README.md).
+- Per controllare le prove consultare i [verbali di architettura](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/1ee8c926602f75652663014044f8d957be42b3a4/docs/quality-scenarios/verifiche-architettura.md), il [collaudo passkey](collaudo-passkey.md) e le [esecuzioni della CI](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions). I verbali di carico e ripristino del 7 dicembre riguardano il monolite di quella data.
+- Le [presentazioni delle iterazioni](reviews/README.md) e l’[indice generale](README.md) documentano l’evoluzione di PICUS.
