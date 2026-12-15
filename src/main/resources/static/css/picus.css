@@ -514,6 +514,15 @@ body[data-area] { background: var(--color-white); }
     .list-view[aria-busy="true"] > .list-items:empty::before { animation: attesa-mostra .15s .3s both, segnaposto 1.2s .45s ease-in-out infinite alternate; }
 }
 @keyframes segnaposto { to { opacity: .55; } }
+/* Con meno movimento richiesto scrivania.css spegne ogni animazione, compresa quella che fa comparire i puntini e il
+   caricamento: qui compaiono fermi e subito, senza attesa né pulsazione. */
+@media (prefers-reduced-motion: reduce) {
+    .list-view[aria-busy="true"] > .list-items:empty::before,
+    .list-view[aria-busy="true"] > .list-items:empty::after { opacity: 1; }
+    .btn[aria-busy="true"] { color: transparent; }
+    .btn[aria-busy="true"] > :not(.puntini) { opacity: 0; }
+    .btn[aria-busy="true"] .puntini { opacity: 1; }
+}
 
 /* Risposta al tocco: niente riquadro grigio del sistema né attesa del doppio tocco, il tocco si vede sull'elemento. */
 a, button, summary, label, [role="button"] { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
