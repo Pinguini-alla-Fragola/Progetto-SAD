@@ -10,6 +10,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -29,11 +30,45 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
  * riga come l'importazione, ma non registra account né profili, non mette inviti in coda e non scrive nel registro
  * delle operazioni. Come l'importazione è riservato al Banco.
  */
+@Tag("task-672")
 @DisplayName("#24 · Controllo del CSV delle OPT prima dell'importazione")
 class ImportazioneOptVerificaTest extends ImportazioneOptBlackBox {
 
     private static final String VERIFICA = IMPORTAZIONI + "/verifica";
     private static final String ESPORTA = "/api/opt/anagrafica.csv";
+    private static final int UN_MIB = 1024 * 1024;
+
+    @Test
+    @DisplayName("#669 · Il confronto accetta esattamente 1 MiB, contando i byte UTF-8")
+    void alLimiteDelControllo() throws Exception {
+        var sessione = http.accedi(scenario.banco());
+        // Il nome viene ripulito dagli spazi di coda, la lettera accentata occupa due byte.
+        String base = csv(nuovaRiga().conNome("Città"));
+        int spazi = UN_MIB - base.getBytes(StandardCharsets.UTF_8).length;
+        byte[] file = base.replace("Città", "Città" + " ".repeat(spazi)).getBytes(StandardCharsets.UTF_8);
+
+        var risposta = esegui(caricamento(VERIFICA, sessione, http.csrf(sessione), file));
+
+        assertThat(risposta.getStatus()).as("file al limite").isEqualTo(200);
+        assertEsito("CREATA", report(risposta), 2);
+    }
+
+    @Test
+    @DisplayName("#669 · Un file sostitutivo di 1 MiB più un byte invalida anche il precedente avviso di rimozione")
+    void sostituzioneOltreIlLimite() throws Exception {
+        Account opt = optRegistrata();
+        salvaSede(opt, "Via Roma 1");
+        Riga trasferimento = rigaDi(opt).conComune("portici");
+        var sessione = http.accedi(scenario.banco());
+        String precedente = verifica(sessione, trasferimento);
+        assertThat(JsonPath.<Boolean>read(precedente, "$.confronti['2'].rimuoveSede")).as("primo avviso").isTrue();
+
+        var risposta = esegui(caricamento(VERIFICA, sessione, http.csrf(sessione), new byte[UN_MIB + 1]));
+
+        assertThat(risposta.getStatus()).as("un byte oltre il limite").isEqualTo(413);
+        assertScartata(report(conferma(sessione, trasferimento)), 2);
+        assertSede(opt, "Via Roma 1", 40.85, 14.26);
+    }
 
     @Test
     @DisplayName("#669 · Confronto riservato all'anteprima, sede rimossa solo al cambio di comune, email invariata")

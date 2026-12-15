@@ -14,6 +14,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -28,6 +29,8 @@ Regole del dispositivo connesso (#533) senza database: archivio in memoria e acc
 Tecniche: valori limite sulla durata e sulla tolleranza della rotazione, classi di equivalenza sui cookie presentati.
 */
 @DisplayName("Resta connesso: emissione, rotazione, revoca e pulizia del dispositivo (#533)")
+@Tag("task-535")
+@Tag("unit")
 class ServizioAccessiPersistentiTest {
 
     private static final Duration TRENTA_GIORNI = Duration.ofDays(30);
@@ -91,6 +94,21 @@ class ServizioAccessiPersistentiTest {
         ora = ora.plus(TRENTA_GIORNI);
         assertThat(servizio.ripristina(rinnovato)).isEmpty();
         assertThat(archivio.dispositivi).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Al trentesimo giorno scade solo il dispositivo rimasto inattivo")
+    void ilRinnovoRiguardaIlSoloDispositivoUsato() {
+        String telefono = servizio.emetti(accesso());
+        String computer = servizio.emetti(accesso());
+        Instant scadenzaIniziale = ora.plus(TRENTA_GIORNI);
+        ora = scadenzaIniziale.minusSeconds(1);
+        String rinnovato = servizio.ripristina(telefono).orElseThrow().nuovoValore().orElseThrow();
+
+        ora = scadenzaIniziale;
+
+        assertThat(servizio.ripristina(computer)).as("computer inattivo da 30 giorni").isEmpty();
+        assertThat(servizio.ripristina(rinnovato)).as("telefono usato un secondo fa").isPresent();
     }
 
     @Test

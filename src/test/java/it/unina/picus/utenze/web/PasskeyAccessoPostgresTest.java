@@ -27,6 +27,7 @@ import java.util.function.BiFunction;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -70,6 +71,7 @@ nel database dopo ogni tentativo.
 @DisplayName("Passkey: accesso per ruolo, credenziali non valide, revoca e fallback su PostgreSQL (#318)")
 @ExtendWith(OutputCaptureExtension.class)
 @IntegrazionePostgresql
+@Tag("task-318")
 class PasskeyAccessoPostgresTest {
 
     /** Nuova password scelta dal link di recupero: rispetta la regola delle password. */
