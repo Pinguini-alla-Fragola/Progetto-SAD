@@ -1,5 +1,6 @@
 import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
+import { conAttesa, inAttesa } from './attesa-pulsante.js';
 import { el, elSvg, pulsante } from './dom.js';
 import { EVENTI, EVENTO_AZIONI_ASSISTENTI, ascolta } from './eventi-area.js';
 import { messaggioErrore, mostraEsito } from './esiti-form.js';
@@ -7,8 +8,6 @@ import { formattaOra, quandoAParole } from './formato-data.js';
 
 /** Assistenti e azioni da confermare dell'account che usa la pagina. */
 export const API_ACCOUNT_ASSISTENTI = '/api/assistenti/account';
-/** Per quanto resta il «Copiato» sotto l'indirizzo. */
-const TEMPO_COPIA = 4000;
 /** Il timer più lungo che i browser accettano: una scadenza più lontana si ricontrolla alla prossima lettura. */
 const ATTESA_MASSIMA = 2 ** 31 - 1;
 
@@ -377,17 +376,20 @@ class BloccoAssistenti {
         }
     }
 
-    /** «Copia» mette l'indirizzo negli appunti; se il browser non lo permette, lo seleziona per la copia a mano. */
+    /**
+     * «Copia» mette l'indirizzo negli appunti e lo conferma sul pulsante; se il browser non lo permette, lo seleziona
+     * per la copia a mano e lo dice accanto al pulsante.
+     */
     async copia(pulsanteCopia) {
         const area = pulsanteCopia.closest('[data-copia-area]');
         const esito = area?.querySelector('[data-copia-esito]');
-        clearTimeout(this.timerCopia);
+        if (inAttesa(pulsanteCopia)) return;
+        mostraEsito(esito, '');
         try {
-            if (!this.appunti || !this.indirizzo) throw new Error('Appunti non disponibili');
-            await this.appunti.writeText(this.indirizzo);
-            mostraEsito(esito, 'Indirizzo copiato.');
-            this.timerCopia = setTimeout(() => mostraEsito(esito, ''), TEMPO_COPIA);
-            this.timerCopia?.unref?.();
+            await conAttesa(pulsanteCopia, () => {
+                if (!this.appunti || !this.indirizzo) throw new Error('Appunti non disponibili');
+                return this.appunti.writeText(this.indirizzo);
+            }, { fatto: 'Copiato' });
         } catch {
             const codice = area?.querySelector('[data-indirizzo]');
             if (codice) this.documento.getSelection?.()?.selectAllChildren(codice);

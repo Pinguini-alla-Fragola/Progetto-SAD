@@ -1,9 +1,10 @@
+import { avviaAttesa, inAttesa } from './attesa-pulsante.js';
 import { collegaOcchi } from './campo-password.js';
 import { accediConPasskey, messaggioPasskey, passkeySupportate } from './passkey.js';
 
 /**
- * Accesso: l'occhio mostra la password scritta, i profili dimostrativi compilano l'email, il pulsante segnala l'invio
- * in corso e, dove il browser le supporta, si accede anche con una passkey.
+ * Accesso: l'occhio mostra la password scritta, i profili dimostrativi compilano l'email, il pulsante mostra i tre
+ * puntini mentre l'accesso è in corso (e un secondo invio non parte) e, dove il browser le supporta, si accede anche con una passkey.
  */
 export function avviaLogin(form = document.getElementById('formLogin')) {
     if (!form) return;
@@ -30,9 +31,13 @@ export function avviaLogin(form = document.getElementById('formLogin')) {
     const sezione = /^#[a-z-]+$/.test(location.hash) ? location.hash : '';
     if (sezione) form.action = form.getAttribute('action') + sezione;
 
-    form.addEventListener('submit', () => {
-        button.disabled = true;
-        button.textContent = 'Accesso in corso…';
+    let fineAccesso = null;
+    form.addEventListener('submit', evento => {
+        if (inAttesa(button)) {
+            evento.preventDefault();
+            return;
+        }
+        fineAccesso = avviaAttesa(button);
     });
 
     // Accesso con passkey (#317): se non è utilizzabile restano password e recupero, sempre visibili.
@@ -45,20 +50,23 @@ export function avviaLogin(form = document.getElementById('formLogin')) {
         passkey.disabled = true;
         mostraEsitoPasskey('Questo browser non supporta le passkey: accedi con email e password.');
     }
+    let finePasskey = null;
     passkey?.addEventListener('click', async () => {
-        passkey.disabled = true;
+        if (inAttesa(passkey)) return;
+        finePasskey = avviaAttesa(passkey);
         mostraEsitoPasskey('Conferma con il dispositivo…');
         try {
             location.assign(paginaDopoAccesso(await accediConPasskey(), sezione));
         } catch (causa) {
             mostraEsitoPasskey(messaggioPasskey(causa), causa?.name !== 'NotAllowedError');
-            passkey.disabled = false;
+            finePasskey();
         }
     });
 
+    // Tornando alla pagina con Indietro, il browser la ripresenta com'era: i pulsanti escono dall'attesa.
     window.addEventListener('pageshow', () => {
-        button.disabled = false;
-        button.textContent = 'Accedi';
+        fineAccesso?.();
+        finePasskey?.();
         if (passkey) passkey.disabled = !passkeySupportate();
     });
 

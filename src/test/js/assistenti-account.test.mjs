@@ -52,7 +52,7 @@ const collegato = (campi = {}) => ({
 });
 
 /** La scheda come la scrive il frammento assistenti-account, con il server simulato. */
-function pagina(t, { dati = {}, risposte = {}, visibile = true, modo = 'completo' } = {}) {
+function pagina(t, { dati = {}, risposte = {}, visibile = true, modo = 'completo', appunti = null } = {}) {
     const area = nodo('section', { class: 'area-panel' });
     const pannello = nodo('section', { role: 'tabpanel', hidden: !visibile });
     const radice = nodo('div', { 'data-assistenti-account': '', 'data-modo': modo },
@@ -92,7 +92,7 @@ function pagina(t, { dati = {}, risposte = {}, visibile = true, modo = 'completo
         documento,
         segui: () => () => {},
         adesso: () => ADESSO,
-        appunti: { writeText: async testo => { copiati.push(testo); } },
+        appunti: appunti ?? { writeText: async testo => { copiati.push(testo); } },
         chiama: async (url, opzioni = {}) => {
             chiamate.push({ url, metodo: opzioni.method ?? 'GET' });
             const risposta = risposte[url];
@@ -169,7 +169,46 @@ test('senza assistenti: i tre passi con l’indirizzo, senza «Da confermare» n
     await p.radice.dispatch('click', { target: copia });
     await attendiGiri(2);
     assert.deepEqual(p.copiati, [INDIRIZZO]);
-    assert.equal(p.parte('[data-assistenti-passi] [data-copia-esito]').textContent, 'Indirizzo copiato.');
+    assert.equal(copia.textContent, 'Copiato', 'la conferma è sul pulsante');
+    assert.equal(copia.classList.contains('fatto'), true);
+    assert.equal(p.parte('[data-assistenti-passi] [data-copia-esito]').textContent, '', 'nessun testo sotto l’indirizzo');
+});
+
+test('due tocchi ravvicinati su «Copia» scrivono negli appunti una volta sola', async t => {
+    let fine;
+    let scritture = 0;
+    const appunti = { writeText: () => { scritture += 1; return new Promise(risolvi => { fine = risolvi; }); } };
+    const p = pagina(t, { appunti });
+    await p.avvio;
+    await attendiGiri(3);
+    const copia = p.parte('[data-assistenti-passi] [data-copia]');
+
+    await p.radice.dispatch('click', { target: copia });
+    await p.radice.dispatch('click', { target: copia });
+    assert.equal(scritture, 1);
+    fine();
+    await attendiGiri(2);
+    assert.equal(copia.textContent, 'Copiato');
+});
+
+test('una copia non riuscita dopo una riuscita non lascia la conferma accanto all’errore', async t => {
+    let riesce = true;
+    const appunti = { writeText: async () => { if (!riesce) throw new Error('negato'); } };
+    const p = pagina(t, { appunti });
+    await p.avvio;
+    await attendiGiri(3);
+    const copia = p.parte('[data-assistenti-passi] [data-copia]');
+
+    await p.radice.dispatch('click', { target: copia });
+    await attendiGiri(2);
+    assert.equal(copia.textContent, 'Copiato');
+    riesce = false;
+    await p.radice.dispatch('click', { target: copia });
+    await attendiGiri(2);
+
+    assert.equal(copia.classList.contains('fatto'), false);
+    assert.notEqual(copia.textContent, 'Copiato');
+    assert.match(p.parte('[data-assistenti-passi] [data-copia-esito]').textContent, /Copia non riuscita/);
 });
 
 test('con assistenti: «I tuoi assistenti» con cosa può fare e ultimo uso, al posto dei tre passi', async t => {
