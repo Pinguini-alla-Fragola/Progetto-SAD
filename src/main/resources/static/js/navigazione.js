@@ -38,8 +38,10 @@ export function collegaNavigazioneSezioni(doc = document) {
     // menu dell'account.
     const voci = [...doc.querySelectorAll(VOCI_MENU), ...doc.querySelectorAll('a[data-sezione]')];
     const sezioni = voci.map(link => ({ link, pannello: byId(link.hash.slice(1)) }));
+    /** {@return la sezione che l'hash mostra: senza hash, o con uno sconosciuto, la predefinita} */
+    const sezioneDi = hash => sezioni.find(sezione => sezione.link.hash === hash) || sezioni[0];
     function selezionaSezione(hash) {
-        const attiva = sezioni.find(sezione => sezione.link.hash === hash) || sezioni[0];
+        const attiva = sezioneDi(hash);
         for (const sezione of sezioni) {
             sezione.pannello.hidden = sezione !== attiva;
             if (sezione === attiva) sezione.link.setAttribute('aria-current', 'location');
@@ -59,7 +61,12 @@ export function collegaNavigazioneSezioni(doc = document) {
         link.addEventListener('click', event => {
             if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
-            if (link.hash !== location.hash) history.pushState(null, '', link.hash);
+            // La sezione già mostrata, anche entrando senza hash, corregge l'indirizzo senza una voce in più
+            // nella cronologia: Indietro non deve riportare alla stessa schermata.
+            if (link.hash !== location.hash) {
+                const stessa = sezioneDi(location.hash).link === link;
+                history[stessa ? 'replaceState' : 'pushState'](null, '', link.hash);
+            }
             const pannello = selezionaSezione(link.hash);
             pannello.focus({ preventScroll: true });
             if (pannello.getBoundingClientRect().top < 0) window.scrollTo(0, 0);
