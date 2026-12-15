@@ -73,7 +73,9 @@ public interface ArchivioAssistenti {
     List<Collegamento> collegamentiDi(UUID accountId);
 
     /**
-     * Revoca i collegamenti non ancora revocati di un account a un client.
+     * Revoca i collegamenti non ancora revocati di un account a un client, per far posto a uno nuovo. Prima prende un
+     * blocco per account e client che dura fino alla fine della transazione: due sostituzioni contemporanee si
+     * mettono in fila e la seconda revoca il collegamento appena aggiunto dalla prima.
      *
      * @return identificativi dei collegamenti appena revocati
      */

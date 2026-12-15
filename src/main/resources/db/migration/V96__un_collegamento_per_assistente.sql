@@ -9,3 +9,9 @@ where vecchio.revocato_il is null
                 and nuovo.client_id = vecchio.client_id
                 and nuovo.revocato_il is null
                 and (nuovo.creato_il, nuovo.id) > (vecchio.creato_il, vecchio.id));
+
+-- Garanzia nel database: al più un collegamento non revocato per account e client. L'impronta MD5 tiene corta la
+-- chiave anche con indirizzi di client lunghi. Le sostituzioni contemporanee si mettono in fila con un blocco
+-- (ArchivioAssistentiJdbc.revocaDelClient), così questo vincolo non scatta nel funzionamento normale.
+create unique index uk_agenti_collegamenti_aperto on agenti_collegamenti (account_id, md5(client_id))
+    where revocato_il is null;

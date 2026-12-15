@@ -171,6 +171,9 @@ class ArchivioAssistentiJdbc implements ArchivioAssistenti {
 
     @Override
     public List<String> revocaDelClient(UUID accountId, String clientId, Instant istante) {
+        // Il blocco vale anche quando non c'è ancora una riga da bloccare, a differenza di «select ... for update».
+        jdbc.sql("select 1 from pg_advisory_xact_lock(hashtextextended(:chiave, 0))")
+                .param("chiave", "agenti_collegamenti:" + accountId + ":" + clientId).query(Integer.class).single();
         return jdbc.sql("""
                 update agenti_collegamenti
                 set revocato_il = :istante, refresh_impronta = null, refresh_precedente = null

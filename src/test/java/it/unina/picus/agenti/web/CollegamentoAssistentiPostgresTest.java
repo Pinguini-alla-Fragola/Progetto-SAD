@@ -34,6 +34,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
@@ -171,6 +172,22 @@ class CollegamentoAssistentiPostgresTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.collegati.length()").value(1))
                 .andExpect(jsonPath("$.collegati[0].azioni").value(true));
+    }
+
+    @Test
+    @DisplayName("Se il vincolo del database ferma il nuovo collegamento, il client riceve invalid_grant e nessun token")
+    void collegamentoFermatoDalVincolo() throws Exception {
+        Mockito.doThrow(new DataIntegrityViolationException("uk_agenti_collegamenti_aperto")).when(collegamenti)
+                .aggiungi(Mockito.any(), Mockito.anyString(), Mockito.any());
+        AssistenteDiProva.Richiesta richiesta = assistente.chiedi(browserOpt, LETTURA);
+        String codice = AssistenteDiProva.parametri(assistente.acconsenti(browserOpt, richiesta, LETTURA)
+                .andExpect(status().isFound()).andReturn().getResponse().getRedirectedUrl()).get("code");
+
+        assistente.scambia(codice, richiesta.verificatore())
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("invalid_grant"))
+                .andExpect(jsonPath("$.access_token").doesNotExist());
+        assertThat(collegamentiAperti()).isZero();
     }
 
     @Test

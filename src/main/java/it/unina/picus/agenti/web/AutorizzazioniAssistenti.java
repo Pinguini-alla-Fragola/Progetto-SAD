@@ -15,6 +15,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -155,9 +156,15 @@ final class AutorizzazioniAssistenti implements OAuth2AuthorizationService {
         }
         Set<Ambito> ambiti = EnumSet.noneOf(Ambito.class);
         autorizzazione.getAuthorizedScopes().stream().map(Ambito::da).flatMap(Optional::stream).forEach(ambiti::add);
-        collegamenti.aggiungi(new Collegamento(autorizzazione.getId(), titolare.accountId(), titolare.ruolo(),
-                titolare.versioneCredenziali(), registrato.getClientId(), registrato.getClientName(), ambiti, adesso,
-                null, token.getExpiresAt(), null), token.getTokenValue(), token.getIssuedAt());
+        try {
+            collegamenti.aggiungi(new Collegamento(autorizzazione.getId(), titolare.accountId(), titolare.ruolo(),
+                    titolare.versioneCredenziali(), registrato.getClientId(), registrato.getClientName(), ambiti,
+                    adesso, null, token.getExpiresAt(), null), token.getTokenValue(), token.getIssuedAt());
+        } catch (DataIntegrityViolationException e) {
+            // Il vincolo «un collegamento aperto per account e client» ha fermato un inserimento: il client riceve
+            // il rifiuto del codice e ricomincia il collegamento, senza token per un collegamento non salvato.
+            throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
+        }
         registro.annota(adesso, OperazioniTracciateAgenti.COLLEGATO, 200, titolare.accountId(), titolare.ruolo(),
                 null, null);
     }
