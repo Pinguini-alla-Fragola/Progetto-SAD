@@ -13,26 +13,35 @@ function foglioFinto({ attivo = true } = {}) {
         classList: { add: c => classi.add(c), remove: c => classi.delete(c), contains: c => classi.has(c) },
         style: { setProperty: (n, v) => stile.set(n, v), removeProperty: n => stile.delete(n) }
     };
-    const ascolti = new Map();
-    const testa = {
-        catture: [],
-        setPointerCapture(id) { this.catture.push(id); },
-        addEventListener: (tipo, f) => ascolti.set(tipo, f),
-        removeEventListener: (tipo, f) => { if (ascolti.get(tipo) === f) ascolti.delete(tipo); }
+    const presa = () => {
+        const ascolti = new Map();
+        return {
+            ascolti,
+            catture: new Set(),
+            setPointerCapture(id) { this.catture.add(id); },
+            hasPointerCapture(id) { return this.catture.has(id); },
+            releasePointerCapture(id) { this.catture.delete(id); },
+            addEventListener: (tipo, f) => ascolti.set(tipo, f),
+            removeEventListener: (tipo, f) => { if (ascolti.get(tipo) === f) ascolti.delete(tipo); }
+        };
     };
+    const maniglia = presa();
+    const testa = presa();
     const stato = { chiusure: 0, attivo };
-    const stacca = chiudiTrascinando(testa, foglio, { attivo: () => stato.attivo, chiudi: () => { stato.chiusure++; } });
+    const { annulla, stacca } = chiudiTrascinando([maniglia, testa], foglio, {
+        attivo: () => stato.attivo, chiudi: () => { stato.chiusure++; }
+    });
     const bottone = { closest: s => (s === 'button' ? {} : null) };
-    const dito = (tipo, y, target = { closest: () => null }) =>
-        ascolti.get(tipo)?.({ type: tipo, clientY: y, pointerId: 7, target });
-    return { foglio, testa, stato, stile, classi, dito, bottone, stacca };
+    const dito = (tipo, y, target = { closest: () => null }, da = testa) =>
+        da.ascolti.get(tipo)?.({ type: tipo, clientY: y, pointerId: 7, target, currentTarget: da });
+    return { foglio, maniglia, testa, stato, stile, classi, dito, bottone, annulla, stacca };
 }
 
 test('trascinando giù oltre la soglia il foglio segue il dito e al rilascio si chiude', () => {
     const { stato, stile, classi, dito, testa } = foglioFinto();
     dito('pointerdown', 100);
     assert.ok(classi.has('foglio-trascinato'));
-    assert.deepEqual(testa.catture, [7]);
+    assert.deepEqual([...testa.catture], [7]);
     dito('pointermove', 160);
     assert.equal(stile.get('--trascinato'), '60px');
     dito('pointermove', 60);
@@ -41,6 +50,38 @@ test('trascinando giù oltre la soglia il foglio segue il dito e al rilascio si 
     assert.equal(stato.chiusure, 1);
     assert.ok(!classi.has('foglio-trascinato'));
     assert.equal(stile.has('--trascinato'), false);
+    assert.equal(testa.catture.size, 0, 'il dito è lasciato');
+});
+
+test('anche la maniglia trascina il foglio, con la stessa soglia', () => {
+    const { stato, stile, dito, maniglia } = foglioFinto();
+    const nessuno = { closest: () => null };
+    dito('pointerdown', 100, nessuno, maniglia);
+    dito('pointermove', 142, nessuno, maniglia);
+    assert.equal(stile.get('--trascinato'), '42px');
+    dito('pointerup', 142, nessuno, maniglia);
+    assert.equal(stato.chiusure, 0, 'sotto la soglia resta aperto');
+    dito('pointerdown', 100, nessuno, maniglia);
+    dito('pointerup', 100 + SOGLIA_CHIUSURA + 1, nessuno, maniglia);
+    assert.equal(stato.chiusure, 1);
+});
+
+test('chiuso in un altro modo a dito giù, il foglio torna al suo posto senza chiudersi di nuovo', () => {
+    const { stato, stile, classi, dito, testa, annulla, stacca } = foglioFinto();
+    dito('pointerdown', 100);
+    dito('pointermove', 260);
+    annulla();
+    assert.equal(stile.has('--trascinato'), false);
+    assert.equal(classi.size, 0);
+    assert.equal(testa.catture.size, 0);
+    dito('pointerup', 260);
+    assert.equal(stato.chiusure, 0, 'il rilascio dopo l’annullamento non chiude');
+
+    dito('pointerdown', 100);
+    dito('pointermove', 260);
+    stacca();
+    assert.equal(stile.has('--trascinato'), false, 'smontato a metà gesto, alla riapertura non resta spostato');
+    assert.equal(stato.chiusure, 0);
 });
 
 test('sotto la soglia, o con il tocco annullato dal sistema, il foglio torna su e resta aperto', () => {

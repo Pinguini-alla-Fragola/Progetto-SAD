@@ -463,9 +463,12 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
         box-shadow: 0 -16px 40px color-mix(in srgb, var(--color-shadow) 18%, transparent); transform: translateY(var(--trascinato, 0)); animation-name: pannello-dal-basso; }
     .pannello-trascinato { transition: none; }
     .pannello-laterale:modal:not(.pannello-trascinato) { transition: transform .2s ease-out; }
-    .pannello-maniglia { display: block; flex: none; width: 2.5rem; height: .3125rem; margin: .5rem auto 0; border-radius: 999px; background: var(--color-slate-300); }
+    /* La maniglia si afferra come la testata: l'area del tocco va oltre la barretta disegnata. */
+    .pannello-maniglia { display: block; flex: none; box-sizing: content-box; width: 2.5rem; height: .3125rem; margin: 0 auto -.5rem; padding: .5rem 2rem;
+        border-radius: 999px; background: var(--color-slate-300); background-clip: content-box; touch-action: none; }
     .pannello-testa { padding-left: 1.25rem; border-bottom: 0; touch-action: none; }
-    .pannello-laterale:modal .pannello-chiudi { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+    /* Il foglio si chiude trascinandolo giù: la X si vede solo quando la raggiunge la tastiera. */
+    .pannello-laterale:modal .pannello-chiudi:not(:focus-visible) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
     .pannello-corpo { padding: .25rem 1.25rem 1.25rem; }
     .pannello-piede { padding: .875rem 1.25rem 1.25rem; }
     .pannello-piede .btn { flex: 1; }

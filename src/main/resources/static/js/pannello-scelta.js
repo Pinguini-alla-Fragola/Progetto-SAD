@@ -213,7 +213,7 @@ export function apriPannello({ pannello, velo, chiudi: pulsanteChiudi }, campo, 
     // Come foglio si chiude anche trascinando giù la testata; per questo sul telefono la X non si vede.
     const testa = pannello.querySelector?.('.sel-testa');
     const staccaTrascinamento = testa
-        ? chiudiTrascinando(testa, pannello, { attivo: () => pannello.classList.contains('sel-foglio'), chiudi: chiudiDalPulsante })
+        ? chiudiTrascinando(testa, pannello, { attivo: () => pannello.classList.contains('sel-foglio'), chiudi: chiudiDalPulsante }).stacca
         : () => {};
     documento.addEventListener('pointerdown', fuori, true);
     pannello.addEventListener('keydown', tasto);

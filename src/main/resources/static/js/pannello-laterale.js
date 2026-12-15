@@ -80,7 +80,7 @@ export class PannelloLaterale {
         this.#dialog.addEventListener('click', evento => {
             if (evento.target === this.#dialog && this.#modale && fuori(this.#dialog, evento)) this.chiudi();
         });
-        this.#trascinabile(testa, finestra);
+        this.#trascinabile([maniglia, testa], finestra);
         this.#schermo = ospite ? finestra?.matchMedia?.(SCHERMO_AFFIANCATO) : null;
         this.#schermo?.addEventListener?.('change', () => this.#cambiaModo());
         // Se l'ospite sparisce, per esempio passando a un'altra vista, un dialog modale lascerebbe la pagina inerte.
@@ -212,13 +212,17 @@ export class PannelloLaterale {
         if (this.#origine && this.#ospite?.contains(this.#origine)) this.#origine.setAttribute('aria-current', 'true');
     }
 
-    /** Sul telefono il foglio si chiude trascinando giù la testata, come gli altri fogli del sistema. */
-    #trascinabile(testa, finestra) {
-        chiudiTrascinando(testa, this.#dialog, {
+    /**
+     * Sul telefono il foglio si chiude trascinando giù la maniglia o la testata, come gli altri fogli del sistema. Se si
+     * chiude in un altro modo mentre il dito lo sposta, per esempio con Esc, torna al suo posto per la prossima apertura.
+     */
+    #trascinabile(prese, finestra) {
+        const { annulla } = chiudiTrascinando(prese, this.#dialog, {
             attivo: () => this.#modale && Boolean(finestra?.matchMedia?.('(max-width: 660px)').matches),
             chiudi: () => this.chiudi(),
             classe: 'pannello-trascinato'
         });
+        this.#dialog.addEventListener('close', annulla);
     }
 }
 
