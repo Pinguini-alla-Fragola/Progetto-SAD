@@ -367,6 +367,31 @@ class StrumentiLetturaPostgresTest {
     }
 
     @Test
+    @Tag("blackbox")
+    @DisplayName("#607 · L'elenco delle notifiche non lette dell'assistente non modifica la campanella della OPT")
+    void notificheDiSolaLettura() throws Exception {
+        String token = collega(opt);
+        int prima = nonLetteDellaOpt();
+        assertThat(prima).as("la OPT ha notifiche da leggere").isPositive();
+
+        String risposta = chiama(token, "notifiche", Map.of("solo_non_lette", true));
+
+        assertThat(JsonPath.<Integer>read(risposta, "$.result.structuredContent.nonLette"))
+                .as("conteggio dell'assistente").isEqualTo(prima);
+        assertThat(JsonPath.<List<String>>read(risposta,
+                "$.result.structuredContent.notifiche.elementi[*].comunicazione"))
+                .as("comunicazione della OPT nella risposta").contains(comunicazione.toString());
+        assertThat(nonLetteDellaOpt()).as("conteggio in PICUS dopo la consultazione").isEqualTo(prima);
+        assertNessunCanarino();
+    }
+
+    private int nonLetteDellaOpt() throws Exception {
+        String risposta = come(opt).get("/api/notifiche/non-lette").andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        return JsonPath.read(risposta, "$.nonLette");
+    }
+
+    @Test
     @DisplayName("#607 · Anche gli errori su richieste e comunicazioni altrui, inesistenti o di un altro ruolo "
             + "non contengono i dati esclusi")
     void erroriSenzaDatiEsclusi() throws Exception {
@@ -382,12 +407,15 @@ class StrumentiLetturaPostgresTest {
         errore(perOperatore, "dettaglio_richiesta", Map.of("richiesta", creata.toString()));
         errore(perOperatore, "proposte_appuntamento", Map.of("richiesta", creata.toString()));
         errore(perBanco, "dettaglio_richiesta", Map.of("richiesta", UUID.randomUUID().toString()));
-        errore(perBanco, "scheda_trimestre", Map.of());
+        String strumentoEstraneo = assistente.strumento(perBanco, "scheda_trimestre", "{}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.message").value("Unknown tool: scheda_trimestre"))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        risposte.add(strumentoEstraneo);
 
         assertNessunCanarino();
-        for (String risposta : risposte) {
-            assertThat(risposta).doesNotContain("Exception", opt.toString(), operatore.toString());
-        }
+        assertThat(risposte).as("nessun dettaglio tecnico o identificativo delle altre parti")
+                .allSatisfy(risposta -> assertThat(risposta).doesNotContain("Exception", opt.toString(), operatore.toString()));
         assertThat(jdbc.queryForObject("""
                 select count(*) from comunicazioni_destinatari where comunicazione_id = ? and confermata_il is not null
                 """, Integer.class, comunicazione)).as("gli errori non toccano i riscontri").isZero();
@@ -395,16 +423,10 @@ class StrumentiLetturaPostgresTest {
 
     /** Chiama lo strumento, si aspetta un rifiuto e conserva la risposta per il controllo dei canarini. */
     private void errore(String token, String nome, Map<String, Object> argomenti) throws Exception {
-        var risposta = assistente.strumento(token, nome, json(argomenti)).andReturn().getResponse();
-        String corpo = risposta.getContentAsString(StandardCharsets.UTF_8);
-        // Un dato non consultabile è un errore per il modello (200); uno strumento di un altro ruolo non esiste
-        // per quell'account ed è un errore del protocollo (400).
-        if (risposta.getStatus() == 200) {
-            assertThat(JsonPath.<List<Boolean>>read(corpo, "$..isError")).as("%s: %s", nome, corpo).contains(true);
-        } else {
-            assertThat(risposta.getStatus()).as("%s: %s", nome, corpo).isEqualTo(400);
-            assertThat(JsonPath.<String>read(corpo, "$.error.message")).isEqualTo("Unknown tool: " + nome);
-        }
+        String corpo = assistente.strumento(token, nome, json(argomenti))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.isError").value(true))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         risposte.add(corpo);
     }
 

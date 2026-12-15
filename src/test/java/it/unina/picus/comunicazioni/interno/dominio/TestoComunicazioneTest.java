@@ -20,6 +20,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  * e il Markdown della barra di formattazione reso come HTML sicuro; per entrambi l'anteprima degli elenchi.
  */
 @Tag("unit")
+@Tag("task-584")
 @DisplayName("Testo della comunicazione")
 class TestoComunicazioneTest {
 

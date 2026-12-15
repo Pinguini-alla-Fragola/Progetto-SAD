@@ -51,6 +51,7 @@ import it.unina.picus.agenti.interno.applicazione.ArchivioAzioni;
 import it.unina.picus.agenti.interno.applicazione.PreparazioneAzioni;
 import it.unina.picus.agenti.interno.dominio.DocumentoClient;
 import it.unina.picus.shared.AccessoDiProva;
+import it.unina.picus.shared.ComandiSimultanei;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.DocumentiClientDiProva;
 import it.unina.picus.shared.IntegrazionePostgresql;
@@ -659,31 +660,23 @@ class AzioniAssistentiPostgresTest {
         SessioneDiProva primaScheda = come(banco);
         SessioneDiProva secondaScheda = accesso.accedi(banco);
 
-        CyclicBarrier partenza = new CyclicBarrier(2);
-        List<Callable<Integer>> conferme = new ArrayList<>();
-        for (SessioneDiProva scheda : List.of(primaScheda, secondaScheda)) {
-            conferme.add(() -> {
-                partenza.await(10, TimeUnit.SECONDS);
-                return scheda.post("/api/assistenti/azioni/{id}/conferma", null, azione)
-                        .andReturn().getResponse().getStatus();
-            });
-        }
-        List<Integer> stati = new ArrayList<>();
-        try (var esecutore = Executors.newFixedThreadPool(2)) {
-            for (var risultato : esecutore.invokeAll(conferme)) {
-                stati.add(risultato.get(15, TimeUnit.SECONDS));
-            }
-        }
+        var stati = ComandiSimultanei.esegui(
+                () -> statoConferma(primaScheda, azione), () -> statoConferma(secondaScheda, azione));
 
-        assertThat(stati).containsExactlyInAnyOrder(200, 409);
-        assertThat(stato(richiesta)).isEqualTo("PRESA_IN_CARICO");
+        assertThat(stati).as("una conferma accolta e un conflitto").containsExactlyInAnyOrder(200, 409);
+        assertThat(stato(richiesta)).as("stato dopo le due conferme").isEqualTo("PRESA_IN_CARICO");
         assertThat(preseInCarico(richiesta)).as("l'effetto sul dominio avviene una volta").isOne();
-        assertThat(operazioniAzioni(banco)).containsExactlyInAnyOrder(
+        assertThat(operazioniAzioni(banco)).as("entrambi i tentativi nel registro").containsExactlyInAnyOrder(
                 "ASSISTENTE_AZIONE_CONFERMATA:RIUSCITA:" + azione,
                 "ASSISTENTE_AZIONE_CONFERMATA:CONFLITTO:" + azione);
         assertThat(JsonPath.<String>read(esito(token, azione), "$.result.structuredContent.stato"))
-                .isEqualTo("ESEGUITA");
-        assertThat(avvisoAzione(azione)).isEqualTo("ESEGUITA");
+                .as("esito dell'assistente").isEqualTo("ESEGUITA");
+        assertThat(avvisoAzione(azione)).as("esito nella notifica").isEqualTo("ESEGUITA");
+    }
+
+    private static int statoConferma(SessioneDiProva scheda, UUID azione) throws Exception {
+        return scheda.post("/api/assistenti/azioni/{id}/conferma", null, azione)
+                .andReturn().getResponse().getStatus();
     }
 
     @Test
