@@ -30,8 +30,10 @@ function voce(hash, etichetta) {
 
 /** Pannello di una sezione: registra i focus e le misure lette, con la cima che il test decide. */
 function pannello(id, registro) {
+    const classi = new Set();
     return {
-        id, hidden: true, cima: 0,
+        id, hidden: true, cima: 0, dataset: {}, classi,
+        classList: { add: nome => classi.add(nome) },
         focus: opzioni => registro.focus.push({ id, opzioni }),
         getBoundingClientRect() { registro.misure++; return { top: this.cima }; }
     };
@@ -44,7 +46,8 @@ function dashboard(t, hashIniziale = '') {
     const pannelli = Object.fromEntries(['panoramica', 'richieste'].map(id => [id, pannello(id, registro)]));
     const titolo = { textContent: '' };
     const finestra = new EventTarget();
-    finestra.scrollTo = (x, y) => registro.scrollTo.push([x, y]);
+    finestra.scrollY = 0;
+    finestra.scrollTo = (x, y) => registro.scrollTo.push(y === undefined ? x : [x, y]);
     const indirizzo = { hash: hashIniziale };
     const doc = Object.assign(new EventTarget(), {
         title: '',
@@ -67,9 +70,19 @@ function dashboard(t, hashIniziale = '') {
         indirizzo.hash = hash;
         finestra.dispatchEvent(new Event('hashchange'));
     };
+    /**
+     * Indietro o Avanti come li fa il browser con il ripristino automatico: popstate con la pagina ancora dov'era,
+     * poi lo scorrimento della voce di cronologia rimesso dal browser, poi hashchange.
+     */
+    const cronologia = (hash, scorrimentoDelBrowser) => {
+        indirizzo.hash = hash;
+        finestra.dispatchEvent(new Event('popstate'));
+        finestra.scrollY = scorrimentoDelBrowser;
+        finestra.dispatchEvent(new Event('hashchange'));
+    };
     const visibili = () => Object.values(pannelli).filter(p => !p.hidden).map(p => p.id);
     const corrente = () => voci.filter(v => v.attributi.get('aria-current') === 'location').map(v => v.hash);
-    return { doc, voci, pannelli, titolo, registro, indietro, visibili, corrente };
+    return { doc, voci, pannelli, titolo, registro, indietro, cronologia, visibili, corrente, finestra };
 }
 
 test('un tocco su Richieste mostra una sola sezione, con il suo titolo e una sola voce nella cronologia', t => {
@@ -153,4 +166,79 @@ test('con un frammento sconosciuto la sezione predefinita è già mostrata: il t
     assert.deepEqual(d.registro.replaceState, ['#panoramica']);
     d.voci[1].tocca();
     assert.deepEqual(d.registro.pushState, ['#richieste']);
+});
+test('ogni sezione ritrova lo scorrimento a cui era stata lasciata', t => {
+    const d = dashboard(t);
+    d.finestra.scrollY = 640;
+    d.voci[1].tocca();
+    assert.deepEqual(d.registro.scrollTo, [], 'Richieste non era mai stata aperta: si parte da dove si è');
+    d.finestra.scrollY = 90;
+    d.voci[0].tocca();
+    assert.deepEqual(d.registro.scrollTo, [[0, 640]]);
+    d.voci[1].tocca();
+    assert.deepEqual(d.registro.scrollTo, [[0, 640], [0, 90]]);
+});
+
+test('anche Indietro ritrova lo scorrimento della sezione a cui si torna', t => {
+    const d = dashboard(t);
+    d.finestra.scrollY = 300;
+    d.voci[1].tocca();
+    d.indietro('');
+    assert.deepEqual(d.registro.scrollTo, [[0, 300]]);
+});
+
+test('un altro tocco sulla sezione aperta e già scorsa riporta in cima scivolando', t => {
+    const d = dashboard(t, '#richieste');
+    d.pannelli.richieste.cima = -400;
+    d.voci[1].tocca();
+    assert.deepEqual(d.registro.scrollTo, [{ top: 0, behavior: 'smooth' }]);
+});
+
+test('con meno movimento richiesto, il ritorno in cima salta senza scivolare', t => {
+    sostituisciGlobali(t, { matchMedia: () => ({ matches: true }) });
+    const d = dashboard(t, '#richieste');
+    d.pannelli.richieste.cima = -400;
+    d.voci[1].tocca();
+    assert.deepEqual(d.registro.scrollTo, [{ top: 0, behavior: 'auto' }]);
+});
+
+test('il pannello che arriva entra dal lato della voce scelta, ma non all\u2019apertura della pagina', t => {
+    const d = dashboard(t);
+    assert.equal(d.pannelli.panoramica.classi.size, 0, 'la prima sezione compare senza passaggio');
+    d.voci[1].tocca();
+    assert.ok(d.pannelli.richieste.classi.has('sezione-entra'));
+    assert.equal(d.pannelli.richieste.dataset.verso, 'avanti');
+    d.voci[0].tocca();
+    assert.ok(d.pannelli.panoramica.classi.has('sezione-entra'));
+    assert.equal(d.pannelli.panoramica.dataset.verso, 'indietro');
+});
+
+test('con il ripristino del browser, Indietro e Avanti ricordano lo scorrimento della sezione uscente, non quello già rimesso', t => {
+    const d = dashboard(t);
+    d.finestra.scrollY = 850;
+    d.voci[1].tocca();
+    d.finestra.scrollY = 1320;
+    d.cronologia('', 850);
+    assert.deepEqual(d.visibili(), ['panoramica']);
+    assert.deepEqual(d.registro.scrollTo.at(-1), [0, 850]);
+    d.voci[1].tocca();
+    assert.deepEqual(d.registro.scrollTo.at(-1), [0, 1320], 'Richieste era rimasta a 1320');
+
+    d.finestra.scrollY = 1320;
+    d.cronologia('', 850);
+    d.finestra.scrollY = 600;
+    d.cronologia('#richieste', 1320);
+    assert.deepEqual(d.visibili(), ['richieste']);
+    assert.deepEqual(d.registro.scrollTo.at(-1), [0, 1320], 'Avanti ritrova Richieste');
+    d.voci[0].tocca();
+    assert.deepEqual(d.registro.scrollTo.at(-1), [0, 600], 'e Panoramica quella lasciata prima di Avanti');
+});
+
+test('tornando con Indietro a una sezione lasciata in cima, la pagina torna in cima', t => {
+    const d = dashboard(t);
+    d.finestra.scrollY = 0;
+    d.voci[1].tocca();
+    d.finestra.scrollY = 900;
+    d.cronologia('', 900);
+    assert.deepEqual(d.registro.scrollTo.at(-1), [0, 0]);
 });

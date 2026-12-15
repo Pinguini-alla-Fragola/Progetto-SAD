@@ -21,8 +21,11 @@
     };
     const scrittura = evento => {
         const campo = evento.target?.closest?.(CAMPO_DI_TESTO);
-        if (!campo || evento.altKey) return false;
+        if (!campo) return false;
         const { key } = evento;
+        // AltGr (Ctrl+Alt su Windows) e Opzione sul Mac scrivono caratteri come @ o €: con Alt conta come scrittura
+        // solo un carattere, mentre Alt+freccia giù e le altre scorciatoie restano comandi.
+        if (evento.altKey && key.length !== 1) return false;
         return evento.isComposing || key.length === 1 || MODIFICA_TESTO.has(key)
             || (key === 'Enter' && !evento.ctrlKey && !evento.metaKey && Boolean(campo.matches?.(A_CAPO)));
     };
