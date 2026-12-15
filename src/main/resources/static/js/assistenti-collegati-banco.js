@@ -168,13 +168,20 @@ export function initAssistentiCollegatiBanco({
         }
     };
 
+    /** Il riepilogo esce dall'attesa con un testo semplice: il conteggio non è una conferma. */
+    const scriviRiepilogo = testo => {
+        nodi.riepilogo.removeAttribute('aria-busy');
+        nodi.riepilogo.textContent = testo;
+    };
+    const inAttesa = () => nodi.riepilogo.getAttribute('aria-busy') === 'true';
+
     const mostra = letti => {
         const collegamenti = letti.collegamenti ?? [];
         aggiornaAssistenti(letti);
         nodi.righe.replaceChildren(...collegamenti.map(rigaCollegamento));
         nodi.tabella.hidden = collegamenti.length === 0;
         nodi.problema.hidden = true;
-        nodi.riepilogo.textContent = riepilogoCollegati(collegamenti.length, filtrato());
+        scriviRiepilogo(riepilogoCollegati(collegamenti.length, filtrato()));
         occupato = 0;
     };
 
@@ -184,7 +191,7 @@ export function initAssistentiCollegatiBanco({
         nodi.problema.replaceChildren(messaggio, pulsante('Riprova', () => carica(), 'btn btn-secondary btn-sm'));
         nodi.problema.hidden = false;
         nodi.tabella.hidden = true;
-        nodi.riepilogo.textContent = '';
+        scriviRiepilogo('');
     };
 
     /** Legge con i filtri scelti; vale solo l'ultima lettura partita. */
@@ -198,7 +205,8 @@ export function initAssistentiCollegatiBanco({
             if (numero === ultima) mostra(letti);
         } catch (errore) {
             if (errore?.codice === CODICE_IMPOSTAZIONI_BLOCCATE) visibile = false;
-            if (numero === ultima && !automatica) mostraProblema(errore);
+            // Una lettura automatica che fallisce mentre si aspetta la prima mostra il problema: l'attesa non resta aperta.
+            if (numero === ultima && (!automatica || inAttesa())) mostraProblema(errore);
         }
     }
 

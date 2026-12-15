@@ -88,6 +88,31 @@ test('con un contatto in attesa il ritiro compare sulla riga dell’erogatore so
     }
 });
 
+test('dopo il caricamento dei contatti l’esito esce dall’attesa con il prossimo passo, in testo semplice', async t => {
+    const casi = [
+        ['elenco vuoto', () => [], 'Nessun erogatore compatibile al momento.'],
+        ['contatto in attesa', conContattoInAttesa, /^In attesa della risposta di Operatore Uno/]
+    ];
+    for (const [nome, risposte, atteso] of casi) {
+        await t.test(nome, async t2 => {
+            const { pagina, nodi } = preparaPagina(t2, {
+                azioni: 'INTERPELLA RITIRA_CONTATTO ASSEGNA RIFIUTA ANNULLA', stato: 'PRESA_IN_CARICO', risposte
+            });
+            nodi.set('candidati', new NodoFinto('div', { id: 'candidati' }));
+            const esito = nodi.get('coordinamento-esito');
+
+            const avvio = avviaCoordinamento(pagina);
+            assert.equal(esito.getAttribute('aria-busy'), 'true', 'durante la lettura i puntini dell’attesa');
+            await avvio;
+
+            assert.match(esito.textContent, atteso instanceof RegExp ? atteso : new RegExp(`^${atteso}$`));
+            assert.equal(esito.getAttribute('aria-busy'), null, 'l’attesa è chiusa');
+            assert.equal(esito.classList.contains('picus-riuscito'), false, 'il prossimo passo non è una conferma');
+            assert.equal(esito.classList.contains('picus-errore'), false);
+        });
+    }
+});
+
 test('senza contatti in attesa il ritiro non compare', async t => {
     const contatti = [{ id: 'c1', erogatoreId: 'e1', ambito: 'STESSO_COMUNE', esito: 'RITIRATO' }];
     const { pagina, nodi } = preparaPagina(t, {

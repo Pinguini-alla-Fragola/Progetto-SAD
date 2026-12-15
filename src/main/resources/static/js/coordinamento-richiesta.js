@@ -135,17 +135,22 @@ function fraseAttesa(attesa, erogatore) {
     return 'In attesa della risposta ' + chi + (tempo ? ' da ' + tempo : '') + '.';
 }
 
-/** Frase del prossimo passo: chi aspetta una risposta, chi è disponibile o a chi chiedere. */
-function mostraStatoContatti({ esito, candidati, ultimi, attesa }) {
+/** {@return la frase del prossimo passo: chi aspetta una risposta, chi è disponibile o a chi chiedere} */
+function fraseProssimoPasso({ candidati, ultimi, attesa }) {
     if (attesa) {
         const erogatore = candidati.find(({ erogatore: e }) => e.accountId === attesa.erogatoreId
             && e.ambito === attesa.ambito)?.erogatore.nomeVisualizzato;
-        esito.textContent = fraseAttesa(attesa, erogatore);
-    } else {
-        esito.textContent = candidati.some(({ erogatore: e }) => ultimi.get(chiaveContatto(e))?.esito === 'DISPONIBILE')
-            ? 'C’è un erogatore disponibile: assegnagli la richiesta.'
-            : candidati.length ? 'Scegli un erogatore e chiedigli la disponibilità.' : 'Nessun erogatore compatibile al momento.';
+        return fraseAttesa(attesa, erogatore);
     }
+    if (candidati.some(({ erogatore: e }) => ultimi.get(chiaveContatto(e))?.esito === 'DISPONIBILE')) {
+        return 'C’è un erogatore disponibile: assegnagli la richiesta.';
+    }
+    return candidati.length ? 'Scegli un erogatore e chiedigli la disponibilità.' : 'Nessun erogatore compatibile al momento.';
+}
+
+/** Chiude l'attesa dei contatti con il prossimo passo, in testo semplice: non è né una conferma né un errore. */
+function mostraStatoContatti(contesto) {
+    mostraEsito(contesto.esito, fraseProssimoPasso(contesto), { neutro: true });
     const titoloCandidati = document.getElementById('titolo-candidati');
     if (titoloCandidati) titoloCandidati.hidden = false;
 }
