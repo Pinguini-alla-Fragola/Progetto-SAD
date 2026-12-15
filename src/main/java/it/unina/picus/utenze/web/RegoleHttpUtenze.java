@@ -29,7 +29,7 @@ class RegoleHttpUtenze implements RegoleHttpModulo {
         regole.requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/recupera", "/attiva").permitAll()
                 // Termini da leggere prima di attivare l'account, quindi anche senza sessione (#262)
                 .requestMatchers(HttpMethod.GET, "/legale/*").permitAll()
-                .requestMatchers(HttpMethod.GET, "/dati/modello-opt.csv").permitAll()
+                .requestMatchers(HttpMethod.GET, "/dati/modello-opt.csv", "/dati/modello-operatori.csv").permitAll()
                 // Collegamento dell'app Android al sito (Digital Asset Links): Android lo legge senza sessione
                 .requestMatchers(HttpMethod.GET, "/.well-known/assetlinks.json").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/attiva/**", "/api/auth/recupera",
@@ -46,9 +46,10 @@ class RegoleHttpUtenze implements RegoleHttpModulo {
                         "/api/operatori/*/riattiva").hasRole("BANCO")
                 .requestMatchers(HttpMethod.PUT, "/api/opt/*/email", "/api/opt/*/anagrafica", "/api/operatori/*/email")
                 .hasRole("BANCO")
-                .requestMatchers(HttpMethod.GET, "/api/opt/anagrafica.csv").hasRole("BANCO")
-                .requestMatchers(HttpMethod.POST, "/api/opt/importazioni", "/api/opt/importazioni/verifica")
+                .requestMatchers(HttpMethod.GET, "/api/opt/anagrafica.csv", "/api/operatori/anagrafica.csv")
                 .hasRole("BANCO")
+                .requestMatchers(HttpMethod.POST, "/api/opt/importazioni", "/api/opt/importazioni/verifica",
+                        "/api/operatori/importazioni", "/api/operatori/importazioni/verifica").hasRole("BANCO")
                 .requestMatchers(HttpMethod.POST, "/api/utenze/operatori").hasRole("BANCO")
                 .requestMatchers("/api/utenze/rubrica", "/api/utenze/account").hasRole("BANCO")
                 // Tema dell'interfaccia: ogni account legge e cambia solo il proprio

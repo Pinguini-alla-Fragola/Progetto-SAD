@@ -191,19 +191,20 @@ function corpoConFile(file) {
 const conModifiche = righe => righe.some(voce => voce?.esito === 'CREATA' || voce?.esito === 'AGGIORNATA');
 
 /**
- * Modulo Banco di importazione CSV delle organizzazioni partner (#200): ogni file scelto si controlla subito, senza
- * registrare nulla, e solo un file controllato con righe da importare si può importare.
+ * Modulo Banco di importazione CSV, per le organizzazioni partner (#200) e per gli operatori: ogni file scelto si
+ * controlla subito, senza registrare nulla, e solo un file controllato con righe da importare si può importare.
  */
-class ImportazioneOpt {
-    constructor(form, rapporto, onMutazioneConfermata) {
+class ImportazioneCsv {
+    constructor(form, rapporto, rotta, onMutazioneConfermata) {
         this.form = form;
         this.rapporto = rapporto;
+        this.rotta = rotta;
         this.onMutazioneConfermata = onMutazioneConfermata;
         this.campoFile = form.querySelector('input[type="file"][name="file"]') || form.querySelector('input[type="file"]');
         this.invio = form.querySelector('button[type="submit"]');
-        this.annulla = form.querySelector('#csv-annulla');
+        this.annulla = form.querySelector('[data-csv-annulla]');
         this.esito = form.querySelector('.picus-esito');
-        this.passo = form.querySelector('#csv-file-pronto');
+        this.passo = form.querySelector('[data-csv-passo]');
         this.nomeFile = form.querySelector('[data-nome-file]');
         this.invioInCorso = false;
         /** File e identificativo del confronto mostrato in questa scheda. */
@@ -272,7 +273,7 @@ class ImportazioneOpt {
         try {
             // Due schede possono aver controllato lo stesso file prima e dopo una modifica della sede.
             const headers = { 'X-Picus-Controllo-CSV': crypto.randomUUID() };
-            const risultato = await api('/api/opt/importazioni/verifica',
+            const risultato = await api(this.rotta + '/verifica',
                 { method: 'POST', body: corpoConFile(file), headers, signal: controllo.signal });
             if (controllo.attuale()) this.mostraVerifica(risultato, { file, headers });
         } catch (causa) {
@@ -291,7 +292,7 @@ class ImportazioneOpt {
         if (modifiche.some(c => c.rimuoveSede)) note.push('Verifica le sedi che verranno rimosse.');
         if (modifiche.some(c => c.email)) note.push('Le email diverse vanno corrette dal dettaglio dell’account.');
         this.scriviPasso(note.join(' '));
-        if (righe.length) renderReport(this.rapporto, righe, ETICHETTE_PREVISTE, confronti);
+        if (righe.length) this.rendiRapporto(righe, ETICHETTE_PREVISTE, confronti);
         this.verifica = daImportare ? verifica : null;
     }
 
@@ -322,7 +323,7 @@ class ImportazioneOpt {
         mostraEsito(this.esito, 'Importazione in corso…');
         let risultato;
         try {
-            risultato = await api('/api/opt/importazioni',
+            risultato = await api(this.rotta,
                 { method: 'POST', body: corpoConFile(file), headers: this.verifica.headers });
         } catch (causa) {
             await this.importazioneNonRiuscita(causa);
@@ -362,10 +363,19 @@ class ImportazioneOpt {
         await Promise.resolve(this.onMutazioneConfermata?.()).catch(ripiega(ACCOUNT_NON_AGGIORNATI));
     }
 
+    /**
+     * Il rapporto appartiene alla modalità CSV: se la risposta arriva dopo il passaggio a «Uno alla volta» resta
+     * nascosto, e lo mostra di nuovo la scelta della modalità al rientro.
+     */
+    rendiRapporto(...dati) {
+        renderReport(this.rapporto, ...dati);
+        this.rapporto.hidden = this.form.hidden;
+    }
+
     /** Mostra il rapporto, riporta il modulo all'inizio e, se qualcosa è cambiato, rilegge l'elenco Account. */
     async mostraImportazione(righe) {
         mostraEsito(this.esito, riepilogoConteggi(righe));
-        renderReport(this.rapporto, righe);
+        this.rendiRapporto(righe);
         this.form.reset();
         this.mostraNomeFile(null);
         this.scriviPasso(TESTO_PASSO_CONTROLLO);
@@ -393,11 +403,21 @@ class ImportazioneOpt {
     }
 }
 
-/** Collega il modulo Banco di importazione CSV delle organizzazioni partner (#200), una volta sola. */
-export function initImportazioneOpt({ onMutazioneConfermata } = {}) {
-    const form = document.getElementById('csv');
-    const rapporto = document.getElementById('rapporto-csv');
+/** Collega un modulo di importazione CSV della pagina, una volta sola. */
+function collegaImportazione(idForm, idRapporto, rotta, onMutazioneConfermata) {
+    const form = document.getElementById(idForm);
+    const rapporto = document.getElementById(idRapporto);
     if (!form || !rapporto || form.dataset?.importazioneAttiva === 'true') return;
     if (form.dataset) form.dataset.importazioneAttiva = 'true';
-    new ImportazioneOpt(form, rapporto, onMutazioneConfermata).collega();
+    new ImportazioneCsv(form, rapporto, rotta, onMutazioneConfermata).collega();
+}
+
+/** Collega il modulo Banco di importazione CSV delle organizzazioni partner (#200), una volta sola. */
+export function initImportazioneOpt({ onMutazioneConfermata } = {}) {
+    collegaImportazione('csv', 'rapporto-csv', '/api/opt/importazioni', onMutazioneConfermata);
+}
+
+/** Collega il modulo Banco di importazione CSV degli operatori, in «Nuovo operatore», una volta sola. */
+export function initImportazioneOperatori({ onMutazioneConfermata } = {}) {
+    collegaImportazione('csv-operatori', 'rapporto-csv-operatori', '/api/operatori/importazioni', onMutazioneConfermata);
 }

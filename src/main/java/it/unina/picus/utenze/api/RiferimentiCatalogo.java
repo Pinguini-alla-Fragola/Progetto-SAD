@@ -68,6 +68,21 @@ public interface RiferimentiCatalogo {
     Map<String, String> codiciIstatComuni(Collection<String> codici);
 
     /**
+     * Codici di catalogo delle misure indicate, anche disattivate, per l'anagrafica degli operatori da esportare.
+     *
+     * @param misuraIds identificativi delle misure
+     * @return codice di ciascuna misura trovata, per identificativo
+     */
+    Map<Long, String> codiciMisure(Collection<Long> misuraIds);
+
+    /**
+     * Misure attive per codice di catalogo, con cui si leggono le misure indicate nel CSV degli operatori.
+     *
+     * @return identificativo di ciascuna misura attiva, per codice
+     */
+    Map<String, Long> misureAttivePerCodice();
+
+    /**
      * Comuni il cui nome contiene la parola indicata, senza distinguere maiuscole e accenti, per cercare gli account
      * per comune.
      *

@@ -151,7 +151,7 @@ class AnagraficaOptBancoPostgresTest {
     @Test
     @DisplayName("#669 · Esportazione vuota, creazione manuale e CSV, dati aggiornati e reimportazione invariata")
     void esportaAnagraficaCorrente() throws Exception {
-        String intestazione = "codice_struttura;nome_opt;comune;email\r\n";
+        String intestazione = "\uFEFFcodice_struttura;nome_opt;comune;email\r\n";
         assertThat(esporta()).isEqualTo(intestazione);
         account.operatore(AccountConAccesso.email("operatore"));
         UUID revocata = account.opt(AccountConAccesso.email("revocata"));

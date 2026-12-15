@@ -93,7 +93,9 @@ public class ServizioCollegamenti {
     }
 
     /**
-     * Registra un nuovo collegamento, appena l'account ha dato il consenso e il client ha ricevuto i token.
+     * Registra un nuovo collegamento, appena l'account ha dato il consenso e il client ha ricevuto i token. Un
+     * assistente ha un solo collegamento per account: il nuovo consenso (per esempio quello che aggiunge le azioni)
+     * prende il posto dei precedenti dello stesso client, che smettono di valere.
      *
      * @param collegamento collegamento da salvare
      * @param tokenRinnovo valore del primo token di rinnovo, di cui si salva l'impronta
@@ -101,6 +103,11 @@ public class ServizioCollegamenti {
      */
     @Transactional
     public void aggiungi(Collegamento collegamento, String tokenRinnovo, Instant emessoIl) {
+        for (String sostituito : archivio.revocaDelClient(collegamento.accountId(), collegamento.clientId(),
+                collegamento.creatoIl())) {
+            LOG.info("Collegamento {} sostituito da {}", sostituito, collegamento.id());
+            invalidaDopoCommit(sostituito);
+        }
         archivio.aggiungi(collegamento, impronta(tokenRinnovo), emessoIl);
     }
 

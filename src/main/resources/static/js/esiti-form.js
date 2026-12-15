@@ -1,5 +1,6 @@
 import { ErroreHttp } from './area-client.js';
 import { el } from './dom.js';
+import { apriSessioneScaduta } from './sessione-scaduta.js';
 
 /** Testo per una richiesta a cui il server non ha risposto, quando chi chiama non dice che cosa fare. */
 const MESSAGGIO_RETE = 'Connessione non disponibile. Riprova tra poco.';
@@ -36,8 +37,9 @@ export function messaggioErrore(causa, { rete, ripiego = messaggioRete(rete), pr
 export const EVENTO_ESITO = 'esito:mostrato';
 
 /**
- * Scrive l'esito di un'operazione in un nodo di stato. Con {@code mostraLogin} aggiunge il collegamento
- * per accedere di nuovo, utile quando la sessione è scaduta (401).
+ * Scrive l'esito di un'operazione in un nodo di stato. Con {@code errore} il nodo diventa il riquadro rosso accanto
+ * all'azione (picus.css), che resta finché non si riprova. Con {@code mostraLogin} aggiunge il collegamento per
+ * accedere di nuovo e apre la finestra della sessione scaduta (401).
  */
 export function mostraEsito(nodo, testo, { errore = false, mostraLogin = false } = {}) {
     if (!nodo) return;
@@ -48,6 +50,7 @@ export function mostraEsito(nodo, testo, { errore = false, mostraLogin = false }
         const link = el('a', 'Accedi di nuovo', 'btn btn-secondary btn-sm');
         link.href = '/login';
         nodo.append(' ', link);
+        apriSessioneScaduta();
     }
     nodo.dispatchEvent?.(new CustomEvent(EVENTO_ESITO, { bubbles: true, detail: { errore } }));
 }
