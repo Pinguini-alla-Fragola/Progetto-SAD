@@ -16,6 +16,7 @@ import java.util.UUID;
 import java.util.function.BiFunction;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -28,6 +29,8 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 
 @DisplayName("Assistenti AI: strumenti per ruolo, permessi e voci del registro")
+@Tag("unit")
+@Tag("task-607")
 class StrumentiAssistentiTest {
 
     private final ConfermaAzioni conferme = org.mockito.Mockito.mock(ConfermaAzioni.class);

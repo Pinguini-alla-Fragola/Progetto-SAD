@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import it.unina.picus.agenti.interno.applicazione.ArgomentiStrumento;
@@ -25,8 +26,11 @@ import it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.Periodo;
 import it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.QuadroTrimestre;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
+import tools.jackson.databind.json.JsonMapper;
 
 @DisplayName("Assistenti AI: quadro del trimestre per il Banco")
+@Tag("unit")
+@Tag("task-607")
 class StrumentoQuadroTrimestreTest {
 
     private static final IdentitaAutenticata BANCO = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
@@ -51,6 +55,24 @@ class StrumentoQuadroTrimestreTest {
             assertThat(quadro.operatori().ricevute()).isEqualTo(ricevute);
             assertThat(quadro.oreECosto()).isNull();
             assertThat(quadro.nota()).contains("rettifiche");
+        }
+    }
+
+    @Test
+    @DisplayName("#607 · Con una, due o tre schede ore e costo restano fuori anche dalla risposta serializzata")
+    void sottoESopraLaSoglia() {
+        when(monitoraggio.quadro(BANCO, 2026, 4)).thenReturn(totali(1, "81.5", "1630.40"),
+                totali(2, "160.0", "3200.00"), totali(3, "380.5", "7001.20"));
+        var chiamata = new ChiamataAssistente(BANCO, "c1", "https://assistente.example/client.json",
+                Set.of(Ambito.LETTURA), "203.0.113.7");
+        var json = JsonMapper.builder().build();
+
+        for (String[] attesi : new String[][] {{"81.5", "1630.40"}, {"160.0", "3200.00"}, {"380.5", "7001.20"}}) {
+            var quadro = (StrumentoQuadroTrimestre.Quadro) strumento.esegui(chiamata,
+                    new ArgomentiStrumento(Map.of()));
+            assertThat(quadro.oreECosto()).isNull();
+            assertThat(json.writeValueAsString(quadro)).doesNotContain(attesi[0], attesi[1], "\"ore\"",
+                    "\"costo\"");
         }
     }
 

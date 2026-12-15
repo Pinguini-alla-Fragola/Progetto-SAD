@@ -18,6 +18,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
@@ -46,6 +47,7 @@ import tools.jackson.databind.json.JsonMapper;
  * «canarino»: nessuna risposta deve contenerli (QS-15).
  */
 @IntegrazionePostgresql
+@Tag("task-607")
 @Import(CalendarioMonitoraggioDiProva.Configurazione.class)
 @DisplayName("Assistenti AI: strumenti di lettura per ruolo, senza dati personali (QS-15)")
 class StrumentiLetturaPostgresTest {
@@ -362,6 +364,48 @@ class StrumentiLetturaPostgresTest {
                 select esito from registro_operazioni
                 where account_id = ? and operazione = 'ASSISTENTE_STRUMENTO' order by id
                 """, String.class, altraOpt)).hasSize(2).doesNotContain("RIUSCITA");
+    }
+
+    @Test
+    @DisplayName("#607 · Anche gli errori su richieste e comunicazioni altrui, inesistenti o di un altro ruolo "
+            + "non contengono i dati esclusi")
+    void erroriSenzaDatiEsclusi() throws Exception {
+        UUID altraOpt = dati.opt("OPT Borea", "napoli");
+        String perAltraOpt = collega(altraOpt);
+        String perOperatore = collega(operatore);
+        String perBanco = collega(banco);
+
+        errore(perAltraOpt, "dettaglio_richiesta", Map.of("richiesta", confermata.toString()));
+        errore(perAltraOpt, "dettaglio_richiesta", Map.of("richiesta", annullata.toString()));
+        errore(perAltraOpt, "proposte_appuntamento", Map.of("richiesta", conProposta.toString()));
+        errore(perAltraOpt, "comunicazioni_ricevute", Map.of("comunicazione", comunicazione.toString()));
+        errore(perOperatore, "dettaglio_richiesta", Map.of("richiesta", creata.toString()));
+        errore(perOperatore, "proposte_appuntamento", Map.of("richiesta", creata.toString()));
+        errore(perBanco, "dettaglio_richiesta", Map.of("richiesta", UUID.randomUUID().toString()));
+        errore(perBanco, "scheda_trimestre", Map.of());
+
+        assertNessunCanarino();
+        for (String risposta : risposte) {
+            assertThat(risposta).doesNotContain("Exception", opt.toString(), operatore.toString());
+        }
+        assertThat(jdbc.queryForObject("""
+                select count(*) from comunicazioni_destinatari where comunicazione_id = ? and confermata_il is not null
+                """, Integer.class, comunicazione)).as("gli errori non toccano i riscontri").isZero();
+    }
+
+    /** Chiama lo strumento, si aspetta un rifiuto e conserva la risposta per il controllo dei canarini. */
+    private void errore(String token, String nome, Map<String, Object> argomenti) throws Exception {
+        var risposta = assistente.strumento(token, nome, json(argomenti)).andReturn().getResponse();
+        String corpo = risposta.getContentAsString(StandardCharsets.UTF_8);
+        // Un dato non consultabile è un errore per il modello (200); uno strumento di un altro ruolo non esiste
+        // per quell'account ed è un errore del protocollo (400).
+        if (risposta.getStatus() == 200) {
+            assertThat(JsonPath.<List<Boolean>>read(corpo, "$..isError")).as("%s: %s", nome, corpo).contains(true);
+        } else {
+            assertThat(risposta.getStatus()).as("%s: %s", nome, corpo).isEqualTo(400);
+            assertThat(JsonPath.<String>read(corpo, "$.error.message")).isEqualTo("Unknown tool: " + nome);
+        }
+        risposte.add(corpo);
     }
 
     // ------------------------------------------------------------------ assistente

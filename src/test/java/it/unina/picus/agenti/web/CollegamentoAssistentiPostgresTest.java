@@ -31,6 +31,7 @@ import it.unina.picus.utenze.api.AccessiAssistentiApi;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -63,6 +64,7 @@ import it.unina.picus.shared.SessioneDiProva;
  */
 @IntegrazionePostgresql
 @DisplayName("Assistenti AI: collegamento OAuth e chiamate a /mcp")
+@Tag("task-603")
 class CollegamentoAssistentiPostgresTest {
 
     private static final String DOMINIO = "assistente.example";

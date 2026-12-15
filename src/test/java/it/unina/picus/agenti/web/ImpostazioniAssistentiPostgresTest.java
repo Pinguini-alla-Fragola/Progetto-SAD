@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -26,6 +27,7 @@ import it.unina.picus.shared.SessioneDiProva;
  */
 @IntegrazionePostgresql
 @DisplayName("Assistenti AI: impostazioni del Banco")
+@Tag("task-603")
 class ImpostazioniAssistentiPostgresTest {
 
     @Autowired

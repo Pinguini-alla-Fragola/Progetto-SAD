@@ -29,6 +29,7 @@ import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,8 +63,13 @@ import tools.jackson.databind.json.JsonMapper;
  * non parte senza la conferma dell'account che l'ha chiesta, parte una volta sola, entro dieci minuti, con l'assistente
  * ancora collegato e il ruolo acceso, e lascia la riga nel registro. Luoghi e preferenze li scrive l'utente in PICUS e
  * non tornano mai all'assistente (QS-16).
+ *
+ * I test di collaudo della #611 aggiungono il percorso completo della OPT, le conferme simultanee della stessa azione
+ * da due sessioni dello stesso account e il caso in cui la richiesta cambia in PICUS tra la preparazione e la
+ * conferma: in tutti l'effetto sul dominio avviene al massimo una volta e l'esito coincide con il registro.
  */
 @IntegrazionePostgresql
+@Tag("task-611")
 @DisplayName("Assistenti AI: azioni preparate dall'assistente e confermate in PICUS (QS-16)")
 class AzioniAssistentiPostgresTest {
 
@@ -602,6 +608,101 @@ class AzioniAssistentiPostgresTest {
         assertThat(stato(richiesta)).isEqualTo("CREATA");
     }
 
+    @Test
+    @DisplayName("#611 · La OPT prepara, annulla e conferma una lettura: il solo collegamento non cambia nulla, "
+            + "l'esito coincide con il registro")
+    void azioniDellaOpt() throws Exception {
+        UUID comunicazione = comunica();
+        String token = collega(opt);
+
+        assertThat(nomiStrumenti(token)).contains("conferma_lettura", "rispondi_disponibilita", "dai_assenso",
+                "proponi_appuntamento", "segna_notifiche_lette", "esito_azione")
+                .doesNotContain("prendi_in_carico", "promemoria_lettura");
+        assertThat(jdbc.queryForObject("select count(*) from agenti_azioni", Integer.class))
+                .as("collegarsi e leggere gli strumenti non prepara azioni").isZero();
+        assertThat(operazioniAzioni(opt)).isEmpty();
+        assertThat(confermataIl(comunicazione, opt)).isNull();
+
+        UUID annullata = prepara(token, "conferma_lettura", Map.of("comunicazione", comunicazione.toString()));
+        annulla(opt, annullata).andExpect(status().isSeeOther());
+        assertThat(JsonPath.<String>read(esito(token, annullata), "$.result.structuredContent.stato"))
+                .isEqualTo("ANNULLATA");
+        assertThat(confermataIl(comunicazione, opt)).as("l'annullamento non conferma la lettura").isNull();
+        conferma(opt, annullata, Map.of()).andExpect(status().isConflict());
+
+        UUID confermata = prepara(token, "conferma_lettura", Map.of("comunicazione", comunicazione.toString()));
+        assertThat(confermataIl(comunicazione, opt)).as("preparare non conferma la lettura").isNull();
+        conferma(opt, confermata, Map.of()).andExpect(status().isSeeOther());
+        assertThat(confermataIl(comunicazione, opt)).isNotNull();
+        assertThat(confermataIl(comunicazione, operatore)).as("l'altro destinatario non cambia").isNull();
+        assertThat(JsonPath.<String>read(esito(token, confermata), "$.result.structuredContent.stato"))
+                .isEqualTo("ESEGUITA");
+
+        assertThat(operazioniAzioni(opt)).containsExactly(
+                "ASSISTENTE_AZIONE_ANNULLATA:RIUSCITA:" + annullata,
+                "ASSISTENTE_AZIONE_CONFERMATA:CONFLITTO:" + annullata,
+                "ASSISTENTE_AZIONE_CONFERMATA:RIUSCITA:" + confermata);
+        assertNessunCanarino();
+    }
+
+    @Test
+    @DisplayName("#611 · Due conferme simultanee della stessa azione da due sessioni: una riesce, l'altra no, "
+            + "e la richiesta è presa in carico una volta sola")
+    void confermeSimultanee() throws Exception {
+        UUID richiesta = invia();
+        String token = collega(banco);
+        UUID azione = prepara(token, "prendi_in_carico", Map.of("richiesta", richiesta.toString()));
+        SessioneDiProva primaScheda = come(banco);
+        SessioneDiProva secondaScheda = accesso.accedi(banco);
+
+        CyclicBarrier partenza = new CyclicBarrier(2);
+        List<Callable<Integer>> conferme = new ArrayList<>();
+        for (SessioneDiProva scheda : List.of(primaScheda, secondaScheda)) {
+            conferme.add(() -> {
+                partenza.await(10, TimeUnit.SECONDS);
+                return scheda.post("/api/assistenti/azioni/{id}/conferma", null, azione)
+                        .andReturn().getResponse().getStatus();
+            });
+        }
+        List<Integer> stati = new ArrayList<>();
+        try (var esecutore = Executors.newFixedThreadPool(2)) {
+            for (var risultato : esecutore.invokeAll(conferme)) {
+                stati.add(risultato.get(15, TimeUnit.SECONDS));
+            }
+        }
+
+        assertThat(stati).containsExactlyInAnyOrder(200, 409);
+        assertThat(stato(richiesta)).isEqualTo("PRESA_IN_CARICO");
+        assertThat(preseInCarico(richiesta)).as("l'effetto sul dominio avviene una volta").isOne();
+        assertThat(operazioniAzioni(banco)).containsExactlyInAnyOrder(
+                "ASSISTENTE_AZIONE_CONFERMATA:RIUSCITA:" + azione,
+                "ASSISTENTE_AZIONE_CONFERMATA:CONFLITTO:" + azione);
+        assertThat(JsonPath.<String>read(esito(token, azione), "$.result.structuredContent.stato"))
+                .isEqualTo("ESEGUITA");
+        assertThat(avvisoAzione(azione)).isEqualTo("ESEGUITA");
+    }
+
+    @Test
+    @DisplayName("#611 · Se la richiesta è presa in carico in PICUS dopo la preparazione, la conferma non la ripete "
+            + "e l'esito lo dice")
+    void datiCambiatiDuranteLAttesa() throws Exception {
+        UUID richiesta = invia();
+        String token = collega(banco);
+        UUID azione = prepara(token, "prendi_in_carico", Map.of("richiesta", richiesta.toString()));
+
+        come(banco).post("/api/richieste/{id}/presa-in-carico", null, richiesta).andExpect(status().isOk());
+        conferma(banco, azione, Map.of()).andExpect(status().isConflict());
+
+        assertThat(stato(richiesta)).isEqualTo("PRESA_IN_CARICO");
+        assertThat(preseInCarico(richiesta)).isOne();
+        String esito = esito(token, azione);
+        assertThat(JsonPath.<String>read(esito, "$.result.structuredContent.stato")).isEqualTo("NON_RIUSCITA");
+        conferma(banco, azione, Map.of()).andExpect(status().isConflict());
+        assertThat(operazioniAzioni(banco)).allMatch(voce -> !voce.contains(":RIUSCITA:"),
+                "nessuna conferma riuscita nel registro");
+        assertNessunCanarino();
+    }
+
     // ------------------------------------------------------------------ assistente
 
     private String collega(UUID account) throws Exception {
@@ -667,6 +768,21 @@ class AzioniAssistentiPostgresTest {
     private String avvisoAzione(UUID azione) {
         return jdbc.queryForObject("select azione_esito from comunicazioni_avvisi_operativi where azione_id = ?",
                 String.class, azione);
+    }
+
+    /** Passaggi della richiesta allo stato «presa in carico» registrati dal modulo richieste. */
+    private int preseInCarico(UUID richiesta) {
+        return jdbc.queryForObject("""
+                select count(*) from richieste_transizioni where richiesta_id = ? and stato_a = 'PRESA_IN_CARICO'
+                """, Integer.class, richiesta);
+    }
+
+    /** Voci del registro delle azioni dell'account come "operazione:esito:azione", nell'ordine di scrittura. */
+    private List<String> operazioniAzioni(UUID account) {
+        return jdbc.queryForList("""
+                select operazione || ':' || esito || ':' || coalesce(risorsa, '') from registro_operazioni
+                where account_id = ? and operazione like 'ASSISTENTE_AZIONE_%' order by id
+                """, String.class, account);
     }
 
     private void assertNessunCanarino() {
