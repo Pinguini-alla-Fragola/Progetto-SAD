@@ -159,6 +159,21 @@ class CollegamentoAssistentiPostgresTest {
     }
 
     @Test
+    @DisplayName("Un nuovo consenso dello stesso assistente prende il posto del precedente, che smette di valere")
+    void nuovoConsensoSostituisce() throws Exception {
+        AssistenteDiProva.Token primo = assistente.collega(browserOpt, LETTURA);
+        AssistenteDiProva.Token secondo = assistente.collega(browserOpt, LETTURA, AZIONI);
+
+        assertThat(collegamentiAperti()).isEqualTo(1);
+        assistente.strumenti(primo.accesso()).andExpect(status().isUnauthorized());
+        assistente.strumenti(secondo.accesso()).andExpect(status().isOk());
+        browserOpt.get("/api/assistenti/account")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.collegati.length()").value(1))
+                .andExpect(jsonPath("$.collegati[0].azioni").value(true));
+    }
+
+    @Test
     @DisplayName("Senza il permesso delle azioni l'assistente riceve la sola lettura")
     void soloLettura() throws Exception {
         AssistenteDiProva.Token token = assistente.collega(browserOpt, LETTURA);

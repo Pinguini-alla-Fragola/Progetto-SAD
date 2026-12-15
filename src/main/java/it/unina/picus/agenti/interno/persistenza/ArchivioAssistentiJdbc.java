@@ -170,6 +170,18 @@ class ArchivioAssistentiJdbc implements ArchivioAssistenti {
     }
 
     @Override
+    public List<String> revocaDelClient(UUID accountId, String clientId, Instant istante) {
+        return jdbc.sql("""
+                update agenti_collegamenti
+                set revocato_il = :istante, refresh_impronta = null, refresh_precedente = null
+                where account_id = :account and client_id = :clientId and revocato_il is null
+                returning id
+                """)
+                .param("istante", tempo(istante)).param("account", accountId).param("clientId", clientId)
+                .query(String.class).list();
+    }
+
+    @Override
     public boolean revoca(String id, Instant istante) {
         return jdbc.sql("""
                 update agenti_collegamenti

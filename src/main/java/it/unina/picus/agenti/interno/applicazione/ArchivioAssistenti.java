@@ -72,6 +72,13 @@ public interface ArchivioAssistenti {
     /** {@return i collegamenti dell'account, dal più recente} */
     List<Collegamento> collegamentiDi(UUID accountId);
 
+    /**
+     * Revoca i collegamenti non ancora revocati di un account a un client.
+     *
+     * @return identificativi dei collegamenti appena revocati
+     */
+    List<String> revocaDelClient(UUID accountId, String clientId, Instant istante);
+
     /** Revoca il collegamento, se non è già revocato. @return falso se era già revocato o non esiste */
     boolean revoca(String id, Instant istante);
 

@@ -64,6 +64,13 @@ l’API delle notifiche del modulo `comunicazioni`) e ArchUnit lo controlla.
 - **Ambiti.** `picus.lettura` serve sempre; `picus.azioni` è facoltativo nel
   consenso. Uno strumento di azione chiamato senza `picus.azioni` riceve
   `403 insufficient_scope`, così il client lo chiede all’utente (step-up).
+- **Un collegamento per assistente.** Ogni account ha al più un collegamento
+  aperto per `client_id`. Un nuovo consenso dello stesso assistente, per
+  esempio lo step-up che aggiunge `picus.azioni`, chiude i precedenti nella
+  stessa transazione; V96 ha chiuso i doppioni già salvati. La scheda
+  «Assistenti AI» mostra così una riga per assistente, con i permessi
+  dell’ultimo consenso. La pagina che il browser mostra dopo «Collega» è del
+  client (spesso un server locale su `127.0.0.1`), non di PICUS.
 - **Controlli a ogni chiamata.** `/mcp` ha una catena di filtri propria: solo
   `Authorization: Bearer`, niente cookie né CSRF, `Origin` di PICUS o assente.
   Dopo la firma, ogni chiamata controlla che il collegamento sia aperto,

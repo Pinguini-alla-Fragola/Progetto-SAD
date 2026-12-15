@@ -54,7 +54,9 @@ class AssistentiNelleImpostazioniTest {
         DocumentoHtml scheda = DocumentoHtml.di(html);
 
         assertThat(scheda.tutti("h3")).extracting(h -> DocumentoHtml.testo(h).strip())
-            .containsExactly("Da confermare", "Collega il tuo assistente", "I tuoi assistenti", "Cosa resta fuori");
+            .containsExactly("Da confermare", "Collega il tuo assistente", "I tuoi assistenti");
+        assertThat(scheda.tutti("summary")).extracting(s -> DocumentoHtml.testo(s).strip())
+            .containsExactly("Come si fa?", "Collega un altro assistente", "Cosa resta fuori");
         assertThat(html).contains("Il Banco vede quali assistenti sono collegati e può scollegarli.");
         assertThat(scheda.tutti("a")).isEmpty();
     }
