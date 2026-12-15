@@ -22,7 +22,8 @@ d’ambiente `NO_COLOR=1` o reindirizza l’output a un file o a una pipe.
 Lo script avvia il progetto Compose `picus-demo-coordinamento` con un volume
 proprio e gli account di prova. Al primo avvio su un volume nuovo carica la
 [fixture SQL](../../scripts/db/demo-coordinamento.sql), che abilita la OPT B
-per `M01` e l’operatore del Centro PICUS per `M01` e `M04`. Quest’ultimo
+per `M01`, con fasce il martedì mattina e il giovedì pomeriggio, e l’operatore
+del Centro PICUS per `M01` e `M04`. Quest’ultimo
 diventa disponibile anche a distanza. Gli avvii successivi non la riapplicano,
 neppure su un volume preparato da una versione precedente dello script: in quel
 caso il primo avvio registra la fixture e conserva i valori scelti durante le prove,
@@ -124,9 +125,15 @@ preservando gli account e i riferimenti esistenti.
 Al primo caricamento delle sedi e delle foto vengono compilati anche i profili dei
 volumi già popolati. Sedi e foto già presenti vengono conservate.
 
-Il primo avvio con questa versione completa anche le offerte Campania già
-caricate. Aggiunge fasce alle sole coppie attive del seed ancora vuote e ne
-incrementa la versione degli orari. Le fasce già salvate sono conservate.
+Il launcher completa le offerte Campania e l’offerta di coordinamento
+`OPT B / M01`. Registra l’ID di ogni coppia creata dal seed, anche se il
+Banco cambia poi il codice della misura. Nei volumi precedenti ricostruisce
+le coppie verificabili tramite gli ID delle misure iniziali. In caso di
+origine ambigua, per esempio un codice iniziale riassegnato a un’altra
+misura, il caricamento si interrompe con un errore esplicito.
+
+Le fasce vengono aggiunte alle sole coppie attive del seed ancora vuote e
+ne incrementano la versione. Le fasce già salvate sono conservate.
 Nei volumi già popolati le OPT sintetiche attive senza password ricevono
 quella configurata in `PICUS_DEMO_PASSWORD`. Le credenziali personalizzate
 rimangono valide.

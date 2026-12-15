@@ -16,7 +16,7 @@ select not exists (
 
 -- Le stesse coppie OPT-misura servono per dichiarare le offerte e aggiornare i volumi esistenti.
 create temporary table demo_misure_opt on commit drop as
-select n.numero, m.ordine, 'M' || lpad(m.indice::text, 2, '0') as codice
+select n.numero, m.ordine, m.indice, 'M' || lpad(m.indice::text, 2, '0') as codice
 from generate_series(1, 450) n(numero)
 cross join lateral (values
     (1, 1),
@@ -94,12 +94,30 @@ insert into utenze_profili_opt (account_id, codice_struttura, comune_codice)
 select a.id, f.codice, f.comune from demo_opt f join utenze_account a on a.email = f.email
 on conflict (account_id) do update set comune_codice = excluded.comune_codice;
 
-insert into catalogo_offerte_opt (opt_id, misura_id, tramite_professionista, attiva)
-select a.id, m.id, (f.numero + m.id) % 4 = 0, true
+create temporary table demo_nuove_offerte on commit drop as
+select a.id as opt_id, m.id as misura_id, d.codice, (f.numero + m.id) % 4 = 0 as tramite_professionista
 from demo_opt f join utenze_account a on a.email = f.email and a.stato = 'ATTIVO'
 join demo_misure_opt d on d.numero = f.numero
-join catalogo_misure m on m.attiva and m.codice = d.codice
-on conflict (opt_id, misura_id) do nothing;
+join catalogo_misure m on m.attiva and m.codice = d.codice;
+
+with inserite as (
+    insert into catalogo_offerte_opt (opt_id, misura_id, tramite_professionista, attiva)
+    select opt_id, misura_id, tramite_professionista, true from demo_nuove_offerte
+    on conflict (opt_id, misura_id) do nothing
+    returning opt_id, misura_id
+)
+insert into picus_demo.offerte_fixture (fixture, opt_id, misura_id, codice_seme)
+select 'simulazione-campania-v1', i.opt_id, i.misura_id, d.codice
+from inserite i join demo_nuove_offerte d using (opt_id, misura_id);
+
+do $$
+begin
+    if (select count(*) from demo_nuove_offerte) <> (
+        select count(*) from picus_demo.offerte_fixture where fixture = 'simulazione-campania-v1'
+    ) then
+        raise exception 'Offerte Campania già presenti senza un’origine verificabile';
+    end if;
+end $$;
 
 create temporary table demo_operatori on commit drop as
 with sedi as (
@@ -428,6 +446,39 @@ join utenze_profili_opt p on p.account_id = a.id
     and p.codice_struttura = 'OPT-MAPPA-' || lpad(n.numero::text, 3, '0')
 where a.ruolo = 'OPT';
 
+select not :'carica_simulazione'::boolean and not exists (
+    select 1 from picus_demo.fixture where nome = 'simulazione-campania-offerte-orari-v2'
+) as recupera_offerte \gset
+
+\if :recupera_offerte
+-- V2 ha inserito M01–M12 nell'ordine degli ID 1–12. Una rinomina conserva questo identificativo.
+-- Il seed precedente non registrava la provenienza: ricostruiscila solo con le coppie originali verificabili.
+do $$
+begin
+    if (select count(*) from demo_opt_campania) <> 450
+        or exists (
+            select 1 from demo_misure_opt d join catalogo_misure m on m.codice = d.codice
+            where m.id <> d.indice
+        )
+        or exists (
+            select 1 from demo_opt_campania f
+            join utenze_account a on a.id = f.id and a.stato = 'ATTIVO'
+            join demo_misure_opt d on d.numero = f.numero
+            join catalogo_misure m on m.id = d.indice and m.attiva
+            where not exists (
+                select 1 from catalogo_offerte_opt o where o.opt_id = f.id and o.misura_id = m.id
+            )
+        ) then
+        raise exception 'Origine delle offerte Campania non verificabile: controlla identità, codici e coppie OPT–misura originali';
+    end if;
+end $$;
+
+insert into picus_demo.offerte_fixture (fixture, opt_id, misura_id, codice_seme)
+select 'simulazione-campania-v1', o.opt_id, o.misura_id, d.codice
+from demo_opt_campania f join demo_misure_opt d using (numero)
+join catalogo_offerte_opt o on o.opt_id = f.id and o.misura_id = d.indice;
+\endif
+
 \if :carica_orari
 -- Le OPT del vecchio dataset senza credenziali ricevono la password del profilo demo.
 -- Una password già impostata e lo stato dell'account restano come sono.
@@ -440,14 +491,15 @@ select id from demo_opt_campania
 on conflict do nothing;
 
 create temporary table demo_offerte_orari on commit drop as
-select f.numero, f.comune_codice, o.opt_id, o.misura_id, m.codice
+select f.numero, o.opt_id, o.misura_id, origine.codice_seme as codice
 from demo_opt_campania f
 join utenze_account a on a.id = f.id and a.stato = 'ATTIVO'
-join catalogo_offerte_opt o on o.opt_id = f.id and o.attiva
+join picus_demo.offerte_fixture origine on origine.opt_id = f.id and origine.fixture = 'simulazione-campania-v1'
+join catalogo_offerte_opt o using (opt_id, misura_id)
 join catalogo_misure m on m.id = o.misura_id and m.attiva
-where f.comune_codice = 'napoli'
-  and ((f.numero in (265, 255, 256) and m.codice = 'M01')
-       or (f.numero = 265 and m.codice = 'M02'))
+where o.attiva and f.comune_codice = 'napoli'
+  and ((f.numero in (265, 255, 256) and origine.codice_seme = 'M01')
+       or (f.numero = 265 and origine.codice_seme = 'M02'))
 order by o.opt_id, o.misura_id
 for update of o;
 
@@ -455,7 +507,8 @@ for update of o;
 create temporary table demo_pratiche_orari on commit drop as
 select gen_random_uuid() as id, titolare.id as titolare_id, banco.id as banco_id,
        m.id as misura_id, m.nome as nome_misura, titolare.comune_codice,
-       o.opt_id as erogatore_id, f.stato, '[Demo] ' || f.titolo as descrizione, f.proposta,
+       case when f.numero is not null then o.opt_id end as erogatore_id,
+       f.stato, '[Demo] ' || f.titolo as descrizione, f.proposta,
        current_timestamp - interval '1 day' as inviata_il,
        (current_date + (1 + (6 + f.giorno - extract(isodow from current_date)::integer) % 7)
            + f.ora)::timestamptz as incontro
@@ -468,16 +521,15 @@ from (values
     (256, 'M01', 'IN_PROGRAMMAZIONE', null, null, false, 'Accoglienza da fissare con la OPT 256'),
     (null, 'M01', 'PRESA_IN_CARICO', null, null, false, 'Confronto del carico degli erogatori di Napoli')
 ) f(numero, codice, stato, giorno, ora, proposta, titolo)
-join catalogo_misure m on m.codice = f.codice and m.attiva
-left join demo_offerte_orari o on o.numero = f.numero and o.misura_id = m.id
+join demo_offerte_orari o on o.numero = coalesce(f.numero, 265) and o.codice = f.codice
+join catalogo_misure m on m.id = o.misura_id
 cross join lateral (
     select a.id, p.comune_codice from utenze_account a
     join utenze_profili_opt p on p.account_id = a.id
     where a.email = 'opt-a@picus.test' and a.ruolo = 'OPT' and a.stato = 'ATTIVO' and p.comune_codice = 'napoli'
 ) titolare
 cross join utenze_account banco
-where banco.email = 'banco@picus.test' and banco.ruolo = 'BANCO' and banco.stato = 'ATTIVO'
-  and (f.numero is null or o.opt_id is not null);
+where banco.email = 'banco@picus.test' and banco.ruolo = 'BANCO' and banco.stato = 'ATTIVO';
 
 -- Le join possono escludere casi se una misura, un'offerta o un account è stato modificato nella demo.
 -- In quel caso il rollback lascia la fixture ripetibile, senza fasce, pratiche o marcatori parziali.
@@ -531,19 +583,22 @@ from demo_pratiche_orari where proposta;
 insert into picus_demo.fixture (nome) values ('simulazione-campania-orari-v1');
 \endif
 
-select not exists (
-    select 1 from picus_demo.fixture where nome = 'simulazione-campania-offerte-orari-v1'
-) as completa_orari \gset
-
-\if :completa_orari
--- Lo stesso lock della modifica applicativa permette di leggere le fasce dopo un eventuale salvataggio concorrente.
 create temporary table demo_offerte_campania on commit drop as
-select f.numero, d.ordine, o.opt_id, o.misura_id, m.codice
+select f.numero, d.ordine, o.opt_id, o.misura_id, origine.codice_seme as codice
 from demo_opt_campania f
 join utenze_account a on a.id = f.id and a.stato = 'ATTIVO'
-join demo_misure_opt d on d.numero = f.numero
-join catalogo_misure m on m.codice = d.codice and m.attiva
-join catalogo_offerte_opt o on o.opt_id = f.id and o.misura_id = m.id and o.attiva
+join picus_demo.offerte_fixture origine on origine.opt_id = f.id and origine.fixture = 'simulazione-campania-v1'
+join catalogo_offerte_opt o using (opt_id, misura_id)
+join catalogo_misure m on m.id = o.misura_id and m.attiva
+join demo_misure_opt d on d.numero = f.numero and d.codice = origine.codice_seme
+where o.attiva;
+
+-- Blocca le coppie ancora vuote con lo stesso lock del salvataggio applicativo.
+create temporary table demo_offerte_vuote on commit drop as
+select d.* from demo_offerte_campania d join catalogo_offerte_opt o using (opt_id, misura_id)
+where o.attiva and not exists (
+    select 1 from catalogo_orari_settimanali f where f.opt_id = o.opt_id and f.misura_id = o.misura_id
+)
 order by o.opt_id, o.misura_id
 for update of o;
 
@@ -575,7 +630,7 @@ with fasce_campione(numero, codice, giorno, inizio, fine) as (
         (4, 3, time '14:00', time '18:00'),
         (4, 6, time '09:00', time '12:00')
 ), offerte_vuote as (
-    select o.* from demo_offerte_campania o
+    select o.* from demo_offerte_vuote o
     where not exists (
         select 1 from catalogo_orari_settimanali s where s.opt_id = o.opt_id and s.misura_id = o.misura_id
     )
@@ -600,8 +655,24 @@ from demo_offerte_campania o, utenze_account titolare
 where o.numero = 256 and o.codice = 'M01'
   and titolare.email = 'opt-a@picus.test' and titolare.id = r.titolare_id
   and r.erogatore_id = o.opt_id and r.misura_id = o.misura_id
-  and r.description = '[Demo] Accoglienza da fissare con orari da completare';
+  and r.description = '[Demo] Accoglienza da fissare con orari da completare'
+  and not exists (
+      select 1 from picus_demo.fixture where nome = 'simulazione-campania-offerte-orari-v2'
+  );
 
-insert into picus_demo.fixture (nome) values ('simulazione-campania-offerte-orari-v1');
-\endif
+do $$
+declare
+    vuote integer;
+begin
+    select count(*) into vuote from demo_offerte_campania o
+    where not exists (
+        select 1 from catalogo_orari_settimanali f where f.opt_id = o.opt_id and f.misura_id = o.misura_id
+    );
+    if vuote <> 0 then
+        raise exception 'Offerte Campania attive del seed ancora senza fasce: %', vuote;
+    end if;
+end $$;
+
+insert into picus_demo.fixture (nome) values ('simulazione-campania-offerte-orari-v2')
+on conflict do nothing;
 commit;
