@@ -1,8 +1,11 @@
 """Regressioni sul perimetro del burndown, senza rete o credenziali."""
+import csv
 import io
 import json
 import unittest
 from datetime import date, datetime
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import mock
 
 import burndown
@@ -167,6 +170,81 @@ class BurndownScopeTests(unittest.TestCase):
                 self.assertEqual(burndown.scegli_sprint(dati, scelto, oggi), atteso)
         with self.subTest("sprint inesistente"), self.assertRaises(SystemExit):
             burndown.scegli_sprint(dati, "S9", date(2026, 11, 5))
+
+
+class BurndownStartDateTests(unittest.TestCase):
+    """La data pianificata cambia il perimetro del solo sprint configurato."""
+
+    @staticmethod
+    def calcola(data_inizio, iterazione="s4", selezione="s4", **opzioni):
+        n = node("Inserito dopo il planning", points=4, **opzioni)
+        n["createdAt"] = "2026-10-18T12:00:00Z"
+        campi = n["fieldValues"]["nodes"]
+        campi[0] = {**ITERATION, "iterationId": iterazione}
+        campi.append({"__typename": "ProjectV2ItemFieldDateValue",
+                      "date": "2026-10-21", "field": {"name": "Target date"}})
+        if data_inizio:
+            campi.append({"__typename": "ProjectV2ItemFieldDateValue",
+                          "date": data_inizio, "field": {"name": "Start date"}})
+        sprint = scarica([n], {**CFG, "iterazione_data_inizio": selezione})[ITERATION["title"]]
+        _, righe = burndown.calcola_punti(sprint, NOW)
+        return [r[1:] for r in righe]
+
+    def test_il_task_rientra_dall_inizio_senza_anticipare_lo_stato_attuale(self):
+        righe = self.calcola("2026-10-15")
+        self.assertEqual(righe[0], (4, 0, 4))
+        self.assertEqual(righe[3], (4, 0, 4))   # prima dell'inserimento nel Project
+        self.assertEqual(righe[4], (4, 2, 2))   # In progress
+
+    def test_la_chiusura_resta_quella_effettiva(self):
+        righe = self.calcola("2026-10-15", done=True)
+        self.assertEqual(righe[0], (4, 0, 4))
+        self.assertEqual(righe[5], (4, 0, 4))
+        self.assertEqual(righe[6], (4, 4, 0))
+
+    def test_la_data_della_singola_attivita_vale_da_mezzanotte_utc(self):
+        righe = self.calcola("2026-10-17")
+        self.assertEqual(righe[1], (0, 0, 0))
+        self.assertEqual(righe[2], (4, 0, 4))
+
+    def test_senza_data_o_fuori_dallo_sprint_scelto_resta_il_giorno_di_inserimento(self):
+        for data, iterazione, selezione in [(None, "s4", "s4"), ("2026-10-15", "s3", "s4"),
+                                           ("2026-10-15", None, None), ("2026-10-15", "s4", "")]:
+            with self.subTest(data=data, iterazione=iterazione, selezione=selezione):
+                righe = self.calcola(data, iterazione, selezione)
+                self.assertEqual(righe[3], (0, 0, 0))
+                self.assertEqual(righe[4], (4, 2, 2))
+
+    def test_rigenera_lo_sprint_chiuso_con_il_campo_rinominato(self):
+        tardivo = node("Inserito dopo il planning", points=13)
+        tardivo["createdAt"] = "2026-12-14T12:00:00Z"
+        campi = tardivo["fieldValues"]["nodes"]
+        campi[0] = {**ITERATION, "title": "Sprint 4", "iterationId": "s4", "startDate": "2026-12-04", "duration": 13}
+        for nome, giorno in [("Start date", "2026-12-12"), ("Data di avvio", "2026-12-04")]:
+            campi.append({"__typename": "ProjectV2ItemFieldDateValue", "date": giorno, "field": {"name": nome}})
+        successivo = node("Sprint in corso")
+        successivo["fieldValues"]["nodes"][0] = {**ITERATION, "title": "Sprint 5", "startDate": "2026-12-17"}
+
+        with TemporaryDirectory() as cartella:
+            env = {"PROJECT_TOKEN": "x", "PROJECT_OWNER": "org", "PROJECT_NUMBER": "2", "OWNER_TYPE": "organization",
+                   "ITERATION_TITLE": "Sprint 4", "START_DATE_ITERATION_ID": "s4", "START_DATE_FIELD": "Data di avvio",
+                   "OUT_DIR": cartella}
+            with (mock.patch.dict(burndown.os.environ, env, clear=True),
+                  mock.patch.object(burndown, "datetime", wraps=datetime, min=datetime.min) as orologio,
+                  mock.patch.object(burndown.urllib.request, "urlopen", return_value=risposta_project([tardivo, successivo])),
+                  mock.patch("sys.stdout", new_callable=io.StringIO)):
+                orologio.now.return_value = datetime(2026, 12, 19, tzinfo=burndown.UTC)
+                burndown.main()
+            with (Path(cartella) / "burndown-sprint-4.csv").open(encoding="utf-8", newline="") as file:
+                righe = list(csv.DictReader(file))
+            self.assertEqual(float(righe[0]["scope"]), 13)
+            self.assertEqual(float(righe[0]["rimanenti"]), 13)
+            self.assertEqual(float(righe[-1]["giorno"]), 13)
+            svg = (Path(cartella) / "burndown-sprint-4.svg").read_text(encoding="utf-8")
+            self.assertIn("Perimetro ricostruito con Data di avvio", svg)
+
+    def test_la_data_non_include_le_storie(self):
+        self.assertTrue(all(r == (0, 0, 0) for r in self.calcola("2026-10-15", issue_type="Story")))
 
 
 class BurndownForecastTests(unittest.TestCase):
