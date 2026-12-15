@@ -89,7 +89,8 @@ class FixtureCoordinamento(unittest.TestCase):
         self.sql = (doctor.RADICE / "scripts/db/demo-coordinamento.sql").read_text(encoding="utf-8")
 
     def parti(self):
-        prima, resto = self.sql.split("\\if :carica_coordinamento\n")
+        coordinamento, _ = self.sql.split("\\endif\n\n", 1)
+        prima, resto = coordinamento.split("\\if :carica_coordinamento\n")
         applicazione, resto = resto.split("\\elif :registra_volume_esistente\n")
         registrazione, gia_caricata = resto.split("\\else\n")
         return prima, applicazione, registrazione, gia_caricata
@@ -104,7 +105,8 @@ class FixtureCoordinamento(unittest.TestCase):
                 self.assertNotIn(istruzione, gia_caricata)
                 self.assertIn(istruzione, applicazione)
         self.assertTrue(applicazione.rstrip().endswith("insert into picus_demo.fixture (nome) values ('coordinamento-v1');"))
-        self.assertEqual(gia_caricata.split("\n")[-3:], ["\\endif", "commit;", ""])
+        self.assertEqual(len(gia_caricata.splitlines()), 1)
+        self.assertTrue(gia_caricata.startswith("\\echo"))
 
     def test_volume_inizializzato_senza_marcatore_conserva_i_valori(self):
         prima, applicazione, registrazione, _ = self.parti()
