@@ -50,8 +50,17 @@ class ArchivioAnagraficaOperatoriJpa implements ArchivioAnagraficaOperatori {
 
     @Override
     public Optional<AnagraficaOperatore> perCodiceFiscale(String codiceFiscale) {
-        return profili.anagraficaPerCodiceFiscale(codiceFiscale).map(riga -> anagrafica(riga,
-                perOperatore(misure.diOperatore(riga.accountId())).getOrDefault(riga.accountId(), Set.of())));
+        return profili.anagraficaPerCodiceFiscale(codiceFiscale).map(this::conMisure);
+    }
+
+    @Override
+    public Optional<AnagraficaOperatore> perEmail(String email) {
+        return profili.anagraficaPerEmail(email).map(this::conMisure);
+    }
+
+    private AnagraficaOperatore conMisure(RigaAnagrafica riga) {
+        return anagrafica(riga, perOperatore(misure.diOperatore(riga.accountId())).getOrDefault(riga.accountId(),
+                Set.of()));
     }
 
     private static Map<UUID, Set<Long>> perOperatore(List<MisuraOperatore> righe) {

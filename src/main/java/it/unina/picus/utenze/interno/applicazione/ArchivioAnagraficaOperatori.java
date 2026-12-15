@@ -21,6 +21,15 @@ public interface ArchivioAnagraficaOperatori {
     Optional<AnagraficaOperatore> perCodiceFiscale(String codiceFiscale);
 
     /**
+     * Operatore registrato con l'email indicata, in qualsiasi stato: serve per chi non ha il codice fiscale, che un
+     * tempo era facoltativo.
+     *
+     * @param email email di accesso in minuscolo
+     * @return anagrafica dell'operatore, vuota se l'email non appartiene a un operatore
+     */
+    Optional<AnagraficaOperatore> perEmail(String email);
+
+    /**
      * Dati di un operatore che il Banco ha inserito alla creazione: sono le colonne del CSV.
      *
      * @param nome nome

@@ -246,6 +246,36 @@ class AnagraficaOperatoriCsvPostgresTest {
     }
 
     @Test
+    @DisplayName("Un operatore registrato senza codice fiscale si riconosce dall'email e il suo file rientra invariato")
+    void operatoreSenzaCodiceFiscale() throws Exception {
+        crea("Anna", "Esposito", "SPSNNA85M41F839X", "anna@picus.test", "", "INTERNO_BANCO", "napoli",
+                String.valueOf(misura("M01")), false);
+        crea("Bruno", "Rossi", "RSSBRN80A01F839A", "bruno@picus.test", "", "INTERNO_BANCO", "napoli",
+                String.valueOf(misura("M01")), false);
+        jdbc.update("update utenze_profili_operatore set codice_fiscale = null where codice_fiscale = ?",
+                "SPSNNA85M41F839X");
+        String file = esporta();
+        assertThat(file).contains("Anna;Esposito;;anna@picus.test;");
+        long operatori = operatori();
+
+        carica(IMPORTA + "/verifica", file).andExpect(jsonPath("$.righe[?(@.esito != 'INVARIATA')]").isEmpty());
+        carica(IMPORTA, file).andExpect(jsonPath("$.righe[?(@.esito != 'INVARIATA')]").isEmpty());
+        assertThat(operatori()).isEqualTo(operatori);
+        assertThat(jdbc.queryForObject("select count(*) from utenze_inviti_importazione_opt", Long.class))
+                .isZero();
+
+        carica(IMPORTA + "/verifica", BOM + INTESTAZIONE
+                + "Anna;Esposito;;ANNA@picus.test;;interno;063049;M01;sì\n"
+                + "Bruno;Rossi;;bruno@picus.test;;interno;063049;M01;no\n")
+                .andExpect(jsonPath("$.righe[0].esito").value("SCARTATA"))
+                .andExpect(jsonPath("$.righe[0].motivi[0]").value(
+                        "Operatore già registrato con questa email ma con dati diversi: il file non li modifica."))
+                .andExpect(jsonPath("$.righe[1].esito").value("SCARTATA"))
+                .andExpect(jsonPath("$.righe[1].motivi[0]").value(
+                        "Operatore già registrato con questa email ma con dati diversi: il file non li modifica."));
+    }
+
+    @Test
     @DisplayName("Solo il Banco scarica e importa: OPT e operatori ricevono un diniego senza dati")
     void soloIlBanco() throws Exception {
         String email = AccountConAccesso.email("operatore");

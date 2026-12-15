@@ -45,6 +45,10 @@ public interface ProfiloOperatoreRepository extends JpaRepository<ProfiloOperato
     @Query(SELEZIONE_ANAGRAFICA + "where p.codiceFiscale = :codiceFiscale")
     Optional<RigaAnagrafica> anagraficaPerCodiceFiscale(@Param("codiceFiscale") String codiceFiscale);
 
+    /** L'email dell'account è unica senza distinguere maiuscole (V43): il confronto usa lo stesso indice. */
+    @Query(SELEZIONE_ANAGRAFICA + "where lower(a.email) = lower(:email)")
+    Optional<RigaAnagrafica> anagraficaPerEmail(@Param("email") String email);
+
     String SELEZIONE_ANAGRAFICA = """
             select p.accountId, p.nome, p.cognome, a.nome, p.codiceFiscale, a.email, p.telefono, p.tipologia,
                    p.comuneCodice, p.centroPicus, a.stato
