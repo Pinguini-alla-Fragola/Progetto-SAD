@@ -34,11 +34,22 @@ if ($env:BROWSER -eq '1' -and $Profilo -ne 'smoke') {
     $env:K6_WEB_DASHBOARD = 'false'
     $sonda = Start-Process k6 -ArgumentList 'run', '--summary-export', "$($env:RISULTATI)/browser.json", 'sonda-browser.js' `
         -RedirectStandardOutput "$($env:RISULTATI)/browser.log" -RedirectStandardError "$($env:RISULTATI)/browser.err" -PassThru -NoNewWindow
+    $null = $sonda.Handle
     $env:K6_WEB_DASHBOARD = 'true'
 }
 
 k6 run main.js
 $esito = $LASTEXITCODE
-if ($sonda) { Write-Host 'Attendo la sonda browser...'; $sonda.WaitForExit() }
+if ($sonda) {
+    Write-Host 'Attendo la sonda browser...'
+    $sonda.WaitForExit()
+    $esitoSonda = $sonda.ExitCode
+    if ($null -ne $esitoSonda -and $esitoSonda -ne 0) {
+        Write-Host "Sonda browser: soglie non rispettate (codice $esitoSonda, vedi browser.log)."
+        if ($esito -eq 0) {
+            $esito = $esitoSonda
+        }
+    }
+}
 Write-Host "Risultati in $($env:RISULTATI)"
 exit $esito

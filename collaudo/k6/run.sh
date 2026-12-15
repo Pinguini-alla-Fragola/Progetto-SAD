@@ -44,6 +44,16 @@ fi
 
 esito=0
 k6 run main.js || esito=$?
-if [ -n "${sonda:-}" ]; then echo "Attendo la sonda browser..."; wait "$sonda" || echo "Sonda browser: soglie non rispettate (vedi browser.log)."; fi
+if [ -n "${sonda:-}" ]; then
+  echo "Attendo la sonda browser..."
+  esito_sonda=0
+  wait "$sonda" || esito_sonda=$?
+  if [ "$esito_sonda" -ne 0 ]; then
+    echo "Sonda browser: soglie non rispettate (codice $esito_sonda, vedi browser.log)."
+    if [ "$esito" -eq 0 ]; then
+      esito=$esito_sonda
+    fi
+  fi
+fi
 echo "Risultati in $RISULTATI"
-exit $esito
+exit "$esito"

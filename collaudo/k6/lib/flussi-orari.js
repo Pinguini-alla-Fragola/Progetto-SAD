@@ -57,9 +57,9 @@ export function trattativa(s, id) {
 const ruoloRiga = (r) => String((r && (r.ruolo || r.ruoloUtente || r.ruoloOpt || r.ruoloCalendario)) || '').toUpperCase();
 
 /**
- * Pagina di una richiesta e, se c'è un appuntamento in vigore, il file .ics («Aggiungi al calendario»).
- * La trattativa (proposte e orari) è riservata all'erogatore assegnato: per il richiedente risponde 403 per regola
- * di accesso, quindi si legge solo con ruolo EROGATORE (senza ruolo nel calendario non si indovina: si omette).
+ - Pagina di una richiesta e, se c'è un appuntamento in vigore, il file .ics («Aggiungi al calendario»).
+ - La trattativa (proposte e orari) è riservata all'erogatore assegnato: per il richiedente risponde 403 per regola
+ - di accesso, quindi si legge solo con ruolo EROGATORE (senza ruolo nel calendario non si indovina: si omette).
  */
 function dettaglioConAppuntamento(s, id, confermato, ruolo) {
     const dett = chiama(s, 'GET', `/richieste/${id}`, { nome: 'GET /richieste/{id}', trend: T.consultazione });
@@ -136,19 +136,90 @@ function coinvoltiNella(data, pratica) {
     return email;
 }
 
+/** Risolve l'email di un account OPT a partire dal suo ID (mappa erogatori o sessioni caricate). */
+function risolviEmailErogatore(data, idErogatore) {
+    if (idErogatore === undefined || idErogatore === null || idErogatore === '') return undefined;
+    const target = String(idErogatore);
+    const chiave = data && data.erogatori && data.erogatori[target];
+    if (chiave && data.emailDi && data.emailDi[chiave]) return data.emailDi[chiave];
+    const sess = (data && data.sessioni && Array.isArray(data.sessioni.opt) ? data.sessioni.opt : [])
+        .find((o) => String(idDi(data, o) || o.id || o.erogatoreId || '') === target);
+    return sess && sess.email;
+}
+
 /**
- * QS-01A: una OPT estranea alla pratica non deve leggerne la trattativa. Estranea = né titolare (proprietaria), né
- * erogatore o altro account che la pratica nomina, né un'OPT della fixture (che può esservi assegnata).
+ - QS-01A: una OPT estranea alla pratica non deve leggerne la trattativa. Recupera il dettaglio dal titolare
+ - per conoscere l'erogatore assegnato, esclude tutte le identità coinvolte e segnala se il caso non è verificabile.
  */
 export function verificaIsolamentoTrattativa(data, proprietaria, pratica) {
     const id = pratica && pratica.id;
-    if (!id) return;
-    const esclusi = new Set([proprietaria.email, TITOLARE_ORARI, ...OPT_ORARI, ...coinvoltiNella(data, pratica)]);
-    const altra = data.sessioni.opt.find((o) => !esclusi.has(o.email));
-    if (!altra) return;
+    if (!id) return { verificato: false, motivo: 'id_assente' };
+
+    const resDettaglio = chiama(proprietaria, 'GET', `/api/richieste/${id}`,
+        { nome: 'GET /api/richieste/{id}', trend: T.consultazione });
+    if (!resDettaglio || !resDettaglio.ok) {
+        segnalaErroreFlusso();
+        console.warn(`[verificaIsolamentoTrattativa] dettaglio non recuperabile per la pratica ${id}: verifica non eseguita.`);
+        return { verificato: false, motivo: 'dettaglio_non_disponibile' };
+    }
+
+    const dettaglio = json(resDettaglio);
+    if (!dettaglio || typeof dettaglio !== 'object') {
+        console.warn(`[verificaIsolamentoTrattativa] dettaglio non valido per la pratica ${id}: verifica non eseguita.`);
+        return { verificato: false, motivo: 'dettaglio_non_valido' };
+    }
+
+    const assegnatoId = dettaglio.erogatoreAssegnatoId
+        ?? dettaglio.erogatoreId
+        ?? (dettaglio.erogatore && dettaglio.erogatore.id)
+        ?? dettaglio.assegnatarioId;
+    const statoDettaglio = String(dettaglio.stato || (dettaglio.richiesta && dettaglio.richiesta.stato) || '').toUpperCase();
+
+    const esclusiEmail = new Set([
+        proprietaria.email,
+        TITOLARE_ORARI,
+        ...OPT_ORARI,
+        ...coinvoltiNella(data, pratica),
+        ...coinvoltiNella(data, dettaglio),
+    ]);
+    const esclusiId = new Set();
+
+    if (assegnatoId !== undefined && assegnatoId !== null && assegnatoId !== '') {
+        esclusiId.add(String(assegnatoId));
+        const emailAssegnata = risolviEmailErogatore(data, assegnatoId);
+        if (!emailAssegnata) {
+            console.warn(`[verificaIsolamentoTrattativa] manca la corrispondenza per l'erogatore assegnato ${assegnatoId} sulla pratica ${id}: verifica non eseguita.`);
+            return { verificato: false, motivo: 'corrispondenza_assente' };
+        }
+        esclusiEmail.add(emailAssegnata);
+    } else if (statoDettaglio !== 'CREATA' && statoDettaglio !== 'PRESA_IN_CARICO') {
+        console.warn(`[verificaIsolamentoTrattativa] erogatore assegnato non indicato nel dettaglio della pratica ${id}: verifica non eseguita.`);
+        return { verificato: false, motivo: 'assegnatario_assente' };
+    }
+
+    for (const campoId of [dettaglio.richiedenteId, dettaglio.titolareId, dettaglio.richiedente && dettaglio.richiedente.id]) {
+        if (campoId !== undefined && campoId !== null && campoId !== '') {
+            esclusiId.add(String(campoId));
+            const emailCoinvolta = risolviEmailErogatore(data, campoId);
+            if (emailCoinvolta) esclusiEmail.add(emailCoinvolta);
+        }
+    }
+
+    const altra = (data.sessioni && Array.isArray(data.sessioni.opt) ? data.sessioni.opt : []).find((o) => {
+        if (!o || !o.email || esclusiEmail.has(o.email)) return false;
+        const idOpt = idDi(data, o) ?? o.id ?? o.erogatoreId;
+        return idOpt === undefined || idOpt === null || !esclusiId.has(String(idOpt));
+    });
+
+    if (!altra) {
+        console.warn(`[verificaIsolamentoTrattativa] nessuna sessione OPT sicuramente estranea disponibile per la pratica ${id}: verifica non eseguita.`);
+        return { verificato: false, motivo: 'sessione_estranea_assente' };
+    }
+
     const res = chiama(altra, 'GET', `/api/richieste/${id}/proposte`,
         { nome: 'GET /api/richieste/{id}/proposte (altrui)', attesi: [403, 404] });
-    if (res.status === 200) violazioni.add(1);
+    if (res && res.status === 200) violazioni.add(1);
+    return { verificato: true, status: res && res.status };
 }
 
 const codiciMisura = (o) => [o && o.misuraCodice, o && o.codiceMisura, o && o.codice, o && o.misura && o.misura.codice];
@@ -160,12 +231,12 @@ const eMisura = (o, codice, idMisure) => codiciMisura(o).includes(codice)
     || (idMisure[codice] !== undefined && idMisura(o).some((id) => String(id) === String(idMisure[codice])));
 
 /**
- * Valuta in modo puro la risposta di GET /api/catalogo/offerte-opt/{id} rispetto alla fixture orari.
- * idMisure: mappa codice -> id ricavata da /api/catalogo/misure per le misure attese (nessun id fisso).
- * Le fasce si controllano per misura, senza compensazioni: ogni voce dell'offerta deve avere almeno una fascia, ogni
- * misura attesa deve essere nel catalogo e nell'offerta, e il minimo si conta solo sulle voci delle misure attese.
- * Motivi: offerta_vuota, m01_assente_catalogo, misura_assente_catalogo, misura_non_identificabile (nessuna voce indica la
- * misura per codice o id: non si valida contando le voci), misura_assente, misura_senza_fasce, fasce_mancanti.
+ - Valuta in modo puro la risposta di GET /api/catalogo/offerte-opt/{id} rispetto alla fixture orari.
+ - idMisure: mappa codice -> id ricavata da /api/catalogo/misure per le misure attese (nessun id fisso).
+ - Le fasce si controllano per misura, senza compensazioni: ogni voce dell'offerta deve avere almeno una fascia, ogni
+ - misura attesa deve essere nel catalogo e nell'offerta, e il minimo si conta solo sulle voci delle misure attese.
+ - Motivi: offerta_vuota, m01_assente_catalogo, misura_assente_catalogo, misura_non_identificabile (nessuna voce indica la
+ - misura per codice o id: non si valida contando le voci), misura_assente, misura_senza_fasce, fasce_mancanti.
  */
 export function valutaOffertaFixture(email, offerta, righe = [], idMisure = {}) {
     const attesa = ATTESE_FIXTURE[email];
@@ -231,8 +302,8 @@ export function controllaFixture(s, offerta, righe, idMisure) {
 }
 
 /**
- * Verifica esplicitamente le tre OPT della fixture #695, anche quando una manca dalle sessioni
- * (in quel caso è un'incoerenza), oppure segnala lo scenario come non verificato se la fixture è esclusa.
+ - Verifica esplicitamente le tre OPT della fixture #695, anche quando una manca dalle sessioni
+ - (in quel caso è un'incoerenza), oppure segnala lo scenario come non verificato se la fixture è esclusa.
  */
 export function verificaFixtureOrari(data) {
     if (!FIXTURE_ORARI_ATTIVA) {
@@ -280,16 +351,27 @@ export function bancoOrari(data, s) {
         trattativa(s, id);
     }
     // I candidati si elencano solo per pratiche create o prese in carico (su quelle in programmazione il servizio dà 409).
-    // Campione separato: se manca lo si dichiara, senza chiamare e senza far passare il 409 per una lettura riuscita.
-    const compatibili = json(controlla(chiama(s, 'GET', '/banco/richieste/coda?ordine=meno-recenti&dimensione=50',
-        { nome: 'GET /banco/richieste/coda', trend: T.apertura_coda }))) || {};
-    const perCandidati = (compatibili.elementi || []).filter((e) => {
-        const stato = String((e.richiesta && e.richiesta.stato) || e.stato || '').toUpperCase();
-        return stato === 'CREATA' || stato === 'PRESA_IN_CARICO';
-    });
+    // Filtro lato server per stato (prima creata, poi presa_in_carico): si avvisa solo se entrambi i gruppi sono vuoti.
+    let perCandidati = [];
+    for (const statoCoda of ['creata', 'presa_in_carico']) {
+        const codaStato = json(controlla(chiama(s, 'GET',
+            `/banco/richieste/coda?stato=${statoCoda}&ordine=meno-recenti&dimensione=5`,
+            { nome: 'GET /banco/richieste/coda', trend: T.apertura_coda }))) || {};
+        const trovati = (codaStato.elementi || []).filter((e) => {
+            const id = (e && e.richiesta && e.richiesta.id) || (e && e.id);
+            if (!id) return false;
+            const stato = String((e.richiesta && e.richiesta.stato) || e.stato || '').toUpperCase();
+            return !stato || stato === statoCoda.toUpperCase();
+        });
+        if (trovati.length) {
+            perCandidati = trovati;
+            break;
+        }
+    }
     if (perCandidati.length) {
         pensa();
-        const id = caso(perCandidati).richiesta.id;
+        const scelta = caso(perCandidati);
+        const id = (scelta.richiesta && scelta.richiesta.id) || scelta.id;
         controlla(chiama(s, 'GET', `/api/richieste/${id}/candidati`, { nome: 'GET /api/richieste/{id}/candidati', trend: T.consultazione }));
     } else {
         console.warn('[bancoOrari] nessuna pratica CREATA o PRESA_IN_CARICO nella coda: lettura dei candidati non eseguita.');
