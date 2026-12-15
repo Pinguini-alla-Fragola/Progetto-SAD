@@ -210,7 +210,11 @@ class AzioniAssistentiPostgresTest {
         assistente.strumentoConDomande(token, "prendi_in_carico", json(Map.of("richiesta", altra.toString())),
                         altri(stato, true))
                 .andExpect(jsonPath("$..isError", hasItem(true)));
-        String altroToken = collega(banco);
+        // Un altro collegamento è un altro assistente: un nuovo consenso dello stesso prenderebbe il posto del primo.
+        String altroClient = "https://" + DOMINIO + "/picus/altro.json";
+        documenti.pubblica(new DocumentoClient(URI.create(altroClient), "Altro assistente", List.of(RITORNO)));
+        String altroToken = new AssistenteDiProva(mvc, altroClient, RITORNO).collega(come(banco), LETTURA, AZIONI)
+                .accesso();
         assistente.strumentoConDomande(altroToken, "prendi_in_carico", argomenti, altri(stato, true))
                 .andExpect(jsonPath("$..isError", hasItem(true)));
         assistente.strumentoConDomande(token, "prendi_in_carico", argomenti,

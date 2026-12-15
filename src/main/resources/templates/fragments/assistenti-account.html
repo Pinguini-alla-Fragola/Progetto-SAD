@@ -5,8 +5,8 @@
 <!--/*
     Assistenti AI dell'account, riempiti da assistenti-account.js con GET /api/assistenti/account.
     «scheda»: la scheda del profilo di OPT e operatori. In cima le azioni da confermare, perché scadono; poi i tre passi
-    per collegare il primo assistente oppure gli assistenti collegati con la riga per collegarne un altro; in fondo
-    quello che resta fuori.
+    per collegare il primo assistente oppure gli assistenti collegati, uno per assistente, con «Collega un altro
+    assistente» chiuso; in fondo, chiuso anche lui, quello che resta fuori.
     «banco»: il blocco «Il tuo assistente» delle impostazioni del Banco, con le sue azioni da confermare e la riga
     compatta con l'indirizzo.
 */-->
@@ -59,23 +59,24 @@
         <h3 id="titolo-assistenti-collegati">I tuoi assistenti</h3>
         <ul class="assistenti-elenco" aria-labelledby="titolo-assistenti-collegati" data-collegati-elenco></ul>
         <p class="picus-esito" role="status" data-collegati-esito></p>
-        <div data-copia-area>
-            <div class="collega-compatto">
-                <p>Vuoi collegarne un altro? Dagli questo indirizzo: <code data-indirizzo></code></p>
+        <details class="come-si-fa collega-altro" data-copia-area>
+            <summary>Collega un altro assistente</summary>
+            <div class="indirizzo-copia">
+                <code class="indirizzo" data-indirizzo></code>
                 <button class="btn btn-secondary btn-sm" type="button" data-copia><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#copy"></use></svg>Copia</button>
             </div>
             <p class="copia-esito" role="status" data-copia-esito></p>
-        </div>
+        </details>
     </section>
 
-    <section class="garanzie-piccole" aria-labelledby="titolo-assistenti-garanzie">
-        <h3 id="titolo-assistenti-garanzie">Cosa resta fuori</h3>
+    <details class="come-si-fa garanzie-piccole">
+        <summary>Cosa resta fuori</summary>
         <ul class="consenso-garanzie">
             <li><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Vede solo quello che vedi tu, senza nomi né contatti delle persone assistite.</li>
             <li><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Non conosce la tua password. Se la cambi, si scollega da solo.</li>
             <li><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Il Banco vede quali assistenti sono collegati e può scollegarli.</li>
         </ul>
-    </section>
+    </details>
 </div>
 
 <section th:fragment="banco" class="assistenti-blocco assistenti-account" aria-labelledby="titolo-assistente-banco"
