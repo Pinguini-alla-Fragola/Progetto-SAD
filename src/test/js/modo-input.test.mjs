@@ -80,6 +80,18 @@ test('ogni pagina che carica la guardia dei moduli carica anche il modo di input
     assert.ok(controllate >= 13, 'pagine controllate: ' + controllate);
 });
 
+test('le pagine degli assistenti prendono le risorse dal frammento comune, con il modo di input dopo la guardia', () => {
+    const cartella = path.join(RADICE, 'templates');
+    const frammento = fs.readFileSync(path.join(cartella, 'fragments/pagina-assistente.html'), 'utf8');
+    const guardia = frammento.indexOf('@{/js/ricarica-versione.js}');
+    assert.ok(guardia >= 0 && guardia < frammento.indexOf('@{/js/modo-input.js}'));
+    for (const nome of ['assistenti/azione.html', 'assistenti/consenso.html']) {
+        const html = fs.readFileSync(path.join(cartella, nome), 'utf8');
+        assert.match(html, /<head>[\s\S]*~\{fragments\/pagina-assistente :: risorse\}[\s\S]*<\/head>/, nome);
+        assert.match(html, /~\{fragments\/pagina-assistente :: marchio\}/, nome);
+    }
+});
+
 test('picus.css nasconde il contorno solo nel modo puntatore', () => {
     const css = fs.readFileSync(path.join(RADICE, 'static/css/picus.css'), 'utf8');
     assert.match(css, /:root\[data-input="puntatore"\] :is\(:focus-visible, :focus-visible \*\) \{ outline: none !important; \}/);
