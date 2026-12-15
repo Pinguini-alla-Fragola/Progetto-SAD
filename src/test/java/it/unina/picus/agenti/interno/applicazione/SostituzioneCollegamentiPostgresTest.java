@@ -13,7 +13,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +26,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.agenti.interno.dominio.Ambito;
 import it.unina.picus.agenti.interno.dominio.Collegamento;
+import it.unina.picus.shared.AttesaLock;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -41,7 +42,8 @@ class SostituzioneCollegamentiPostgresTest {
 
     private static final String CLIENT = "https://assistente.example/picus/client.json";
     private static final String ALTRO_CLIENT = "https://assistente.example/picus/altro.json";
-    private static final long ATTESA_SECONDI = 10;
+    /** Più lungo dell'attesa del lock, così la prima transazione non si arrende mentre il test controlla la coda. */
+    private static final long ATTESA_SECONDI = AttesaLock.TIMEOUT.toSeconds() + 10;
 
     @Autowired
     private ServizioCollegamenti collegamenti;
@@ -79,18 +81,25 @@ class SostituzioneCollegamentiPostgresTest {
         aggiungi(collegamento("altro-account", altroAccount, CLIENT));
         CountDownLatch primaInserita = new CountDownLatch(1);
         CountDownLatch rilascia = new CountDownLatch(1);
+        AtomicInteger processoPrima = new AtomicInteger();
 
         Future<?> prima = esecutore.submit(() -> transazioni.executeWithoutResult(stato -> {
             collegamenti.aggiungi(collegamento("primo", account, CLIENT), "rinnovo-primo", Instant.now());
+            processoPrima.set(jdbc.queryForObject("select pg_backend_pid()", Integer.class));
             primaInserita.countDown();
             attendi(rilascia);
         }));
-        assertThat(primaInserita.await(ATTESA_SECONDI, TimeUnit.SECONDS)).as("la prima ha inserito").isTrue();
-        Future<?> seconda = esecutore.submit(() -> aggiungi(collegamento("secondo", account, CLIENT)));
-
-        assertThatThrownBy(() -> seconda.get(300, TimeUnit.MILLISECONDS)).as("la seconda aspetta la prima")
-                .isInstanceOf(TimeoutException.class);
-        rilascia.countDown();
+        Future<?> seconda;
+        try {
+            assertThat(primaInserita.await(ATTESA_SECONDI, TimeUnit.SECONDS)).as("la prima ha inserito").isTrue();
+            seconda = esecutore.submit(() -> aggiungi(collegamento("secondo", account, CLIENT)));
+            // La seconda deve fermarsi proprio sul blocco della sostituzione mentre la prima è ancora aperta: senza
+            // il blocco si fermerebbe sull'inserimento (vincolo univoco) e l'attesa qui fallirebbe.
+            AttesaLock.attendiIstruzioneInCoda(jdbc, processoPrima.get(), "blocco della sostituzione",
+                    istruzione -> istruzione.contains("pg_advisory_xact_lock"));
+        } finally {
+            rilascia.countDown();
+        }
         prima.get(ATTESA_SECONDI, TimeUnit.SECONDS);
         seconda.get(ATTESA_SECONDI, TimeUnit.SECONDS);
 
