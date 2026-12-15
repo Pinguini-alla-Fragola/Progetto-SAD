@@ -269,6 +269,29 @@ main:focus, .area-panel:focus { outline: none; }
 .btn-block { width: 100%; }
 .btn-sm { padding-inline: .75rem; font-size: .875rem; }
 .btn:disabled, .btn:disabled:hover { border-color: var(--color-line); background: var(--color-slate-100); color: var(--color-slate-600); cursor: not-allowed; }
+/* Pulsante in attesa (attesa-pulsante.js): tiene colore e larghezza, il contenuto sparisce e al suo posto compaiono
+   tre puntini. Tutto arriva dopo 300 ms: un'azione rapida non fa lampeggiare nulla. */
+.btn[aria-busy="true"] { position: relative; cursor: progress; animation: attesa-testo 0s .3s both; }
+.btn[aria-busy="true"] > :not(.puntini) { animation: attesa-nascondi 0s .3s both; }
+.puntini { display: inline-flex; align-items: center; justify-content: center; gap: .3125rem; color: var(--color-primary); }
+.btn .puntini { position: absolute; inset: 0; color: var(--color-primary); opacity: 0; animation: attesa-mostra .15s .3s both; pointer-events: none; }
+.btn-primary .puntini { color: var(--color-white); }
+.btn-danger .puntini { color: var(--color-danger); }
+.puntini i { width: .4375rem; height: .4375rem; border-radius: 50%; background: currentColor; opacity: .7; }
+/* Fatto: per un momento il pulsante diventa verde con la spunta, poi torna com'era. */
+.btn.fatto, .btn.fatto:hover { border-color: var(--color-success); background: var(--color-success-bg); color: var(--color-success); }
+.btn-primary.fatto, .btn-primary.fatto:hover { background: var(--color-success); color: var(--color-white); }
+@media (prefers-reduced-motion: no-preference) {
+    .puntini i { animation: puntino 1s ease-in-out infinite both; }
+    .puntini i:nth-child(2) { animation-delay: .16s; }
+    .puntini i:nth-child(3) { animation-delay: .32s; }
+    .btn.fatto .icon { animation: spunta .28s cubic-bezier(.2, .9, .3, 1.4) both; }
+}
+@keyframes attesa-testo { to { color: transparent; } }
+@keyframes attesa-nascondi { to { opacity: 0; } }
+@keyframes attesa-mostra { to { opacity: 1; } }
+@keyframes puntino { 0%, 80%, 100% { opacity: .3; scale: .75; } 40% { opacity: 1; scale: 1; } }
+@keyframes spunta { from { opacity: 0; scale: .4; } }
 
 /* Funzioni in arrivo: un solo segnale, accanto al titolo o all'azione. */
 .badge-anteprima {
@@ -335,6 +358,17 @@ input[type="radio"], input[type="checkbox"] { flex: none; width: 1rem; height: 1
 .picus-esito { margin-top: .75rem; color: var(--color-deep); font-size: 1rem; font-weight: 600; line-height: 1.55; }
 .picus-esito:empty { margin: 0; }
 .picus-errore { color: var(--color-danger); }
+/* Esito non riuscito accanto all'azione: un riquadro con l'icona, che resta finché non si riprova (esiti-form.js). */
+.picus-esito.picus-errore:not(:empty) { display: flex; align-items: flex-start; gap: .625rem; padding: .75rem .875rem;
+    border: 1px solid var(--color-danger-border); border-radius: var(--radius-sm); background: var(--color-danger-bg); color: var(--color-deep);
+    font-size: .9375rem; font-weight: 500; line-height: 1.45; text-decoration: none; text-wrap: pretty; }
+.picus-esito.picus-errore:not(:empty)::before { flex: none; width: 1.125rem; height: 1.125rem; margin-top: .125rem; background: var(--color-danger); content: "";
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5m0 3.5v.01'/%3E%3C/svg%3E") center / contain no-repeat; }
+.form-submit .picus-esito.picus-errore:not(:empty) { flex-basis: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+    .picus-esito.picus-errore:not(:empty) { animation: esito-errore .2s ease-out; }
+}
+@keyframes esito-errore { from { opacity: 0; transform: translateY(-.25rem); } }
 /* Errore di un campo: una sola riga sotto il campo, con l'icona, il bordo rosso e un alone leggero sul campo. */
 .errore-campo { display: flex; align-items: flex-start; gap: .375rem; margin-top: .125rem; font-size: .875rem; font-weight: 600; line-height: 1.4; text-wrap: pretty; }
 .errore-campo::before { flex: none; width: 1rem; height: 1rem; margin-top: .1rem; background: currentColor; content: "";
