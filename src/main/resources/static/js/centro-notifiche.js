@@ -285,6 +285,9 @@ class CentroNotifiche {
     /** Timer della prima scadenza tra le azioni in attesa mostrate. */
     timerScadenza = null;
 
+    /** Notifica di cui si sta registrando la lettura prima di aprirne la pagina. */
+    inApertura = null;
+
     constructor(pannello, doc, leggi, finestra, segui, adesso) {
         this.adesso = adesso;
         this.pannello = pannello;
@@ -611,13 +614,21 @@ class CentroNotifiche {
         void this.aggiornaContatore();
     }
 
-    /** Prima si registra la lettura, poi si apre la pagina: la richiesta non si perde con la navigazione. */
+    /**
+     * Prima si registra la lettura, poi si apre la pagina: la richiesta non si perde con la navigazione. Un altro tocco
+     * sulla stessa notifica mentre la lettura è in corso, anche dopo che il pannello l'ha ridisegnata, non la ripete.
+     */
     apri(notifica, collegamento, evento) {
         if (notifica.lettaIl || !clicSemplice(evento)) return;
         evento.preventDefault();
+        if (this.inApertura === notifica.id) return;
+        this.inApertura = notifica.id;
         void this.segnaLetta(notifica)
             .catch(causa => registraErrore('Lettura della notifica non registrata', causa))
-            .finally(() => this.finestra.location.assign(collegamento.href));
+            .finally(() => {
+                this.inApertura = null;
+                this.finestra.location.assign(collegamento.href);
+            });
     }
 
     /** aria-disabled e non disabled: un pulsante disabilitato perderebbe il focus durante la lettura. */

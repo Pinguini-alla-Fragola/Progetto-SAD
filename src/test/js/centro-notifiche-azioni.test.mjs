@@ -6,7 +6,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
-import { attendiGiri, sostituisciGlobali } from './supporto/ambiente.mjs';
+import { attendiChe, attendiGiri, rispostaInSospeso, sostituisciGlobali } from './supporto/ambiente.mjs';
 import { conEventi } from './supporto/documento-eventi.mjs';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
 import { EVENTO_AZIONI_ASSISTENTI } from '../../main/resources/static/js/eventi-area.js';
@@ -126,10 +126,11 @@ function centro(t, { elementi, risposte = {} }) {
     const eventi = [];
     documento.addEventListener(EVENTO_AZIONI_ASSISTENTI, () => eventi.push(EVENTO_AZIONI_ASSISTENTI));
     const chiamate = [];
+    const destinazioni = [];
     let nonLette = 1;
     let adesso = ADESSO;
     const centroCollegato = collegaCentroNotifiche(documento, {
-        finestra: { location: { assign() {} } },
+        finestra: { location: { assign: indirizzo => destinazioni.push(indirizzo) } },
         segui: () => () => {},
         adesso: () => adesso,
         leggi: async (url, opzioni = {}) => {
@@ -143,7 +144,7 @@ function centro(t, { elementi, risposte = {} }) {
     });
     const elenco = pannello.querySelector('[data-elenco-notifiche]');
     return {
-        centro: centroCollegato, elenco, annuncio, chiamate, eventi,
+        centro: centroCollegato, elenco, annuncio, chiamate, destinazioni, eventi,
         imposta: ({ letti, ora }) => {
             if (letti !== undefined) nonLette = letti;
             if (ora !== undefined) adesso = ora;
@@ -225,4 +226,87 @@ test('alla scadenza la riga diventa «Scaduta» senza pulsanti e il contatore si
     assert.equal(voce.querySelector('.notifica-titolo').textContent, 'Scaduta: non è partita');
     assert.equal(voce.querySelectorAll('button').length, 0);
     assert.equal(c.chiamate.filter(({ url }) => url === `${API_NOTIFICHE}/non-lette`).length, contatori + 1);
+});
+
+/** Notifica ordinaria non letta, senza azione: il collegamento apre la richiesta. */
+const ordinaria = (campi = {}) => ({
+    id: 'n1', tipo: 'RICHIESTA_RIFIUTATA', richiestaId: 'r1', registrataIl: '2026-12-14T17:14:00Z', lettaIl: null, ...campi
+});
+
+/** Clic sul collegamento della prima riga mostrata, con il pulsante principale salvo diversa indicazione. */
+function clicSulCollegamento(c, campi = {}) {
+    const collegamento = c.elenco.children[0].querySelector('.notifica-apri');
+    const evento = { button: 0, prevenuto: false, preventDefault() { this.prevenuto = true; }, ...campi };
+    c.centro.apri(c.centro.mostrate[0], collegamento, evento);
+    return { collegamento, evento };
+}
+
+const URL_LETTURA = `${API_NOTIFICHE}/n1/lettura`;
+const letture = c => c.chiamate.filter(({ url, metodo }) => url === URL_LETTURA && metodo === 'POST');
+
+test('notifica non letta riaperta e toccata di nuovo mentre la lettura è in corso: una lettura e una pagina', async t => {
+    const attesa = rispostaInSospeso();
+    const c = centro(t, { elementi: [ordinaria()], risposte: { [URL_LETTURA]: attesa.risposta } });
+    await c.apri();
+    const { collegamento } = clicSulCollegamento(c);
+    await attendiGiri();
+    assert.equal(letture(c).length, 1);
+    assert.deepEqual(c.destinazioni, [], 'la pagina si apre dopo la lettura');
+
+    // La campanella si riapre prima della risposta: la riga è ridisegnata con dati nuovi e ancora non letta.
+    await c.apri();
+    const { evento } = clicSulCollegamento(c);
+    await attendiGiri();
+    assert.equal(evento.prevenuto, true, 'il secondo tocco non apre la pagina per conto suo');
+    assert.equal(letture(c).length, 1, 'nessuna seconda lettura della stessa notifica');
+
+    attesa.consegna(null);
+    await attendiChe(() => c.destinazioni.length === 1, 'pagina aperta');
+    await attendiGiri();
+    assert.deepEqual(c.destinazioni, [collegamento.href]);
+    assert.equal(letture(c).length, 1);
+});
+
+test('dopo la lettura conclusa la stessa notifica si può aprire di nuovo, senza altre letture', async t => {
+    const c = centro(t, { elementi: [ordinaria()], risposte: { [URL_LETTURA]: null } });
+    await c.apri();
+    clicSulCollegamento(c);
+    await attendiChe(() => c.destinazioni.length === 1, 'prima apertura');
+    assert.ok(c.centro.mostrate[0].lettaIl, 'la data di lettura è sulla notifica mostrata');
+
+    const { evento } = clicSulCollegamento(c);
+    assert.equal(evento.prevenuto, false, 'una notifica letta segue il collegamento come sempre');
+    assert.equal(letture(c).length, 1);
+});
+
+test('notifica già letta o clic con un tasto modificatore: il collegamento resta ordinario', async t => {
+    for (const [elementi, campi] of [[[ordinaria({ lettaIl: '2026-12-14T17:15:00Z' })], {}],
+        [[ordinaria()], { ctrlKey: true }], [[ordinaria()], { metaKey: true }], [[ordinaria()], { button: 1 }]]) {
+        await t.test(JSON.stringify(campi), async st => {
+            const c = centro(st, { elementi });
+            await c.apri();
+            const { evento } = clicSulCollegamento(c, campi);
+            await attendiGiri();
+            assert.equal(evento.prevenuto, false);
+            assert.equal(letture(c).length, 0);
+            assert.deepEqual(c.destinazioni, []);
+        });
+    }
+});
+
+test('lettura non riuscita: la pagina si apre comunque e la notifica resta da leggere, anche al tocco seguente', async t => {
+    for (const [nome, errore, letta] of [['404', new ErroreHttp(404, null), true],
+        ['500', new ErroreHttp(500, null), false], ['rete', new TypeError('Failed to fetch'), false]]) {
+        await t.test(nome, async st => {
+            const c = centro(st, { elementi: [ordinaria()], risposte: { [URL_LETTURA]: errore } });
+            await c.apri();
+            clicSulCollegamento(c);
+            await attendiChe(() => c.destinazioni.length === 1, 'pagina aperta');
+            assert.equal(Boolean(c.centro.mostrate[0].lettaIl), letta);
+            if (letta) return;
+            clicSulCollegamento(c);
+            await attendiChe(() => c.destinazioni.length === 2, 'seconda apertura');
+            assert.equal(letture(c).length, 2, 'dopo un errore il tocco seguente riprova la lettura');
+        });
+    }
 });
