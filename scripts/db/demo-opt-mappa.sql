@@ -14,6 +14,17 @@ select not exists (
     select 1 from picus_demo.fixture where nome = 'simulazione-campania-v1'
 ) as carica_simulazione \gset
 
+-- Le stesse coppie OPT-misura servono per dichiarare le offerte e aggiornare i volumi esistenti.
+create temporary table demo_misure_opt on commit drop as
+select n.numero, m.ordine, 'M' || lpad(m.indice::text, 2, '0') as codice
+from generate_series(1, 450) n(numero)
+cross join lateral (values
+    (1, 1),
+    (2, (n.numero - 1) % 11 + 2),
+    (3, case when n.numero % 4 = 0 then (n.numero + 4) % 11 + 2 end)
+) m(ordine, indice)
+where m.indice is not null;
+
 \if :carica_simulazione
 do $$
 begin
@@ -86,10 +97,8 @@ on conflict (account_id) do update set comune_codice = excluded.comune_codice;
 insert into catalogo_offerte_opt (opt_id, misura_id, tramite_professionista, attiva)
 select a.id, m.id, (f.numero + m.id) % 4 = 0, true
 from demo_opt f join utenze_account a on a.email = f.email and a.stato = 'ATTIVO'
-join catalogo_misure m on m.attiva and m.codice in (
-    'M01', 'M' || lpad(((f.numero - 1) % 11 + 2)::text, 2, '0'),
-    case when f.numero % 4 = 0 then 'M' || lpad(((f.numero + 4) % 11 + 2)::text, 2, '0') end
-)
+join demo_misure_opt d on d.numero = f.numero
+join catalogo_misure m on m.attiva and m.codice = d.codice
 on conflict (opt_id, misura_id) do nothing;
 
 create temporary table demo_operatori on commit drop as
@@ -411,7 +420,6 @@ select not exists (
     select 1 from picus_demo.fixture where nome = 'simulazione-campania-orari-v1'
 ) as carica_orari \gset
 
-\if :carica_orari
 create temporary table demo_opt_campania on commit drop as
 select a.id, n.numero, p.comune_codice
 from generate_series(1, 450) n(numero)
@@ -420,6 +428,7 @@ join utenze_profili_opt p on p.account_id = a.id
     and p.codice_struttura = 'OPT-MAPPA-' || lpad(n.numero::text, 3, '0')
 where a.ruolo = 'OPT';
 
+\if :carica_orari
 -- Le OPT del vecchio dataset senza credenziali ricevono la password del profilo demo.
 -- Una password già impostata e lo stato dell'account restano come sono.
 update utenze_account a set password_hash = c.password_hash
@@ -442,24 +451,6 @@ where f.comune_codice = 'napoli'
 order by o.opt_id, o.misura_id
 for update of o;
 
--- Lo stesso lock della modifica dell'offerta serializza il controllo degli orari già presenti.
--- A OPT-MAPPA-256 serve un'offerta senza fasce per provare il calendario con orari da completare.
-insert into catalogo_orari_settimanali (opt_id, misura_id, giorno, inizio, fine)
-select o.opt_id, o.misura_id, f.giorno, f.inizio, f.fine
-from (values
-    (265, 'M01', 2, time '09:00', time '12:00'),
-    (265, 'M01', 2, time '14:00', time '17:00'),
-    (265, 'M01', 4, time '09:00', time '12:00'),
-    (265, 'M02', 3, time '15:00', time '18:00'),
-    (265, 'M02', 5, time '10:00', time '12:00'),
-    (255, 'M01', 2, time '14:00', time '18:00'),
-    (255, 'M01', 5, time '09:30', time '12:30')
-) f(numero, codice, giorno, inizio, fine)
-join demo_offerte_orari o using (numero, codice)
-where not exists (
-    select 1 from catalogo_orari_settimanali s where s.opt_id = o.opt_id and s.misura_id = o.misura_id
-);
-
 -- Un gruppo ristretto di pratiche riconoscibili, con appuntamenti nella settimana dopo il caricamento.
 create temporary table demo_pratiche_orari on commit drop as
 select gen_random_uuid() as id, titolare.id as titolare_id, banco.id as banco_id,
@@ -474,7 +465,7 @@ from (values
     (255, 'M01', 'CONFERMATA', 5, time '10:00', false, 'Colloquio di accoglienza del venerdì'),
     (265, 'M01', 'IN_PROGRAMMAZIONE', 4, time '11:00', true, 'Proposta di accoglienza nella fascia del giovedì'),
     (265, 'M02', 'IN_PROGRAMMAZIONE', null, null, false, 'Orientamento da fissare con orari diversi'),
-    (256, 'M01', 'IN_PROGRAMMAZIONE', null, null, false, 'Accoglienza da fissare con orari da completare'),
+    (256, 'M01', 'IN_PROGRAMMAZIONE', null, null, false, 'Accoglienza da fissare con la OPT 256'),
     (null, 'M01', 'PRESA_IN_CARICO', null, null, false, 'Confronto del carico degli erogatori di Napoli')
 ) f(numero, codice, stato, giorno, ora, proposta, titolo)
 join catalogo_misure m on m.codice = f.codice and m.attiva
@@ -538,5 +529,79 @@ select gen_random_uuid(), id, 1, 'BANCO', banco_id, 'IN_PRESENZA', incontro, 'Sp
 from demo_pratiche_orari where proposta;
 
 insert into picus_demo.fixture (nome) values ('simulazione-campania-orari-v1');
+\endif
+
+select not exists (
+    select 1 from picus_demo.fixture where nome = 'simulazione-campania-offerte-orari-v1'
+) as completa_orari \gset
+
+\if :completa_orari
+-- Lo stesso lock della modifica applicativa permette di leggere le fasce dopo un eventuale salvataggio concorrente.
+create temporary table demo_offerte_campania on commit drop as
+select f.numero, d.ordine, o.opt_id, o.misura_id, m.codice
+from demo_opt_campania f
+join utenze_account a on a.id = f.id and a.stato = 'ATTIVO'
+join demo_misure_opt d on d.numero = f.numero
+join catalogo_misure m on m.codice = d.codice and m.attiva
+join catalogo_offerte_opt o on o.opt_id = f.id and o.misura_id = m.id and o.attiva
+order by o.opt_id, o.misura_id
+for update of o;
+
+-- Piccoli sportelli settimanali, con giorno e fascia diversi anche tra misure della stessa OPT.
+-- Il campione di Napoli mantiene gli orari dei colloqui e della proposta già presenti.
+with fasce_campione(numero, codice, giorno, inizio, fine) as (
+    values
+        (265, 'M01', 2, time '09:00', time '12:00'),
+        (265, 'M01', 2, time '14:00', time '17:00'),
+        (265, 'M01', 4, time '09:00', time '12:00'),
+        (265, 'M02', 3, time '15:00', time '18:00'),
+        (265, 'M02', 5, time '10:00', time '12:00'),
+        (255, 'M01', 2, time '14:00', time '18:00'),
+        (255, 'M01', 5, time '09:30', time '12:30'),
+        (256, 'M01', 4, time '10:00', time '12:30'),
+        (256, 'M01', 5, time '14:00', time '17:00')
+), fasce_periodiche(turno, giorno, inizio, fine) as (
+    values
+        (0, 1, time '09:00', time '12:30'),
+        (0, 3, time '09:00', time '12:30'),
+        (1, 2, time '15:00', time '18:00'),
+        (1, 4, time '14:00', time '18:00'),
+        (2, 1, time '09:30', time '12:30'),
+        (2, 3, time '15:00', time '18:00'),
+        (2, 5, time '09:00', time '12:00'),
+        (3, 2, time '09:00', time '12:00'),
+        (3, 2, time '14:00', time '17:00'),
+        (3, 5, time '10:00', time '12:00'),
+        (4, 3, time '14:00', time '18:00'),
+        (4, 6, time '09:00', time '12:00')
+), offerte_vuote as (
+    select o.* from demo_offerte_campania o
+    where not exists (
+        select 1 from catalogo_orari_settimanali s where s.opt_id = o.opt_id and s.misura_id = o.misura_id
+    )
+), nuove_fasce as (
+    insert into catalogo_orari_settimanali (opt_id, misura_id, giorno, inizio, fine)
+    select o.opt_id, o.misura_id, f.giorno, f.inizio, f.fine
+    from offerte_vuote o join fasce_campione f using (numero, codice)
+    union all
+    select o.opt_id, o.misura_id, f.giorno, f.inizio, f.fine
+    from offerte_vuote o join fasce_periodiche f on f.turno = (o.numero + o.ordine - 1) % 5
+    where not exists (
+        select 1 from fasce_campione c where c.numero = o.numero and c.codice = o.codice
+    )
+    returning opt_id, misura_id
+)
+update catalogo_offerte_opt o set versione_orari = o.versione_orari + 1
+where (o.opt_id, o.misura_id) in (select f.opt_id, f.misura_id from nuove_fasce f);
+
+-- Aggiorna il solo titolo d'origine della pratica sintetica, se è ancora quello del vecchio campione.
+update richieste r set description = '[Demo] Accoglienza da fissare con la OPT 256'
+from demo_offerte_campania o, utenze_account titolare
+where o.numero = 256 and o.codice = 'M01'
+  and titolare.email = 'opt-a@picus.test' and titolare.id = r.titolare_id
+  and r.erogatore_id = o.opt_id and r.misura_id = o.misura_id
+  and r.description = '[Demo] Accoglienza da fissare con orari da completare';
+
+insert into picus_demo.fixture (nome) values ('simulazione-campania-offerte-orari-v1');
 \endif
 commit;

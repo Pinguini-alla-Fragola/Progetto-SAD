@@ -73,6 +73,9 @@ Il flag `--dati-fittizi` carica la [simulazione Campania](../../scripts/db/demo-
 - 450 OPT in 200 comuni delle cinque province e 60 operatori distribuiti sul territorio.
 - Le 450 OPT sintetiche e le due OPT della demo base hanno una sede su una strada reale
   del proprio comune e una delle [cinque foto stock](../../scripts/db/foto-opt/README.md).
+- Ogni offerta attiva generata per le 450 OPT Campania ha fasce settimanali
+  per la singola misura. Gli sportelli hanno combinazioni diverse di giorni,
+  mattine e pomeriggi, anche per misure della stessa OPT.
 - Circa 6.500 richieste nell’ultimo anno, con pratiche da lavorare, interpelli,
   appuntamenti in presenza e a distanza, rifiuti e annullamenti.
 - Avvisi operativi e 48 comunicazioni del Banco, con allegati e riscontri sia
@@ -103,7 +106,7 @@ Le pratiche dedicate sono visibili anche a `opt-a@picus.test`, che le ha inviate
 | --- | --- |
 | Due fasce nello stesso giorno | Accedi con `opt-mappa-265@example.invalid`. Nell’offerta `M01` (Accoglienza e ascolto) trovi il martedì 09:00–12:00 e 14:00–17:00. Nel calendario trovi due conferme il martedì e una proposta il giovedì alle 11:00. |
 | Orari diversi per misura | Apri «Orientamento da fissare con orari diversi» con l’OPT 265 o il Banco. Nella misura `M02` il mercoledì è evidenziato dalle 15:00 alle 18:00. Prova a selezionare le 10:00 di un mercoledì futuro per vedere l’avviso fuori fascia. |
-| Orari da completare | Apri «Accoglienza da fissare con orari da completare» con `opt-mappa-256@example.invalid` o il Banco. La misura `M01` usa il selettore ordinario e indica che gli orari sono da completare. |
+| Fasce di un'altra OPT | Apri «Accoglienza da fissare con la OPT 256» con `opt-mappa-256@example.invalid` o il Banco. Per `M01` trovi il giovedì 10:00–12:30 e il venerdì 14:00–17:00. |
 | Carico degli erogatori | Come Banco, apri «Confronto del carico degli erogatori di Napoli». Confronta in elenco e sulla mappa le OPT 265, 255 e 256. La fixture aggiunge due conferme future alla 265, una alla 255 e pratiche da fissare alle OPT 265 e 256, oltre allo storico già presente. |
 | Confronto CSV | Come Banco, esporta l’anagrafica OPT. In una copia del CSV mantieni l’intestazione e la riga dell’OPT 265 e cambia il nome lasciando la stessa email. Carica la copia da «Nuova OPT» → «Da file CSV» e controlla il confronto in anteprima. |
 
@@ -121,10 +124,12 @@ preservando gli account e i riferimenti esistenti.
 Al primo caricamento delle sedi e delle foto vengono compilati anche i profili dei
 volumi già popolati. Sedi e foto già presenti vengono conservate.
 
-Al primo caricamento dei casi sugli orari vengono aggiunte fasce alle sole offerte
-del campione ancora vuote e nuove pratiche. Nei volumi già popolati le OPT
-sintetiche attive senza password ricevono quella configurata in
-`PICUS_DEMO_PASSWORD`. Le credenziali personalizzate rimangono valide.
+Il primo avvio con questa versione completa anche le offerte Campania già
+caricate. Aggiunge fasce alle sole coppie attive del seed ancora vuote e ne
+incrementa la versione degli orari. Le fasce già salvate sono conservate.
+Nei volumi già popolati le OPT sintetiche attive senza password ricevono
+quella configurata in `PICUS_DEMO_PASSWORD`. Le credenziali personalizzate
+rimangono valide.
 
 Se il primo caricamento si interrompe perché mancano pratiche, verifica che
 le misure `M01` e `M02`, le offerte delle OPT 255, 256 e 265 a Napoli e gli
