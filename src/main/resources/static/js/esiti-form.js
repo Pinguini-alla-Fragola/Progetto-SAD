@@ -45,13 +45,14 @@ export const EVENTO_ESITO = 'esito:mostrato';
 /**
  * Scrive l'esito di un'operazione in un nodo di stato. Con {@code errore} il nodo diventa il riquadro rosso accanto
  * all'azione, che resta finché non si riprova; senza, un testo diventa il riquadro verde con la spunta (picus.css).
- * Un testo vuoto toglie il riquadro. Con {@code mostraLogin} aggiunge il collegamento per accedere di nuovo e apre la
+ * Con {@code neutro} il testo resta semplice, senza riquadro: per un avviso che non è né un errore né una conferma,
+ * come un'operazione annullata da chi la stava facendo. Un testo vuoto toglie il riquadro. Con {@code mostraLogin} aggiunge il collegamento per accedere di nuovo e apre la
  * finestra della sessione scaduta (401).
  */
-export function mostraEsito(nodo, testo, { errore = false, mostraLogin = false } = {}) {
+export function mostraEsito(nodo, testo, { errore = false, neutro = false, mostraLogin = false } = {}) {
     if (!nodo) return;
     segna(nodo, 'picus-errore', errore);
-    segna(nodo, 'picus-riuscito', !errore && Boolean(testo));
+    segna(nodo, 'picus-riuscito', !errore && !neutro && Boolean(testo));
     nodo.removeAttribute?.('aria-busy');
     nodo.replaceChildren();
     if (testo) nodo.append(testo);

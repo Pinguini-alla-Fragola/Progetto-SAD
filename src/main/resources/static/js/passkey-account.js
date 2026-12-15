@@ -249,7 +249,10 @@ export function collegaPasskeyAccount(sezione, { segui = iscrivi } = {}) {
             await carica(riuscita);
             fatta = true;
         } catch (causa) {
-            mostraEsito(esito, messaggioPasskey(causa), { errore: causa?.name !== 'NotAllowedError', mostraLogin: causa?.stato === 401 });
+            // Annullare la finestra del browser non è un errore, ma nemmeno una conferma: testo semplice.
+            const annullata = causa?.name === 'NotAllowedError';
+            mostraEsito(esito, messaggioPasskey(causa),
+                { errore: !annullata, neutro: annullata, mostraLogin: causa?.stato === 401 });
         } finally {
             occupato = false;
             aggiungi.disabled = !passkeySupportate('create');
