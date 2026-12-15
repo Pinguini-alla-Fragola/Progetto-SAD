@@ -24,6 +24,7 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -660,9 +661,21 @@ class AzioniAssistentiPostgresTest {
         SessioneDiProva primaScheda = come(banco);
         SessioneDiProva secondaScheda = accesso.accedi(banco);
 
+        // I due tentativi si incontrano dentro la conferma, subito prima del passaggio che acquisisce l'azione:
+        // nessuno dei due la avvia finché entrambi non sono arrivati lì.
+        CyclicBarrier allAvvio = new CyclicBarrier(2);
+        AtomicInteger arrivati = new AtomicInteger();
+        Mockito.doAnswer(chiamata -> {
+            arrivati.incrementAndGet();
+            allAvvio.await(10, TimeUnit.SECONDS);
+            return chiamata.callRealMethod();
+        }).when(archivio).avvia(Mockito.eq(azione), Mockito.eq(banco), Mockito.eq(RuoloUtente.BANCO), Mockito.any());
+
         var stati = ComandiSimultanei.esegui(
                 () -> statoConferma(primaScheda, azione), () -> statoConferma(secondaScheda, azione));
 
+        assertThat(arrivati).as("entrambe le conferme raggiungono insieme l'avvio dell'azione").hasValue(2);
+        assertThat(allAvvio.isBroken()).as("la barriera all'avvio non è scaduta").isFalse();
         assertThat(stati).as("una conferma accolta e un conflitto").containsExactlyInAnyOrder(200, 409);
         assertThat(stato(richiesta)).as("stato dopo le due conferme").isEqualTo("PRESA_IN_CARICO");
         assertThat(preseInCarico(richiesta)).as("l'effetto sul dominio avviene una volta").isOne();
@@ -690,13 +703,16 @@ class AzioniAssistentiPostgresTest {
         come(banco).post("/api/richieste/{id}/presa-in-carico", null, richiesta).andExpect(status().isOk());
         conferma(banco, azione, Map.of()).andExpect(status().isConflict());
 
+        String conflitto = "ASSISTENTE_AZIONE_CONFERMATA:CONFLITTO:" + azione;
+        assertThat(operazioniAzioni(banco)).as("registro dopo la prima conferma").containsExactly(conflitto);
         assertThat(stato(richiesta)).isEqualTo("PRESA_IN_CARICO");
         assertThat(preseInCarico(richiesta)).isOne();
         String esito = esito(token, azione);
         assertThat(JsonPath.<String>read(esito, "$.result.structuredContent.stato")).isEqualTo("NON_RIUSCITA");
         conferma(banco, azione, Map.of()).andExpect(status().isConflict());
-        assertThat(operazioniAzioni(banco)).allMatch(voce -> !voce.contains(":RIUSCITA:"),
-                "nessuna conferma riuscita nel registro");
+        assertThat(operazioniAzioni(banco)).as("registro dopo il nuovo tentativo")
+                .containsExactly(conflitto, conflitto);
+        assertThat(preseInCarico(richiesta)).as("il nuovo tentativo non ripete l'effetto").isOne();
         assertNessunCanarino();
     }
 
