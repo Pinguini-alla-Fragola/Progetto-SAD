@@ -1,0 +1,8 @@
+{
+  "client_id": "https://agent.meta.ai/muse",
+  "client_name": "Muse",
+  "redirect_uris": ["https://agent.meta.ai/api/hatch/oauth/callback"],
+  "grant_types": ["authorization_code", "refresh_token"],
+  "response_types": ["code"],
+  "token_endpoint_auth_method": "none"
+}
