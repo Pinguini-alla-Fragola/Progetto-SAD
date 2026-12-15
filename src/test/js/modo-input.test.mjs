@@ -25,10 +25,14 @@ function finestra() {
         }
     };
     vm.runInNewContext(CODICE, contesto);
-    const elemento = campo => ({ closest: () => (campo ? {} : null) });
+    // inCampo: false fuori dai campi, true in un campo a una riga, 'area' in una textarea.
+    const elemento = campo => ({
+        closest: () => (campo ? { matches: () => campo === 'area' } : null)
+    });
     return {
         radice,
-        tasto: (key, { inCampo = false } = {}) => ascolta.keydown({ key, target: elemento(inCampo) }),
+        tasto: (key, { inCampo = false, ...modificatori } = {}) =>
+            ascolta.keydown({ key, target: elemento(inCampo), ...modificatori }),
         tocco: () => ascolta.pointerdown({})
     };
 }
@@ -55,12 +59,52 @@ test('le frecce fuori da un campo di testo portano al modo tastiera, dentro un c
     assert.equal(radice.dataset.input, 'tastiera');
 });
 
-test('scrivere non cambia il modo', () => {
+test('scrivere, cancellare e muovere il cursore in un campo non cambiano il modo', () => {
     const { radice, tasto } = finestra();
 
-    tasto('a', { inCampo: true });
-    tasto('Enter');
+    for (const key of ['a', ' ', 'Backspace', 'Delete', 'Home', 'End', 'ArrowLeft']) tasto(key, { inCampo: true });
+    tasto('v', { inCampo: true, ctrlKey: true });
+    tasto('ArrowRight', { inCampo: true, ctrlKey: true });
+    tasto('Enter', { inCampo: 'area' });
+    tasto('è', { inCampo: true, isComposing: true });
     assert.equal(radice.dataset.input, 'puntatore');
+});
+
+test('i tasti modificatori da soli non cambiano il modo', () => {
+    const { radice, tasto } = finestra();
+
+    for (const key of ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock']) tasto(key);
+    assert.equal(radice.dataset.input, 'puntatore');
+});
+
+test('dopo un clic sul campo data, Alt+freccia giù apre il calendario nel modo tastiera, e Esc ci resta', () => {
+    const { radice, tasto, tocco } = finestra();
+
+    tocco();
+    tasto('ArrowDown', { inCampo: true, altKey: true });
+    assert.equal(radice.dataset.input, 'tastiera', 'il fuoco passa al giorno: il contorno deve vedersi');
+    tasto('Escape');
+    assert.equal(radice.dataset.input, 'tastiera', 'il fuoco torna al pulsante del calendario');
+});
+
+test('dopo un clic su un pulsante, Esc chiude la conferma e Invio la riapre nel modo tastiera', () => {
+    const { radice, tasto, tocco } = finestra();
+
+    tocco();
+    tasto('Escape');
+    assert.equal(radice.dataset.input, 'tastiera', 'il fuoco torna al pulsante: il contorno deve vedersi');
+    tocco();
+    tasto('Enter');
+    assert.equal(radice.dataset.input, 'tastiera');
+});
+
+test('Invio in un campo a una riga, Esc in un campo e le scorciatoie con Alt portano al modo tastiera', () => {
+    for (const [key, opzioni] of [['Enter', { inCampo: true }], ['Escape', { inCampo: true }],
+        ['ArrowDown', { inCampo: true, altKey: true }], [' ', {}], ['F6', {}]]) {
+        const { radice, tasto } = finestra();
+        tasto(key, opzioni);
+        assert.equal(radice.dataset.input, 'tastiera', key);
+    }
 });
 
 test('ogni pagina che carica la guardia dei moduli carica anche il modo di input, prima dei moduli', () => {
