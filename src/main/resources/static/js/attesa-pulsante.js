@@ -51,6 +51,7 @@ export function annuncia(testo) {
  * @return {() => void} la funzione che toglie l'attesa
  */
 export function avviaAttesa(pulsante) {
+    ripristina(pulsante);
     const segno = puntini();
     pulsante.append(segno);
     pulsante.setAttribute('aria-busy', 'true');
@@ -71,20 +72,30 @@ export function avviaAttesa(pulsante) {
  * @param {{durata?: number}} [opzioni]
  */
 export function mostraFatto(pulsante, testo, { durata = DURATA_FATTO } = {}) {
-    clearTimeout(pulsante.timerFatto);
-    const originali = pulsante.contenutoOriginale ?? [...(pulsante.childNodes ?? pulsante.children)];
+    ripristina(pulsante);
+    const originali = [...(pulsante.childNodes ?? pulsante.children)];
     pulsante.contenutoOriginale = originali;
     if (pulsante.style && pulsante.offsetWidth) pulsante.style.minWidth = `${pulsante.offsetWidth}px`;
     pulsante.classList.add('fatto');
     pulsante.replaceChildren(iconaSpunta(), testo);
     annuncia(testo);
-    pulsante.timerFatto = setTimeout(() => {
-        pulsante.classList.remove('fatto');
-        pulsante.replaceChildren(...originali);
-        pulsante.contenutoOriginale = undefined;
-        if (pulsante.style) pulsante.style.minWidth = '';
-    }, durata);
+    pulsante.timerFatto = setTimeout(() => ripristina(pulsante), durata);
     pulsante.timerFatto?.unref?.();
+}
+
+/**
+ * Toglie la conferma ancora sul pulsante, se c'è: annulla il suo timer e rimette contenuto, classe e larghezza di
+ * prima. Un nuovo tentativo parte così dal pulsante originale e il vecchio timer non tocca la nuova attesa.
+ */
+export function ripristina(pulsante) {
+    clearTimeout(pulsante.timerFatto);
+    pulsante.timerFatto = undefined;
+    const originali = pulsante.contenutoOriginale;
+    if (!originali) return;
+    pulsante.contenutoOriginale = undefined;
+    pulsante.classList.remove('fatto');
+    pulsante.replaceChildren(...originali);
+    if (pulsante.style) pulsante.style.minWidth = '';
 }
 
 /**

@@ -124,3 +124,36 @@ test('avviaAttesa restituisce la funzione che toglie l’attesa', t => {
     fine();
     assert.equal(inAttesa(invia), false);
 });
+
+test('un nuovo tentativo fallito entro i 2 s non eredita la conferma del precedente', async t => {
+    documento(t);
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const invia = pulsante();
+
+    await conAttesa(invia, async () => 'ok', { fatto: 'Registrata' });
+    t.mock.timers.tick(DURATA_FATTO / 4);
+    await assert.rejects(conAttesa(invia, async () => { throw new Error('409'); }, { fatto: 'Registrata' }), /409/);
+
+    assert.equal(invia.classList.contains('fatto'), false);
+    assert.equal(invia.textContent, 'Salva');
+    assert.equal(invia.children.length, 2);
+});
+
+test('il timer della conferma precedente non tocca un nuovo tentativo ancora in corso', async t => {
+    documento(t);
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const invia = pulsante();
+    await conAttesa(invia, async () => 'ok', { fatto: 'Registrata' });
+
+    let fine;
+    const secondo = conAttesa(invia, () => new Promise(risolvi => { fine = risolvi; }));
+    assert.equal(invia.textContent, 'Salva', 'il nuovo tentativo parte dal pulsante originale');
+    t.mock.timers.tick(DURATA_FATTO);
+
+    assert.equal(inAttesa(invia), true);
+    assert.ok(invia.querySelector('.puntini'), 'i puntini del nuovo tentativo restano');
+    fine();
+    await secondo;
+    assert.equal(invia.querySelector('.puntini'), null);
+    assert.equal(invia.textContent, 'Salva');
+});
