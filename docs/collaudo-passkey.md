@@ -87,4 +87,40 @@ Non allegare foto o video del dispositivo che mostrino impronte o volti.
 
 | Data | Chi | Ambiente e indirizzo | Dispositivo e sistema | Browser | Metodo di verifica | Ruolo | Passi superati | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| | | | | | | | | |
+| 13/12/2026 | AlessandroFontana04 | Locale, `http://localhost:8080`, `main` (riferimento ricostruito [`252aad4`](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/commit/252aad4107c83eb6bc6ca7bf46fe422b980fcf93)) | Dispositivo fisico con Windows 11 | Chrome | Verifica utente sul dispositivo | Banco, OPT, Operatore | 1, 2, 3, 4, 5, 7 | Passo 6 (facoltativo) non eseguito sul dispositivo |
+
+Il 13 dicembre alle 21:30 (ora italiana), quando Alessandro ha pubblicato
+le [prove fisiche nella #318](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/318#issuecomment-7679810508),
+`main` era al commit `252aad4107c83eb6bc6ca7bf46fe422b980fcf93`.
+Sei minuti dopo Alessandro ha indicato la stessa revisione nella
+[#666](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/666) per il difetto emerso durante il collaudo.
+Le schermate non mostrano lo SHA della copia locale usata sul dispositivo.
+
+### Esiti della prova su dispositivo fisico
+
+| Caso | Ruoli | Esito |
+| --- | --- | --- |
+| Accesso con passkey e apertura dell'area del ruolo | Banco, OPT, Operatore | Superato |
+| Annullamento della registrazione e dell'accesso | Banco, OPT, Operatore | Superato |
+| Tentativo con account revocato | | Non eseguito sul dispositivo, coperto dal test automatico |
+
+### Esiti con autenticatore virtuale
+
+Le due classi `Passkey*PostgresTest` usano `AutenticatoreVirtuale` e
+PostgreSQL, senza dispositivo fisico né browser.
+
+| Data | Revisione | Esecuzione | Accesso | Registrazione e rimozione |
+| --- | --- | --- | --- | --- |
+| 13/12/2026 | `252aad4` | [Java CI su main](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49148655084) | 48/48 | 24/24 |
+| 15/12/2026 | `252aad4` | Ripetizione locale | 48/48 | 24/24 |
+| 15/12/2026 | [`7b0abb5`](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/commit/7b0abb5f97819bc84733842693870e1c37b9f21a) | Ripetizione locale dopo la [#691](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/691) | 48/48 | 24/24 |
+
+Il test `credenzialeNonOggetto` sulla prima revisione rilevava il comportamento
+segnalato nella #666 (HTTP 400). Dopo la correzione verifica che tutti e sei
+i casi restituiscano HTTP 401 generico senza aprire una sessione.
+
+| Caso | Test in `PasskeyAccessoPostgresTest` | Esito |
+| --- | --- | --- |
+| Accesso con passkey per ruolo | `accessoPerRuolo` | Superato |
+| Annullamento e ritorno alla password | `annullataPoiPassword` | Superato |
+| Account revocato | `accountRevocato` | Superato |
