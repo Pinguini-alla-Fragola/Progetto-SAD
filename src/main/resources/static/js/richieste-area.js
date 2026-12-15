@@ -120,9 +120,9 @@ export async function caricaRichieste(area, { primaDiMostrare = null, rilancia =
         const utente = document.body?.dataset?.utente;
         elenco = new ElencoPaginato(box, {
             primaDiMostrare,
-            leggi: async (parametri, { automatica } = {}) => {
+            leggi: async (parametri, { automatica, signal } = {}) => {
                 const dati = await api((banco ? '/banco/richieste/coda?' : '/api/richieste/mie?') + parametri,
-                    { automatica });
+                    { automatica, signal });
                 const richieste = banco
                     ? dati.elementi.map(r => ({
                         ...r.richiesta, optRichiedente: r.optRichiedente, comune: r.comune, azioni: r.azioni
