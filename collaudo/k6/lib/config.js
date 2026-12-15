@@ -9,16 +9,27 @@ if (!BASE) {
     throw new Error('BASE_URL manca o è vuoto: indica l\'ambiente di collaudo isolato (anche un indirizzo locale, ma esplicito). '
         + 'Nessuna richiesta è stata inviata.');
 }
-// Sulla demo condivisa è ammessa una sola eccezione, esplicita: DEMO_SOLO_SMOKE=1 con il profilo smoke (un VU, letture),
-// senza scritture, rettifiche né account estesi. Ogni altro profilo resta vietato: nessun carico sulla demo.
-const SULLA_DEMO = BASE.toLowerCase().includes(DEMO_CONDIVISA);
-const VERIFICA_DEMO = __ENV.DEMO_SOLO_SMOKE === '1' && (__ENV.PROFILO || 'smoke') === 'smoke'
+// Sulla demo condivisa è ammessa una sola eccezione, esplicita: DEMO_SOLO_SMOKE=1 con il profilo smoke (un VU, letture)
+// tramite main.js, senza scritture, rettifiche né account estesi. Ogni altro profilo o ingresso resta vietato.
+export const SULLA_DEMO = BASE.toLowerCase().includes(DEMO_CONDIVISA);
+const INGRESSO_VIETATO_SU_DEMO = /(?:^|[\\/])(pulizia|sonda-browser)\.js(?::|\b)/i.test(String(new Error().stack || ''));
+const VERIFICA_DEMO = !INGRESSO_VIETATO_SU_DEMO
+    && __ENV.DEMO_SOLO_SMOKE === '1' && (__ENV.PROFILO || 'smoke') === 'smoke'
     && __ENV.SCRITTURE !== '1' && __ENV.ABILITA_RETTIFICHE !== '1' && __ENV.ACCOUNT_ESTESI !== '1';
 if (SULLA_DEMO && !VERIFICA_DEMO) {
-    throw new Error(`BASE_URL punta alla demo condivisa (${DEMO_CONDIVISA}): le prove di carico vanno eseguite solo su un `
-        + 'ambiente di collaudo isolato concordato con PO e tester. Sulla demo è ammesso solo lo smoke di verifica '
-        + '(DEMO_SOLO_SMOKE=1, profilo smoke, senza SCRITTURE, ABILITA_RETTIFICHE e ACCOUNT_ESTESI). Nessuna richiesta è stata inviata.');
+    throw new Error(`BASE_URL punta alla demo condivisa (${DEMO_CONDIVISA}): le prove di carico e gli script ausiliari `
+        + 'vanno eseguiti solo su un ambiente di collaudo isolato concordato con PO e tester. Sulla demo è ammesso solo '
+        + 'lo smoke di verifica tramite main.js (DEMO_SOLO_SMOKE=1, profilo smoke, senza SCRITTURE, ABILITA_RETTIFICHE e ACCOUNT_ESTESI). '
+        + 'Nessuna richiesta è stata inviata.');
 }
+
+export function vietaDemo(ingresso = 'questo script') {
+    if (SULLA_DEMO) {
+        throw new Error(`BASE_URL punta alla demo condivisa (${DEMO_CONDIVISA}): ${ingresso} è vietato sulla demo condivisa `
+            + '(anche con DEMO_SOLO_SMOKE=1 o profilo smoke). Usa un ambiente di collaudo isolato. Nessuna richiesta è stata inviata.');
+    }
+}
+
 if (SULLA_DEMO) console.warn('[demo condivisa] smoke di verifica in sola lettura: un solo utente virtuale, nessuna scrittura.');
 export const HTTPS = BASE.startsWith('https://');
 
