@@ -34,3 +34,11 @@ test('un plugin che fallisce, subito o più tardi, non ferma chi ha chiesto la v
     await new Promise(resolve => setImmediate(resolve));
     assert.equal(rifiutata, true);
 });
+
+test('anche un ponte che fallisce mentre controlla il plugin non ferma chi ha chiesto la vibrazione', () => {
+    const rotto = { Capacitor: { isPluginAvailable: () => { throw new Error('ponte non pronto'); } } };
+    assert.doesNotThrow(() => vibraLeggero(rotto));
+    const ponteCheLancia = {};
+    Object.defineProperty(ponteCheLancia, 'Capacitor', { get() { throw new Error('ponte assente'); } });
+    assert.doesNotThrow(() => vibraLeggero(ponteCheLancia));
+});

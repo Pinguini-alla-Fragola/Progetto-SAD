@@ -9,11 +9,13 @@
  * @param {object} finestra la finestra della pagina, sostituibile nei test
  */
 export function vibraLeggero(finestra = globalThis) {
-    const capacitor = finestra.Capacitor;
-    if (!capacitor?.isPluginAvailable?.('Haptics')) return;
+    // Tutto il ponte con l'app sta nel blocco protetto, anche il controllo del plugin: una vibrazione mancata non
+    // deve fermare l'azione che l'ha chiesta, né il cambio di sezione né il ritorno del pulsante com'era.
     try {
+        const capacitor = finestra.Capacitor;
+        if (!capacitor?.isPluginAvailable?.('Haptics')) return;
         capacitor.Plugins?.Haptics?.impact?.({ style: 'LIGHT' })?.catch?.(() => {});
     } catch {
-        // Una vibrazione mancata non deve fermare l'azione che l'ha chiesta.
+        // Il ponte non risponde: si continua senza vibrare.
     }
 }

@@ -157,3 +157,16 @@ test('il timer della conferma precedente non tocca un nuovo tentativo ancora in 
     assert.equal(invia.querySelector('.puntini'), null);
     assert.equal(invia.textContent, 'Salva');
 });
+
+test('con un ponte dell\u2019app che fallisce mentre controlla la vibrazione, il pulsante torna comunque com\u2019era', async t => {
+    globalThis.Capacitor = { isPluginAvailable: () => { throw new Error('ponte non pronto'); } };
+    t.after(() => { delete globalThis.Capacitor; });
+    documento(t);
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const salva = pulsante();
+
+    await conAttesa(salva, async () => 1, { fatto: 'Registrata' });
+    assert.equal(salva.textContent, 'Registrata');
+    t.mock.timers.tick(DURATA_FATTO);
+    assert.equal(salva.textContent, 'Salva');
+});
