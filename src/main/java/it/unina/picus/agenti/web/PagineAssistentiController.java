@@ -81,7 +81,8 @@ class PagineAssistentiController {
             return "assistenti/consenso";
         }
         RichiestaInAttesa trovata = richiesta.get();
-        risposta.setHeader(PoliticaConsenso.INTESTAZIONE, PoliticaConsenso.per(trovata.ritorno()));
+        risposta.setHeader(PoliticaConsenso.INTESTAZIONE, PoliticaConsenso.per(trovata.ritorno(),
+                trovata.documento().originiCompletamento()));
         modello.addAttribute("attivi", impostazioni.attivi(attore.ruolo()));
         modello.addAttribute("nome", trovata.documento().nome());
         modello.addAttribute("dominio", trovata.documento().host());

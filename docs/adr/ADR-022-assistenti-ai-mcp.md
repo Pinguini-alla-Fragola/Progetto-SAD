@@ -34,7 +34,11 @@ l’API delle notifiche del modulo `comunicazioni`) e ArchUnit lo controlla.
   stesso formato e gli stessi controlli: il `client_id` sta sul dominio
   dell’assistente, gli indirizzi di ritorno sono solo i suoi e il Banco deve
   comunque ammetterne il dominio. Il documento custodito non si legge dalla
-  rete; un file non valido ferma l’avvio.
+  rete; un file non valido ferma l’avvio. Solo un documento custodito può
+  dichiarare `origini_completamento`, le origini HTTPS a cui l’assistente
+  rimanda il browser dopo il ritorno (per Muse `https://muse.ai`): la pagina
+  di consenso le aggiunge a `form-action`, che Chrome applica a tutta la
+  catena di redirect.
   Ogni IP ha 180 richieste OAuth al minuto e quattro simultanee. Per i
   documenti si condividono le letture in corso, fino a 16 indirizzi insieme.
   Due cache LRU da 200 voci distinguono documenti validi (10 minuti) ed

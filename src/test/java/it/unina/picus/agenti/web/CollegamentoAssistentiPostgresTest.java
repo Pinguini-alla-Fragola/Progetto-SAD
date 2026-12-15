@@ -280,6 +280,9 @@ class CollegamentoAssistentiPostgresTest {
 
         banco.post("/api/assistenti/impostazioni/domini", "{\"dominio\": \"agent.meta.ai\"}")
                 .andExpect(status().isOk());
+        browserOpt.esegui(get(URI.create(muse.chiedi(browserOpt, LETTURA).consenso())))
+                .andExpect(header().string("Content-Security-Policy",
+                        containsString("form-action 'self' https://agent.meta.ai https://muse.ai;")));
         AssistenteDiProva.Token token = muse.collega(browserOpt, LETTURA);
 
         assertThat(token.ambiti()).containsExactly(LETTURA);
