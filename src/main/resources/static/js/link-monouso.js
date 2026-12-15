@@ -1,4 +1,4 @@
-import { messaggioErrore } from './esiti-form.js';
+import { messaggioErrore, mostraEsito } from './esiti-form.js';
 
 /**
  * Parti comuni alle pagine dei link monouso, l'attivazione dell'account e il recupero della password: lettura del
@@ -51,10 +51,9 @@ export function messaggiDelLink(limite) {
     };
 }
 
-/** Scrive l'esito della pagina: in rosso se è un errore, altrimenti nel colore normale. */
+/** Scrive l'esito della pagina nel riquadro: rosso se è un errore, verde se no. */
 export function scriviEsito(esito, testo, errore = false) {
-    esito.textContent = testo;
-    esito.classList.toggle('picus-errore', errore);
+    mostraEsito(esito, testo, { errore });
 }
 
 /**

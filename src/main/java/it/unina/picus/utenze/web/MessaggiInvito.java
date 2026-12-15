@@ -16,19 +16,17 @@ final class MessaggiInvito {
      */
     static String allaCreazione(Esito esito, String registrazione) {
         return switch (esito) {
-            case INVIATO -> registrazione + ". Email di attivazione inviata.";
-            case SIMULATO -> registrazione
-                    + " (modalità demo/simulata: nessun server SMTP configurato, email non inviata).";
-            case NON_RIUSCITO -> registrazione + " in attesa di attivazione, ma l'invio dell'email è fallito. "
-                    + "Puoi reinviare l'invito dall'elenco Account.";
+            case INVIATO -> registrazione + ": link di attivazione inviato.";
+            case SIMULATO -> registrazione + ". Email non inviata: in questa demo la posta è spenta.";
+            case NON_RIUSCITO -> registrazione + ", ma l'email non è partita: reinvia il link dall'elenco Account.";
         };
     }
 
     /** Testo dopo il reinvio riuscito di un link; il fallimento ha una risposta d'errore a parte. */
     static String alReinvio(Esito esito) {
         return esito == Esito.SIMULATO
-                ? "Nuovo link di attivazione generato in modalità simulata."
-                : "Nuovo link di attivazione inviato via email.";
+                ? "Link creato. Email non inviata: in questa demo la posta è spenta."
+                : "Nuovo link di attivazione inviato.";
     }
 
     /**
@@ -42,10 +40,9 @@ final class MessaggiInvito {
             return "";
         }
         return switch (esito) {
-            case INVIATO -> " Nuovo link di attivazione inviato via email.";
-            case SIMULATO -> " Nuovo link di attivazione generato in modalità simulata.";
-            case NON_RIUSCITO -> " L'invio del nuovo link di attivazione però è fallito: "
-                    + "puoi reinviare l'invito dall'elenco Account.";
+            case INVIATO -> " Nuovo link di attivazione inviato.";
+            case SIMULATO -> " Nuovo link di attivazione creato, ma in questa demo la posta è spenta.";
+            case NON_RIUSCITO -> " Il nuovo link però non è partito: reinvialo dall'elenco Account.";
         };
     }
 
