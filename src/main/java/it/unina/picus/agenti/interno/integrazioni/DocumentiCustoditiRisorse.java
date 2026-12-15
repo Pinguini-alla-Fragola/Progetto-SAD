@@ -28,6 +28,8 @@ import tools.jackson.databind.json.JsonMapper;
 class DocumentiCustoditiRisorse implements DocumentiCustoditi {
 
     static final String PERCORSO = "classpath*:agenti/documenti-custoditi/*.json";
+    /** Campo proprio di PICUS: le origini a cui l'assistente rimanda il browser dopo il ritorno. */
+    static final String ORIGINI_COMPLETAMENTO = "origini_completamento";
     private static final TypeReference<Map<String, Object>> OGGETTO = new TypeReference<>() {
     };
 
@@ -57,7 +59,8 @@ class DocumentiCustoditiRisorse implements DocumentiCustoditi {
                     || !DominiAmmessi.indirizzoDocumento(URI.create(clientId))) {
                 throw new DocumentoClientNonValidoException("client_id non è un indirizzo HTTPS");
             }
-            return DocumentoClient.leggi(URI.create(clientId), campi);
+            return DocumentoClient.leggi(URI.create(clientId), campi)
+                    .conOriginiCompletamento(campi.get(ORIGINI_COMPLETAMENTO));
         } catch (IOException | JacksonException | IllegalArgumentException | DocumentoClientNonValidoException e) {
             throw new IllegalStateException("Documento custodito non leggibile: " + risorsa.getDescription(), e);
         }
