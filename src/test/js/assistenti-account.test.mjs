@@ -167,7 +167,9 @@ test('senza assistenti: i tre passi con l’indirizzo, senza «Da confermare» n
     await p.radice.dispatch('click', { target: copia });
     await attendiGiri(2);
     assert.deepEqual(p.copiati, [INDIRIZZO]);
-    assert.equal(p.parte('[data-assistenti-passi] [data-copia-esito]').textContent, 'Indirizzo copiato.');
+    assert.equal(copia.textContent, 'Copiato', 'la conferma è sul pulsante');
+    assert.equal(copia.classList.contains('fatto'), true);
+    assert.equal(p.parte('[data-assistenti-passi] [data-copia-esito]').textContent, '', 'nessun testo sotto l’indirizzo');
 });
 
 test('con assistenti: «I tuoi assistenti» con uso, collegamento e permessi, al posto dei tre passi', async t => {
