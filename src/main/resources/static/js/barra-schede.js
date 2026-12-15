@@ -143,6 +143,8 @@ export function collegaTrascinamento(barra) {
     let trascinando = false;
     let ignoraClic = false;
     let raggiunto = null;
+    // Ritorno della pastiglia atteso dopo un tocco: un nuovo tocco lo annulla, così non la sposta mentre il dito è giù.
+    let riaggancio = null;
 
     /** {@return la voce sotto il dito; fuori dalla barra, di lato o sopra, nessuna} */
     const voceA = (x, y) => {
@@ -171,6 +173,7 @@ export function collegaTrascinamento(barra) {
 
     barra.addEventListener('pointerdown', evento => {
         if (evento.pointerType === 'mouse' || !evento.isPrimary) return;
+        clearTimeout(riaggancio);
         inizio = { x: evento.clientX, id: evento.pointerId };
         // Appena il dito tocca una voce la pastiglia ci va sotto e si ingrandisce un poco, come una lente.
         const premuta = voceA(evento.clientX, evento.clientY);
@@ -206,7 +209,7 @@ export function collegaTrascinamento(barra) {
         }
         if (scelta) scelta.click();
         if (trascinato) cursore.aggancia();
-        else setTimeout(cursore.aggancia, ATTESA_CLIC_MS);
+        else riaggancio = setTimeout(cursore.aggancia, ATTESA_CLIC_MS);
     });
     barra.addEventListener('pointercancel', () => {
         fine();

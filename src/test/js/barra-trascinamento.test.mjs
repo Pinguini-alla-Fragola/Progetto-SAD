@@ -229,3 +229,18 @@ test('se dopo il tocco il clic non arriva, la pastiglia torna sulla voce aperta'
     dito('pointerdown', 150, { y: -20 });
     assert.ok(!barra.classList.contains('premuta'));
 });
+
+test('un nuovo tocco entro l’attesa del clic annulla il ritorno della pastiglia del tocco precedente', t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { barra, dito } = barraFinta();
+    dito('pointerdown', 250);
+    dito('pointerup', 250);
+    t.mock.timers.tick(ATTESA_CLIC_MS / 2);
+    dito('pointerdown', 150);
+    t.mock.timers.tick(ATTESA_CLIC_MS);
+    assert.ok(barra.classList.contains('premuta'));
+    assert.equal(barra.cursore.style.translate, '122px 8px', 'resta sotto il dito ancora giù');
+    dito('pointerup', 150);
+    t.mock.timers.tick(ATTESA_CLIC_MS);
+    assert.equal(barra.cursore.style.translate, '22px 8px', 'senza clic torna comunque sulla voce aperta');
+});
