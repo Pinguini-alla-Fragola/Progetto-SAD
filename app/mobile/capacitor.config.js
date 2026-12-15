@@ -16,8 +16,9 @@ module.exports = {
   },
   ios: {
     appendUserAgent: `PICUS-App/${version} (iOS)`,
-    // Con l'Apple ID gratuito le notifiche push non sono permesse: l'app iOS non include il plugin.
-    includePlugins: [],
+    // Con l'Apple ID gratuito le notifiche push non sono permesse: l'app iOS non include quel plugin. La vibrazione
+    // leggera (Haptics) non chiede permessi e c'è anche su iOS.
+    includePlugins: ['@capacitor/haptics'],
     contentInset: 'automatic'
   },
   plugins: {
