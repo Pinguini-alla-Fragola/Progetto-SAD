@@ -5,10 +5,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ByteArrayResource;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.core.io.support.ResourcePatternResolver;
 
 class DocumentiCustoditiRisorseTest {
 
@@ -19,7 +23,9 @@ class DocumentiCustoditiRisorseTest {
     @Test
     @DisplayName("Il documento custodito per Muse riceve il codice solo al ritorno di Meta")
     void muse() throws Exception {
-        var documento = new DocumentiCustoditiRisorse().documento(URI.create("https://agent.meta.ai/muse"));
+        var custoditi = new DocumentiCustoditiRisorse(new PathMatchingResourcePatternResolver());
+
+        var documento = custoditi.documento(URI.create("https://agent.meta.ai/muse"));
 
         assertThat(documento).hasValueSatisfying(muse -> {
             assertThat(muse.nome()).isEqualTo("Muse");
@@ -30,8 +36,8 @@ class DocumentiCustoditiRisorseTest {
 
     @Test
     @DisplayName("Solo l'identificativo esatto ha un documento custodito")
-    void soloIdentificativoEsatto() {
-        var custoditi = new DocumentiCustoditiRisorse(file(VALIDO));
+    void soloIdentificativoEsatto() throws Exception {
+        var custoditi = new DocumentiCustoditiRisorse(risorse(VALIDO));
 
         assertThat(custoditi.documento(URI.create("https://assistente.example/picus"))).isPresent();
         assertThat(custoditi.documento(URI.create("https://assistente.example/picus/"))).isEmpty();
@@ -42,17 +48,26 @@ class DocumentiCustoditiRisorseTest {
     @DisplayName("Un documento non valido o ripetuto ferma l'avvio")
     void nonValidiFermanoLAvvio() {
         String conSegreto = VALIDO.replace("\"none\"", "\"client_secret_basic\"");
-        assertThatThrownBy(() -> new DocumentiCustoditiRisorse(file(conSegreto)))
+        String senzaHttps = VALIDO.replace("https://assistente.example/picus", "http://assistente.example/picus");
+        assertThatThrownBy(() -> new DocumentiCustoditiRisorse(risorse(conSegreto)))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> new DocumentiCustoditiRisorse(file(VALIDO.replace("https://assistente.example/picus",
-                "http://assistente.example/picus")))).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> new DocumentiCustoditiRisorse(file("{non json")))
+        assertThatThrownBy(() -> new DocumentiCustoditiRisorse(risorse(senzaHttps)))
                 .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> new DocumentiCustoditiRisorse(file(VALIDO), file(VALIDO)))
+        assertThatThrownBy(() -> new DocumentiCustoditiRisorse(risorse("{non json")))
+                .isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> new DocumentiCustoditiRisorse(risorse(VALIDO, VALIDO)))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("ripetuto");
     }
 
-    private static ByteArrayResource file(String json) {
-        return new ByteArrayResource(json.getBytes(StandardCharsets.UTF_8), "documento di prova");
+    /** Risolve solo il percorso dei documenti custoditi, con questi contenuti al posto dei file. */
+    private static ResourcePatternResolver risorse(String... documenti) {
+        return new PathMatchingResourcePatternResolver() {
+            @Override
+            public Resource[] getResources(String percorso) {
+                assertThat(percorso).isEqualTo(DocumentiCustoditiRisorse.PERCORSO);
+                return Arrays.stream(documenti).map(json -> new ByteArrayResource(
+                        json.getBytes(StandardCharsets.UTF_8), "documento di prova")).toArray(Resource[]::new);
+            }
+        };
     }
 }

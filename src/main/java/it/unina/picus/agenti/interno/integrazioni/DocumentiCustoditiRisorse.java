@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.core.io.Resource;
-import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
+import org.springframework.core.io.support.ResourcePatternResolver;
 import org.springframework.stereotype.Component;
 
 import it.unina.picus.agenti.interno.applicazione.DocumentiCustoditi;
@@ -33,14 +33,10 @@ class DocumentiCustoditiRisorse implements DocumentiCustoditi {
 
     private final Map<URI, DocumentoClient> documenti;
 
-    DocumentiCustoditiRisorse() throws IOException {
-        this(new PathMatchingResourcePatternResolver().getResources(PERCORSO));
-    }
-
-    DocumentiCustoditiRisorse(Resource... file) {
+    DocumentiCustoditiRisorse(ResourcePatternResolver risorse) throws IOException {
         JsonMapper json = JsonMapper.builder().build();
         Map<URI, DocumentoClient> letti = new HashMap<>();
-        for (Resource risorsa : file) {
+        for (Resource risorsa : risorse.getResources(PERCORSO)) {
             DocumentoClient documento = leggi(risorsa, json);
             if (letti.putIfAbsent(documento.clientId(), documento) != null) {
                 throw new IllegalStateException("client_id ripetuto nei documenti custoditi: " + documento.clientId());
