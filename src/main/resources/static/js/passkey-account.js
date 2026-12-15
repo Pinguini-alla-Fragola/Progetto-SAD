@@ -6,7 +6,7 @@
 import { iscrivi } from './aggiornamenti.js';
 import { collegaOcchio } from './campo-password.js';
 import { el, elSvg } from './dom.js';
-import { mostraErroreSuControllo, mostraEsito, pulisciErroriForm } from './esiti-form.js';
+import { mostraAttesa, mostraErroreSuControllo, mostraEsito, pulisciErroriForm } from './esiti-form.js';
 import { EVENTI, ascolta } from './eventi-area.js';
 import { LetturaRecente, annullata } from './lettura-recente.js';
 import {
@@ -138,7 +138,7 @@ export function collegaPasskeyAccount(sezione, { segui = iscrivi } = {}) {
         if (occupato) return;
         const valori = await chiedi(dialogo, { titolo: 'Rinomina la passkey', azione: 'Salva', nome: passkey.etichetta });
         if (!valori || valori.etichetta === passkey.etichetta) { pulsante.focus(); await recupera(); return; }
-        if (await esegui('Salvataggio del nome…', () => rinominaPasskey(passkey.id, valori.etichetta), 'Nome salvato.')) {
+        if (await esegui('Salvataggio del nome', () => rinominaPasskey(passkey.id, valori.etichetta), 'Nome salvato.')) {
             (pulsantiRinomina.get(passkey.id) ?? aggiungi).focus();
         }
     }
@@ -150,7 +150,7 @@ export function collegaPasskeyAccount(sezione, { segui = iscrivi } = {}) {
             password: true, pericolo: true
         });
         if (!valori) { pulsante.focus(); await recupera(); return; }
-        if (await esegui('Eliminazione della passkey…', () => rimuoviPasskey(passkey.id, valori.password), 'Passkey eliminata.')) {
+        if (await esegui('Eliminazione della passkey', () => rimuoviPasskey(passkey.id, valori.password), 'Passkey eliminata.')) {
             aggiungi.focus();
         }
     }
@@ -241,7 +241,7 @@ export function collegaPasskeyAccount(sezione, { segui = iscrivi } = {}) {
         if (letture.inCorso) inAttesa = true;
         letture.annulla();
         aggiungi.disabled = true;
-        mostraEsito(esito, attesa);
+        mostraAttesa(esito, attesa);
         let fatta = false;
         try {
             await operazione();
@@ -274,7 +274,7 @@ export function collegaPasskeyAccount(sezione, { segui = iscrivi } = {}) {
             : { titolo: 'Aggiungere una passkey?', testo: CON_IL_DISPOSITIVO, azione: 'Continua', nome: '', password: true });
         if (!valori) { aggiungi.focus(); await recupera(); return; }
         nome = campoNome ? nome : valori.etichetta;
-        if (await esegui('Conferma con il dispositivo…', () => registraPasskey(nome, valori.password), 'Passkey aggiunta.')) {
+        if (await esegui('Conferma con il dispositivo', () => registraPasskey(nome, valori.password), 'Passkey aggiunta.')) {
             form.reset();
             aggiungi.focus();
         }
@@ -287,7 +287,7 @@ export function collegaPasskeyAccount(sezione, { segui = iscrivi } = {}) {
         return carica('', { automatica });
     });
     aggiungi.disabled = true;
-    if (!passkeySupportate('create')) mostraEsito(esito, NON_SUPPORTATE);
+    if (!passkeySupportate('create')) mostraEsito(esito, NON_SUPPORTATE, { errore: true });
     return leggiQuandoSbloccate(sezione, carica).finally(() => {
         occupato = false;
         aggiungi.disabled = !passkeySupportate('create');

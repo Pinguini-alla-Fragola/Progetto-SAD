@@ -191,7 +191,7 @@ test('«Scollega» chiede una seconda conferma nella riga, poi scollega', async 
     assert.deepEqual(p.chiamate.at(-1), { url: `${BASE}/k1`, metodo: 'DELETE', sblocco: true });
     assert.equal(riga.dataset.scollegato, '');
     assert.equal(riga.querySelector('.comandi').textContent, 'Scollegato adesso');
-    assert.equal(p.byId('collegati-esito').textContent, 'Assistente Esempio di Organizzazione di Prova è scollegato.');
+    assert.equal(p.byId('collegati-esito').textContent, '', 'la riga dice già «Scollegato adesso»');
 });
 
 test('se la lettura non riesce compaiono il motivo e «Riprova»', async t => {

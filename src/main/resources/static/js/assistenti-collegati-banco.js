@@ -2,7 +2,7 @@ import { iscrivi } from './aggiornamenti.js';
 import { api, CODICE_IMPOSTAZIONI_BLOCCATE } from './area-client.js';
 import { el, pulsante } from './dom.js';
 import { EVENTI, ascolta, pubblica } from './eventi-area.js';
-import { messaggioErrore, mostraEsito } from './esiti-form.js';
+import { messaggioErrore, mostraAttesa, mostraEsito } from './esiti-form.js';
 import { dalGiorno, quandoAParole } from './formato-data.js';
 
 const BASE = '/api/assistenti/impostazioni/collegamenti';
@@ -157,7 +157,7 @@ export function initAssistentiCollegatiBanco({
             riga.dataset.scollegato = '';
             const comandi = riga.querySelector('.comandi');
             comandi.replaceChildren(el('span', 'Scollegato adesso', 'picus-meta'));
-            mostraEsito(nodi.esito, `${collegamento.assistente?.nome ?? 'L’assistente'} di ${collegamento.account?.nome ?? 'questo account'} è scollegato.`);
+            mostraEsito(nodi.esito, '');
             nodi.riepilogo.focus?.();
         } catch (causa) {
             scollega.disabled = false;
@@ -179,7 +179,7 @@ export function initAssistentiCollegatiBanco({
     };
 
     const mostraProblema = errore => {
-        const messaggio = el('p', messaggioErrore(errore, { rete: 'Riprova a caricare gli assistenti collegati.' }), 'picus-errore');
+        const messaggio = el('p', messaggioErrore(errore, { rete: 'Riprova a caricare gli assistenti collegati.' }), 'picus-esito picus-errore');
         messaggio.setAttribute('role', 'alert');
         nodi.problema.replaceChildren(messaggio, pulsante('Riprova', () => carica(), 'btn btn-secondary btn-sm'));
         nodi.problema.hidden = false;
@@ -191,7 +191,7 @@ export function initAssistentiCollegatiBanco({
     async function carica({ automatica = false } = {}) {
         if (automatica && occupato) return;
         const numero = ++ultima;
-        if (!automatica && nodi.tabella.hidden) nodi.riepilogo.textContent = 'Caricamento degli assistenti collegati…';
+        if (!automatica && nodi.tabella.hidden) mostraAttesa(nodi.riepilogo, 'Caricamento degli assistenti collegati');
         try {
             const parametri = parametriCollegati(filtri()).toString();
             const letti = await chiama(BASE + (parametri ? `?${parametri}` : ''), { condividi: false, sblocco: true, automatica });

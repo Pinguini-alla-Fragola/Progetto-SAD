@@ -1,9 +1,9 @@
 import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
-import { conAttesa, inAttesa } from './attesa-pulsante.js';
+import { annuncia, conAttesa, inAttesa } from './attesa-pulsante.js';
 import { el, elSvg, pulsante } from './dom.js';
 import { EVENTI, EVENTO_AZIONI_ASSISTENTI, ascolta } from './eventi-area.js';
-import { messaggioErrore, mostraEsito } from './esiti-form.js';
+import { messaggioErrore, mostraAttesa, mostraEsito } from './esiti-form.js';
 import { formattaOra, quandoAParole } from './formato-data.js';
 
 /** Assistenti e azioni da confermare dell'account che usa la pagina. */
@@ -162,7 +162,7 @@ class BloccoAssistenti {
         const mio = ++this.turno;
         if (!automatica) {
             parti.riprova.hidden = true;
-            if (!this.letto) mostraEsito(parti.stato, 'Caricamento degli assistenti…');
+            if (!this.letto) mostraAttesa(parti.stato, 'Caricamento degli assistenti');
         }
         try {
             const dati = await this.chiama(API_ACCOUNT_ASSISTENTI, { condividi: false, automatica });
@@ -268,7 +268,6 @@ class BloccoAssistenti {
         if (comandi.some(comando => comando.getAttribute('aria-disabled') === 'true')) return;
         for (const comando of comandi) comando.setAttribute('aria-disabled', 'true');
         this.occupato += 1;
-        parti.esitoAzioni.classList.remove('sr-only');
         mostraEsito(parti.esitoAzioni, '');
         let conclusa = null;
         try {
@@ -287,9 +286,8 @@ class BloccoAssistenti {
             this.occupato -= 1;
         }
         if (!conclusa) return;
-        // L'esito si vede nella riga; per i lettori di schermo lo ripete lo stato, nascosto.
-        parti.esitoAzioni.classList.add('sr-only');
-        mostraEsito(parti.esitoAzioni, conclusa.querySelector('.picus-meta').textContent);
+        // L'esito si vede nella riga; per i lettori di schermo lo ripete la regione degli annunci.
+        annuncia(conclusa.querySelector('.picus-meta').textContent);
         conclusa.focus();
         // Il server ha segnato la notifica dell'azione come letta: la campanella rilegge il contatore.
         this.documento.dispatchEvent(new CustomEvent('notifiche:lette'));
@@ -365,7 +363,7 @@ class BloccoAssistenti {
             riga.querySelector('.assistenti-azioni').replaceChildren();
             riga.tabIndex = -1;
             riga.focus();
-            mostraEsito(esitoCollegati, `${collegato.nome} è scollegato.`);
+            mostraEsito(esitoCollegati, '');
         } catch (causa) {
             ripristina();
             scollega.focus();
