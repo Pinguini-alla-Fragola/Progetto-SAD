@@ -63,6 +63,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#field-detail" tabindex="0">Field Details</a>
 <ol class="toc-list">
 <li><a href="#COLONNE_OBBLIGATORIE" tabindex="0">COLONNE_OBBLIGATORIE</a></li>
+<li><a href="#TRACCIATO" tabindex="0">TRACCIATO</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -120,6 +121,11 @@ riga per record con i suoi errori strutturali, poi i duplicati interni al file.<
 <div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
 <div class="col-second even-row-color"><code><a href="#COLONNE_OBBLIGATORIE" class="member-name-link">COLONNE_OBBLIGATORIE</a></code></div>
 <div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="TracciatoCsv.html" title="class in it.unina.picus.utenze.interno.applicazione">TracciatoCsv</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#TRACCIATO" class="member-name-link">TRACCIATO</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Tracciato del modello <code>/dati/modello-opt.csv</code>, lo stesso dell'esportazione.</div>
+</div>
 </div>
 </section>
 </li>
@@ -164,6 +170,15 @@ riga per record con i suoi errori strutturali, poi i duplicati interni al file.<
 </div>
 </section>
 </li>
+<li>
+<section class="detail" id="TRACCIATO">
+<h3>TRACCIATO</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="TracciatoCsv.html" title="class in it.unina.picus.utenze.interno.applicazione">TracciatoCsv</a></span>&nbsp;<span class="element-name">TRACCIATO</span></div>
+<div class="block">Tracciato del modello <code>/dati/modello-opt.csv</code>, lo stesso dell'esportazione.</div>
+</div>
+</section>
+</li>
 </ul>
 </section>
 </li>
@@ -177,8 +192,7 @@ riga per record con i suoi errori strutturali, poi i duplicati interni al file.<
 <h3>leggi</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="LettoreCsvOpt.Riga.html" title="class in it.unina.picus.utenze.interno.applicazione">LettoreCsvOpt.Riga</a>&gt;</span>&nbsp;<span class="element-name">leggi</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/InputStream.html" title="class or interface in java.io" class="external-link">InputStream</a>&nbsp;file)</span></div>
-<div class="block">Legge e chiude il file prima che il chiamante possa applicare gli aggiornamenti.
-Accetta il BOM UTF-8 facoltativo e numera le righe fisiche a partire dall'intestazione.</div>
+<div class="block">Legge e chiude il file prima che il chiamante possa applicare gli aggiornamenti.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>file</code> - contenuto UTF-8 del CSV con campi separati da virgola o punto e virgola</dd>

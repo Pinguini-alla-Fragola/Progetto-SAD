@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ElaborazioneRigaOperatore.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.applicazione</a> &gt; <span class="el_source">ElaborazioneRigaOperatore.java</span></div><h1>ElaborazioneRigaOperatore.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.applicazione;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import it.unina.picus.utenze.api.RiferimentiCatalogo;
+import it.unina.picus.utenze.interno.applicazione.ArchivioAnagraficaOperatori.AnagraficaOperatore;
+import it.unina.picus.utenze.interno.applicazione.ReportImportazioneOpt.Esito;
+import it.unina.picus.utenze.interno.applicazione.ReportImportazioneOpt.RisultatoRiga;
+import it.unina.picus.utenze.interno.dominio.DatiOperatore;
+import it.unina.picus.utenze.interno.dominio.RegistrazioneInConflittoException;
+import it.unina.picus.utenze.interno.dominio.RegistroOperatori;
+import it.unina.picus.utenze.interno.dominio.ValidatoreDatiOperatore;
+
+/**
+ * Una riga valida del CSV degli operatori, con le stesse regole del modulo «Nuovo operatore». Un operatore già
+ * registrato, riconosciuto dal codice fiscale o, se la riga non lo riporta, dall'email, non cambia: il Banco non modifica l'anagrafica di un operatore. Le sue
+ * misure si confrontano per codice con tutte quelle associate, comprese le disattivate che l'esportazione riporta.
+ */
+@Service
+class ElaborazioneRigaOperatore {
+
+    static final String GIA_REGISTRATO = &quot;Operatore già registrato con questo codice fiscale ma con dati diversi: &quot;
+            + &quot;il file non li modifica.&quot;;
+    static final String GIA_REGISTRATO_PER_EMAIL = &quot;Operatore già registrato con questa email ma con dati diversi: &quot;
+            + &quot;il file non li modifica.&quot;;
+    /** Vale per l'operatore riconosciuto dal codice fiscale come per quello riconosciuto dall'email. */
+    static final String REVOCATO = &quot;Operatore revocato: riattivalo dal dettaglio dell'account.&quot;;
+
+    private final ValidatoreDatiOperatore validatore;
+    private final RegistroOperatori registro;
+    private final ArchivioAnagraficaOperatori archivio;
+    private final CodaInvitiImportazioneOpt codaInviti;
+    private final InvioEmail invioEmail;
+    private final RiferimentiCatalogo catalogo;
+
+    ElaborazioneRigaOperatore(ValidatoreDatiOperatore validatore, RegistroOperatori registro,
+            ArchivioAnagraficaOperatori archivio, CodaInvitiImportazioneOpt codaInviti, InvioEmail invioEmail,
+<span class="fc" id="L44">            RiferimentiCatalogo catalogo) {</span>
+<span class="fc" id="L45">        this.validatore = validatore;</span>
+<span class="fc" id="L46">        this.registro = registro;</span>
+<span class="fc" id="L47">        this.archivio = archivio;</span>
+<span class="fc" id="L48">        this.codaInviti = codaInviti;</span>
+<span class="fc" id="L49">        this.invioEmail = invioEmail;</span>
+<span class="fc" id="L50">        this.catalogo = catalogo;</span>
+<span class="fc" id="L51">    }</span>
+
+    /**
+     * Dice che cosa farebbe l'importazione con la riga, senza scrivere nulla.
+     *
+     * @param numeroRiga prima linea fisica della riga nel CSV
+     * @param dati campi già tradotti e ripuliti
+     * @param misure misure indicate dalla riga
+     * @return esito previsto
+     */
+    @Transactional(readOnly = true)
+    public RisultatoRiga prevedi(long numeroRiga, DatiOperatore dati, MisureRichieste misure) {
+<span class="fc" id="L63">        return controlla(numeroRiga, dati, misure);</span>
+    }
+
+    /**
+     * Crea l'operatore in una transazione sua e mette in coda il link di attivazione, che parte dopo il commit.
+     *
+     * @param autore account del Banco che conferma l'importazione
+     * @param numeroRiga prima linea fisica della riga nel CSV
+     * @param dati campi già tradotti e ripuliti
+     * @param misure misure indicate dalla riga
+     * @return esito della riga
+     * @throws RegistrazioneInConflittoException se un'altra creazione, nello stesso momento, ha salvato la stessa
+     *         email o lo stesso codice fiscale: la transazione della riga si annulla
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public RisultatoRiga applica(UUID autore, long numeroRiga, DatiOperatore dati, MisureRichieste misure) {
+<span class="fc" id="L79">        RisultatoRiga prevista = controlla(numeroRiga, dati, misure);</span>
+<span class="fc bfc" id="L80" title="All 2 branches covered.">        if (prevista.esito() != Esito.CREATA) {</span>
+<span class="fc" id="L81">            return prevista;</span>
+        }
+<span class="fc" id="L83">        codaInviti.accoda(registro.registra(dati, autore).id());</span>
+<span class="pc bpc" id="L84" title="1 of 2 branches missed.">        return new RisultatoRiga(numeroRiga, Esito.CREATA, List.of(invioEmail.isSimulato()</span>
+<span class="fc" id="L85">                ? &quot;Invito di attivazione accodato in modalità simulata.&quot;</span>
+<span class="nc" id="L86">                : &quot;Invito di attivazione accodato. In caso di mancata ricezione, reinviarlo dalla gestione utenze.&quot;));</span>
+    }
+
+    private RisultatoRiga controlla(long numeroRiga, DatiOperatore dati, MisureRichieste misure) {
+<span class="fc" id="L90">        var registrato = registrato(dati);</span>
+<span class="fc bfc" id="L91" title="All 2 branches covered.">        if (registrato.isPresent()) {</span>
+<span class="fc" id="L92">            return confronta(numeroRiga, dati, misure, registrato.get());</span>
+        }
+<span class="fc" id="L94">        List&lt;String&gt; erroriMisure = misure.erroriPerNuovo();</span>
+<span class="fc bfc" id="L95" title="All 2 branches covered.">        if (!erroriMisure.isEmpty()) {</span>
+<span class="fc" id="L96">            return scartata(numeroRiga, erroriMisure);</span>
+        }
+<span class="fc" id="L98">        var errori = validatore.verifica(dati).perCampo();</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
+<span class="fc" id="L100">            return scartata(numeroRiga, errori.entrySet().stream()</span>
+<span class="fc" id="L101">                    .map(errore -&gt; TracciatoCsvOperatori.messaggio(errore.getKey(), errore.getValue())).toList());</span>
+        }
+<span class="fc" id="L103">        return new RisultatoRiga(numeroRiga, Esito.CREATA, List.of());</span>
+    }
+
+    /**
+     * Il codice fiscale riconosce l'operatore. Una riga senza, come quella esportata per un operatore creato quando
+     * era facoltativo (V16), lo riconosce dall'email, unica come l'account.
+     */
+    private Optional&lt;AnagraficaOperatore&gt; registrato(DatiOperatore dati) {
+<span class="fc bfc" id="L111" title="All 2 branches covered.">        if (dati.codiceFiscale() != null) {</span>
+<span class="fc" id="L112">            return archivio.perCodiceFiscale(dati.codiceFiscale());</span>
+        }
+<span class="pc bpc" id="L114" title="1 of 2 branches missed.">        return dati.email() == null ? Optional.empty() : archivio.perEmail(dati.email());</span>
+    }
+
+    private RisultatoRiga confronta(long numeroRiga, DatiOperatore dati, MisureRichieste misure,
+            AnagraficaOperatore registrato) {
+<span class="fc bfc" id="L119" title="All 2 branches covered.">        if (registrato.revocato()) {</span>
+<span class="fc" id="L120">            return scartata(numeroRiga, List.of(REVOCATO));</span>
+        }
+<span class="fc bfc" id="L122" title="All 2 branches covered.">        var diversi = List.of(dati.codiceFiscale() == null ? GIA_REGISTRATO_PER_EMAIL : GIA_REGISTRATO);</span>
+<span class="fc" id="L123">        var registrate = catalogo.codiciMisure(registrato.misure()).values();</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">        if (misure.uguali(registrate)) {</span>
+            // La lettura con le protezioni è quella dell'esportazione: coincide, quindi la cella non è ambigua.
+<span class="fc bfc" id="L126" title="All 2 branches covered.">            return uguali(dati, registrato) ? new RisultatoRiga(numeroRiga, Esito.INVARIATA, List.of())</span>
+<span class="fc" id="L127">                    : scartata(numeroRiga, diversi);</span>
+        }
+<span class="fc" id="L129">        List&lt;String&gt; ambiguita = misure.erroriPerRegistrato(registrate);</span>
+<span class="fc bfc" id="L130" title="All 2 branches covered.">        return scartata(numeroRiga, ambiguita.isEmpty() ? diversi : ambiguita);</span>
+    }
+
+    /**
+     * Confronta i campi che il Banco inserisce alla creazione, misure escluse, già nella forma in cui si salvano. Il
+     * codice fiscale conta per l'operatore trovato per email: una riga senza non è uguale a chi ce l'ha.
+     */
+    private static boolean uguali(DatiOperatore dati, AnagraficaOperatore registrato) {
+<span class="fc" id="L138">        return List.of(nullo(dati.nome()), nullo(dati.cognome()), nullo(dati.codiceFiscale()), nullo(dati.email()),</span>
+<span class="fc" id="L139">                        nullo(dati.telefono()), nullo(dati.comuneCodice()), nullo(dati.tipologia()))</span>
+<span class="fc bfc" id="L140" title="All 2 branches covered.">                .equals(List.of(nullo(registrato.nome()), nullo(registrato.cognome()),</span>
+<span class="fc" id="L141">                        nullo(registrato.codiceFiscale()), nullo(registrato.email()), nullo(registrato.telefono()),</span>
+<span class="fc" id="L142">                        nullo(registrato.comuneCodice()), registrato.tipologia().name()))</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">                &amp;&amp; dati.centroPicus() == registrato.centroPicus();</span>
+    }
+
+    private static String nullo(String valore) {
+<span class="fc bfc" id="L147" title="All 2 branches covered.">        return valore == null ? &quot;&quot; : valore;</span>
+    }
+
+    static RisultatoRiga scartata(long numeroRiga, List&lt;String&gt; motivi) {
+<span class="fc" id="L151">        return new RisultatoRiga(numeroRiga, Esito.SCARTATA, motivi);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -68,6 +68,21 @@ public interface RiferimentiCatalogo {
     Map&lt;String, String&gt; codiciIstatComuni(Collection&lt;String&gt; codici);
 
     /**
+     * Codici di catalogo delle misure indicate, anche disattivate, per l'anagrafica degli operatori da esportare.
+     *
+     * @param misuraIds identificativi delle misure
+     * @return codice di ciascuna misura trovata, per identificativo
+     */
+    Map&lt;Long, String&gt; codiciMisure(Collection&lt;Long&gt; misuraIds);
+
+    /**
+     * Misure attive per codice di catalogo, con cui si leggono le misure indicate nel CSV degli operatori.
+     *
+     * @return identificativo di ciascuna misura attiva, per codice
+     */
+    Map&lt;String, Long&gt; misureAttivePerCodice();
+
+    /**
      * Comuni il cui nome contiene la parola indicata, senza distinguere maiuscole e accenti, per cercare gli account
      * per comune.
      *
@@ -90,7 +105,7 @@ public interface RiferimentiCatalogo {
      * @param nome denominazione ufficiale
      * @param provincia provincia o città metropolitana, se nota
      */
-<span class="fc" id="L93">    record LuogoComune(String nome, String provincia) {}</span>
+<span class="fc" id="L108">    record LuogoComune(String nome, String provincia) {}</span>
 
     /**
      * Comune proposto in un elenco di scelta.
@@ -100,6 +115,6 @@ public interface RiferimentiCatalogo {
      * @param descrizioneTerritoriale provincia o città metropolitana, vuota se non nota
      * @param etichettaCompleta nome seguito dal riferimento territoriale
      */
-<span class="fc" id="L103">    record ComuneSelezionabile(String codice, String nome, String descrizioneTerritoriale, String etichettaCompleta) {}</span>
+<span class="fc" id="L118">    record ComuneSelezionabile(String codice, String nome, String descrizioneTerritoriale, String etichettaCompleta) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -70,13 +70,28 @@ class VerificaRiferimentiCatalogo implements RiferimentiCatalogo {
     }
 
     @Override
+    public Map&lt;Long, String&gt; codiciMisure(Collection&lt;Long&gt; misuraIds) {
+<span class="fc" id="L74">        return catalogo.cercaMisure(misuraIds).values().stream()</span>
+<span class="fc" id="L75">                .collect(Collectors.toUnmodifiableMap(Misura::id, misura -&gt; misura.dati().codice()));</span>
+    }
+
+    /** Un codice ripetuto tra misure attive non identifica una misura: resta fuori e la riga del CSV si scarta. */
+    @Override
+    public Map&lt;String, Long&gt; misureAttivePerCodice() {
+<span class="fc" id="L81">        var perCodice = catalogo.elencoMisureAttive().stream()</span>
+<span class="fc" id="L82">                .collect(Collectors.groupingBy(misura -&gt; misura.dati().codice()));</span>
+<span class="pc bpc" id="L83" title="1 of 2 branches missed.">        return perCodice.entrySet().stream().filter(voce -&gt; voce.getValue().size() == 1)</span>
+<span class="fc" id="L84">                .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, voce -&gt; voce.getValue().getFirst().id()));</span>
+    }
+
+    @Override
     public Set&lt;String&gt; cercaComuniPerNome(String parola) {
-<span class="fc" id="L74">        return catalogo.cercaComuniPerNome(parola);</span>
+<span class="fc" id="L89">        return catalogo.cercaComuniPerNome(parola);</span>
     }
 
     @Override
     public Optional&lt;String&gt; etichettaComune(String codice) {
-<span class="fc" id="L79">        return catalogo.cercaComune(codice).map(Comune::etichettaCompleta);</span>
+<span class="fc" id="L94">        return catalogo.cercaComune(codice).map(Comune::etichettaCompleta);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

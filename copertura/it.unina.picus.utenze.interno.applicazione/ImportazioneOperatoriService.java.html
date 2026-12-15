@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ImportazioneOperatoriService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.applicazione</a> &gt; <span class="el_source">ImportazioneOperatoriService.java</span></div><h1>ImportazioneOperatoriService.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.applicazione;
+
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+
+import it.unina.picus.utenze.api.AccountAggiornato;
+import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RiferimentiCatalogo;
+import it.unina.picus.utenze.interno.applicazione.ReportImportazioneOpt.Esito;
+import it.unina.picus.utenze.interno.applicazione.ReportImportazioneOpt.RisultatoRiga;
+import it.unina.picus.utenze.interno.applicazione.TracciatoCsvOperatori.Riga;
+import it.unina.picus.utenze.interno.dominio.DatiOperatore;
+import it.unina.picus.utenze.interno.dominio.RegistrazioneInConflittoException;
+import it.unina.picus.utenze.interno.dominio.RegolaUnicita;
+import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
+
+/**
+ * Importazione degli operatori da CSV, come quella delle OPT: il Banco controlla il file senza scrivere nulla, poi
+ * conferma. Ogni riga ha la sua transazione e il suo invito di attivazione, consegnato dopo il commit.
+ */
+@Service
+public class ImportazioneOperatoriService {
+
+<span class="fc" id="L31">    private static final Logger LOG = LoggerFactory.getLogger(ImportazioneOperatoriService.class);</span>
+
+    private final ElaborazioneRigaOperatore elaborazione;
+    private final RiferimentiCatalogo catalogo;
+    private final ApplicationEventPublisher eventi;
+
+    ImportazioneOperatoriService(ElaborazioneRigaOperatore elaborazione, RiferimentiCatalogo catalogo,
+<span class="fc" id="L38">            ApplicationEventPublisher eventi) {</span>
+<span class="fc" id="L39">        this.elaborazione = elaborazione;</span>
+<span class="fc" id="L40">        this.catalogo = catalogo;</span>
+<span class="fc" id="L41">        this.eventi = eventi;</span>
+<span class="fc" id="L42">    }</span>
+
+    /**
+     * Controlla il file senza registrare nulla: per ogni riga dice se l'importazione creerebbe l'operatore, lo
+     * lascerebbe com'è o scarterebbe la riga, e perché.
+     *
+     * @param attore identità che chiede il controllo, che deve essere il Banco
+     * @param file contenuto CSV da leggere e chiudere
+     * @return esiti previsti, con tutte le righe del file
+     * @throws CsvOptNonValidoException se il file non può essere elaborato
+     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
+     */
+    public ReportImportazioneOpt verifica(IdentitaAutenticata attore, InputStream file) {
+<span class="fc" id="L55">        RegoleAccessoUtenze.verificaBanco(attore);</span>
+<span class="fc" id="L56">        var traduzione = traduzione();</span>
+<span class="fc" id="L57">        return new ReportImportazioneOpt(TracciatoCsvOperatori.leggi(file).stream()</span>
+<span class="fc" id="L58">                .map(riga -&gt; traduzione.elabora(riga, elaborazione::prevedi)).toList());</span>
+    }
+
+    /**
+     * Crea gli operatori delle righe valide. Se una riga fallisce per un errore imprevisto le precedenti restano
+     * registrate, l'importazione si ferma e il report lo dice riga per riga.
+     *
+     * @param attore identità che conferma l'importazione, che deve essere il Banco
+     * @param file contenuto CSV da leggere e chiudere
+     * @return esiti, con tutte le righe del file
+     * @throws CsvOptNonValidoException se il file non può essere elaborato
+     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
+     */
+    public ReportImportazioneOpt importa(IdentitaAutenticata attore, InputStream file) {
+<span class="fc" id="L72">        RegoleAccessoUtenze.verificaBanco(attore);</span>
+<span class="fc" id="L73">        var traduzione = traduzione();</span>
+<span class="fc" id="L74">        PassoRiga crea = (numero, dati, misure) -&gt; crea(attore, numero, dati, misure);</span>
+<span class="fc" id="L75">        List&lt;RisultatoRiga&gt; esiti = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L76">        Long rigaInErrore = null;</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        for (Riga riga : TracciatoCsvOperatori.leggi(file)) {</span>
+<span class="pc bpc" id="L78" title="1 of 2 branches missed.">            if (rigaInErrore != null) {</span>
+<span class="nc" id="L79">                esiti.add(ElaborazioneRigaOperatore.scartata(riga.numero(),</span>
+<span class="nc" id="L80">                        List.of(&quot;Riga non elaborata: l'importazione si è interrotta alla riga &quot; + rigaInErrore + &quot;.&quot;)));</span>
+<span class="nc" id="L81">                continue;</span>
+            }
+            try {
+<span class="fc" id="L84">                esiti.add(traduzione.elabora(riga, crea));</span>
+<span class="nc" id="L85">            } catch (RuntimeException ex) {</span>
+                // Solo il tipo di errore: il messaggio di un errore del database può contenere i valori della riga.
+<span class="nc" id="L87">                LOG.error(&quot;Importazione operatori interrotta alla riga {} (causa={})&quot;, riga.numero(),</span>
+<span class="nc" id="L88">                        ex.getClass().getSimpleName());</span>
+<span class="nc" id="L89">                rigaInErrore = riga.numero();</span>
+<span class="nc" id="L90">                esiti.add(ElaborazioneRigaOperatore.scartata(riga.numero(),</span>
+<span class="nc" id="L91">                        List.of(ImportazioneOptService.ERRORE_IMPREVISTO)));</span>
+<span class="fc" id="L92">            }</span>
+<span class="fc" id="L93">        }</span>
+<span class="fc bfc" id="L94" title="All 4 branches covered.">        if (esiti.stream().anyMatch(esito -&gt; esito.esito() == Esito.CREATA)) {</span>
+<span class="fc" id="L95">            eventi.publishEvent(AccountAggiornato.diversi());</span>
+        }
+<span class="fc" id="L97">        return new ReportImportazioneOpt(esiti);</span>
+    }
+
+    /** Un conflitto con una creazione contemporanea annulla solo la riga, come nel modulo «Nuovo operatore». */
+    private RisultatoRiga crea(IdentitaAutenticata attore, long numero, DatiOperatore dati, MisureRichieste misure) {
+        try {
+<span class="fc" id="L103">            return elaborazione.applica(attore.accountId(), numero, dati, misure);</span>
+<span class="nc" id="L104">        } catch (RegistrazioneInConflittoException ex) {</span>
+<span class="nc" id="L105">            return ElaborazioneRigaOperatore.scartata(numero, List.of(TracciatoCsvOperatori.messaggio(ex.campo(),</span>
+<span class="nc" id="L106">                    RegolaUnicita.messaggioDuplicato(ex.campo()))));</span>
+        }
+    }
+
+    /** Il catalogo si legge una volta per file, non per riga. */
+    private Traduzione traduzione() {
+<span class="fc" id="L112">        return new Traduzione(catalogo, catalogo.misureAttivePerCodice());</span>
+    }
+
+    /** Traduce le righe del file nei dati del modulo e passa al passo solo quelle senza errori. */
+<span class="fc" id="L116">    private record Traduzione(RiferimentiCatalogo catalogo, Map&lt;String, Long&gt; misure) {</span>
+
+        RisultatoRiga elabora(Riga riga, PassoRiga passo) {
+<span class="fc" id="L119">            var conversione = TracciatoCsvOperatori.converti(riga.campi(), catalogo::codiceComuneCanonico, misure);</span>
+<span class="fc" id="L120">            var motivi = new ArrayList&lt;&gt;(riga.errori());</span>
+<span class="fc" id="L121">            motivi.addAll(conversione.errori());</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">            if (!motivi.isEmpty()) {</span>
+<span class="fc" id="L123">                return ElaborazioneRigaOperatore.scartata(riga.numero(), motivi);</span>
+            }
+<span class="fc" id="L125">            return passo.esegui(riga.numero(), NormalizzatoreDatiOperatore.normalizza(conversione.comando()),</span>
+<span class="fc" id="L126">                    conversione.misure());</span>
+        }
+    }
+
+    /** Cosa fare di una riga valida: crearne l'operatore o solo prevederne l'esito. */
+    @FunctionalInterface
+    private interface PassoRiga {
+        RisultatoRiga esegui(long numeroRiga, DatiOperatore dati, MisureRichieste misure);
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

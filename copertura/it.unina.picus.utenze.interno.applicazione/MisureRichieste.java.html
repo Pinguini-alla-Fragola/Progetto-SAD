@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>MisureRichieste.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.applicazione</a> &gt; <span class="el_source">MisureRichieste.java</span></div><h1>MisureRichieste.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.applicazione;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+
+/**
+ * Le misure indicate da una riga del CSV degli operatori, lette dalla cella e confrontate con il catalogo. Un nuovo
+ * operatore riceve solo misure attive; per uno già registrato valgono anche le sue associazioni storiche, che
+ * l'esportazione riporta anche se nel frattempo la misura è stata disattivata.
+ *
+ * @param cella codici letti dalla cella
+ * @param attive identificativo delle misure attive per codice
+ */
+record MisureRichieste(CellaMisure.Lettura cella, Map&lt;String, Long&gt; attive) {
+
+<span class="fc" id="L21">    MisureRichieste {</span>
+<span class="fc" id="L22">        Objects.requireNonNull(cella);</span>
+<span class="fc" id="L23">        attive = Map.copyOf(attive);</span>
+<span class="fc" id="L24">    }</span>
+
+    /** Identificativi delle misure attive indicate, per il modulo «Nuovo operatore». */
+    List&lt;Long&gt; idAttive() {
+<span class="fc" id="L28">        return cella.codici().stream().map(attive::get).filter(Objects::nonNull).toList();</span>
+    }
+
+    /**
+     * Motivi per cui la riga non può creare un nuovo operatore.
+     *
+     * @return cella ambigua o misure non attive, eventualmente nessuno
+     */
+    List&lt;String&gt; erroriPerNuovo() {
+<span class="fc" id="L37">        List&lt;String&gt; errori = new ArrayList&lt;&gt;(ambiguita(attive.keySet()));</span>
+<span class="fc bfc" id="L38" title="All 2 branches covered.">        List&lt;String&gt; sconosciute = cella.codici().stream().filter(codice -&gt; !attive.containsKey(codice)).toList();</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">        if (!sconosciute.isEmpty()) {</span>
+<span class="fc" id="L40">            errori.add(&quot;Misure non trovate o non attive: &quot; + String.join(&quot;, &quot;, sconosciute) + &quot;.&quot;);</span>
+        }
+<span class="fc" id="L42">        return errori;</span>
+    }
+
+    /**
+     * Motivi per cui la riga non si può confrontare con l'operatore registrato.
+     *
+     * @param registrate codici delle misure già associate all'operatore, anche disattivate
+     * @return cella ambigua, eventualmente nessuno
+     */
+    List&lt;String&gt; erroriPerRegistrato(Collection&lt;String&gt; registrate) {
+<span class="fc" id="L52">        Set&lt;String&gt; note = new HashSet&lt;&gt;(attive.keySet());</span>
+<span class="fc" id="L53">        note.addAll(registrate);</span>
+<span class="fc" id="L54">        return ambiguita(note);</span>
+    }
+
+    /**
+     * Dice se la riga indica proprio le misure registrate.
+     *
+     * @param registrate codici delle misure già associate all'operatore, anche disattivate
+     * @return {@code true} se gli insiemi di codici coincidono
+     */
+    boolean uguali(Collection&lt;String&gt; registrate) {
+<span class="fc" id="L64">        return cella.insieme().equals(Set.copyOf(registrate));</span>
+    }
+
+    private List&lt;String&gt; ambiguita(Collection&lt;String&gt; note) {
+<span class="fc" id="L68">        List&lt;String&gt; ambigui = cella.ambigui(note);</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        if (ambigui.isEmpty()) {</span>
+<span class="fc" id="L70">            return List.of();</span>
+        }
+<span class="fc" id="L72">        String codice = ambigui.getFirst();</span>
+<span class="fc" id="L73">        return List.of(&quot;Cella misure ambigua: «&quot; + codice + &quot;» è il codice di una sola misura ma si legge anche come più misure. &quot;</span>
+<span class="fc" id="L74">                + &quot;Scrivi la virgola interna al codice come \\, (per esempio &quot; + CellaMisure.scrivi(List.of(codice))</span>
+                + &quot;) e separa le misure con la virgola.&quot;);
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

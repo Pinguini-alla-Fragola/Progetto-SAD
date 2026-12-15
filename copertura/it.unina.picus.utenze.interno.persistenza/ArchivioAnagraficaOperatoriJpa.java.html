@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>ArchivioAnagraficaOperatoriJpa.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.persistenza</a> &gt; <span class="el_source">ArchivioAnagraficaOperatoriJpa.java</span></div><h1>ArchivioAnagraficaOperatoriJpa.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.persistenza;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
+import it.unina.picus.utenze.interno.applicazione.ArchivioAnagraficaOperatori;
+import it.unina.picus.utenze.interno.dominio.NomeOperatore;
+import it.unina.picus.utenze.interno.persistenza.OperatoreMisuraRepository.MisuraOperatore;
+import it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository.RigaAnagrafica;
+
+/**
+ * Anagrafica degli operatori su PostgreSQL: tabelle {@code utenze_profili_operatore}, {@code utenze_account} e
+ * {@code utenze_operatori_misure}. L'intero elenco costa due query, qualunque sia il numero di operatori.
+ */
+@Repository
+@Transactional(readOnly = true)
+class ArchivioAnagraficaOperatoriJpa implements ArchivioAnagraficaOperatori {
+
+<span class="fc" id="L29">    private static final Comparator&lt;AnagraficaOperatore&gt; PER_COGNOME = Comparator</span>
+<span class="fc" id="L30">            .comparing((AnagraficaOperatore a) -&gt; a.cognome().toLowerCase(Locale.ITALIAN))</span>
+<span class="pc" id="L31">            .thenComparing(a -&gt; a.nome().toLowerCase(Locale.ITALIAN))</span>
+<span class="fc" id="L32">            .thenComparing(AnagraficaOperatore::codiceFiscale, Comparator.nullsLast(Comparator.naturalOrder()));</span>
+
+    private final ProfiloOperatoreRepository profili;
+    private final OperatoreMisuraRepository misure;
+
+<span class="fc" id="L37">    ArchivioAnagraficaOperatoriJpa(ProfiloOperatoreRepository profili, OperatoreMisuraRepository misure) {</span>
+<span class="fc" id="L38">        this.profili = profili;</span>
+<span class="fc" id="L39">        this.misure = misure;</span>
+<span class="fc" id="L40">    }</span>
+
+    @Override
+    public List&lt;AnagraficaOperatore&gt; esportabili() {
+<span class="fc" id="L44">        Map&lt;UUID, Set&lt;Long&gt;&gt; perOperatore = perOperatore(misure.diOperatoriEsportabili());</span>
+<span class="fc" id="L45">        return profili.anagraficheEsportabili().stream()</span>
+<span class="fc" id="L46">                .map(riga -&gt; anagrafica(riga, perOperatore.getOrDefault(riga.accountId(), Set.of())))</span>
+<span class="fc" id="L47">                .sorted(PER_COGNOME)</span>
+<span class="fc" id="L48">                .toList();</span>
+    }
+
+    @Override
+    public Optional&lt;AnagraficaOperatore&gt; perCodiceFiscale(String codiceFiscale) {
+<span class="fc" id="L53">        return profili.anagraficaPerCodiceFiscale(codiceFiscale).map(this::conMisure);</span>
+    }
+
+    @Override
+    public Optional&lt;AnagraficaOperatore&gt; perEmail(String email) {
+<span class="fc" id="L58">        return profili.anagraficaPerEmail(email).map(this::conMisure);</span>
+    }
+
+    private AnagraficaOperatore conMisure(RigaAnagrafica riga) {
+<span class="fc" id="L62">        return anagrafica(riga, perOperatore(misure.diOperatore(riga.accountId())).getOrDefault(riga.accountId(),</span>
+<span class="fc" id="L63">                Set.of()));</span>
+    }
+
+    private static Map&lt;UUID, Set&lt;Long&gt;&gt; perOperatore(List&lt;MisuraOperatore&gt; righe) {
+<span class="fc" id="L67">        return righe.stream().collect(Collectors.groupingBy(MisuraOperatore::accountId,</span>
+<span class="fc" id="L68">                Collectors.mapping(MisuraOperatore::misuraId, Collectors.toUnmodifiableSet())));</span>
+    }
+
+    /** Gli operatori creati prima dei campi separati hanno solo il nome dell'account, diviso al primo spazio. */
+    private static AnagraficaOperatore anagrafica(RigaAnagrafica riga, Set&lt;Long&gt; misure) {
+<span class="pc bpc" id="L73" title="1 of 2 branches missed.">        var nome = riga.nome() == null ? NomeOperatore.dividi(riga.nomeAccount())</span>
+<span class="fc" id="L74">                : new NomeOperatore(riga.nome(), riga.cognome());</span>
+<span class="fc" id="L75">        return new AnagraficaOperatore(nome.nome(), nome.cognome(), riga.codiceFiscale(), riga.email(),</span>
+<span class="fc" id="L76">                riga.telefono(), riga.tipologia(), riga.comuneCodice(), misure, riga.centroPicus(),</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">                riga.stato() == StatoUtenza.REVOCATO);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

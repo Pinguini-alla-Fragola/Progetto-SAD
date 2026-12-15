@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TracciatoCsv.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.utenze.interno.applicazione</a> &gt; <span class="el_source">TracciatoCsv.java</span></div><h1>TracciatoCsv.java</h1><pre class="source lang-java linenums">package it.unina.picus.utenze.interno.applicazione;
+
+import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.Reader;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.IntStream;
+
+import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVParser;
+import org.apache.commons.csv.CSVPrinter;
+import org.apache.commons.csv.CSVRecord;
+import org.apache.commons.csv.DuplicateHeaderMode;
+
+/**
+ * Tracciato CSV del Banco con le sue colonne obbligatorie, letto e scritto con le stesse regole per OPT e operatori:
+ * UTF-8 con BOM, punto e virgola in scrittura, virgola o punto e virgola in lettura, virgolette controllate e celle
+ * protette dalle formule dei fogli di calcolo. Così il file esportato è anche il modello da reimportare.
+ */
+final class TracciatoCsv {
+
+    private static final char BOM = '﻿';
+<span class="fc" id="L33">    private static final CSVFormat LETTURA = CSVFormat.RFC4180.builder()</span>
+<span class="fc" id="L34">            .setHeader()</span>
+<span class="fc" id="L35">            .setDuplicateHeaderMode(DuplicateHeaderMode.DISALLOW)</span>
+<span class="fc" id="L36">            .get();</span>
+<span class="fc" id="L37">    private static final CSVFormat SCRITTURA = CSVFormat.RFC4180.builder().setDelimiter(';').get();</span>
+
+    private final List&lt;String&gt; colonne;
+    private final RilevatoreSeparatoreCsv separatore;
+
+<span class="fc" id="L42">    TracciatoCsv(List&lt;String&gt; colonne) {</span>
+<span class="fc" id="L43">        this.colonne = List.copyOf(colonne);</span>
+<span class="fc" id="L44">        this.separatore = new RilevatoreSeparatoreCsv(LETTURA, this.colonne);</span>
+<span class="fc" id="L45">    }</span>
+
+    /** {@return colonne obbligatorie, nell'ordine dell'intestazione scritta} */
+    List&lt;String&gt; colonne() {
+<span class="nc" id="L49">        return colonne;</span>
+    }
+
+    /**
+     * Scrive intestazione e righe, nell'ordine delle colonne, proteggendo ogni cella.
+     *
+     * @param righe valori di ogni riga, uno per colonna
+     * @return file UTF-8 con BOM, perché i fogli di calcolo leggano bene le lettere accentate
+     * @throws IOException se la scrittura in memoria non riesce
+     */
+    byte[] scrivi(Iterable&lt;List&lt;String&gt;&gt; righe) throws IOException {
+<span class="fc" id="L60">        var file = new ByteArrayOutputStream();</span>
+<span class="fc" id="L61">        try (var csv = new CSVPrinter(new OutputStreamWriter(file, StandardCharsets.UTF_8), SCRITTURA)) {</span>
+<span class="fc" id="L62">            csv.getOut().append(BOM);</span>
+<span class="fc" id="L63">            csv.printRecord(colonne);</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">            for (List&lt;String&gt; riga : righe) {</span>
+<span class="fc" id="L65">                csv.printRecord(riga.stream().map(CellaCsvOpt::scrivi).toList());</span>
+<span class="fc" id="L66">            }</span>
+        }
+<span class="fc" id="L68">        return file.toByteArray();</span>
+    }
+
+    /**
+     * Legge e chiude il file prima che il chiamante elabori le righe. Accetta il BOM UTF-8 facoltativo e numera le
+     * righe fisiche a partire dall'intestazione.
+     *
+     * @param file contenuto UTF-8 del CSV con campi separati da virgola o punto e virgola
+     * @param lettura conversione di un record nella riga del chiamante
+     * @param &lt;R&gt; tipo della riga
+     * @return righe nell'ordine originale, comprese quelle da scartare
+     * @throws CsvOptNonValidoException se il file o le intestazioni non sono leggibili
+     */
+    &lt;R&gt; List&lt;R&gt; leggi(InputStream file, LetturaRiga&lt;R&gt; lettura) {
+<span class="fc" id="L82">        try (var lettore = new BufferedReader(new InputStreamReader(file, StandardCharsets.UTF_8.newDecoder()))) {</span>
+<span class="fc" id="L83">            saltaBom(lettore);</span>
+<span class="fc" id="L84">            char delimitatore = separatore.rileva(lettore);</span>
+<span class="fc" id="L85">            try (var parser = apri(lettore, delimitatore)) {</span>
+<span class="fc" id="L86">                verificaColonne(parser.getHeaderMap());</span>
+<span class="fc" id="L87">                return righe(parser, lettura);</span>
+            }
+<span class="fc" id="L89">        } catch (IOException | UncheckedIOException ex) {</span>
+<span class="fc" id="L90">            throw new CsvOptNonValidoException(ex);</span>
+        }
+    }
+
+    /**
+     * Valore di una colonna senza la protezione aggiunta in scrittura; vuoto se la riga è più corta.
+     *
+     * @param record riga letta
+     * @param colonna nome della colonna
+     * @return testo della cella
+     */
+    static String cella(CSVRecord record, String colonna) {
+<span class="pc bpc" id="L102" title="1 of 2 branches missed.">        return record.isSet(colonna) ? CellaCsvOpt.leggi(record.get(colonna)) : &quot;&quot;;</span>
+    }
+
+    /**
+     * Errori della riga come riga di testo, uguali per ogni tracciato.
+     *
+     * @param record riga letta
+     * @return errori sul numero di campi e sui caratteri, eventualmente nessuno
+     */
+    static List&lt;String&gt; erroriStrutturali(CSVRecord record) {
+<span class="fc" id="L112">        List&lt;String&gt; errori = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L113" title="1 of 2 branches missed.">        if (!record.isConsistent()) {</span>
+<span class="nc" id="L114">            errori.add(&quot;Il numero di campi non corrisponde all'intestazione.&quot;);</span>
+        }
+<span class="fc bfc" id="L116" title="All 4 branches covered.">        if (record.stream().anyMatch(campo -&gt; campo.indexOf(0) &gt;= 0)) {</span>
+<span class="fc" id="L117">            errori.add(&quot;La riga contiene caratteri non validi.&quot;);</span>
+        }
+<span class="fc" id="L119">        return errori;</span>
+    }
+
+    /**
+     * Segnala in ogni riga le chiavi ripetute nel file. Conta anche le righe già invalide, così ogni riga coinvolta
+     * viene scartata; una chiave vuota non conta.
+     *
+     * @param righe righe del file
+     * @param univoche chiavi che non devono ripetersi, nell'ordine dei messaggi
+     * @param &lt;R&gt; tipo della riga
+     * @return per ogni riga, nello stesso ordine, i messaggi delle sue chiavi ripetute
+     */
+    static &lt;R&gt; List&lt;List&lt;String&gt;&gt; ripetizioni(List&lt;R&gt; righe, List&lt;Univoca&lt;R&gt;&gt; univoche) {
+<span class="fc" id="L132">        List&lt;Map&lt;String, Integer&gt;&gt; conteggi = univoche.stream().map(univoca -&gt; {</span>
+<span class="fc" id="L133">            Map&lt;String, Integer&gt; perChiave = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L134">            righe.forEach(riga -&gt; perChiave.merge(univoca.chiave().apply(riga), 1, Integer::sum));</span>
+<span class="fc" id="L135">            return perChiave;</span>
+<span class="fc" id="L136">        }).toList();</span>
+<span class="fc" id="L137">        return righe.stream().map(riga -&gt; IntStream.range(0, univoche.size())</span>
+<span class="fc" id="L138">                .filter(i -&gt; ripetuta(univoche.get(i).chiave().apply(riga), conteggi.get(i)))</span>
+<span class="fc" id="L139">                .mapToObj(i -&gt; univoche.get(i).messaggio()).toList()).toList();</span>
+    }
+
+    private static boolean ripetuta(String chiave, Map&lt;String, Integer&gt; conteggi) {
+<span class="fc bfc" id="L143" title="All 4 branches covered.">        return !chiave.isEmpty() &amp;&amp; conteggi.get(chiave) &gt; 1;</span>
+    }
+
+    private static void saltaBom(BufferedReader lettore) throws IOException {
+<span class="fc" id="L147">        lettore.mark(1);</span>
+<span class="fc bfc" id="L148" title="All 2 branches covered.">        if (lettore.read() != BOM) {</span>
+<span class="fc" id="L149">            lettore.reset();</span>
+        }
+<span class="fc" id="L151">    }</span>
+
+    /** Commons CSV legge l'intestazione già qui: una colonna senza nome o ripetuta la rende inutilizzabile. */
+    private static CSVParser apri(Reader lettore, char delimitatore) throws IOException {
+        try {
+<span class="fc" id="L156">            var formato = LETTURA.builder().setDelimiter(delimitatore).get();</span>
+<span class="fc" id="L157">            return formato.parse(new LettoreVirgoletteCsv(lettore, delimitatore));</span>
+<span class="nc" id="L158">        } catch (IllegalArgumentException ex) {</span>
+<span class="nc" id="L159">            throw new CsvOptNonValidoException(&quot;L'intestazione contiene colonne senza nome o duplicate.&quot;);</span>
+        }
+    }
+
+    private void verificaColonne(Map&lt;String, Integer&gt; intestazioni) {
+<span class="fc bfc" id="L164" title="All 2 branches covered.">        var mancanti = colonne.stream().filter(colonna -&gt; !intestazioni.containsKey(colonna)).toList();</span>
+<span class="fc bfc" id="L165" title="All 2 branches covered.">        if (!mancanti.isEmpty()) {</span>
+<span class="fc" id="L166">            throw new CsvOptNonValidoException(&quot;Colonne obbligatorie mancanti: &quot; + String.join(&quot;, &quot;, mancanti));</span>
+        }
+<span class="fc" id="L168">    }</span>
+
+    private static &lt;R&gt; List&lt;R&gt; righe(CSVParser parser, LetturaRiga&lt;R&gt; lettura) {
+<span class="fc" id="L171">        List&lt;R&gt; righe = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L172">        long numero = parser.getCurrentLineNumber() + 1;</span>
+<span class="fc bfc" id="L173" title="All 2 branches covered.">        for (CSVRecord record : parser) {</span>
+<span class="fc" id="L174">            righe.add(lettura.leggi(numero, record));</span>
+<span class="fc" id="L175">            numero = parser.getCurrentLineNumber() + 1;</span>
+<span class="fc" id="L176">        }</span>
+<span class="fc" id="L177">        return righe;</span>
+    }
+
+    /**
+     * Chiave che non può comparire in due righe dello stesso file.
+     *
+     * @param messaggio errore da mostrare in ciascuna delle righe che la ripetono
+     * @param chiave valore normalizzato della riga, vuoto se manca
+     * @param &lt;R&gt; tipo della riga
+     */
+<span class="fc" id="L187">    record Univoca&lt;R&gt;(String messaggio, Function&lt;R, String&gt; chiave) {}</span>
+
+    /** Converte un record nella riga del tracciato, con il numero della sua prima linea fisica. */
+    @FunctionalInterface
+    interface LetturaRiga&lt;R&gt; {
+        R leggi(long numero, CSVRecord record);
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

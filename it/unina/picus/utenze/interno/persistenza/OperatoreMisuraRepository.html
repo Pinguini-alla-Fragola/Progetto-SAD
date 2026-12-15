@@ -57,7 +57,14 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
+<li><a href="#method-detail" tabindex="0">Method Details</a>
+<ol class="toc-list">
+<li><a href="#diOperatoriEsportabili()" tabindex="0">diOperatoriEsportabili()</a></li>
+<li><a href="#diOperatore(java.util.UUID)" tabindex="0">diOperatore(UUID)</a></li>
+</ol>
+</li>
 </ol>
 <button class="hide-sidebar"><span>Hide sidebar&nbsp;</span><img src="../../../../../../resource-files/left.svg" alt="Hide sidebar"></button><button class="show-sidebar"><img src="../../../../../../resource-files/right.svg" alt="Show sidebar"><span>&nbsp;Show sidebar</span></button></nav>
 <main role="main">
@@ -78,10 +85,45 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="Operat
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- ======== NESTED CLASS SUMMARY ======== -->
+<li>
+<section class="nested-class-summary" id="nested-class-summary">
+<h2>Nested Class Summary</h2>
+<div class="caption"><span>Nested Classes</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Interface</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="OperatoreMisuraRepository.MisuraOperatore.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.persistenza">OperatoreMisuraRepository.MisuraOperatore</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Misura erogabile da un operatore.</div>
+</div>
+</div>
+</section>
+</li>
 <!-- ========== METHOD SUMMARY =========== -->
 <li>
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
+<div id="method-summary-table">
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab3" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab3', 3)" class="table-tab">Abstract Methods</button></div>
+<div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Method</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="OperatoreMisuraRepository.MisuraOperatore.html" title="class in it.unina.picus.utenze.interno.persistenza">OperatoreMisuraRepository.MisuraOperatore</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#diOperatore(java.util.UUID)" class="member-name-link">diOperatore</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="OperatoreMisuraRepository.MisuraOperatore.html" title="class in it.unina.picus.utenze.interno.persistenza">OperatoreMisuraRepository.MisuraOperatore</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#diOperatoriEsportabili()" class="member-name-link">diOperatoriEsportabili</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Misure di tutti gli operatori attivi o in attesa, lette in una volta per l'intero CSV.</div>
+</div>
+</div>
+</div>
+</div>
 <div class="inherited-list">
 <h3 id="methods-inherited-from-class-org.springframework.data.repository.CrudRepository">Methods inherited from interface&nbsp;org.springframework.data.repository.CrudRepository</h3>
 <code>count, delete, deleteAll, deleteAll, deleteAllById, deleteById, existsById, findById, save</code></div>
@@ -100,6 +142,38 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="Operat
 <div class="inherited-list">
 <h3 id="methods-inherited-from-class-org.springframework.data.repository.query.QueryByExampleExecutor">Methods inherited from interface&nbsp;org.springframework.data.repository.query.QueryByExampleExecutor</h3>
 <code>count, exists, findAll, findBy, findOne</code></div>
+</section>
+</li>
+</ul>
+</section>
+<section class="details">
+<ul class="details-list">
+<!-- ============ METHOD DETAIL ========== -->
+<li>
+<section class="method-details" id="method-detail">
+<h2>Method Details</h2>
+<ul class="member-list">
+<li>
+<section class="detail" id="diOperatoriEsportabili()">
+<h3>diOperatoriEsportabili</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Query("select m.id.accountId, m.id.misuraId\nfrom OperatoreMisuraJpa m join AccountJpa a on a.id = m.id.accountId\nwhere a.ruolo = OPERATORE and a.stato in (ATTIVO, IN_ATTESA_DI_ATTIVAZIONE)\n")
+</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="OperatoreMisuraRepository.MisuraOperatore.html" title="class in it.unina.picus.utenze.interno.persistenza">OperatoreMisuraRepository.MisuraOperatore</a>&gt;</span>&nbsp;<span class="element-name">diOperatoriEsportabili</span>()</div>
+<div class="block">Misure di tutti gli operatori attivi o in attesa, lette in una volta per l'intero CSV.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="diOperatore(java.util.UUID)">
+<h3>diOperatore</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Query("select m.id.accountId, m.id.misuraId from OperatoreMisuraJpa m where m.id.accountId = :account")
+</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="OperatoreMisuraRepository.MisuraOperatore.html" title="class in it.unina.picus.utenze.interno.persistenza">OperatoreMisuraRepository.MisuraOperatore</a>&gt;</span>&nbsp;<span class="element-name">diOperatore</span><wbr><span class="parameters">(@Param("account")
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</span></div>
+</div>
+</section>
+</li>
+</ul>
 </section>
 </li>
 </ul>

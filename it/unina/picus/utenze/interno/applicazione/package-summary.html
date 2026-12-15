@@ -146,6 +146,14 @@ riattivazione, cambio dell'email) prendono il lock dell'account e ne controllano
 <div class="block">App Android di PICUS (cartella <code>app/mobile</code>): nome del pacchetto e impronte SHA-256 dei certificati con cui
 è firmata.</div>
 </div>
+<div class="col-first even-row-color class-summary class-summary-tab1"><a href="ArchivioAnagraficaOperatori.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioAnagraficaOperatori</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab1">
+<div class="block">Porta verso la persistenza per l'anagrafica degli operatori, letta per il CSV del Banco.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ArchivioAnagraficaOperatori.AnagraficaOperatore.html" title="class in it.unina.picus.utenze.interno.applicazione">ArchivioAnagraficaOperatori.AnagraficaOperatore</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Dati di un operatore che il Banco ha inserito alla creazione: sono le colonne del CSV.</div>
+</div>
 <div class="col-first even-row-color class-summary class-summary-tab1"><a href="ArchivioAnagraficaOpt.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioAnagraficaOpt</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab1">
 <div class="block">Porta verso la persistenza per denominazione e comune di un'OPT, usata da <a href="AnagraficaOptBanco.html" title="interface in it.unina.picus.utenze.interno.applicazione"><code>AnagraficaOptBanco</code></a>.</div>
@@ -224,6 +232,14 @@ dopo il commit (<a href="AvvisiCambioCredenziali.html" title="class in it.unina.
 <div class="col-first even-row-color class-summary class-summary-tab2"><a href="CellaCsvOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">CellaCsvOpt</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Codifica reversibile dei campi che un foglio di calcolo può interpretare come formule.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="CellaMisure.html" title="class in it.unina.picus.utenze.interno.applicazione">CellaMisure</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">La cella <code>misure</code> del CSV degli operatori: codici di catalogo separati da virgola.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="CellaMisure.Lettura.html" title="class in it.unina.picus.utenze.interno.applicazione">CellaMisure.Lettura</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Cella divisa sulle virgole non protette.</div>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab2"><a href="CerimonieWebAuthn.html" title="class in it.unina.picus.utenze.interno.applicazione">CerimonieWebAuthn</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
@@ -338,25 +354,34 @@ primo livello: PICUS non prevede l'uso da frame di altre origini (WebAuthn Level
 <div class="block">Dispositivo su cui l'utente ha scelto di restare connesso (#532), come lo conserva l'<a href="ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.applicazione"><code>ArchivioDispositivi</code></a>:
 solo l'impronta del segreto del cookie, mai il segreto.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ElaborazioneRigaOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ElaborazioneRigaOpt</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ElaborazioneRigaOperatore.html" title="class in it.unina.picus.utenze.interno.applicazione">ElaborazioneRigaOperatore</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Una riga valida del CSV degli operatori, con le stesse regole del modulo «Nuovo operatore».</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ElaborazioneRigaOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ElaborazioneRigaOpt</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Applica una riga dell'importazione entro un confine transazionale indipendente.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ElaborazioneRigaOpt.Previsione.html" title="class in it.unina.picus.utenze.interno.applicazione">ElaborazioneRigaOpt.Previsione</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ElaborazioneRigaOpt.Previsione.html" title="class in it.unina.picus.utenze.interno.applicazione">ElaborazioneRigaOpt.Previsione</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
 <div class="block">Alla conferma si restituisce solo il risultato, senza il confronto riservato all'anteprima.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab1"><a href="ElencoAccountBanco.html" title="interface in it.unina.picus.utenze.interno.applicazione">ElencoAccountBanco</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab1">
+<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="ElencoAccountBanco.html" title="interface in it.unina.picus.utenze.interno.applicazione">ElencoAccountBanco</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab1">
 <div class="block">Elenco paginato degli account di OPT e operatori per il Banco, usato dalla pagina Account e dalla rubrica.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ElencoAccountBanco.RicercaAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">ElencoAccountBanco.RicercaAccount</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ElencoAccountBanco.RicercaAccount.html" title="class in it.unina.picus.utenze.interno.applicazione">ElencoAccountBanco.RicercaAccount</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
 <div class="block">Ricerca nell'elenco degli account.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab5"><a href="EmailNonDisponibileException.html" title="class in it.unina.picus.utenze.interno.applicazione">EmailNonDisponibileException</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab5">
+<div class="col-first odd-row-color class-summary class-summary-tab5"><a href="EmailNonDisponibileException.html" title="class in it.unina.picus.utenze.interno.applicazione">EmailNonDisponibileException</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab5">
 <div class="block">Il nuovo indirizzo appartiene già a un altro account, attivo, in attesa o revocato.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="EsportazioneOperatoriService.html" title="class in it.unina.picus.utenze.interno.applicazione">EsportazioneOperatoriService</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Genera in memoria l'anagrafica degli operatori per il Banco, con lo stesso tracciato del modello di importazione,
+senza conservare copie del file.</div>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab2"><a href="EsportazioneOptService.html" title="class in it.unina.picus.utenze.interno.applicazione">EsportazioneOptService</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
@@ -405,45 +430,54 @@ visualizzato e riferimento del profilo, con la sequenza dell'ultimo evento <code
 <div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">Passkey mostrata all'utente: nessun dato della credenziale.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ImportazioneOptService.html" title="class in it.unina.picus.utenze.interno.applicazione">ImportazioneOptService</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ImportazioneOperatoriService.html" title="class in it.unina.picus.utenze.interno.applicazione">ImportazioneOperatoriService</a></div>
 <div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Importazione degli operatori da CSV, come quella delle OPT: il Banco controlla il file senza scrivere nulla, poi
+conferma.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ImportazioneOptService.html" title="class in it.unina.picus.utenze.interno.applicazione">ImportazioneOptService</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Coordina l'importazione confermata dal Banco e raccoglie il report.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="ImportazioneOptService.Verifica.html" title="class in it.unina.picus.utenze.interno.applicazione">ImportazioneOptService.Verifica</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="ImportazioneOptService.Verifica.html" title="class in it.unina.picus.utenze.interno.applicazione">ImportazioneOptService.Verifica</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
 <div class="block">Separa i dati da mostrare al Banco dalle impronte riservate alla sessione.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="IndirizziRegistrati.html" title="class in it.unina.picus.utenze.interno.applicazione">IndirizziRegistrati</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="IndirizziRegistrati.html" title="class in it.unina.picus.utenze.interno.applicazione">IndirizziRegistrati</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Dice se un indirizzo appartiene a un account, in qualsiasi stato.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="InvioEmail.html" title="interface in it.unina.picus.utenze.interno.applicazione">InvioEmail</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab1">
+<div class="col-first even-row-color class-summary class-summary-tab1"><a href="InvioEmail.html" title="interface in it.unina.picus.utenze.interno.applicazione">InvioEmail</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab1">
 <div class="block">Porta delle email di utenze: link di attivazione dell'account e di recupero della password, avvisi dopo un cambio
 delle credenziali.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="InvitoOptAccodato.html" title="class in it.unina.picus.utenze.interno.applicazione">InvitoOptAccodato</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="InvitoOptAccodato.html" title="class in it.unina.picus.utenze.interno.applicazione">InvitoOptAccodato</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">Invito di un'OPT importata messo in coda nella transazione corrente: al commit
 <a href="ConsegnaInvitiImportazioneOpt.html" title="class in it.unina.picus.utenze.interno.applicazione"><code>ConsegnaInvitiImportazioneOpt</code></a> parte subito invece di aspettare il controllo periodico.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="LettoreCsvOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">LettoreCsvOpt</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="LettoreCsvOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">LettoreCsvOpt</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Legge il tracciato CSV delle OPT in tre passi: lettura del file con separatore e virgolette controllati, una
 riga per record con i suoi errori strutturali, poi i duplicati interni al file.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="LettoreCsvOpt.Riga.html" title="class in it.unina.picus.utenze.interno.applicazione">LettoreCsvOpt.Riga</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="LettoreCsvOpt.Riga.html" title="class in it.unina.picus.utenze.interno.applicazione">LettoreCsvOpt.Riga</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">Riga del tracciato con numero fisico iniziale, valori ed eventuali errori del file.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="LettoreVirgoletteCsv.html" title="class in it.unina.picus.utenze.interno.applicazione">LettoreVirgoletteCsv</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="LettoreVirgoletteCsv.html" title="class in it.unina.picus.utenze.interno.applicazione">LettoreVirgoletteCsv</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Rifiuta le virgolette fuori posizione che Commons CSV tratterebbe come testo letterale: dentro un campo non
 quotato oppure subito dopo la chiusura di un campo quotato.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab5"><a href="LinkRecuperoNonValidoException.html" title="class in it.unina.picus.utenze.interno.applicazione">LinkRecuperoNonValidoException</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab5">
+<div class="col-first odd-row-color class-summary class-summary-tab5"><a href="LinkRecuperoNonValidoException.html" title="class in it.unina.picus.utenze.interno.applicazione">LinkRecuperoNonValidoException</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab5">
 <div class="block">Il link di recupero non si può usare: non esiste, è scaduto, è già stato usato oppure l'account non è più attivo.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="MisureRichieste.html" title="class in it.unina.picus.utenze.interno.applicazione">MisureRichieste</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Le misure indicate da una riga del CSV degli operatori, lette dalla cella e confrontate con il catalogo.</div>
 </div>
 <div class="col-first odd-row-color class-summary class-summary-tab2"><a href="NormalizzatoreDatiOperatore.html" title="class in it.unina.picus.utenze.interno.applicazione">NormalizzatoreDatiOperatore</a></div>
 <div class="col-last odd-row-color class-summary class-summary-tab2">
@@ -710,16 +744,48 @@ da salvare.</div>
 <div class="col-last odd-row-color class-summary class-summary-tab1">
 <div class="block">Registrazione del token di Firebase dell'app sul dispositivo connesso della sessione (V81).</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab4"><a href="UsoVerificato.html" title="class in it.unina.picus.utenze.interno.applicazione">UsoVerificato</a></div>
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="TracciatoCsv.html" title="class in it.unina.picus.utenze.interno.applicazione">TracciatoCsv</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="block">Tracciato CSV del Banco con le sue colonne obbligatorie, letto e scritto con le stesse regole per OPT e operatori:
+UTF-8 con BOM, punto e virgola in scrittura, virgola o punto e virgola in lettura, virgolette controllate e celle
+protette dalle formule dei fogli di calcolo.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab1"><a href="TracciatoCsv.LetturaRiga.html" title="interface in it.unina.picus.utenze.interno.applicazione">TracciatoCsv.LetturaRiga</a>&lt;R&gt;</div>
+<div class="col-last odd-row-color class-summary class-summary-tab1">
+<div class="block">Converte un record nella riga del tracciato, con il numero della sua prima linea fisica.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="TracciatoCsv.Univoca.html" title="class in it.unina.picus.utenze.interno.applicazione">TracciatoCsv.Univoca</a>&lt;R&gt;</div>
 <div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Chiave che non può comparire in due righe dello stesso file.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="TracciatoCsvOperatori.html" title="class in it.unina.picus.utenze.interno.applicazione">TracciatoCsvOperatori</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="block">Il CSV degli operatori, uguale in esportazione e nel modello <code>/dati/modello-operatori.csv</code>: i campi del modulo
+«Nuovo operatore», con il comune come codice ISTAT, le misure come codici di catalogo separati da virgola
+(<a href="CellaMisure.html" title="class in it.unina.picus.utenze.interno.applicazione"><code>CellaMisure</code></a>), la tipologia come <code>interno</code> o <code>esterno</code> e <code>a_distanza</code> come <code>sì</code> o <code>no</code>.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="TracciatoCsvOperatori.Campi.html" title="class in it.unina.picus.utenze.interno.applicazione">TracciatoCsvOperatori.Campi</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Celle di una riga così come sono nel file, senza la protezione dalle formule.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="TracciatoCsvOperatori.Conversione.html" title="class in it.unina.picus.utenze.interno.applicazione">TracciatoCsvOperatori.Conversione</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
+<div class="block">Comando del modulo «Nuovo operatore» ricavato dalla riga.</div>
+</div>
+<div class="col-first even-row-color class-summary class-summary-tab4"><a href="TracciatoCsvOperatori.Riga.html" title="class in it.unina.picus.utenze.interno.applicazione">TracciatoCsvOperatori.Riga</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab4">
+<div class="block">Riga del file con il numero della sua prima linea fisica e gli errori trovati nel file.</div>
+</div>
+<div class="col-first odd-row-color class-summary class-summary-tab4"><a href="UsoVerificato.html" title="class in it.unina.picus.utenze.interno.applicazione">UsoVerificato</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab4">
 <div class="block">Uso di una passkey verificato da <a href="CerimonieWebAuthn.html" title="class in it.unina.picus.utenze.interno.applicazione"><code>CerimonieWebAuthn</code></a>: firma valida, utente verificato, contatore valido.</div>
 </div>
-<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="UtenzeService.html" title="class in it.unina.picus.utenze.interno.applicazione">UtenzeService</a></div>
-<div class="col-last odd-row-color class-summary class-summary-tab2">
+<div class="col-first even-row-color class-summary class-summary-tab2"><a href="UtenzeService.html" title="class in it.unina.picus.utenze.interno.applicazione">UtenzeService</a></div>
+<div class="col-last even-row-color class-summary class-summary-tab2">
 <div class="block">Consultazione degli account e dei profili per gli altri moduli.</div>
 </div>
-<div class="col-first even-row-color class-summary class-summary-tab2"><a href="ValidazioneAnagraficaOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ValidazioneAnagraficaOpt</a></div>
-<div class="col-last even-row-color class-summary class-summary-tab2">
+<div class="col-first odd-row-color class-summary class-summary-tab2"><a href="ValidazioneAnagraficaOpt.html" title="class in it.unina.picus.utenze.interno.applicazione">ValidazioneAnagraficaOpt</a></div>
+<div class="col-last odd-row-color class-summary class-summary-tab2">
 <div class="block">Regole dell'anagrafica di una OPT, comuni alla registrazione manuale e all'importazione da file: campi
 obbligatori, lunghezze massime, normalizzazione ed email.</div>
 </div>

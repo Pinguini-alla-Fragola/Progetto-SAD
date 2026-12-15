@@ -61,7 +61,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.agenti.interno.applicazione.DocumentiClient,it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,java.time.Clock)" tabindex="0">ServizioClientAssistenti(DocumentiClient, ServizioImpostazioniAssistenti, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.agenti.interno.applicazione.DocumentiClient,it.unina.picus.agenti.interno.applicazione.DocumentiCustoditi,it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,java.time.Clock)" tabindex="0">ServizioClientAssistenti(DocumentiClient, DocumentiCustoditi, ServizioImpostazioniAssistenti, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -87,8 +87,9 @@ loadScripts(document, 'script');</script>
 </span><span class="modifiers">public class </span><span class="element-name type-name-label">ServizioClientAssistenti</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Client degli assistenti riconosciuti da PICUS: niente registrazione dinamica, solo client che pubblicano il proprio
-documento a un indirizzo HTTPS di un dominio ammesso dal Banco. Il documento letto vale dieci minuti; un dominio tolto
-dall'elenco vale subito, anche per i documenti già letti.</div>
+documento a un indirizzo HTTPS di un dominio ammesso dal Banco, o il cui documento PICUS custodisce
+(<a href="DocumentiCustoditi.html" title="interface in it.unina.picus.agenti.interno.applicazione"><code>DocumentiCustoditi</code></a>). Il documento letto vale dieci minuti; un dominio tolto dall'elenco vale subito, anche
+per i documenti già letti e per quelli custoditi.</div>
 </div>
 </section>
 <section class="summary">
@@ -101,7 +102,8 @@ dall'elenco vale subito, anche per i documenti già letti.</div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.agenti.interno.applicazione.DocumentiClient,it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,java.time.Clock)" class="member-name-link">ServizioClientAssistenti</a><wbr>(<a href="DocumentiClient.html" title="interface in it.unina.picus.agenti.interno.applicazione">DocumentiClient</a>&nbsp;documenti,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.agenti.interno.applicazione.DocumentiClient,it.unina.picus.agenti.interno.applicazione.DocumentiCustoditi,it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,java.time.Clock)" class="member-name-link">ServizioClientAssistenti</a><wbr>(<a href="DocumentiClient.html" title="interface in it.unina.picus.agenti.interno.applicazione">DocumentiClient</a>&nbsp;documenti,
+ <a href="DocumentiCustoditi.html" title="interface in it.unina.picus.agenti.interno.applicazione">DocumentiCustoditi</a>&nbsp;custoditi,
  <a href="ServizioImpostazioniAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioImpostazioniAssistenti</a>&nbsp;impostazioni,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
@@ -148,10 +150,11 @@ dall'elenco vale subito, anche per i documenti già letti.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.agenti.interno.applicazione.DocumentiClient,it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.agenti.interno.applicazione.DocumentiClient,it.unina.picus.agenti.interno.applicazione.DocumentiCustoditi,it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,java.time.Clock)">
 <h3>ServizioClientAssistenti</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">ServizioClientAssistenti</span><wbr><span class="parameters">(<a href="DocumentiClient.html" title="interface in it.unina.picus.agenti.interno.applicazione">DocumentiClient</a>&nbsp;documenti,
+ <a href="DocumentiCustoditi.html" title="interface in it.unina.picus.agenti.interno.applicazione">DocumentiCustoditi</a>&nbsp;custoditi,
  <a href="ServizioImpostazioniAssistenti.html" title="class in it.unina.picus.agenti.interno.applicazione">ServizioImpostazioniAssistenti</a>&nbsp;impostazioni,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
 </div>
@@ -186,9 +189,9 @@ dall'elenco vale subito, anche per i documenti già letti.</div>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">registraTentativo</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;clientId)</span></div>
-<div class="block">Registra per il Banco il tentativo di collegare un assistente da un dominio non ammesso. Il nome si legge dal
-documento del client solo per il primo tentativo in sospeso da quel dominio, con le stesse protezioni dei
-documenti ammessi; se non si legge resta il dominio.</div>
+<div class="block">Registra per il Banco il tentativo di collegare un assistente da un dominio non ammesso. Il nome viene dal
+documento custodito, se c'è; altrimenti si legge dal documento del client solo per il primo tentativo in sospeso
+da quel dominio, con le stesse protezioni dei documenti ammessi; se non si legge resta il dominio.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - account che ha provato a collegarlo</dd>

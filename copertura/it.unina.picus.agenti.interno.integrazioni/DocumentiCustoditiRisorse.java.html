@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>DocumentiCustoditiRisorse.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.agenti.interno.integrazioni</a> &gt; <span class="el_source">DocumentiCustoditiRisorse.java</span></div><h1>DocumentiCustoditiRisorse.java</h1><pre class="source lang-java linenums">package it.unina.picus.agenti.interno.integrazioni;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.support.ResourcePatternResolver;
+import org.springframework.stereotype.Component;
+
+import it.unina.picus.agenti.interno.applicazione.DocumentiCustoditi;
+import it.unina.picus.agenti.interno.dominio.DocumentoClient;
+import it.unina.picus.agenti.interno.dominio.DocumentoClientNonValidoException;
+import it.unina.picus.agenti.interno.dominio.DominiAmmessi;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Documenti custoditi letti all'avvio dai file JSON in {@value #PERCORSO}, uno per assistente, con lo stesso formato e
+ * gli stessi controlli dei documenti pubblicati dai client. Un file non valido ferma l'avvio: un errore di
+ * configurazione si vede subito, non al primo collegamento.
+ */
+@Component
+class DocumentiCustoditiRisorse implements DocumentiCustoditi {
+
+    static final String PERCORSO = &quot;classpath*:agenti/documenti-custoditi/*.json&quot;;
+<span class="fc" id="L31">    private static final TypeReference&lt;Map&lt;String, Object&gt;&gt; OGGETTO = new TypeReference&lt;&gt;() {</span>
+    };
+
+    private final Map&lt;URI, DocumentoClient&gt; documenti;
+
+<span class="fc" id="L36">    DocumentiCustoditiRisorse(ResourcePatternResolver risorse) throws IOException {</span>
+<span class="fc" id="L37">        JsonMapper json = JsonMapper.builder().build();</span>
+<span class="fc" id="L38">        Map&lt;URI, DocumentoClient&gt; letti = new HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">        for (Resource risorsa : risorse.getResources(PERCORSO)) {</span>
+<span class="fc" id="L40">            DocumentoClient documento = leggi(risorsa, json);</span>
+<span class="fc bfc" id="L41" title="All 2 branches covered.">            if (letti.putIfAbsent(documento.clientId(), documento) != null) {</span>
+<span class="fc" id="L42">                throw new IllegalStateException(&quot;client_id ripetuto nei documenti custoditi: &quot; + documento.clientId());</span>
+            }
+        }
+<span class="fc" id="L45">        documenti = Map.copyOf(letti);</span>
+<span class="fc" id="L46">    }</span>
+
+    @Override
+    public Optional&lt;DocumentoClient&gt; documento(URI clientId) {
+<span class="fc" id="L50">        return Optional.ofNullable(documenti.get(clientId));</span>
+    }
+
+    private static DocumentoClient leggi(Resource risorsa, JsonMapper json) {
+<span class="fc" id="L54">        try (InputStream corpo = risorsa.getInputStream()) {</span>
+<span class="fc" id="L55">            Map&lt;String, Object&gt; campi = json.readValue(corpo, OGGETTO);</span>
+<span class="pc bpc" id="L56" title="1 of 2 branches missed.">            if (!(campi.get(&quot;client_id&quot;) instanceof String clientId)</span>
+<span class="fc bfc" id="L57" title="All 2 branches covered.">                    || !DominiAmmessi.indirizzoDocumento(URI.create(clientId))) {</span>
+<span class="fc" id="L58">                throw new DocumentoClientNonValidoException(&quot;client_id non è un indirizzo HTTPS&quot;);</span>
+            }
+<span class="fc" id="L60">            return DocumentoClient.leggi(URI.create(clientId), campi);</span>
+<span class="fc" id="L61">        } catch (IOException | JacksonException | IllegalArgumentException | DocumentoClientNonValidoException e) {</span>
+<span class="fc" id="L62">            throw new IllegalStateException(&quot;Documento custodito non leggibile: &quot; + risorsa.getDescription(), e);</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

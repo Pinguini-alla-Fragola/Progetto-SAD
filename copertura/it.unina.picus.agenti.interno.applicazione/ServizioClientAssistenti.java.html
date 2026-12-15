@@ -22,30 +22,34 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
  * Client degli assistenti riconosciuti da PICUS: niente registrazione dinamica, solo client che pubblicano il proprio
- * documento a un indirizzo HTTPS di un dominio ammesso dal Banco. Il documento letto vale dieci minuti; un dominio tolto
- * dall'elenco vale subito, anche per i documenti già letti.
+ * documento a un indirizzo HTTPS di un dominio ammesso dal Banco, o il cui documento PICUS custodisce
+ * ({@link DocumentiCustoditi}). Il documento letto vale dieci minuti; un dominio tolto dall'elenco vale subito, anche
+ * per i documenti già letti e per quelli custoditi.
  */
 @Service
 public class ServizioClientAssistenti {
 
-<span class="fc" id="L31">    private static final Logger LOG = LoggerFactory.getLogger(ServizioClientAssistenti.class);</span>
-<span class="fc" id="L32">    private static final Duration VALIDITA_DOCUMENTO = Duration.ofMinutes(10);</span>
+<span class="fc" id="L32">    private static final Logger LOG = LoggerFactory.getLogger(ServizioClientAssistenti.class);</span>
+<span class="fc" id="L33">    private static final Duration VALIDITA_DOCUMENTO = Duration.ofMinutes(10);</span>
     private static final int DOCUMENTI_IN_MEMORIA = 200;
 
     private final DocumentiClient documenti;
+    private final DocumentiCustoditi custoditi;
     private final ServizioImpostazioniAssistenti impostazioni;
     private final Clock clock;
-<span class="fc" id="L38">    private final CacheLimitata&lt;Letto&gt; validi = new CacheLimitata&lt;&gt;(DOCUMENTI_IN_MEMORIA);</span>
-<span class="fc" id="L39">    private final CacheLimitata&lt;Letto&gt; rifiutati = new CacheLimitata&lt;&gt;(DOCUMENTI_IN_MEMORIA);</span>
-<span class="fc" id="L40">    private final ConcurrentHashMap&lt;String, CompletableFuture&lt;Optional&lt;DocumentoClient&gt;&gt;&gt; inCorso =</span>
+<span class="fc" id="L40">    private final CacheLimitata&lt;Letto&gt; validi = new CacheLimitata&lt;&gt;(DOCUMENTI_IN_MEMORIA);</span>
+<span class="fc" id="L41">    private final CacheLimitata&lt;Letto&gt; rifiutati = new CacheLimitata&lt;&gt;(DOCUMENTI_IN_MEMORIA);</span>
+<span class="fc" id="L42">    private final ConcurrentHashMap&lt;String, CompletableFuture&lt;Optional&lt;DocumentoClient&gt;&gt;&gt; inCorso =</span>
             new ConcurrentHashMap&lt;&gt;();
-<span class="fc" id="L42">    private final Semaphore posti = new Semaphore(16);</span>
+<span class="fc" id="L44">    private final Semaphore posti = new Semaphore(16);</span>
 
-<span class="fc" id="L44">    ServizioClientAssistenti(DocumentiClient documenti, ServizioImpostazioniAssistenti impostazioni, Clock clock) {</span>
-<span class="fc" id="L45">        this.documenti = documenti;</span>
-<span class="fc" id="L46">        this.impostazioni = impostazioni;</span>
-<span class="fc" id="L47">        this.clock = clock;</span>
-<span class="fc" id="L48">    }</span>
+    ServizioClientAssistenti(DocumentiClient documenti, DocumentiCustoditi custoditi,
+<span class="fc" id="L47">            ServizioImpostazioniAssistenti impostazioni, Clock clock) {</span>
+<span class="fc" id="L48">        this.documenti = documenti;</span>
+<span class="fc" id="L49">        this.custoditi = custoditi;</span>
+<span class="fc" id="L50">        this.impostazioni = impostazioni;</span>
+<span class="fc" id="L51">        this.clock = clock;</span>
+<span class="fc" id="L52">    }</span>
 
     /**
      * Client con questo identificativo, se è ammesso e il suo documento è valido.
@@ -54,97 +58,108 @@ public class ServizioClientAssistenti {
      * @return il client; vuoto se il dominio non è ammesso o il documento non vale
      */
     public Optional&lt;DocumentoClient&gt; client(String clientId) {
-<span class="fc" id="L57">        URI indirizzo = indirizzo(clientId);</span>
-<span class="fc" id="L58">        DominiAmmessi ammessi = impostazioni.dominiAmmessi();</span>
-<span class="pc bpc" id="L59" title="1 of 4 branches missed.">        if (indirizzo == null || !ammessi.contains(indirizzo)) {</span>
-<span class="fc" id="L60">            return Optional.empty();</span>
+<span class="fc" id="L61">        URI indirizzo = indirizzo(clientId);</span>
+<span class="fc" id="L62">        DominiAmmessi ammessi = impostazioni.dominiAmmessi();</span>
+<span class="pc bpc" id="L63" title="1 of 4 branches missed.">        if (indirizzo == null || !ammessi.contains(indirizzo)) {</span>
+<span class="fc" id="L64">            return Optional.empty();</span>
         }
-<span class="fc" id="L62">        var lettura = new CompletableFuture&lt;Optional&lt;DocumentoClient&gt;&gt;();</span>
-<span class="fc" id="L63">        var avviata = inCorso.putIfAbsent(clientId, lettura);</span>
-<span class="pc bpc" id="L64" title="1 of 2 branches missed.">        if (avviata != null) {</span>
-<span class="nc" id="L65">            return avviata.join();</span>
+<span class="fc" id="L66">        Optional&lt;DocumentoClient&gt; custodito = custoditi.documento(indirizzo);</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">        if (custodito.isPresent()) {</span>
+<span class="fc" id="L68">            return custodito;</span>
+        }
+<span class="fc" id="L70">        var lettura = new CompletableFuture&lt;Optional&lt;DocumentoClient&gt;&gt;();</span>
+<span class="fc" id="L71">        var avviata = inCorso.putIfAbsent(clientId, lettura);</span>
+<span class="pc bpc" id="L72" title="1 of 2 branches missed.">        if (avviata != null) {</span>
+<span class="nc" id="L73">            return avviata.join();</span>
         }
         try {
-<span class="fc" id="L68">            var esito = consulta(indirizzo, ammessi);</span>
-<span class="fc" id="L69">            lettura.complete(esito);</span>
-<span class="fc" id="L70">            return esito;</span>
+<span class="fc" id="L76">            var esito = consulta(indirizzo, ammessi);</span>
+<span class="fc" id="L77">            lettura.complete(esito);</span>
+<span class="fc" id="L78">            return esito;</span>
         } finally {
-<span class="fc" id="L72">            lettura.complete(Optional.empty());</span>
-<span class="fc" id="L73">            inCorso.remove(clientId, lettura);</span>
+<span class="fc" id="L80">            lettura.complete(Optional.empty());</span>
+<span class="fc" id="L81">            inCorso.remove(clientId, lettura);</span>
         }
     }
 
     /**
-     * Registra per il Banco il tentativo di collegare un assistente da un dominio non ammesso. Il nome si legge dal
-     * documento del client solo per il primo tentativo in sospeso da quel dominio, con le stesse protezioni dei
-     * documenti ammessi; se non si legge resta il dominio.
+     * Registra per il Banco il tentativo di collegare un assistente da un dominio non ammesso. Il nome viene dal
+     * documento custodito, se c'è; altrimenti si legge dal documento del client solo per il primo tentativo in sospeso
+     * da quel dominio, con le stesse protezioni dei documenti ammessi; se non si legge resta il dominio.
      *
      * @param attore account che ha provato a collegarlo
      * @param clientId indirizzo del documento del client
      * @return {@code false} se l'indirizzo non è quello di un documento
      */
     public boolean registraTentativo(IdentitaAutenticata attore, String clientId) {
-<span class="fc" id="L87">        URI indirizzo = indirizzo(clientId);</span>
-<span class="pc bpc" id="L88" title="1 of 2 branches missed.">        if (indirizzo == null) {</span>
-<span class="nc" id="L89">            return false;</span>
+<span class="fc" id="L95">        URI indirizzo = indirizzo(clientId);</span>
+<span class="pc bpc" id="L96" title="1 of 2 branches missed.">        if (indirizzo == null) {</span>
+<span class="nc" id="L97">            return false;</span>
         }
         String host;
         try {
-<span class="fc" id="L93">            host = DominiAmmessi.normalizza(indirizzo.getHost());</span>
-<span class="nc" id="L94">        } catch (IllegalArgumentException e) {</span>
-<span class="nc" id="L95">            return false;</span>
-<span class="fc" id="L96">        }</span>
-<span class="fc" id="L97">        String nome = null;</span>
-<span class="pc bpc" id="L98" title="1 of 4 branches missed.">        if (!impostazioni.tentativoInSospeso(host) &amp;&amp; posti.tryAcquire()) {</span>
-            try {
-<span class="fc" id="L100">                nome = documenti.leggi(indirizzo, new DominiAmmessi(Set.of(host))).nome();</span>
-<span class="nc" id="L101">            } catch (RuntimeException e) {</span>
-<span class="nc" id="L102">                LOG.info(&quot;Documento del client non ammesso {} non letto&quot;, host);</span>
-            } finally {
-<span class="fc" id="L104">                posti.release();</span>
-            }
-        }
+<span class="fc" id="L101">            host = DominiAmmessi.normalizza(indirizzo.getHost());</span>
+<span class="nc" id="L102">        } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L103">            return false;</span>
+<span class="fc" id="L104">        }</span>
+<span class="fc" id="L105">        String nome = custoditi.documento(indirizzo).map(DocumentoClient::nome)</span>
+<span class="fc" id="L106">                .orElseGet(() -&gt; nomeLetto(indirizzo, host));</span>
 <span class="fc" id="L107">        impostazioni.registraTentativo(attore, host, nome);</span>
 <span class="fc" id="L108">        return true;</span>
     }
 
-    /** Un percorso inesistente non può espellere un documento valido dalla cache. */
-    private Optional&lt;DocumentoClient&gt; consulta(URI indirizzo, DominiAmmessi ammessi) {
-<span class="fc" id="L113">        String id = indirizzo.toString();</span>
-<span class="fc" id="L114">        Instant adesso = clock.instant();</span>
-<span class="fc" id="L115">        Letto valido = validi.get(id);</span>
-<span class="pc bpc" id="L116" title="1 of 4 branches missed.">        if (valido != null &amp;&amp; adesso.isBefore(valido.scadenza())) {</span>
-<span class="fc" id="L117">            return valido.documento();</span>
-        }
-<span class="fc" id="L119">        Letto errore = rifiutati.get(id);</span>
-<span class="pc bpc" id="L120" title="2 of 6 branches missed.">        if ((errore != null &amp;&amp; adesso.isBefore(errore.scadenza())) || !posti.tryAcquire()) {</span>
-<span class="fc" id="L121">            return Optional.empty();</span>
+    /** Nome dal documento pubblicato, solo al primo tentativo in sospeso dal dominio; {@code null} se non si legge. */
+    private String nomeLetto(URI indirizzo, String host) {
+<span class="pc bpc" id="L113" title="1 of 4 branches missed.">        if (impostazioni.tentativoInSospeso(host) || !posti.tryAcquire()) {</span>
+<span class="fc" id="L114">            return null;</span>
         }
         try {
-<span class="fc" id="L124">            var documento = Optional.of(documenti.leggi(indirizzo, ammessi));</span>
-<span class="fc" id="L125">            validi.put(id, new Letto(adesso.plus(VALIDITA_DOCUMENTO), documento));</span>
-<span class="fc" id="L126">            return documento;</span>
-<span class="fc" id="L127">        } catch (DocumentoClientNonValidoException e) {</span>
-<span class="fc" id="L128">            rifiutati.put(id, new Letto(adesso.plus(Duration.ofMinutes(2)), Optional.empty()));</span>
-<span class="fc" id="L129">            LOG.warn(&quot;Client {} non accettato: {}&quot;, indirizzo.getHost(), e.getMessage());</span>
-<span class="fc" id="L130">            return Optional.empty();</span>
+<span class="fc" id="L117">            return documenti.leggi(indirizzo, new DominiAmmessi(Set.of(host))).nome();</span>
+<span class="nc" id="L118">        } catch (RuntimeException e) {</span>
+<span class="nc" id="L119">            LOG.info(&quot;Documento del client non ammesso {} non letto&quot;, host);</span>
+<span class="nc" id="L120">            return null;</span>
         } finally {
-<span class="fc" id="L132">            posti.release();</span>
+<span class="fc" id="L122">            posti.release();</span>
+        }
+    }
+
+    /** Un percorso inesistente non può espellere un documento valido dalla cache. */
+    private Optional&lt;DocumentoClient&gt; consulta(URI indirizzo, DominiAmmessi ammessi) {
+<span class="fc" id="L128">        String id = indirizzo.toString();</span>
+<span class="fc" id="L129">        Instant adesso = clock.instant();</span>
+<span class="fc" id="L130">        Letto valido = validi.get(id);</span>
+<span class="pc bpc" id="L131" title="1 of 4 branches missed.">        if (valido != null &amp;&amp; adesso.isBefore(valido.scadenza())) {</span>
+<span class="fc" id="L132">            return valido.documento();</span>
+        }
+<span class="fc" id="L134">        Letto errore = rifiutati.get(id);</span>
+<span class="pc bpc" id="L135" title="2 of 6 branches missed.">        if ((errore != null &amp;&amp; adesso.isBefore(errore.scadenza())) || !posti.tryAcquire()) {</span>
+<span class="fc" id="L136">            return Optional.empty();</span>
+        }
+        try {
+<span class="fc" id="L139">            var documento = Optional.of(documenti.leggi(indirizzo, ammessi));</span>
+<span class="fc" id="L140">            validi.put(id, new Letto(adesso.plus(VALIDITA_DOCUMENTO), documento));</span>
+<span class="fc" id="L141">            return documento;</span>
+<span class="fc" id="L142">        } catch (DocumentoClientNonValidoException e) {</span>
+<span class="fc" id="L143">            rifiutati.put(id, new Letto(adesso.plus(Duration.ofMinutes(2)), Optional.empty()));</span>
+<span class="fc" id="L144">            LOG.warn(&quot;Client {} non accettato: {}&quot;, indirizzo.getHost(), e.getMessage());</span>
+<span class="fc" id="L145">            return Optional.empty();</span>
+        } finally {
+<span class="fc" id="L147">            posti.release();</span>
         }
     }
 
     private static URI indirizzo(String clientId) {
-<span class="pc bpc" id="L137" title="2 of 4 branches missed.">        if (clientId == null || clientId.length() &gt; 2048) {</span>
-<span class="nc" id="L138">            return null;</span>
+<span class="pc bpc" id="L152" title="2 of 4 branches missed.">        if (clientId == null || clientId.length() &gt; 2048) {</span>
+<span class="nc" id="L153">            return null;</span>
         }
         try {
-<span class="fc" id="L141">            URI uri = new URI(clientId);</span>
-<span class="pc bpc" id="L142" title="1 of 2 branches missed.">            return DominiAmmessi.indirizzoDocumento(uri) ? uri : null;</span>
-<span class="nc" id="L143">        } catch (URISyntaxException e) {</span>
-<span class="nc" id="L144">            return null;</span>
+<span class="fc" id="L156">            URI uri = new URI(clientId);</span>
+<span class="pc bpc" id="L157" title="1 of 2 branches missed.">            return DominiAmmessi.indirizzoDocumento(uri) ? uri : null;</span>
+<span class="nc" id="L158">        } catch (URISyntaxException e) {</span>
+<span class="nc" id="L159">            return null;</span>
         }
     }
 
-<span class="fc" id="L148">    private record Letto(Instant scadenza, Optional&lt;DocumentoClient&gt; documento) {}</span>
+<span class="fc" id="L163">    private record Letto(Instant scadenza, Optional&lt;DocumentoClient&gt; documento) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

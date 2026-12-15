@@ -104,7 +104,7 @@ public record DocumentoClient(URI clientId, String nome, List&lt;String&gt; redi
 
     private static void richiedeValore(Map&lt;String, Object&gt; json, String campo, String valore) {
 <span class="fc" id="L106">        Object elenco = json.get(campo);</span>
-<span class="pc bpc" id="L107" title="2 of 6 branches missed.">        if (elenco != null &amp;&amp; !(elenco instanceof List&lt;?&gt; valori &amp;&amp; valori.contains(valore))) {</span>
+<span class="pc bpc" id="L107" title="1 of 6 branches missed.">        if (elenco != null &amp;&amp; !(elenco instanceof List&lt;?&gt; valori &amp;&amp; valori.contains(valore))) {</span>
 <span class="fc" id="L108">            throw new DocumentoClientNonValidoException(campo + &quot; senza &quot; + valore);</span>
         }
 <span class="fc" id="L110">    }</span>
