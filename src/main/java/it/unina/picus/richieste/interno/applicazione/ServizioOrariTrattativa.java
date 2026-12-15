@@ -7,10 +7,9 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import it.unina.picus.catalogo.api.CatalogoApi.FasciaSettimanale;
-import it.unina.picus.catalogo.api.CatalogoApi.OffertaOpt;
 import it.unina.picus.catalogo.api.GestioneOffertaOptApi;
 import it.unina.picus.richieste.api.OrariTrattativaApi;
+import it.unina.picus.richieste.api.OrariTrattativaApi.FasciaOraria;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
@@ -34,7 +33,7 @@ class ServizioOrariTrattativa implements OrariTrattativaApi {
 
     /** {@inheritDoc} */
     @Override
-    public Optional<List<FasciaSettimanale>> orari(IdentitaAutenticata attore, UUID richiestaId) {
+    public Optional<List<FasciaOraria>> orari(IdentitaAutenticata attore, UUID richiestaId) {
         RegoleAccessoRichiesta.verificaRuoloTrattativa(attore);
         var pratica = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);
         RegoleAccessoRichiesta.parteNellaTrattativa(attore, pratica.soggetti());
@@ -45,9 +44,9 @@ class ServizioOrariTrattativa implements OrariTrattativaApi {
         if (erogatore.ruolo() != RuoloUtente.OPT) {
             return Optional.empty();
         }
-        return offerte.elencoOffertaOpt(attore, pratica.erogatoreId()).stream()
-                .filter(voce -> voce.misuraId() == pratica.misuraId())
-                .map(OffertaOpt::fasce)
-                .findFirst();
+        return offerte.orariOffertaOpt(attore, pratica.erogatoreId(), pratica.misuraId())
+                .map(fasce -> fasce.stream()
+                        .map(fascia -> new FasciaOraria(fascia.giorno(), fascia.inizio(), fascia.fine()))
+                        .toList());
     }
 }

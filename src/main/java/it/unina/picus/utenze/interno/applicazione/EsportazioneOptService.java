@@ -1,12 +1,9 @@
 package it.unina.picus.utenze.interno.applicazione;
 
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.OutputStreamWriter;
-import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
 
-import org.apache.commons.csv.CSVFormat;
-import org.apache.commons.csv.CSVPrinter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,7 +16,6 @@ import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 @Service
 public class EsportazioneOptService {
 
-    private static final CSVFormat FORMATO = CSVFormat.RFC4180.builder().setDelimiter(';').get();
     private final ArchivioAnagraficaOpt profili;
     private final RiferimentiCatalogo catalogo;
 
@@ -33,7 +29,7 @@ public class EsportazioneOptService {
      * Se manca un codice ISTAT non consegna un file parziale o non reimportabile.
      *
      * @param attore identità della sessione del Banco
-     * @return CSV UTF-8 con la stessa intestazione richiesta dal lettore
+     * @return CSV UTF-8 con BOM, con lo stesso tracciato del modello di importazione
      * @throws IOException se la generazione del file non riesce
      */
     @Transactional(readOnly = true)
@@ -41,18 +37,16 @@ public class EsportazioneOptService {
         RegoleAccessoUtenze.verificaBanco(attore);
         var righe = profili.anagraficheEsportabili();
         var codici = catalogo.codiciIstatComuni(righe.stream().map(AnagraficaCsv::comuneCodice).distinct().toList());
-        var file = new ByteArrayOutputStream();
-        try (var csv = new CSVPrinter(new OutputStreamWriter(file, StandardCharsets.UTF_8), FORMATO)) {
-            csv.printRecord(LettoreCsvOpt.COLONNE_OBBLIGATORIE);
-            for (var riga : righe) {
-                String istat = codici.get(riga.comuneCodice());
-                if (istat == null) {
-                    throw new IllegalStateException("Codice ISTAT non disponibile per l'esportazione delle OPT.");
-                }
-                csv.printRecord(CellaCsvOpt.scrivi(riga.codiceStruttura()), CellaCsvOpt.scrivi(riga.nome()),
-                        istat, CellaCsvOpt.scrivi(riga.email()));
-            }
+        var csv = righe.stream().map(riga -> List.of(riga.codiceStruttura(), riga.nome(),
+                istat(codici, riga.comuneCodice()), riga.email())).toList();
+        return LettoreCsvOpt.TRACCIATO.scrivi(csv);
+    }
+
+    private static String istat(Map<String, String> codici, String comuneCodice) {
+        String istat = codici.get(comuneCodice);
+        if (istat == null) {
+            throw new IllegalStateException("Codice ISTAT non disponibile per l'esportazione delle OPT.");
         }
-        return file.toByteArray();
+        return istat;
     }
 }

@@ -1,155 +1,107 @@
 <!doctype html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head><title>Manuale delle OPT</title></head>
+<head><title>Manuale · OPT</title></head>
 <body>
-<!--/* Capitolo del manuale d'uso per gli account delle organizzazioni partner (#422) e voci del suo indice. */-->
-
 <th:block th:fragment="indice">
-    <li><a href="#opt-calendario">Calendario degli appuntamenti</a></li>
-    <li><a href="#opt-richieste">Inviare una richiesta</a></li>
-    <li><a href="#opt-seguire">Seguire e annullare una richiesta</a></li>
-    <li><a href="#opt-disponibilita">Rispondere a una richiesta di disponibilità</a></li>
-    <li><a href="#opt-offerta">Offerta delle misure</a></li>
-    <li><a href="#opt-comunicazioni">Comunicazioni del Banco</a></li>
-    <li><a href="#opt-monitoraggio">Conteggi trimestrali</a></li>
-    <li><a href="#opt-profilo">Profilo e sede</a></li>
-    <li><a href="#opt-assistenti">Assistenti AI</a></li>
+    <li><a href="#opt-calendario"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#calendar"></use></svg>Calendario</a></li>
+    <li><a href="#opt-richieste"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#plus"></use></svg>Nuova richiesta</a></li>
+    <li><a href="#opt-seguire"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#send"></use></svg>Richieste inviate</a></li>
+    <li><a href="#opt-disponibilita"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#bell"></use></svg>Disponibilità</a></li>
+    <li><a href="#opt-pratiche"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#case"></use></svg>Pratiche assegnate</a></li>
+    <li><a href="#opt-offerta"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#requests"></use></svg>Offerta delle misure</a></li>
+    <li><a href="#opt-comunicazioni"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#mail"></use></svg>Comunicazioni</a></li>
+    <li><a href="#opt-monitoraggio"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#chart"></use></svg>Conteggi trimestrali</a></li>
+    <li><a href="#opt-profilo"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#profile"></use></svg>Profilo e sede</a></li>
+    <li><a href="#opt-assistenti"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#assistente"></use></svg>Assistenti AI</a></li>
 </th:block>
 
 <th:block th:fragment="capitolo">
-<section id="opt-calendario" class="manuale-sezione" aria-labelledby="opt-calendario-titolo">
-    <h2 id="opt-calendario-titolo">Calendario degli appuntamenti</h2>
-    <p>
-        <a href="/opt/dashboard#calendario">«Calendario»</a> è la prima pagina dell’area. Mostra gli appuntamenti
-        delle richieste che il Banco ti ha assegnato da erogare e quelli fissati per le richieste che hai inviato tu:
-        questi ultimi hanno l’etichetta «Richiesta inviata da te», con chi eroga la misura e il referente. Con
-        «Da erogare» e «Richieste inviate da te» vedi solo gli uni o gli altri.
-    </p>
-    <p>
-        Gli appuntamenti confermati dal Banco hanno il bordo pieno; quelli con una data ancora da confermare hanno il
-        bordo tratteggiato. Scegli un giorno per vederne gli appuntamenti; sotto trovi i prossimi. Ogni appuntamento
-        apre la sua richiesta. Sul telefono vedi una settimana alla volta: «Mostra tutto il mese» apre il mese intero.
-    </p>
-</section>
+<th:block th:replace="~{aiuto/manuale-comune :: calendario(${area})}"></th:block>
 
-<section id="opt-richieste" class="manuale-sezione" aria-labelledby="opt-richieste-titolo">
+<section id="opt-richieste" class="manuale-sezione"
+         aria-labelledby="opt-richieste-titolo">
     <h2 id="opt-richieste-titolo">Inviare una richiesta</h2>
-    <p>
-        Chiedi al Banco una misura di accompagnamento per una persona o un nucleo che segui. Parti da
-        <a href="/opt/dashboard#richieste">«Richieste» › «Richieste inviate»</a> e scegli «Nuova richiesta».
-    </p>
-    <ol class="manuale-passi">
-        <li>Scegli la misura di accompagnamento.</li>
-        <li>Indica se il destinatario è una persona o un nucleo familiare. Per un nucleo puoi indicare quante
-            persone hanno bisogno della misura, anche meno dei componenti.</li>
-        <li>Scrivi le prime lettere del comune di intervento e sceglilo dall’elenco.</li>
-        <li>Se serve, descrivi il bisogno in al massimo 1000 caratteri, senza dati personali.</li>
-        <li>Scegli «Invia richiesta». La richiesta arriva al Banco in stato Creata; «Apri dettaglio» la mostra.</li>
-    </ol>
-    <p class="manuale-esempio">
-        <strong>Esempio.</strong> Misura «Sostegno scolastico», nucleo familiare, 2 persone, comune Pozzuoli,
-        descrizione «Due ragazzi delle medie, aiuto nei compiti due pomeriggi a settimana».
-    </p>
-    <p>
-        Se la descrizione non si può compilare per un disservizio temporaneo, puoi inviare la richiesta senza
-        descrizione.
-    </p>
+    <p>Apri <b>Richieste → Richieste inviate → Nuova richiesta</b>. Puoi chiedere una misura per una persona
+        o per un nucleo familiare.</p>
+    <h3>Esempio di compilazione</h3>
+    <dl>
+        <dt>Misura</dt><dd>Sostegno scolastico</dd>
+        <dt>Destinatario</dt><dd>Nucleo familiare</dd>
+        <dt>Persone a cui serve la misura</dt><dd>2</dd>
+        <dt>Comune di intervento</dt><dd>Pozzuoli</dd>
+        <dt>Descrizione del bisogno</dt><dd>Serve aiuto con i compiti per due ragazzi, due pomeriggi alla
+            settimana.</dd>
+    </dl>
+    <p>Scrivi le prime lettere del comune e selezionalo dall’elenco. Per un nucleo puoi indicare solo le
+        persone che hanno bisogno del servizio.</p>
+    <p>La descrizione è facoltativa. Evita nomi, indirizzi, numeri di telefono e altri dettagli che
+        permettano di riconoscere le persone.</p>
+    <h3>Controlla l’invio</h3>
+    <p>Seleziona <b>Invia richiesta</b>. La pratica compare in <a href="/opt/dashboard?vista=mie#richieste">Richieste
+        inviate</a> con lo stato <b>Creata</b>. Scegli <b>Apri dettaglio</b> per consultarla.</p>
+    <p class="manuale-esempio"><strong>La connessione si è interrotta?</strong> Prima di inviare di nuovo,
+        verifica se la pratica è già in <b>Richieste inviate</b>. Così eviti di creare un duplicato.</p>
 </section>
 
-<section id="opt-seguire" class="manuale-sezione" aria-labelledby="opt-seguire-titolo">
-    <h2 id="opt-seguire-titolo">Seguire e annullare una richiesta</h2>
-    <p>
-        «Richieste inviate» elenca le tue richieste con lo stato. Il dettaglio mostra a che punto è il Banco: in
-        attesa della presa in carico, alla ricerca di un erogatore, con l’erogatore trovato o con l’appuntamento
-        confermato. Ricevi una notifica quando l’accordo è confermato o se il Banco rifiuta la richiesta.
-    </p>
-    <p>
-        Quando la richiesta è Confermata il dettaglio riporta data, ora, luogo o link e referente
-        dell’appuntamento: comunicali tu alla persona assistita.
-    </p>
-    <p>
-        Per annullare, nel dettaglio apri il menu ⋯ e scegli «Annulla la richiesta», scrivi il motivo e conferma con
-        «Annulla la richiesta». Il motivo è facoltativo solo finché il Banco non l’ha presa in carico. Il Banco e
-        l’eventuale erogatore ricevono un avviso.
-    </p>
-    <p>
-        Se la richiesta è annullata, o il Banco non trova chi possa erogare la misura, il dettaglio mostra l’esito e
-        «Invia nuova richiesta», che apre il modulo per una nuova richiesta.
-    </p>
+<section id="opt-seguire" class="manuale-sezione"
+         aria-labelledby="opt-seguire-titolo">
+    <h2 id="opt-seguire-titolo">Seguire una richiesta</h2>
+    <p>In <b>Richieste → Richieste inviate</b> apri la
+        pratica per vedere a che punto è.</p>
+    <dl>
+        <dt>Creata</dt><dd>Il Banco ha ricevuto la richiesta.</dd>
+        <dt>Presa in carico</dt><dd>Il Banco cerca un erogatore.</dd>
+        <dt>In programmazione</dt><dd>L’erogatore è stato scelto. L’appuntamento è da fissare.</dd>
+        <dt>Confermata</dt><dd>Comunica alla persona assistita la data, l’ora, il luogo o il link e il
+            referente.</dd>
+    </dl>
+    <h3>Se la richiesta va annullata</h3>
+    <p>Apri il menu con i tre puntini e scegli <b>Annulla la richiesta</b>. Scrivi il motivo e conferma. Il
+        motivo è facoltativo solo prima della presa in carico.</p>
+    <p class="manuale-esempio"><strong>Serve un nuovo intervento?</strong> Se la richiesta è stata annullata
+        o il Banco non ha trovato un erogatore, apri il dettaglio e scegli <b>Invia nuova richiesta</b>.</p>
 </section>
 
-<section th:replace="~{aiuto/manuale-comune :: rispostaDisponibilita('opt', 'opt-disponibilita')}"></section>
+<th:block th:replace="~{aiuto/manuale-comune :: rispondere(${area})}"></th:block>
 
-<section id="opt-offerta" class="manuale-sezione" aria-labelledby="opt-offerta-titolo">
+<th:block th:replace="~{aiuto/manuale-comune :: pratiche(${area})}"></th:block>
+
+<section id="opt-offerta" class="manuale-sezione"
+         aria-labelledby="opt-offerta-titolo">
     <h2 id="opt-offerta-titolo">Offerta delle misure</h2>
-    <p>
-        L’offerta dice al Banco quali misure potete erogare. In <a href="/opt/dashboard#offerta">«Offerta» ›
-        «Dichiara misure»</a> spunta con un clic una o più misure e scegli chi le eroga, la vostra organizzazione o un
-        professionista esterno. Per ogni misura indica almeno un giorno e gli orari di inizio e fine, poi salva.
-        In «Offerta attuale» scegli «Modifica orari» oppure «Completa orari» per le misure senza orari.
-        «Ritira» toglie la misura dall’offerta dopo una conferma.
-    </p>
-    <p class="manuale-esempio">
-        Se il lunedì aprite dalle 09:00 alle 11:00 e dalle 14:00 alle 16:00, inserisci il primo intervallo,
-        scegli «Aggiungi fascia» e inserisci il secondo per lo stesso lunedì. La pausa resta libera.
-    </p>
-    <p>
-        Quando proponi al Banco una data alternativa, cerca il pallino verde accanto ai giorni di erogazione
-        e gli orari sottolineati. Puoi anche scrivere un orario diverso e inviare la controproposta dopo averlo verificato.
-    </p>
-</section>
-
-<section th:replace="~{aiuto/manuale-comune :: comunicazioniRicevute('opt', 'opt-comunicazioni')}"></section>
-
-<section id="opt-monitoraggio" class="manuale-sezione" aria-labelledby="opt-monitoraggio-titolo">
-    <h2 id="opt-monitoraggio-titolo">Conteggi trimestrali</h2>
-    <p>
-        Ogni trimestre concluso dichiari al Banco i numeri delle attività svolte, con le stesse voci della scheda degli
-        operatori ma senza dati personali, ore e costi. Si inviano una volta per trimestre.
-    </p>
-    <ol class="manuale-passi">
-        <li>In <a href="/opt/dashboard#monitoraggio">«Conteggi» › «Compila»</a> scegli anno e trimestre: si
-            propone l’ultimo concluso.</li>
-        <li>Scrivi nuclei familiari, destinatari finali, fasce d’età e «di cui». Scrivi 0 dove non hai nulla da
-            dichiarare. Le fasce d’età devono fare donne più uomini e ogni «di cui» non può superare i destinatari
-            finali: il modulo lo controlla mentre scrivi.</li>
-        <li>Scegli «Invia i conteggi».</li>
+    <p>Indica al Banco le misure che la tua organizzazione può erogare e, per ciascuna, i giorni e le ore in cui
+        è disponibile.</p>
+    <ol>
+        <li>Apri <a href="/opt/dashboard#offerta">Offerta</a> e seleziona la scheda <b>Dichiara misure</b>.</li>
+        <li>Seleziona le misure da aggiungere. Sotto l’elenco compaiono <b>Chi le eroga?</b>, dove scegli fra la
+            tua organizzazione e un professionista esterno, e <b>Orari</b>, con una voce per ogni misura.</li>
+        <li>Per ogni voce scegli <b>Aggiungi</b>: si apre un pannello laterale con la settimana. Attiva i giorni di
+            apertura, scrivi l’ora di inizio e quella di fine, poi seleziona <b>Salva orari</b>.</li>
+        <li>Quando tutte le misure hanno i loro orari seleziona <b>Salva nell’offerta</b>.</li>
     </ol>
-    <p class="manuale-esempio">
-        <strong>Esempio.</strong> 3º trimestre 2026: 10 nuclei incontrati, di cui 2 accompagnati ai servizi pubblici;
-        5 donne e 4 uomini, che nelle fasce d’età fanno 2 + 3 + 4 + 0 = 9.
-    </p>
-    <p>
-        «Conteggi inviati» elenca i trimestri già inviati: una riga li riapre, l’icona di download li scarica in
-        Excel. Se il Banco ha aperto le rettifiche, scegli «Rettifica», correggi i numeri e scegli «Salva la
-        rettifica» entro la scadenza fissata dal Banco, oppure «Annulla».
-    </p>
-    <p>
-        Si inviano per la prima volta solo i conteggi dell’ultimo trimestre concluso. Se hai saltato un trimestre
-        precedente, chiedi al Banco di aprire le rettifiche dei conteggi delle OPT: finché restano aperte, in «Compila»
-        puoi scegliere anche quel trimestre e inviarne i conteggi. Quando il Banco le chiude, il trimestre non si può
-        più inviare.
-    </p>
+    <p class="manuale-esempio"><strong>Come inserire una pausa</strong> Se il lunedì aprite dalle 9 alle 11 e
+        dalle 14 alle 16, scrivi la prima fascia, scegli <b>Fascia</b> per aggiungerne un’altra nello stesso giorno
+        e scrivi la seconda. Due fasce che si toccano, come 9–12 e 12–13, vengono salvate come una sola.</p>
+    <h3>Risparmia tempo con le copie</h3>
+    <p><b>Copia</b>, accanto a un giorno, riporta i suoi orari su altri giorni: per esempio <b>Feriali</b> li
+        estende dal lunedì al venerdì. <b>Parti dagli orari di</b>, in cima al pannello, prende gli orari di
+        un’altra misura con <b>Copia qui</b>. Ogni misura conserva comunque i suoi orari, che puoi correggere.</p>
+    <h3>Aggiorna l’offerta</h3>
+    <p>In <b>Offerta attuale</b> ogni misura mostra i suoi orari: selezionali, oppure scegli <b>Modifica</b>, per
+        riaprire il pannello. Con <b>Diretta</b> e <b>Professionista esterno</b> cambi chi la eroga. Se non offrite
+        più una misura, apri <b>⋯</b>, scegli <b>Ritira</b> e conferma.</p>
+    <details>
+        <summary>Il pannello dice che gli orari sono cambiati in un’altra scheda</summary>
+        <p>Qualcuno ha salvato altri orari per la stessa misura mentre lavoravi. Controlla quelli che hai scritto
+            e seleziona di nuovo <b>Salva orari</b> per sostituirli.</p>
+    </details>
 </section>
 
-<section id="opt-profilo" class="manuale-sezione" aria-labelledby="opt-profilo-titolo">
-    <h2 id="opt-profilo-titolo">Profilo e sede</h2>
-    <p>
-        Apri «Profilo» dal menu dell’account. Denominazione e comune li gestisce il Banco: per correggerli, o per
-        cambiare l’email di accesso, contattalo. Il resto lo salvi insieme con «Salva il profilo».
-    </p>
-    <ul>
-        <li>«Cambia foto» carica l’immagine che il Banco vede sulla mappa degli erogatori: PNG o JPEG fino a
-            2 MB.</li>
-        <li>In «Indirizzo della sede» scrivi la via e scegli l’indirizzo dall’elenco, con il numero civico. Gli
-            indirizzi arrivano da OpenStreetMap, attraverso il servizio Photon, che riceve solo il testo che scrivi e
-            il tuo comune. Finché la sede manca, il Banco non vi vede sulla mappa.</li>
-        <li>In «Referente» indica la persona che il Banco può contattare: nome e cognome, e se vuoi il telefono.
-            Gli avvisi del Banco arrivano all’email dell’account.</li>
-        <li>In «Passkey» trovi le passkey dell’organizzazione. Ognuna ha un nome, che cambi con «Rinomina». Per
-            aggiungerne o eliminarne una, conferma con la password dell’account.</li>
-    </ul>
-</section>
+<th:block th:replace="~{aiuto/manuale-comune :: leggere(${area})}"></th:block>
+
+<th:block th:replace="~{aiuto/manuale-comune :: trimestre(${area}, 'opt-monitoraggio')}"></th:block>
+
+<th:block th:replace="~{aiuto/manuale-comune :: profilo(${area})}"></th:block>
 
 <section th:replace="~{aiuto/manuale-comune :: assistenti('opt', 'opt-assistenti')}"></section>
 </th:block>

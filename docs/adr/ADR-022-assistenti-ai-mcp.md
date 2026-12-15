@@ -1,7 +1,7 @@
 # ADR-022: Gli assistenti AI si collegano a PICUS con un server MCP interno
 
 - **Stato** Proposta
-- **Data di registrazione** 2026-12-13, aggiornata il 2026-12-14
+- **Data di registrazione** 2026-12-13, aggiornata il 2026-12-15
 - **Riferimenti** [ADR-001](ADR-001-monolite-modulare-mvc.md) · [ADR-008](ADR-008-chiusura-sessioni-revoca-password.md) · [ADR-013](ADR-013-resta-connesso-sul-dispositivo.md) · [ADR-014](ADR-014-rendicontazione-servizio-separato.md) · [QS-03](../quality-scenarios/QS-03-performance.md) · [QS-15](../quality-scenarios/QS-15-privacy-assistenti.md) · [QS-16](../quality-scenarios/QS-16-azioni-assistenti.md) · [QS-17](../quality-scenarios/QS-17-isolamento-assistenti.md) · [QS-18](../quality-scenarios/QS-18-carico-assistenti.md) · [QS-19](../quality-scenarios/QS-19-spegnimento-assistenti.md) · [QS-20](../quality-scenarios/QS-20-registro-assistenti.md) · specifica MCP 2026-07-28
 
 ## Problema
@@ -28,6 +28,17 @@ l’API delle notifiche del modulo `comunicazioni`) e ArchUnit lo controlla.
   Si riconoscono dal documento pubblicato al loro `client_id` (Client ID
   Metadata Document); niente registrazione dinamica. Il documento vale solo se
   il suo host è tra gli assistenti ammessi dal Banco e acceso.
+  Per un assistente che non pubblica un documento e non sa registrarsi da
+  solo, ma accetta un `client_id` scritto a mano (Muse di Meta), PICUS
+  custodisce il documento in `agenti/documenti-custoditi/*.json`, con lo
+  stesso formato e gli stessi controlli: il `client_id` sta sul dominio
+  dell’assistente, gli indirizzi di ritorno sono solo i suoi e il Banco deve
+  comunque ammetterne il dominio. Il documento custodito non si legge dalla
+  rete; un file non valido ferma l’avvio. Solo un documento custodito può
+  dichiarare `origini_completamento`, le origini HTTPS a cui l’assistente
+  rimanda il browser dopo il ritorno (per Muse `https://muse.ai`): la pagina
+  di consenso le aggiunge a `form-action`, che Chrome applica a tutta la
+  catena di redirect.
   Ogni IP ha 180 richieste OAuth al minuto e quattro simultanee. Per i
   documenti si condividono le letture in corso, fino a 16 indirizzi insieme.
   Due cache LRU da 200 voci distinguono documenti validi (10 minuti) ed
@@ -64,6 +75,17 @@ l’API delle notifiche del modulo `comunicazioni`) e ArchUnit lo controlla.
 - **Ambiti.** `picus.lettura` serve sempre; `picus.azioni` è facoltativo nel
   consenso. Uno strumento di azione chiamato senza `picus.azioni` riceve
   `403 insufficient_scope`, così il client lo chiede all’utente (step-up).
+- **Un collegamento per assistente.** Ogni account ha al più un collegamento
+  aperto per `client_id`. Un nuovo consenso dello stesso assistente, per
+  esempio lo step-up che aggiunge `picus.azioni`, chiude i precedenti nella
+  stessa transazione. Due consensi contemporanei si mettono in fila con un
+  blocco consultivo per account e client, così il secondo chiude il primo.
+  V96 chiude i doppioni già salvati e aggiunge un indice univoco parziale
+  sui collegamenti non revocati: se un inserimento lo viola, lo scambio del
+  codice risponde `invalid_grant` e il client ricomincia. La scheda
+  «Assistenti AI» mostra così una riga per assistente, con i permessi
+  dell’ultimo consenso. La pagina che il browser mostra dopo «Collega» è del
+  client (spesso un server locale su `127.0.0.1`), non di PICUS.
 - **Controlli a ogni chiamata.** `/mcp` ha una catena di filtri propria: solo
   `Authorization: Bearer`, niente cookie né CSRF, `Origin` di PICUS o assente.
   Dopo la firma, ogni chiamata controlla che il collegamento sia aperto,
@@ -229,6 +251,12 @@ l’API delle notifiche del modulo `comunicazioni`) e ArchUnit lo controlla.
   controllare, ma costringe a cambiare app per ogni risposta. La conferma in
   chat dà la stessa garanzia, perché la chiede PICUS e il testo lo scrive
   PICUS; il Banco può comunque scegliere «Sempre in PICUS».
+- **Registrazione dinamica (RFC 7591) per gli assistenti senza documento.**
+  Avrebbe collegato Muse senza un `client_id` scritto a mano, ma apre un
+  endpoint pubblico che crea client su richiesta di chiunque: servirebbero una
+  tabella, limiti e pulizia, e il dominio del client non sarebbe più
+  verificabile dal suo identificativo. Un documento custodito per ogni
+  assistente noto costa un file JSON.
 - **Domini dei client scritti a mano dal Banco.** Il Banco doveva conoscere
   il dominio esatto di ogni assistente prima che qualcuno provasse a
   collegarlo. I tentativi bloccati gli mostrano invece il sito e il nome

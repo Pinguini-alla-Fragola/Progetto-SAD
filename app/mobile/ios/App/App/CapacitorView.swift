@@ -44,9 +44,14 @@ final class PicusViewController: CAPBridgeViewController {
             fondoBarraDiStato.trailingAnchor.constraint(equalTo: webView.trailingAnchor),
             fondoBarraDiStato.bottomAnchor.constraint(equalTo: webView.safeAreaLayoutGuide.topAnchor)
         ])
-        // WebKit ricava il colore dallo sfondo di <html> e <body> della pagina aperta.
+        // WebKit ricava il colore dallo sfondo di <html> e <body> della pagina aperta. Lo prendono anche la WebView e
+        // il suo scorrimento: Capacitor, senza un colore configurato, usa quello di sistema, nero con l'iPhone in
+        // modalità scura, che si vede sotto la pagina quando rimbalza e nel margine della barretta della Home.
         coloreDellaPagina = webView.observe(\.underPageBackgroundColor, options: [.initial, .new]) { [weak self] vista, _ in
-            self?.fondoBarraDiStato.backgroundColor = vista.underPageBackgroundColor
+            let colore = vista.underPageBackgroundColor
+            self?.fondoBarraDiStato.backgroundColor = colore
+            vista.backgroundColor = colore
+            vista.scrollView.backgroundColor = colore
         }
         // Da iOS 26 il sistema sfuma in grigio il contenuto che scorre sotto la barra di stato: con la striscia
         // piena non serve, e sopra di lei resterebbe una sfumatura grigia.

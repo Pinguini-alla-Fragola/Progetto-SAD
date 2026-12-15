@@ -19,8 +19,11 @@ import java.util.regex.Pattern;
  * @param clientId indirizzo del documento, che è anche l'identificativo del client
  * @param nome nome da mostrare a chi dà il consenso; senza nome nel documento, l'host del client
  * @param redirectUris indirizzi a cui il client riceve il codice di autorizzazione
+ * @param originiCompletamento origini HTTPS a cui l'assistente rimanda il browser dopo il ritorno, per completare il
+ *        collegamento; le dichiara solo un documento custodito da PICUS, mai uno letto dalla rete
  */
-public record DocumentoClient(URI clientId, String nome, List<String> redirectUris) {
+public record DocumentoClient(URI clientId, String nome, List<String> redirectUris,
+        List<String> originiCompletamento) {
 
     /** Lunghezza massima del nome mostrato nel consenso. */
     public static final int NOME_MASSIMO = 80;
@@ -33,6 +36,39 @@ public record DocumentoClient(URI clientId, String nome, List<String> redirectUr
 
     public DocumentoClient {
         redirectUris = List.copyOf(redirectUris);
+        originiCompletamento = List.copyOf(originiCompletamento);
+    }
+
+    /**
+     * Client senza origini di completamento, come tutti quelli letti dalla rete.
+     *
+     * @param clientId indirizzo del documento
+     * @param nome nome da mostrare a chi dà il consenso
+     * @param redirectUris indirizzi a cui il client riceve il codice di autorizzazione
+     */
+    public DocumentoClient(URI clientId, String nome, List<String> redirectUris) {
+        this(clientId, nome, redirectUris, List.of());
+    }
+
+    /**
+     * Lo stesso client con le origini a cui rimanda il browser dopo il ritorno.
+     *
+     * @param valore elenco di origini HTTPS, solo schema, host ed eventuale porta; {@code null} se non ce ne sono
+     * @return il client con le origini
+     * @throws DocumentoClientNonValidoException se l'elenco non è fatto di origini HTTPS
+     */
+    public DocumentoClient conOriginiCompletamento(Object valore) {
+        if (valore == null) {
+            return this;
+        }
+        if (!(valore instanceof List<?> elenco) || elenco.size() > REDIRECT_MASSIMI) {
+            throw new DocumentoClientNonValidoException("origini di completamento non valide");
+        }
+        List<String> origini = new ArrayList<>();
+        for (Object voce : elenco) {
+            origini.add(origineHttps(voce));
+        }
+        return new DocumentoClient(clientId, nome, redirectUris, origini);
     }
 
     /**
@@ -122,6 +158,17 @@ public record DocumentoClient(URI clientId, String nome, List<String> redirectUr
             redirect.add(indirizzo);
         }
         return redirect;
+    }
+
+    private static String origineHttps(Object voce) {
+        URI uri = voce instanceof String testo ? uri(testo) : null;
+        boolean origine = uri != null && "https".equals(uri.getScheme()) && uri.getHost() != null
+                && uri.getRawUserInfo() == null && uri.getRawPath().isEmpty() && uri.getRawQuery() == null
+                && uri.getRawFragment() == null;
+        if (!origine) {
+            throw new DocumentoClientNonValidoException("origine di completamento non HTTPS");
+        }
+        return uri.toString().toLowerCase(Locale.ROOT);
     }
 
     private static boolean redirectAmmesso(String indirizzo) {
