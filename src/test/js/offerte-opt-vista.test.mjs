@@ -773,11 +773,17 @@ test('lato OPT: se dopo il 404 anche la rilettura non riesce, restano entrambi i
     const ui = await preparaVistaOpt(t, server);
     server.offerte['opt-a'].delete('1');
     server.vietata = 'opt-a';
+    const vecchiaRiga = ui.riga(1);
 
     await ui.pulsante(1, 'Professionista esterno').dispatch('click');
 
     assert.match(ui.esitoLista.textContent, /^Questa misura non è più nell’offerta: nessuna modifica salvata\. \S/);
     assert.equal(ui.esitoLista.classList.contains('picus-errore'), true);
+    // La vecchia riga resta in pagina: la sua attesa si chiude, senza puntini.
+    const esitoRiga = vecchiaRiga.querySelector('.picus-esito');
+    assert.ok(esitoRiga, 'la riga ha il suo esito');
+    assert.equal(esitoRiga.getAttribute('aria-busy'), null);
+    assert.equal(esitoRiga.querySelector('.puntini'), null);
 });
 
 test('lato OPT: annullando la conferma il ritiro non parte e la misura resta nell’offerta', async t => {

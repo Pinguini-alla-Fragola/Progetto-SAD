@@ -267,8 +267,13 @@ class OffertaOpt {
                 await this.cambiaModalita(id, prossimoValore);
             } catch (causa) {
                 const testo = causa?.campi?.misuraId || causa?.message || 'Modalità non cambiata. Riprova.';
-                if (causa?.fuoriElenco) this.mostraErroreFuoriElenco(testo);
-                else mostraEsito(riga.esito, testo, { errore: true, mostraLogin: causa?.stato === 401 });
+                if (causa?.fuoriElenco) {
+                    // Se la rilettura non è riuscita la vecchia riga è ancora in pagina: la sua attesa si chiude.
+                    mostraEsito(riga.esito, '');
+                    this.mostraErroreFuoriElenco(testo);
+                } else {
+                    mostraEsito(riga.esito, testo, { errore: true, mostraLogin: causa?.stato === 401 });
+                }
                 riga.occupa(false);
             }
         });
