@@ -240,6 +240,23 @@ export class PannelloLaterale {
     }
 }
 
+/**
+ * Chiude un dialog modale con un clic sul velo, fuori dal suo riquadro. Conta solo un clic iniziato sul velo: chi
+ * seleziona il testo di un campo e rilascia il tasto fuori dal pannello non perde quello che sta scrivendo.
+ *
+ * @param {HTMLDialogElement} dialog dialog aperto con showModal
+ * @param {() => void} chiudi chiusura da eseguire, per esempio la stessa di «Annulla»
+ */
+export function chiudiConClicSulVelo(dialog, chiudi) {
+    let dalVelo = false;
+    const sulVelo = evento => evento.target === dialog && fuori(dialog, evento);
+    dialog.addEventListener('pointerdown', evento => { dalVelo = sulVelo(evento); });
+    dialog.addEventListener('click', evento => {
+        if (dalVelo && sulVelo(evento)) chiudi();
+        dalVelo = false;
+    });
+}
+
 /** Un clic sul velo arriva al dialog con le coordinate fuori dal suo riquadro. */
 function fuori(dialog, { clientX, clientY }) {
     const riquadro = dialog.getBoundingClientRect();

@@ -176,18 +176,34 @@
     <p>Scegli <b>Nuova OPT → Una alla volta</b>. Inserisci denominazione, codice struttura, comune ed email.
         Seleziona <b>Crea l’organizzazione</b>.</p>
     <h3>Aggiungi un operatore</h3>
-    <p>In <b>Nuovo operatore</b> compila i dati personali, la tipologia, il comune e le misure offerte.
-        Indica se può lavorare a distanza e scegli <b>Crea l’operatore</b>.</p>
+    <p>Scegli <b>Nuovo operatore → Uno alla volta</b> e compila i dati personali, la tipologia, il comune e le
+        misure offerte. Indica se può lavorare a distanza e scegli <b>Crea l’operatore</b>.</p>
     <details>
         <summary>Importare o aggiornare più OPT da file</summary>
         <ol>
-            <li>Da <b>Account</b> scegli <b>Esporta anagrafica OPT</b> oppure scarica il modello in <b>Nuova OPT → Da
-                file CSV</b>.</li>
+            <li>Da <b>Account</b> scegli <b>Esporta anagrafica → OPT</b> oppure scarica il modello in <b>Nuova OPT →
+                Da file CSV</b>.</li>
             <li>Compila il file mantenendo gli zeri iniziali dei codici. Caricalo in formato CSV UTF-8, fino a 1
                 MB.</li>
             <li>Confronta <b>Attuale in PICUS</b> e <b>Nel file</b>. Cambiare comune rimuove la sede registrata. Per
                 cambiare email usa il dettaglio dell’account.</li>
             <li>Scegli <b>Importa organizzazioni</b> e controlla l’esito di ogni riga.</li>
+        </ol>
+    </details>
+    <details>
+        <summary>Importare più operatori da file</summary>
+        <ol>
+            <li>Da <b>Account</b> scegli <b>Esporta anagrafica → Operatori</b> oppure scarica il modello in
+                <b>Nuovo operatore → Da file CSV</b>.</li>
+            <li>Indica il comune con il codice ISTAT e le misure con i codici del catalogo separati da virgola. Se un
+                codice contiene una virgola o una barra rovesciata, scrivi <code>\,</code> per ogni virgola e raddoppia ogni
+                barra (<code>\\</code>), come nel file esportato. Carica il file in formato CSV UTF-8, fino
+                a 1 MB.</li>
+            <li>Il controllo mostra l’esito previsto di ogni riga senza salvare nulla. Un operatore già
+                registrato con gli stessi dati risulta <b>Invariata</b>; con dati diversi la riga viene scartata,
+                perché il file non modifica gli operatori esistenti. L’operatore si riconosce dal codice fiscale
+                oppure, se la riga non lo riporta, dall’email.</li>
+            <li>Scegli <b>Importa operatori</b>: ogni nuovo operatore riceve l’email di attivazione.</li>
         </ol>
     </details>
     <details>

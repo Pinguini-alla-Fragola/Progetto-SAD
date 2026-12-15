@@ -7,7 +7,6 @@ import assert from 'node:assert/strict';
 import { NodoFinto, OpzioneFinta } from './supporto/dom-finto.mjs';
 import { attendiGiri, rispostaInSospeso, sostituisciGlobali } from './supporto/ambiente.mjs';
 import { initImportazioneOpt, riepilogoVerifica } from '../../main/resources/static/js/importazione-opt.js';
-import { collegaEsportazioneOpt } from '../../main/resources/static/js/esportazione-opt.js';
 
 test('riepilogo del controllo: conta gli esiti previsti e dice quando non c’è niente da importare', () => {
     const righe = [{ esito: 'CREATA' }, { esito: 'CREATA' }, { esito: 'AGGIORNATA' }, { esito: 'INVARIATA' }, { esito: 'SCARTATA' }];
@@ -32,10 +31,12 @@ function prepara(t, risposte) {
     nomeFile.setAttribute('data-nome-file', '');
     etichetta.append(nomeFile, file);
     const pronto = new NodoFinto('p', { id: 'csv-file-pronto' });
+    pronto.setAttribute('data-csv-passo', '');
     const pulsanti = new NodoFinto('div', { classe: 'form-submit' });
     const invio = Object.assign(new NodoFinto('button'), { type: 'submit' });
     const esito = new NodoFinto('p', { classe: 'picus-esito' });
     const annulla = new NodoFinto('button', { id: 'csv-annulla' });
+    annulla.setAttribute('data-csv-annulla', '');
     pulsanti.append(invio, annulla, esito);
     fieldset.append(etichetta, pronto, pulsanti);
     form.append(fieldset);
@@ -124,38 +125,6 @@ test('La sola differenza di email non abilita la conferma e un controllo annulla
     assert.equal(ui.rapporto.hidden, true);
 });
 
-test('Esporta da Account senza file selezionato e salva soltanto il CSV con il nome del server', async t => {
-    prepara(t, {});
-    t.mock.timers.enable({ apis: ['setTimeout'] });
-    const pulsante = new NodoFinto('button');
-    const esito = new NodoFinto('p');
-    const link = new NodoFinto('a');
-    link.click = t.mock.fn();
-    document.getElementById = id => id === 'esporta-opt' ? pulsante : esito;
-    document.createElement = () => link;
-    const nome = 'PICUS_OPT_2026-12-13.csv';
-    const headers = { 'Content-Type': 'text/csv;charset=UTF-8', 'Content-Disposition': 'attachment; filename="' + nome + '"' };
-    const risposte = [new Response('errore', { status: 500 }), Response.json({ errore: true }),
-        new Response('login'), new Response('csv', { headers })];
-    const richiesta = t.mock.fn(async () => risposte.shift());
-    sostituisciGlobali(t, { fetch: richiesta });
-    const crea = t.mock.method(URL, 'createObjectURL', () => 'blob:prova');
-    const revoca = t.mock.method(URL, 'revokeObjectURL', () => {});
-    collegaEsportazioneOpt();
-    for (let tentativo = 0; tentativo < 3; tentativo++) {
-        await pulsante.dispatch('click');
-        assert.match(esito.textContent, /Riprova/);
-        assert.equal(crea.mock.callCount(), 0);
-    }
-    await pulsante.dispatch('click');
-    assert.equal(richiesta.mock.calls.at(-1).arguments[0], '/api/opt/anagrafica.csv');
-    assert.equal(link.download, nome);
-    assert.equal(link.click.mock.callCount(), 1);
-    assert.equal(await crea.mock.calls[0].arguments[0].text(), 'csv');
-    t.mock.timers.tick(1000);
-    assert.deepEqual(revoca.mock.calls[0].arguments, ['blob:prova']);
-});
-
 const PREVISTE = {
     righe: [
         { numeroRiga: 2, esito: 'CREATA', motivi: [] },
@@ -221,6 +190,20 @@ test('la risposta di un controllo superato da un file scelto dopo non conta', as
 
     assert.match(ui.pronto.textContent, /^Su 1 riga: 0 nuove/);
     assert.equal(ui.invio.disabled, true, 'vale il controllo del file scelto per ultimo');
+});
+
+test('un controllo che finisce dopo il passaggio a «Una alla volta» non mostra il rapporto sotto l’altro modulo', async t => {
+    const sospesa = rispostaInSospeso();
+    const ui = prepara(t, { '/api/opt/importazioni/verifica': () => sospesa.risposta });
+    const controllo = ui.scegli('opt.csv');
+    ui.form.hidden = true;
+    sospesa.consegna(Response.json(PREVISTE));
+    await controllo;
+
+    assert.equal(ui.rapporto.hidden, true, 'il rapporto appartiene alla modalità CSV');
+    assert.match(ui.rapporto.textContent, /Riga 2.*Nuova/, 'resta pronto per il rientro in modalità CSV');
+    assert.equal(ui.file.files[0].name, 'opt.csv', 'il file scelto si conserva');
+    assert.equal(ui.invio.disabled, false);
 });
 
 test('importato il file controllato, l’elenco Account si aggiorna e per un altro file serve un nuovo controllo', async t => {

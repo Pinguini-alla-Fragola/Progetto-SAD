@@ -265,6 +265,31 @@ class CollegamentoAssistentiPostgresTest {
     }
 
     @Test
+    @DisplayName("Un assistente senza documento usa quello custodito da PICUS, con le regole dei domini ammessi")
+    void documentoCustodito() throws Exception {
+        String clientId = "https://agent.meta.ai/muse";
+        String ritorno = "https://agent.meta.ai/api/hatch/oauth/callback";
+        AssistenteDiProva muse = new AssistenteDiProva(mvc, clientId, ritorno);
+
+        String pagina = browserOpt.esegui(muse.autorizzazione(AssistenteDiProva.verificatore(), "s", LETTURA,
+                        AssistenteDiProva.RISORSA, ritorno))
+                .andExpect(status().isFound()).andReturn().getResponse().getRedirectedUrl();
+        assertThat(pagina).endsWith(ConfigurazioneAssistenti.PAGINA_CONSENSO + "?bloccato=non-ammesso");
+        assertThat(jdbc.queryForObject("select client_nome from agenti_tentativi where host = 'agent.meta.ai'",
+                String.class)).isEqualTo("Muse");
+
+        banco.post("/api/assistenti/impostazioni/domini", "{\"dominio\": \"agent.meta.ai\"}")
+                .andExpect(status().isOk());
+        AssistenteDiProva.Token token = muse.collega(browserOpt, LETTURA);
+
+        assertThat(token.ambiti()).containsExactly(LETTURA);
+        assertThat(documenti.letture(URI.create(clientId))).as("nessuna lettura dalla rete").isZero();
+        browserOpt.esegui(muse.autorizzazione(AssistenteDiProva.verificatore(), "s", LETTURA,
+                        AssistenteDiProva.RISORSA, "https://agent.meta.ai/altro"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     @DisplayName("Il trasporto riceve il protocollo e l'origine senza le credenziali HTTP")
     void metadatiDelTrasporto() {
         var richiesta = new MockHttpServletRequest();

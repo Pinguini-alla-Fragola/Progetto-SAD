@@ -22,8 +22,9 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
  * Client degli assistenti riconosciuti da PICUS: niente registrazione dinamica, solo client che pubblicano il proprio
- * documento a un indirizzo HTTPS di un dominio ammesso dal Banco. Il documento letto vale dieci minuti; un dominio tolto
- * dall'elenco vale subito, anche per i documenti già letti.
+ * documento a un indirizzo HTTPS di un dominio ammesso dal Banco, o il cui documento PICUS custodisce
+ * ({@link DocumentiCustoditi}). Il documento letto vale dieci minuti; un dominio tolto dall'elenco vale subito, anche
+ * per i documenti già letti e per quelli custoditi.
  */
 @Service
 public class ServizioClientAssistenti {
@@ -33,6 +34,7 @@ public class ServizioClientAssistenti {
     private static final int DOCUMENTI_IN_MEMORIA = 200;
 
     private final DocumentiClient documenti;
+    private final DocumentiCustoditi custoditi;
     private final ServizioImpostazioniAssistenti impostazioni;
     private final Clock clock;
     private final CacheLimitata<Letto> validi = new CacheLimitata<>(DOCUMENTI_IN_MEMORIA);
@@ -41,8 +43,10 @@ public class ServizioClientAssistenti {
             new ConcurrentHashMap<>();
     private final Semaphore posti = new Semaphore(16);
 
-    ServizioClientAssistenti(DocumentiClient documenti, ServizioImpostazioniAssistenti impostazioni, Clock clock) {
+    ServizioClientAssistenti(DocumentiClient documenti, DocumentiCustoditi custoditi,
+            ServizioImpostazioniAssistenti impostazioni, Clock clock) {
         this.documenti = documenti;
+        this.custoditi = custoditi;
         this.impostazioni = impostazioni;
         this.clock = clock;
     }
@@ -58,6 +62,10 @@ public class ServizioClientAssistenti {
         DominiAmmessi ammessi = impostazioni.dominiAmmessi();
         if (indirizzo == null || !ammessi.contains(indirizzo)) {
             return Optional.empty();
+        }
+        Optional<DocumentoClient> custodito = custoditi.documento(indirizzo);
+        if (custodito.isPresent()) {
+            return custodito;
         }
         var lettura = new CompletableFuture<Optional<DocumentoClient>>();
         var avviata = inCorso.putIfAbsent(clientId, lettura);
@@ -75,9 +83,9 @@ public class ServizioClientAssistenti {
     }
 
     /**
-     * Registra per il Banco il tentativo di collegare un assistente da un dominio non ammesso. Il nome si legge dal
-     * documento del client solo per il primo tentativo in sospeso da quel dominio, con le stesse protezioni dei
-     * documenti ammessi; se non si legge resta il dominio.
+     * Registra per il Banco il tentativo di collegare un assistente da un dominio non ammesso. Il nome viene dal
+     * documento custodito, se c'è; altrimenti si legge dal documento del client solo per il primo tentativo in sospeso
+     * da quel dominio, con le stesse protezioni dei documenti ammessi; se non si legge resta il dominio.
      *
      * @param attore account che ha provato a collegarlo
      * @param clientId indirizzo del documento del client
@@ -94,18 +102,25 @@ public class ServizioClientAssistenti {
         } catch (IllegalArgumentException e) {
             return false;
         }
-        String nome = null;
-        if (!impostazioni.tentativoInSospeso(host) && posti.tryAcquire()) {
-            try {
-                nome = documenti.leggi(indirizzo, new DominiAmmessi(Set.of(host))).nome();
-            } catch (RuntimeException e) {
-                LOG.info("Documento del client non ammesso {} non letto", host);
-            } finally {
-                posti.release();
-            }
-        }
+        String nome = custoditi.documento(indirizzo).map(DocumentoClient::nome)
+                .orElseGet(() -> nomeLetto(indirizzo, host));
         impostazioni.registraTentativo(attore, host, nome);
         return true;
+    }
+
+    /** Nome dal documento pubblicato, solo al primo tentativo in sospeso dal dominio; {@code null} se non si legge. */
+    private String nomeLetto(URI indirizzo, String host) {
+        if (impostazioni.tentativoInSospeso(host) || !posti.tryAcquire()) {
+            return null;
+        }
+        try {
+            return documenti.leggi(indirizzo, new DominiAmmessi(Set.of(host))).nome();
+        } catch (RuntimeException e) {
+            LOG.info("Documento del client non ammesso {} non letto", host);
+            return null;
+        } finally {
+            posti.release();
+        }
     }
 
     /** Un percorso inesistente non può espellere un documento valido dalla cache. */
