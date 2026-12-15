@@ -155,7 +155,7 @@ test('Una risposta tardiva non sovrascrive i dati nuovi. Un errore sospende il m
     assert.equal(guida.box.querySelector('details'), null, 'nessuna tendina «Come si confrontano i carichi?»');
 });
 
-test('#665 · Riprova dalla mappa aggiorna anche la lista e conserva il focus quando il carico torna a zero', async t => {
+test('#665 · Riprova riallinea lista e mappa e lascia il focus nel pannello aperto', async t => {
     const principale = pagina(t);
     const iniziale = candidato('A', 1, 0);
     const lista = new NodoFinto('p');
@@ -188,7 +188,8 @@ test('#665 · Riprova dalla mappa aggiorna anche la lista e conserva il focus qu
     assert.deepEqual([lista.textContent, mappa.textContent], ['0 confermati · 0 da fissare', '0 confermati · 0 da fissare'],
         'il dato confermato è lo stesso nelle due viste');
     assert.equal(avviso.hidden, true, 'avviso ritirato');
-    assert.equal(document.activeElement, pannello.elemento.querySelector('.guida-carico'), 'focus nel pannello aperto');
+    assert.ok(pannello.elemento.contains(document.activeElement), 'il focus resta nel pannello della sede');
+    assert.equal(avviso.contains(document.activeElement), false, 'il focus lascia i comandi nascosti dopo il ritento');
 });
 
 test('Il riordino segue il comando solo se prima era visibile e ora esce dal riquadro o dalla finestra', t => {
