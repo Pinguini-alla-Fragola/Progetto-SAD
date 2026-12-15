@@ -16,7 +16,7 @@ public struct CapacitorView: UIViewControllerRepresentable {
 /// Safari: apre il menu laterale del sito.
 final class PicusViewController: CAPBridgeViewController {
     private var scaricamenti: Scaricamenti?
-    /// Con contentInset automatico la pagina parte sotto la barra di stato e la testata fissa di PICUS resta lì,
+    /// Con il margine in alto la pagina parte sotto la barra di stato e la testata fissa di PICUS resta lì,
     /// ma il contenuto che scorre passa dietro l'ora e la batteria, sopra la testata. Questa striscia lo copre
     /// con il colore di fondo della pagina, che segue il tema scelto.
     private let fondoBarraDiStato = UIView()
@@ -32,6 +32,42 @@ final class PicusViewController: CAPBridgeViewController {
         webView.navigationDelegate = scaricamenti
         self.scaricamenti = scaricamenti
         copriBarraDiStato(webView)
+        arrivaAlBordoBasso(webView)
+    }
+
+    /// La pagina scende fino al bordo basso dello schermo, dietro la barretta per tornare alla Home, come nelle app
+    /// di sistema: la barra delle sezioni resta sospesa sopra la barretta (margine-app.js) e il contenuto le scorre
+    /// sotto. Il margine automatico toglierebbe alla pagina anche la striscia della barretta, che resterebbe vuota
+    /// sotto la barra; qui resta solo quello in alto, sotto la barra di stato. Una pagina che entra tutta nello
+    /// schermo non rimbalza quando la si tira: si muove solo quella che ha davvero qualcosa da scorrere.
+    private func arrivaAlBordoBasso(_ webView: WKWebView) {
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
+        webView.scrollView.alwaysBounceVertical = false
+        webView.scrollView.alwaysBounceHorizontal = false
+        allineaMargini()
+    }
+
+    override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        allineaMargini()
+    }
+
+    private func allineaMargini() {
+        guard let scrollView = webView?.scrollView else {
+            return
+        }
+        let sicura = view.safeAreaInsets
+        let margini = UIEdgeInsets(top: sicura.top, left: 0, bottom: 0, right: 0)
+        guard scrollView.contentInset != margini else {
+            return
+        }
+        let inCima = scrollView.contentOffset.y <= -scrollView.contentInset.top
+        scrollView.contentInset = margini
+        scrollView.verticalScrollIndicatorInsets = UIEdgeInsets(
+            top: sicura.top, left: 0, bottom: sicura.bottom, right: 0)
+        if inCima {
+            scrollView.contentOffset = CGPoint(x: scrollView.contentOffset.x, y: -sicura.top)
+        }
     }
 
     private func copriBarraDiStato(_ webView: WKWebView) {
