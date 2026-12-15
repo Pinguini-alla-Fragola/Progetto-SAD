@@ -4,6 +4,7 @@
  */
 
 import { el, elSvg } from './dom.js';
+import { vibraLeggero } from './vibrazione.js';
 
 /** Per quanto resta la conferma sul pulsante prima che torni com'era. */
 export const DURATA_FATTO = 2000;
@@ -79,6 +80,7 @@ export function mostraFatto(pulsante, testo, { durata = DURATA_FATTO } = {}) {
     pulsante.classList.add('fatto');
     pulsante.replaceChildren(iconaSpunta(), testo);
     annuncia(testo);
+    vibraLeggero();
     pulsante.timerFatto = setTimeout(() => ripristina(pulsante), durata);
     pulsante.timerFatto?.unref?.();
 }

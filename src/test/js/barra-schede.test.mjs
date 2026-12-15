@@ -186,3 +186,12 @@ test('ruotando il telefono il titolo segue la disposizione, nei due versi, senza
     doc.ruota(false);
     assert.equal(doc.titolo.textContent, 'Richieste');
 });
+
+test('con un ponte dell\u2019app che fallisce mentre controlla la vibrazione, il tocco apre comunque la sezione', t => {
+    globalThis.Capacitor = { isPluginAvailable: () => { throw new Error('ponte non pronto'); } };
+    t.after(() => { delete globalThis.Capacitor; });
+    const doc = pagina();
+    collegaBarraSchede(doc);
+    doc.barra[2].tocca({ isTrusted: true });
+    assert.deepEqual(doc.menu.map(voce => voce.clic), [0, 1, 0, 0]);
+});
