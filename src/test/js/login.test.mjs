@@ -33,6 +33,7 @@ async function avviaPaginaLogin(t, { conConferma, altriElementi = [], altriGloba
     corpo.append(...Object.values(elementi).filter(elemento => !elemento.parentElement));
     sostituisciGlobali(t, {
         document: {
+            createElement: tag => new NodoFinto(tag),
             getElementById: id => corpo.querySelector('#' + id),
             querySelectorAll: selettore => corpo.querySelectorAll(selettore)
         },
@@ -120,4 +121,28 @@ test('un percorso che normalizzato comincia con due barre apre comunque una pagi
         assert.equal(aperta.origin, ORIGINE, percorso);
         assert.equal(aperta.hash, '#comunicazioni', percorso);
     }
+});
+
+test('all’invio il pulsante Accedi mostra l’attesa e un secondo invio non parte', async t => {
+    const pagina = await avviaPaginaLogin(t, { conConferma: false });
+    let bloccati = 0;
+
+    await pagina.formLogin.dispatch('submit', { preventDefault: () => { bloccati += 1; } });
+    assert.equal(pagina.btnLogin.getAttribute('aria-busy'), 'true');
+    assert.ok(pagina.btnLogin.querySelector('.puntini'), 'i tre puntini sono nel pulsante');
+    assert.equal(pagina.btnLogin.textContent, 'Accedi', 'il testo resta per i lettori di schermo');
+    assert.equal(bloccati, 0, 'il primo invio parte');
+
+    await pagina.formLogin.dispatch('submit', { preventDefault: () => { bloccati += 1; } });
+    assert.equal(bloccati, 1, 'il secondo invio si ferma');
+});
+
+test('tornando alla pagina con Indietro il pulsante Accedi esce dall’attesa', async t => {
+    const pagina = await avviaPaginaLogin(t, { conConferma: false });
+    await pagina.formLogin.dispatch('submit', {});
+
+    globalThis.window.dispatchEvent(new Event('pageshow'));
+
+    assert.equal(pagina.btnLogin.getAttribute('aria-busy'), null);
+    assert.equal(pagina.btnLogin.querySelector('.puntini'), null);
 });
