@@ -5,7 +5,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { RAGGIUNGI_DITO_MS, SOGLIA_TRASCINAMENTO, collegaTrascinamento } from '../../main/resources/static/js/barra-schede.js';
+import { ATTESA_CLIC_MS, RAGGIUNGI_DITO_MS, SOGLIA_TRASCINAMENTO, collegaTrascinamento } from '../../main/resources/static/js/barra-schede.js';
 
 /** Elenco di classi come classList, per leggere le classi nei controlli. */
 function classi() {
@@ -46,6 +46,7 @@ function barraFinta() {
         voci.push({
             nome: ['panoramica', 'richieste', 'notifiche'][i], aperta: i === 0, clic: 0, classList: classi(),
             pastiglia: { getBoundingClientRect: () => ({ left: i * 100 + 22, width: 56, top: 8 }) },
+            querySelector(selettore) { return selettore === '.pastiglia' ? this.pastiglia : null; },
             click() {
                 this.clic++;
                 for (const voce of voci) voce.aperta = voce === this;
@@ -149,7 +150,7 @@ test('rilasciando fuori dalle voci la pastiglia torna sulla voce aperta senza ap
     assert.equal(barra.cursore.style.translate, '22px 8px');
 });
 
-test('ogni nuova voce sotto il dito vibra una volta, nell\u2019app con il plugin', t => {
+test('ogni nuova voce raggiunta trascinando vibra una volta, nell\u2019app con il plugin', t => {
     const vibrazioni = [];
     const capacitor = {
         isPluginAvailable: nome => nome === 'Haptics',
@@ -164,7 +165,7 @@ test('ogni nuova voce sotto il dito vibra una volta, nell\u2019app con il plugin
     dito('pointermove', 150);
     dito('pointermove', 160);
     dito('pointerup', 160);
-    assert.deepEqual(vibrazioni, ['LIGHT', 'LIGHT'], 'Panoramica e Richieste; il rilascio non vibra di nuovo');
+    assert.deepEqual(vibrazioni, ['LIGHT'], 'solo Richieste: Panoramica è accesa dal tocco iniziale e il rilascio non vibra');
 });
 
 test('passando su una voce e uscendo dalla barra, di lato o verso l\u2019alto, al rilascio non si apre nulla', () => {
@@ -199,4 +200,32 @@ test('all\u2019inizio del trascinamento la pastiglia raggiunge il dito, poi lo s
     dito('pointercancel', 70);
     t.mock.timers.tick(RAGGIUNGI_DITO_MS);
     assert.ok(!barra.classList.contains('segue-dito'));
+});
+
+test('toccando una voce la pastiglia ci va sotto ingrandita e ci resta mentre la voce si apre', t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { barra, voci, dito } = barraFinta();
+    dito('pointerdown', 150);
+    assert.ok(barra.classList.contains('premuta'), 'il dito sulla voce la ingrandisce');
+    assert.equal(barra.cursore.style.translate, '122px 8px');
+    dito('pointerup', 150);
+    assert.ok(!barra.classList.contains('premuta'), 'al rilascio torna alla sua misura');
+    assert.equal(barra.cursore.style.translate, '122px 8px', 'e aspetta il clic invece di tornare indietro');
+    voci[1].click();
+    t.mock.timers.tick(ATTESA_CLIC_MS);
+    assert.equal(barra.cursore.style.translate, '122px 8px', 'la voce toccata ora è aperta');
+});
+
+test('se dopo il tocco il clic non arriva, la pastiglia torna sulla voce aperta', t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { barra, voci, dito } = barraFinta();
+    dito('pointerdown', 250);
+    dito('pointerup', 250);
+    t.mock.timers.tick(ATTESA_CLIC_MS);
+    assert.equal(barra.cursore.style.translate, '22px 8px');
+    assert.deepEqual(voci.map(v => v.clic), [0, 0, 0]);
+
+    // Fuori dalle voci il dito non ingrandisce nulla.
+    dito('pointerdown', 150, { y: -20 });
+    assert.ok(!barra.classList.contains('premuta'));
 });

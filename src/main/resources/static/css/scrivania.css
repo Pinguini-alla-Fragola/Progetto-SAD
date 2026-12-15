@@ -119,12 +119,17 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
     .barra-schede a { z-index: 1; -webkit-touch-callout: none; -webkit-user-drag: none; }
     .barra-schede .cursore { position: absolute; top: 0; left: 0; z-index: 0; width: 3.5rem; height: 2rem; border-radius: 1rem; background: var(--color-accent); pointer-events: none;
         will-change: translate, scale; }
-    .barra-schede.cursore-pronto .cursore { transition: translate .42s cubic-bezier(.34, 1.5, .5, 1), scale .22s ease-out, box-shadow .22s ease-out, background-color .22s ease-out; }
+    .barra-schede.cursore-pronto .cursore { transition: translate .42s cubic-bezier(.34, 1.5, .5, 1), scale .34s cubic-bezier(.34, 1.56, .64, 1), box-shadow .22s ease-out, background-color .22s ease-out; }
     .barra-schede.con-cursore a[aria-current="page"] .pastiglia { background: transparent; }
     /* Mentre il dito scorre cambia solo il colore delle etichette, non lo spessore: il testo non si allarga e non salta. */
-    .barra-schede.trascinando a { font-weight: 550; }
-    .barra-schede.trascinando a[aria-current="page"]:not(.sotto-dito) { color: var(--color-on-blue); }
-    .barra-schede.trascinando a:active .pastiglia { scale: 1; }
+    .barra-schede:is(.premuta, .trascinando) a { font-weight: 550; }
+    .barra-schede:is(.premuta, .trascinando) a[aria-current="page"]:not(.sotto-dito) { color: var(--color-on-blue); }
+    .barra-schede:is(.premuta, .trascinando) a[aria-current="page"]:not(.sotto-dito) .pastiglia { color: inherit; }
+    /* Il dito su una voce (.premuta, barra-schede.js): la pastiglia le va sotto e si gonfia un poco, come una lente; al
+       rilascio torna alla sua misura con un piccolo rimbalzo. L'icona resta ferma, si muove solo la pastiglia. */
+    .barra-schede.con-cursore a:active .pastiglia { scale: 1; }
+    .barra-schede.premuta .cursore { scale: 1.14; background: color-mix(in srgb, var(--color-accent) 92%, #fff);
+        box-shadow: 0 .25rem .875rem rgb(0 0 0 / .32), inset 0 1px 0 rgb(255 255 255 / .45); }
     .barra-schede a.sotto-dito { color: var(--color-on-chrome); }
     .barra-schede a.sotto-dito .pastiglia { color: var(--color-on-accent); }
     /* All'inizio del trascinamento la pastiglia raggiunge il dito in un attimo; poi (.segue-dito) gli sta sotto senza
@@ -134,7 +139,7 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
     .barra-schede.trascinando.segue-dito .cursore { transition: scale .22s ease-out, box-shadow .22s ease-out; }
     @media (prefers-reduced-motion: reduce) {
         .barra-schede.cursore-pronto .cursore { transition: none; }
-        .barra-schede.trascinando .cursore { scale: 1; }
+        .barra-schede:is(.premuta, .trascinando) .cursore { scale: 1; }
     }
     /* Passaggio fra le sezioni (navigazione.js, .sezione-entra): il pannello che arriva scivola di poco dal lato della
        voce scelta. 180 ms, solo transform e opacity; con meno movimento richiesto resta una dissolvenza. */
