@@ -150,16 +150,22 @@ test('rilasciando fuori dalle voci la pastiglia torna sulla voce aperta senza ap
     assert.equal(barra.cursore.style.translate, '22px 8px');
 });
 
-test('ogni nuova voce sotto il dito lo annuncia una volta, per la vibrazione', () => {
-    const { barra, dito } = barraFinta();
-    const annunciate = [];
-    barra.addEventListener('barra:voce-sotto-dito', evento => annunciate.push(evento.detail.voce.nome));
+test('ogni nuova voce sotto il dito vibra una volta, nell\u2019app con il plugin', t => {
+    const vibrazioni = [];
+    const capacitor = {
+        isPluginAvailable: nome => nome === 'Haptics',
+        Plugins: { Haptics: { impact: opzioni => { vibrazioni.push(opzioni.style); return Promise.resolve(); } } }
+    };
+    globalThis.Capacitor = capacitor;
+    t.after(() => { delete globalThis.Capacitor; });
+    const { dito } = barraFinta();
     dito('pointerdown', 50);
     dito('pointermove', 60);
     dito('pointermove', 70);
     dito('pointermove', 150);
     dito('pointermove', 160);
-    assert.deepEqual(annunciate, ['panoramica', 'richieste']);
+    dito('pointerup', 160);
+    assert.deepEqual(vibrazioni, ['LIGHT', 'LIGHT'], 'Panoramica e Richieste; il rilascio non vibra di nuovo');
 });
 
 test('passando su una voce e uscendo dalla barra, di lato o verso l\u2019alto, al rilascio non si apre nulla', () => {
