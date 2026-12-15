@@ -136,11 +136,14 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
-html { scrollbar-color: var(--color-scrollbar) var(--color-ground); }
+/* La pagina riempie l'area visibile e non di più: nell'app per iPhone 100vh misura anche le zone sotto la barra di
+   stato e la barretta della Home, e una pagina corta scorrerebbe a vuoto. Il 100% segue il blocco iniziale, cioè
+   l'area davvero visibile, nel browser come nell'app. */
+html { height: 100%; scrollbar-color: var(--color-scrollbar) var(--color-ground); }
 body {
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
+    min-height: 100%;
     margin: 0;
     background: var(--color-ground);
     color: var(--color-deep);
