@@ -1,6 +1,6 @@
 import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
-import { mostraFatto } from './attesa-pulsante.js';
+import { conAttesa, inAttesa } from './attesa-pulsante.js';
 import { el, elSvg, pulsante } from './dom.js';
 import { EVENTI, EVENTO_AZIONI_ASSISTENTI, ascolta } from './eventi-area.js';
 import { messaggioErrore, mostraEsito } from './esiti-form.js';
@@ -378,11 +378,13 @@ class BloccoAssistenti {
     async copia(pulsanteCopia) {
         const area = pulsanteCopia.closest('[data-copia-area]');
         const esito = area?.querySelector('[data-copia-esito]');
+        if (inAttesa(pulsanteCopia)) return;
         mostraEsito(esito, '');
         try {
-            if (!this.appunti || !this.indirizzo) throw new Error('Appunti non disponibili');
-            await this.appunti.writeText(this.indirizzo);
-            mostraFatto(pulsanteCopia, 'Copiato');
+            await conAttesa(pulsanteCopia, () => {
+                if (!this.appunti || !this.indirizzo) throw new Error('Appunti non disponibili');
+                return this.appunti.writeText(this.indirizzo);
+            }, { fatto: 'Copiato' });
         } catch {
             const codice = area?.querySelector('[data-indirizzo]');
             if (codice) this.documento.getSelection?.()?.selectAllChildren(codice);
