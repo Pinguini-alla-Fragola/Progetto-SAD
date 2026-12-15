@@ -331,6 +331,24 @@ test('#659 · i suggerimenti ordinano aperture, mezze ore e minuti fuori griglia
     ]);
 });
 
+test('#723 · l’ora a fuoco si sposta fra gli altri orari senza cambiare la bozza', () => {
+    const { documento, originale, apri, pannello } = prepara({
+        type: 'datetime-local', valore: '2026-12-28T14:00'
+    });
+    apri.clic();
+    pannello.querySelector('.cal-ora[data-ora="14:00"]').focus();
+    documento.activeElement.tasto('ArrowLeft');
+    impostaOrariCampo(originale, new OrariAppuntamento(FASCE, () => new Date('2026-12-28T07:00Z')));
+
+    const [ora] = pannello.querySelectorAll('.cal-ora[tabindex="0"]');
+    assert.ok(documento.activeElement === ora);
+    assert.equal(ora.dataset.ora, '13:30');
+    assert.equal(ora.parentElement.hidden, false);
+    assert.equal(pannello.querySelector('.cal-altri-orari').getAttribute('aria-expanded'), 'true');
+    assert.equal(ora.getAttribute('aria-pressed'), 'false');
+    assert.equal(originale.value, '2026-12-28T14:00');
+});
+
 test('#659 · le fasce arrivate dopo la freccia conservano l’ora a fuoco senza confermare la bozza', () => {
     const { documento, originale, apri, pannello, eventi } = prepara({
         type: 'datetime-local', valore: '2026-12-28T13:30'

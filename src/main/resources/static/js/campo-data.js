@@ -358,6 +358,11 @@ class CampoData {
     ridisegnaConFocus() {
         const attivo = this.documento.activeElement;
         const dati = this.cal.contains(attivo) ? attivo.dataset : null;
+        // L'ora raggiunta con le frecce può finire fra gli altri orari anche se la bozza resta in fascia.
+        if (dati?.ora && this.scelto && this.conFasce() && this.oraAmmessa(dati.ora)
+                && !this.orari.inFascia(isoGiorno(this.scelto), dati.ora)) {
+            this.altriAperti = true;
+        }
         this.disegna();
         if (!dati) return;
 

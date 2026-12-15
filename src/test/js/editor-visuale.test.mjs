@@ -4,8 +4,9 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { NodoFinto } from './supporto/dom-finto.mjs';
 import {
-    BozzaComunicazione, daMarkdown, indirizzoPrimaDi, inMarkdown, pulisciIncollato, sanitizerDisponibile
+    BozzaComunicazione, collegaEditorVisuale, daMarkdown, indirizzoPrimaDi, inMarkdown, pulisciIncollato, sanitizerDisponibile
 } from '../../main/resources/static/js/editor-visuale.js';
 
 /** DOM minimo: elementi con figli e nodi di testo, quanto basta alle funzioni dell'editor. */
@@ -59,6 +60,43 @@ test('un a capo dentro un paragrafo resta a capo, il testo fuori dai blocchi fa 
     assert.equal(inMarkdown(e('div', e('p', 'riga uno', e('br'), 'riga due'))), 'riga uno\\\nriga due');
     assert.equal(inMarkdown(e('div', 'scritto ', e('b', 'qui'), e('p', 'dopo'))), 'scritto **qui**\n\ndopo');
     assert.equal(inMarkdown(e('div', e('p', '   '), e('p'))), '');
+});
+
+test('#717 · la bozza conserva indirizzi, trattini bassi e corsivo nelle righe e negli elenchi', () => {
+    const url = 'https://picus.test/dati_di_prova';
+    const sito = 'www.picus.test/a_b_c';
+    const testo = '_Leggi_ ' + url + ' **oggi**\n\n- ' + sito;
+    const [paragrafo, elenco] = daMarkdown(testo, documento);
+    const link = paragrafo.childNodes.find(n => n.nodeName === 'A');
+    assert.equal(link.textContent, url);
+    assert.equal(link.href, url);
+    assert.equal(elenco.childNodes[0].childNodes[0].href, 'https://' + sito);
+    assert.equal(inMarkdown(e('div', paragrafo, elenco)), testo);
+});
+
+test('#718 · il menu accompagna il passaggio fra voci e si chiude uscendo in entrambe le direzioni', async () => {
+    const contenitore = new NodoFinto('div');
+    const area = new NodoFinto('div');
+    const apri = new NodoFinto('button');
+    const menu = new NodoFinto('div');
+    area.setAttribute('data-editor-area', '');
+    apri.setAttribute('data-editor-elenco', '');
+    menu.setAttribute('data-editor-menu', '');
+    menu.hidden = true;
+    const voce = new NodoFinto('button');
+    voce.setAttribute('role', 'menuitem');
+    menu.append(voce);
+    contenitore.append(new NodoFinto('textarea'), apri, menu, area);
+    collegaEditorVisuale(contenitore, { documento, bozza: { leggi: () => null } });
+
+    for (const destinazione of [area, apri]) {
+        await apri.dispatch('click');
+        await menu.dispatch('focusout', { relatedTarget: voce });
+        assert.equal(menu.hidden, false);
+        await menu.dispatch('focusout', { relatedTarget: destinazione });
+        assert.equal(menu.hidden, true);
+        assert.equal(apri.getAttribute('aria-expanded'), 'false');
+    }
 });
 
 test('una bozza in Markdown torna con gli stessi blocchi e le stesse formattazioni', () => {

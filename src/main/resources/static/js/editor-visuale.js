@@ -94,10 +94,17 @@ export function inMarkdown(radice) {
     return blocchi.join('\n\n');
 }
 
-/** Il contrario di {@link scappa} e dei segni in riga: grassetto e corsivo diventano nodi, il resto testo. */
+/** Stessa destinazione per l'indirizzo digitato e per quello recuperato dalla bozza. */
+function collegamento(documento, indirizzo) {
+    const link = documento.createElement('a');
+    link.href = /^www\./i.test(indirizzo) ? 'https://' + indirizzo : indirizzo;
+    return link;
+}
+
+/** Un indirizzo intero precede i segni Markdown al suo interno, come i trattini bassi nel percorso. */
 function nodiInRiga(testo, documento) {
     const nodi = [];
-    const regola = /\*\*(.+?)\*\*|_(.+?)_|\\\n|\\([\\*_`[\]<>#>+\-.)])/gs;
+    const regola = /\*\*(.+?)\*\*|_(.+?)_|\\\n|\\([\\*_`[\]<>#>+\-.)])|(?<!\S)(?:https?:\/\/|www\.)[^\s<>\\]+(?=\s|$)/gis;
     let ultimo = 0;
     let parziale = '';
     const testoFin = () => {
@@ -116,9 +123,17 @@ function nodiInRiga(testo, documento) {
             nodi.push(documento.createElement('br'));
             continue;
         }
-        const stile = documento.createElement(trovato[1] !== undefined ? 'strong' : 'em');
-        stile.append(...nodiInRiga(trovato[1] ?? trovato[2], documento));
-        nodi.push(stile);
+        if (trovato[1] !== undefined || trovato[2] !== undefined) {
+            const stile = documento.createElement(trovato[1] !== undefined ? 'strong' : 'em');
+            stile.append(...nodiInRiga(trovato[1] ?? trovato[2], documento));
+            nodi.push(stile);
+        } else if (INDIRIZZO.test(trovato[0])) {
+            const link = collegamento(documento, trovato[0]);
+            link.append(documento.createTextNode(trovato[0]));
+            nodi.push(link);
+        } else {
+            parziale = trovato[0];
+        }
     }
     parziale += testo.slice(ultimo);
     testoFin();
@@ -359,11 +374,18 @@ export function collegaEditorVisuale(contenitore, {
         apriMenu?.setAttribute('aria-expanded', 'false');
         if (fuoco) apriMenu?.focus();
     };
+    // Un clic sul pulsante aperto deve chiuderlo una volta sola, senza riaprirlo dopo focusout.
+    apriMenu?.addEventListener('mousedown', evento => {
+        if (!menu.hidden) evento.preventDefault();
+    });
     apriMenu?.addEventListener('click', () => {
         const apri = menu.hidden;
         menu.hidden = !apri;
         apriMenu.setAttribute('aria-expanded', String(apri));
         if (apri) menu.querySelector('[role="menuitem"]')?.focus();
+    });
+    menu?.addEventListener('focusout', evento => {
+        if (!menu.contains(evento.relatedTarget)) chiudiMenu();
     });
     menu?.addEventListener('keydown', evento => {
         const voci = [...menu.querySelectorAll('[role="menuitem"]')];
@@ -431,8 +453,7 @@ export function collegaEditorVisuale(contenitore, {
         const intervallo = documento.createRange();
         intervallo.setStart(nodo, trovato.inizio);
         intervallo.setEnd(nodo, trovato.fine);
-        const link = documento.createElement('a');
-        link.href = /^www\./i.test(trovato.indirizzo) ? 'https://' + trovato.indirizzo : trovato.indirizzo;
+        const link = collegamento(documento, trovato.indirizzo);
         intervallo.surroundContents(link);
         selezione.collapse(link.nextSibling ?? link.parentNode, link.nextSibling ? 0 : link.parentNode.childNodes.length);
     });
