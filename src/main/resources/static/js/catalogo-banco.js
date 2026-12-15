@@ -211,7 +211,7 @@ class CatalogoBanco {
         /** Errori dell'ultimo salvataggio non riuscito, per misura: restano sul modulo anche dopo un ridisegno. */
         this.erroriEditor = new Map();
         /** Misura con il salvataggio in corso: fino alla risposta l'elenco non si ridisegna e il pannello resta. */
-        this.salvataggioMisuraId = null;
+        this.salvataggioCorrente = null;
         this.ridisegnoRinviato = false;
         this.primaLettura = true;
         this.inCaricamento = false;
@@ -328,9 +328,12 @@ class CatalogoBanco {
             if (this.salvataggioInCorso) return;
             const { attivaLetta } = this.bozzaDi(misura);
             const payload = { ...valoriEditor(editor), attivaLetta };
-            this.salvataggioMisuraId = misura.id;
+            // Ogni invio ha il suo contrassegno: solo chi ha preso il blocco può rilasciarlo, anche se nel frattempo
+            // è partito un altro salvataggio della stessa misura.
+            const operazione = Symbol(misura.id);
+            this.salvataggioCorrente = operazione;
             if (attivaLetta && !payload.attiva && !await this.conferma(misura.dati.codice)) {
-                this.concludiSalvataggio();
+                this.concludiSalvataggio(operazione);
                 return;
             }
             this.erroriEditor.delete(misura.id);
@@ -342,7 +345,7 @@ class CatalogoBanco {
                 const aggiornata = await api(`/api/catalogo/misure/${encodeURIComponent(misura.id)}`, { method: 'PUT', body: payload });
                 this.bozze.delete(misura.id);
                 this.modificaApertaId = null;
-                this.concludiSalvataggio(false);
+                this.concludiSalvataggio(operazione, false);
                 this.applicaAggiornamento(aggiornata, this.focusInternoOPagina() ? { misuraId: aggiornata.id, azione: 'modifica' } : null);
                 await this.aggiornaDopoSalvataggio(`Misura ${aggiornata.dati.codice} aggiornata.`);
             } catch (causa) {
@@ -357,23 +360,26 @@ class CatalogoBanco {
                 mostraErroreEditor(editor, esitoEditor, this.erroriEditor.get(misura.id));
             } finally {
                 btnSalva.disabled = btnAnnulla.disabled = btnChiudi.disabled = false;
-                if (this.salvataggioInCorso) this.concludiSalvataggio();
+                this.concludiSalvataggio(operazione);
             }
         });
     }
 
     get salvataggioInCorso() {
-        return this.salvataggioMisuraId != null;
+        return this.salvataggioCorrente != null;
     }
 
     /**
      * Fine del salvataggio di una misura. Se intanto è arrivata una rilettura dell'elenco, la mostra ora: la bozza e
-     * l'errore del modulo restano, perché il nuovo pannello li riprende.
+     * l'errore del modulo restano, perché il nuovo pannello li riprende. Non fa nulla se il blocco è già stato
+     * rilasciato o appartiene a un invio successivo.
      *
+     * @param {symbol} operazione il contrassegno dell'invio che termina
      * @param {boolean} [ridisegna] false quando chi chiama ridisegna già l'elenco con la misura salvata
      */
-    concludiSalvataggio(ridisegna = true) {
-        this.salvataggioMisuraId = null;
+    concludiSalvataggio(operazione, ridisegna = true) {
+        if (this.salvataggioCorrente !== operazione) return;
+        this.salvataggioCorrente = null;
         const rinviato = this.ridisegnoRinviato;
         this.ridisegnoRinviato = false;
         if (rinviato && ridisegna) this.mostra();

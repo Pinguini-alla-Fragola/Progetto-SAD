@@ -18,6 +18,7 @@ function paginaCatalogo(t) {
     let misure = [M01];
     let rispostaPut = () => Response.json({ messaggio: 'Non previsto' }, { status: 500 });
     let rispostaPost = () => Response.json({ messaggio: 'Non previsto' }, { status: 500 });
+    let rispostaElenco = () => Response.json(misure);
     const chiamate = [];
     const scheda = new NodoFinto('section');
     scheda.setAttribute('role', 'tabpanel');
@@ -47,7 +48,7 @@ function paginaCatalogo(t) {
             chiamate.push({
                 url, metodo: opzioni.method ?? 'GET', automatica: new Headers(opzioni.headers).get('X-Lettura-Automatica')
             });
-            if (url === '/api/catalogo/misure/tutte') return Response.json(misure);
+            if (url === '/api/catalogo/misure/tutte') return rispostaElenco();
             if (opzioni.method === 'PUT') return rispostaPut();
             if (opzioni.method === 'POST' && url === '/api/catalogo/misure') return rispostaPost();
             return Response.json({ messaggio: 'Non previsto' }, { status: 500 });
@@ -62,6 +63,7 @@ function paginaCatalogo(t) {
         servi: nuove => { misure = nuove; },
         serviPut: risposta => { rispostaPut = risposta; },
         serviPost: risposta => { rispostaPost = risposta; },
+        serviElenco: risposta => { rispostaElenco = risposta; },
         avvia: () => initCatalogoBanco({
             segui: (argomento, aggiorna, { primaLettura }) => {
                 iscrizioni.push({ argomento, aggiorna });
@@ -274,4 +276,50 @@ test('una misura creata durante il salvataggio compare solo dopo la risposta, ne
     const [ridisegnato] = pannelloAperto(pagina.lista);
     assert.match(ridisegnato.querySelector('.picus-esito').textContent, /Titolo non valido/);
     assert.equal(pagina.chiamate.filter(({ metodo }) => metodo === 'PUT').length, 1);
+});
+
+test('la rilettura di un salvataggio concluso non sblocca il salvataggio successivo: Esc e un nuovo invio restano fermi', async t => {
+    const pagina = paginaCatalogo(t);
+    const campi = modulo => Object.fromEntries(['codice', 'nome', 'descrizione', 'erogabileADistanza', 'attiva']
+        .map(nome => [nome, modulo.querySelector(`[name="${nome}"]`)]));
+    const [pannello] = await apriModifica(pagina);
+    const primo = pannello.querySelector('form');
+    primo.elements = campi(primo);
+    primo.elements.attiva.checked = true;
+    const elencoSospeso = rispostaInSospeso();
+    pagina.serviElenco(() => elencoSospeso.risposta);
+    pagina.serviPut(() => Response.json({ ...M01, dati: { ...M01.dati, nome: 'Primo titolo' } }));
+    const primoInvio = primo.dispatch('submit');
+    await attendi();
+    assert.deepEqual(pannelloAperto(pagina.lista), [], 'il primo salvataggio chiude il pannello');
+
+    const putSospeso = rispostaInSospeso();
+    pagina.serviPut(() => putSospeso.risposta);
+    await pagina.lista.querySelector('[data-azione="modifica"]').dispatch('click');
+    const [secondoPannello] = pannelloAperto(pagina.lista);
+    const secondo = secondoPannello.querySelector('form');
+    secondo.elements = campi(secondo);
+    secondo.elements.attiva.checked = true;
+    secondo.elements.nome.value = 'Secondo titolo';
+    await secondo.dispatch('input');
+    const secondoInvio = secondo.dispatch('submit');
+    await attendi();
+    assert.equal(pagina.chiamate.filter(({ metodo }) => metodo === 'PUT').length, 2);
+
+    pagina.serviElenco(() => Response.json([{ ...M01, dati: { ...M01.dati, nome: 'Primo titolo' } }]));
+    elencoSospeso.consegna(Response.json([{ ...M01, dati: { ...M01.dati, nome: 'Primo titolo' } }]));
+    await primoInvio;
+    await attendi();
+    const [aperto] = pannelloAperto(pagina.lista);
+    assert.equal(aperto, secondoPannello, 'la rilettura del primo invio non ridisegna il pannello del secondo');
+    await aperto.dispatch('cancel', { preventDefault() {} });
+    await secondo.dispatch('submit');
+    assert.deepEqual(pannelloAperto(pagina.lista), [secondoPannello], 'Esc resta inefficace');
+    assert.equal(pagina.chiamate.filter(({ metodo }) => metodo === 'PUT').length, 2, 'nessun terzo PUT');
+
+    putSospeso.consegna(Response.json({ ...M01, dati: { ...M01.dati, nome: 'Secondo titolo' } }));
+    await secondoInvio;
+    await attendi();
+    assert.deepEqual(pannelloAperto(pagina.lista), [], 'la risposta del secondo invio chiude il suo pannello');
+    assert.equal(pagina.chiamate.filter(({ metodo }) => metodo === 'PUT').length, 2);
 });
