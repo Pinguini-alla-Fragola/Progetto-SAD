@@ -44,6 +44,12 @@ Il [profilo Maven coverage](https://github.com/Pinguini-alla-Fragola/Progetto-SA
 
 Il controllo aggregato su `bfc6814` ha avuto esito positivo. Le percentuali storiche commentate nel POM descrivono una misurazione precedente al refactoring. Per la consegna usare i valori letti dal report relativo allo SHA scelto. Se il modulo accetta una sola metrica, dichiarare esplicitamente la copertura delle righe Java e riportare i rami nel documento di supporto. Perimetri diversi, come LCOV JavaScript e altri servizi, richiedono dati separati. Usare «non misurato» per una metrica effettivamente non rilevata e «non definita» per una soglia assente. Un artefatto scaduto può richiedere il recupero del report o una nuova misura.
 
+### Copertura JavaScript della webapp e di Stato
+
+La [misurazione Node](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/bfc68143f8f83b60ca103ffdc65c38766078c390/.github/workflows/ci.yml#L332-L358) produce un report LCOV per i sorgenti della webapp e del servizio Stato, escludendo le librerie `vendor`. Il job controlla la presenza dei sorgenti e non fissa una percentuale minima di righe per componente. L’esito dei test è disponibile nella [CI JavaScript](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49642416981).
+
+Per la revisione `bfc6814` il file `lcov.info` è stato recuperato dall’artefatto temporaneo `build-sonar` della [run Java](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49642416832), verificandone l’impronta. Alcuni sorgenti ricorrono in più record. Per il consuntivo una riga strumentata si identifica tramite percorso e numero e risulta coperta se è stata eseguita almeno una volta. Calcolare separatamente le percentuali per webapp e Stato. Questo perimetro comprende solo i file misurati da Node.
+
 ## Difetti bloccanti · Domanda 54
 
 Alla data limite riesaminare le [issue aperte](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues?q=is%3Aissue%20is%3Aopen), comprese quelle prive di etichetta, e i fallimenti dei report. Concordare con il PO quali difetti impediscono di completare un flusso MVP o di consegnare la versione. Contare ogni difetto confermato ancora aperto una sola volta. Documentare un eventuale valore zero con data e ricerca utilizzata.
