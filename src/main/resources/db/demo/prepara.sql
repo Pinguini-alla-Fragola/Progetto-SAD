@@ -12,6 +12,15 @@ create table if not exists picus_demo.account_di_prova (
     account_id uuid primary key references utenze_account (id) on delete cascade
 );
 
+create table if not exists picus_demo.offerte_fixture (
+    fixture text not null,
+    opt_id uuid not null,
+    misura_id bigint not null,
+    codice_seme text not null,
+    primary key (fixture, opt_id, misura_id),
+    foreign key (opt_id, misura_id) references catalogo_offerte_opt (opt_id, misura_id) on delete cascade
+);
+
 -- Registra una sola volta le identità della simulazione v1 già presenti nei volumi esistenti.
 -- Le nuove fixture registrano direttamente gli account a cui assegnano una password.
 with primo_avvio as (
