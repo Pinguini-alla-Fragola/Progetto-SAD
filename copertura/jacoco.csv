@@ -1,6 +1,6 @@
 GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
-PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ReinvioLinkSuRichiesta,4,98,0,4,2,22,1,10,1,8
-PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ConsegnaInvitiImportazioneOpt,4,81,0,8,2,23,1,9,1,5
+PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ReinvioLinkSuRichiesta,0,102,0,4,0,24,0,11,0,9
+PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ConsegnaInvitiImportazioneOpt,0,85,0,8,0,25,0,10,0,6
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,ImportazioneOptService.Csv,0,9,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,CreazioneConInvito.OptCreata,0,9,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.utenze.interno.applicazione,AutenticazioneUtenze.AccessoVerificato,0,9,0,0,0,1,0,1,0,1
@@ -704,7 +704,7 @@ PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,Imp
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,ElencoAnnullamenti.PaginaAnnullamenti,0,9,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,ServizioAzioniComunicazioni,0,42,0,0,0,10,0,4,0,4
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,DestinatariComunicazione,20,100,5,5,5,21,4,8,1,6
-PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,InvioNotificheDispositivi,4,212,0,20,2,48,1,20,1,10
+PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,InvioNotificheDispositivi,0,216,0,20,0,50,0,21,0,11
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,ElencoAnnullamenti.RigaAnnullamento,0,30,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,NormalizzatoreFiltro.ElencoRichiesto,0,9,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.comunicazioni.interno.applicazione,ServizioSollecitoLettura,0,158,1,13,0,40,1,11,0,5
@@ -788,7 +788,7 @@ PICUS - Copertura dei test,it.unina.picus.aggiornamenti.api,Destinatari,0,75,0,0
 PICUS - Copertura dei test,it.unina.picus.aggiornamenti.interno.applicazione,ChiusuraFlussiAccount,0,18,0,0,0,7,0,3,0,3
 PICUS - Copertura dei test,it.unina.picus.aggiornamenti.interno.applicazione,RaccoltaSegnalazioni,0,67,0,6,0,17,0,8,0,5
 PICUS - Copertura dei test,it.unina.picus.aggiornamenti.interno.applicazione,RaccoltaSegnalazioni.Raccolta,0,29,0,0,0,11,0,3,0,3
-PICUS - Copertura dei test,it.unina.picus.aggiornamenti.interno.applicazione,Connessione,9,176,1,13,5,63,1,22,0,16
+PICUS - Copertura dei test,it.unina.picus.aggiornamenti.interno.applicazione,Connessione,9,176,2,12,5,63,2,21,0,16
 PICUS - Copertura dei test,it.unina.picus.aggiornamenti.interno.applicazione,SegnaliUtenze,0,35,0,0,0,10,0,5,0,5
 PICUS - Copertura dei test,it.unina.picus.aggiornamenti.interno.applicazione,Messaggio,0,39,0,0,0,7,0,3,0,3
 PICUS - Copertura dei test,it.unina.picus.aggiornamenti.interno.applicazione,InAttesa,0,123,1,19,0,27,1,17,0,8
@@ -882,7 +882,7 @@ PICUS - Copertura dei test,it.unina.picus.agenti.web,ServerMcp.Risposta,0,12,0,0
 PICUS - Copertura dei test,it.unina.picus.agenti.web,ServerMcp.Definizione,0,37,0,2,0,3,0,3,0,2
 PICUS - Copertura dei test,it.unina.picus.agenti.web,ImpostazioniAssistentiController.AmmessoAccesoJson,0,6,0,0,0,1,0,1,0,1
 PICUS - Copertura dei test,it.unina.picus.agenti.web,IndirizziAssistenti,8,27,1,1,0,3,1,2,0,2
-PICUS - Copertura dei test,it.unina.picus.agenti.web,ServerMcp,48,673,12,34,12,144,13,35,1,24
+PICUS - Copertura dei test,it.unina.picus.agenti.web,ServerMcp,44,677,12,34,10,146,13,35,1,24
 PICUS - Copertura dei test,it.unina.picus.agenti.web,ImpostazioniAssistentiController,16,255,8,16,4,43,8,23,0,19
 PICUS - Copertura dei test,it.unina.picus.agenti.web,ImpostazioniAssistentiController.DominioJson,0,35,0,0,0,4,0,2,0,2
 PICUS - Copertura dei test,it.unina.picus.agenti.web,ImpostazioniAssistentiController.AccountJson,0,9,0,0,0,1,0,1,0,1
