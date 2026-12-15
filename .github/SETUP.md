@@ -345,6 +345,21 @@ non viene usata. Un task senza `Estimate` vale 0 punti, quindi va stimato per
 comparire nel grafico. Il riepilogo della run elenca i task dello sprint
 senza stima e quelli `In progress` senza assegnatario, con i link alle issue.
 
+Il [workflow](workflows/burndown.yml) usa la data di inizio dei task solo per
+lo Sprint 4 (`START_DATE_ITERATION_ID=c05107b5`). Se il campo viene rinominato
+nel Project, aggiornare `START_DATE_FIELD` nel workflow (valore predefinito
+`Start date`). Il grafico conteggia ogni task a partire dalla data indicata,
+alle 00:00 UTC. Un task datato 4 dicembre 2026 entra
+quindi nel totale iniziale anche se aggiunto al Project più tardi. Fino al suo
+inserimento pesa per intero, salvo una chiusura già registrata. Le date dei
+passaggi di stato e il calcolo dei punti restano invariati.
+
+Per gli altri sprint e per i task privi di `Start date` vale la data di inserimento
+nel Project. I task inseriti nel primo giorno di planning contano fin dall’inizio.
+In locale si può riprodurre lo stesso calcolo impostando
+`START_DATE_ITERATION_ID=c05107b5`. Senza questa variabile tutti gli sprint
+usano la data di inserimento.
+
 Il secret `PROJECT_TOKEN` serve solo a leggere il Project: usare un token a
 grana fine con l'organizzazione come proprietario e il solo permesso
 **Projects** in lettura. Il push su `burndown-data` usa il `GITHUB_TOKEN` del
@@ -356,6 +371,12 @@ selezionare `main` e lasciare vuoto il titolo per aggiornare l'iterazione corren
 Il workflow verifica il filtro prima di generare CSV e SVG e pubblica il grafico
 su `burndown-data`. Il README mostrerà la nuova versione dopo l'esecuzione;
 gli sprint già conclusi non vengono rigenerati dal normale aggiornamento.
+
+Per rigenerare lo storico dello Sprint 4, inserire `Sprint 4 - Costruzione 3 e finalizzazione`
+in `iteration_title` (`ITERATION_TITLE` in locale). Conservare l’ID anche a sprint
+chiuso per includere dal primo giorno i task con data di inizio al 4 dicembre.
+Questa esecuzione aggiorna anche `burndown-latest.svg` nel README. Per tornare
+allo sprint corrente, rilanciare il workflow con il titolo vuoto.
 
 Per controllare i test in locale:
 
