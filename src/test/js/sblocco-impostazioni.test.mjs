@@ -271,6 +271,8 @@ test('il 403 dopo lo sblocco riporta il pannello; il nuovo sblocco riprende dal 
     assert.equal(pagina.contenuto.hidden, true);
     assert.equal(pagina.pannello.hidden, false);
     assert.match(pagina.esito.textContent, RICHIUSE);
+    assert.equal(pagina.esito.classList.contains('picus-riuscito'), false, 'un avviso, non una conferma verde');
+    assert.equal(pagina.esito.classList.contains('picus-errore'), false);
     assert.equal(pagina.documento.activeElement, pagina.titolo);
 
     await pagina.sblocca();
