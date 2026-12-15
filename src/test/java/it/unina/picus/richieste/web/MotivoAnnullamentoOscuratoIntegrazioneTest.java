@@ -19,6 +19,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -50,6 +51,7 @@ import it.unina.picus.shared.IntegrazionePostgresql;
  * persistenza scorrono ogni colonna di testo dello schema, oltre ai log e alle risposte HTTP.</p>
  */
 @IntegrazionePostgresql
+@Tag("task-553")
 @Import(RizzoPiiDiProva.Configurazione.class)
 @ExtendWith(OutputCaptureExtension.class)
 @DisplayName("Oscuramento del motivo dell'annullamento prima della persistenza (#257)")
@@ -115,6 +117,71 @@ class MotivoAnnullamentoOscuratoIntegrazioneTest {
 
         assertThat(motivo(id)).isEqualTo(MOTIVO_OSCURATO);
         assertNessunaTraccia(log, "Maria Esposito", "1234567");
+    }
+
+    @Test
+    @DisplayName("Un motivo senza dati personali rimane leggibile per la OPT titolare")
+    void motivoSenzaIdentificativi() throws Exception {
+        UUID id = richiesta("PRESA_IN_CARICO");
+        String testo = "La misura non è più necessaria";
+        RizzoPiiDiProva.corpo("""
+                {"segments":[{"t":"La misura non è più necessaria"}],"mapping":{}}""");
+
+        annulla(id, banco, "BANCO", testo).andExpect(status().isOk());
+
+        mvc.perform(get(ANNULLAMENTO, id).with(attore(titolare, "OPT")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.motivo").value(testo));
+        assertThat(RizzoPiiDiProva.ricevuti()).as("passaggio dall'oscuratore attivo").hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Il motivo scritto dall'operatore assegnato è oscurato per il Banco e resta nascosto all'operatore")
+    void motivoDellErogatore(CapturedOutput log) throws Exception {
+        UUID operatore = dati.operatore("Operatore", "INTERNO_BANCO", "napoli", false, m01);
+        UUID id = inProgrammazione(operatore);
+
+        annulla(id, operatore, "OPERATORE", MOTIVO).andExpect(status().isOk());
+
+        mvc.perform(get(ANNULLAMENTO, id).with(attore(banco, "BANCO")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.motivo").value(MOTIVO_OSCURATO));
+        mvc.perform(get(ANNULLAMENTO, id).with(attore(operatore, "OPERATORE")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.motivo").doesNotExist());
+        assertNessunaTraccia(log, "Maria Esposito", "1234567");
+    }
+
+    @Test
+    @DisplayName("Dopo il guasto la OPT può rinunciare al testo facoltativo senza lasciare tracce del primo tentativo")
+    void ritentoSenzaTesto(CapturedOutput log) throws Exception {
+        UUID id = richiesta("CREATA");
+        RizzoPiiDiProva.stato(503);
+        annulla(id, titolare, "OPT", MOTIVO).andExpect(status().isServiceUnavailable());
+
+        mvc.perform(post(ANNULLAMENTO, id).with(attore(titolare, "OPT")).with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stato").value("ANNULLATA"));
+
+        assertThat(motivo(id)).as("il testo scartato non viene recuperato").isNull();
+        assertThat(RizzoPiiDiProva.ricevuti()).as("una sola richiesta con testo").hasSize(1);
+        assertThat(avvisiAnnullamento(id)).as("solo l'avviso al Banco").isOne();
+        assertNessunaTraccia(log, "Maria Esposito", "1234567");
+    }
+
+    @Test
+    @DisplayName("Con il servizio fuori uso la revoca dell'operatore annulla comunque con il motivo di sistema")
+    void revocaDuranteIlDisservizio() throws Exception {
+        UUID operatore = dati.operatore("Operatore", "INTERNO_BANCO", "napoli", false, m01);
+        UUID id = inProgrammazione(operatore);
+        RizzoPiiDiProva.stato(503);
+
+        mvc.perform(post("/api/operatori/{id}/revoca", operatore).with(attore(banco, "BANCO")).with(csrf()))
+                .andExpect(status().isOk());
+
+        assertThat(dati.stato(id)).as("stato dopo la revoca").isEqualTo("ANNULLATA");
+        assertThat(motivo(id)).as("motivo di sistema").isEqualTo("Revoca dell'utenza dell'erogatore assegnato");
+        assertThat(RizzoPiiDiProva.ricevuti()).as("nessun testo libero da elaborare").isEmpty();
     }
 
     /** Guasti del servizio di oscuramento, con la causa attesa nel log. */
@@ -210,8 +277,9 @@ class MotivoAnnullamentoOscuratoIntegrazioneTest {
         annulla(id, banco, "BANCO", "Un altro motivo per Mario Rossi").andExpect(status().isOk())
                 .andExpect(jsonPath("$.stato").value("ANNULLATA"));
 
-        assertThat(motivo(id)).isEqualTo(MOTIVO_OSCURATO);
-        assertThat(RizzoPiiDiProva.ricevuti()).hasSize(1);
+        assertThat(motivo(id)).as("primo motivo conservato").isEqualTo(MOTIVO_OSCURATO);
+        assertThat(RizzoPiiDiProva.ricevuti()).as("nessun altro trattamento").hasSize(1);
+        assertThat(avvisiAnnullamento(id)).as("un solo avviso alla OPT titolare").isOne();
     }
 
     @Test
@@ -255,6 +323,15 @@ class MotivoAnnullamentoOscuratoIntegrazioneTest {
 
     private UUID richiesta(String stato) {
         return dati.richiesta(titolare, m01, "napoli", stato, INVIATA_IL);
+    }
+
+    private UUID inProgrammazione(UUID operatore) {
+        UUID id = richiesta("PRESA_IN_CARICO");
+        jdbc.update("""
+                update richieste set stato = 'IN_PROGRAMMAZIONE', erogatore_id = ?, erogatore_ambito = 'STESSO_COMUNE'
+                where id = ?
+                """, operatore, id);
+        return id;
     }
 
     private ResultActions annulla(UUID id, UUID account, String ruolo, String motivo) throws Exception {

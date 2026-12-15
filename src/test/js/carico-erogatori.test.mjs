@@ -155,6 +155,42 @@ test('Una risposta tardiva non sovrascrive i dati nuovi. Un errore sospende il m
     assert.equal(guida.box.querySelector('details'), null, 'nessuna tendina «Come si confrontano i carichi?»');
 });
 
+test('#665 · Riprova dalla mappa aggiorna anche la lista e conserva il focus quando il carico torna a zero', async t => {
+    const principale = pagina(t);
+    const iniziale = candidato('A', 1, 0);
+    const lista = new NodoFinto('p');
+    let quadro = quadroCarichi([iniziale]);
+    const leggi = t.mock.fn(async () => [candidato('A', 0, 0)]);
+    leggi.mock.mockImplementationOnce(async () => { throw new Error('Rete non disponibile'); });
+    const seguiti = seguiCarichi(principale, leggi, { segui: () => {} });
+    const pannello = creaPannelloSede(principale, {
+        descriviVoce: () => ({ meta: 'Napoli' }), azioniVoce: () => [],
+        carichi: () => quadro, riprova: seguiti.riprova
+    });
+    pannello.apri({ tipo: 'banco', titolo: 'Banco', voci: [{ candidato: iniziale }] });
+    const mappa = pannello.elemento.querySelector('.erogatore-carico');
+    const avviso = pannello.elemento.querySelector('.avviso-carico');
+    await seguiti.avvia([iniziale], dati => {
+        quadro = dati ? quadroCarichi(dati) : { ...quadro, aggiornato: false };
+        mostraCarico(lista, iniziale, quadro);
+        pannello.aggiornaCarichi();
+    });
+    await seguiti.riprova();
+    assert.deepEqual([lista.textContent, mappa.textContent], ['Carico non aggiornato', 'Carico non aggiornato'],
+        'l’errore non diventa uno zero');
+    assert.equal(avviso.hidden, false, 'comando di ripristino disponibile');
+    const riprova = avviso.querySelector('button');
+    riprova.focus();
+
+    await riprova.dispatch('click');
+
+    assert.equal(leggi.mock.callCount(), 2, 'una sola rilettura dopo il guasto');
+    assert.deepEqual([lista.textContent, mappa.textContent], ['0 confermati · 0 da fissare', '0 confermati · 0 da fissare'],
+        'il dato confermato è lo stesso nelle due viste');
+    assert.equal(avviso.hidden, true, 'avviso ritirato');
+    assert.equal(document.activeElement, pannello.elemento.querySelector('.guida-carico'), 'focus nel pannello aperto');
+});
+
 test('Il riordino segue il comando solo se prima era visibile e ora esce dal riquadro o dalla finestra', t => {
     const riquadro = pagina(t);
     document.documentElement = { clientHeight: 600 };
