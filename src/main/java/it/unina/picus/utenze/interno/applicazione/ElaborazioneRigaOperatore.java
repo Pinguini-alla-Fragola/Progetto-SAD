@@ -29,7 +29,8 @@ class ElaborazioneRigaOperatore {
             + "il file non li modifica.";
     static final String GIA_REGISTRATO_PER_EMAIL = "Operatore già registrato con questa email ma con dati diversi: "
             + "il file non li modifica.";
-    static final String REVOCATO = "Operatore revocato con questo codice fiscale: riattivalo dal dettaglio dell'account.";
+    /** Vale per l'operatore riconosciuto dal codice fiscale come per quello riconosciuto dall'email. */
+    static final String REVOCATO = "Operatore revocato: riattivalo dal dettaglio dell'account.";
 
     private final ValidatoreDatiOperatore validatore;
     private final RegistroOperatori registro;

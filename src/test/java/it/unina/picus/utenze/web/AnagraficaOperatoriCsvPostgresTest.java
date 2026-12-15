@@ -273,6 +273,18 @@ class AnagraficaOperatoriCsvPostgresTest {
                 .andExpect(jsonPath("$.righe[1].esito").value("SCARTATA"))
                 .andExpect(jsonPath("$.righe[1].motivi[0]").value(
                         "Operatore già registrato con questa email ma con dati diversi: il file non li modifica."));
+
+        jdbc.update("update utenze_account set stato = 'REVOCATO' where lower(email) = 'anna@picus.test'");
+        for (String rotta : new String[] {IMPORTA + "/verifica", IMPORTA}) {
+            carica(rotta, file)
+                    .andExpect(jsonPath("$.righe[0].esito").value("SCARTATA"))
+                    .andExpect(jsonPath("$.righe[0].motivi[0]")
+                            .value("Operatore revocato: riattivalo dal dettaglio dell'account."))
+                    .andExpect(jsonPath("$.righe[1].esito").value("INVARIATA"));
+        }
+        assertThat(operatori()).isEqualTo(operatori);
+        assertThat(jdbc.queryForObject("select count(*) from utenze_inviti_importazione_opt", Long.class))
+                .isZero();
     }
 
     @Test
