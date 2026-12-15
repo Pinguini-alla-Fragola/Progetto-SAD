@@ -34,7 +34,11 @@ l’API delle notifiche del modulo `comunicazioni`) e ArchUnit lo controlla.
   stesso formato e gli stessi controlli: il `client_id` sta sul dominio
   dell’assistente, gli indirizzi di ritorno sono solo i suoi e il Banco deve
   comunque ammetterne il dominio. Il documento custodito non si legge dalla
-  rete; un file non valido ferma l’avvio.
+  rete; un file non valido ferma l’avvio. Solo un documento custodito può
+  dichiarare `origini_completamento`, le origini HTTPS a cui l’assistente
+  rimanda il browser dopo il ritorno (per Muse `https://muse.ai`): la pagina
+  di consenso le aggiunge a `form-action`, che Chrome applica a tutta la
+  catena di redirect.
   Ogni IP ha 180 richieste OAuth al minuto e quattro simultanee. Per i
   documenti si condividono le letture in corso, fino a 16 indirizzi insieme.
   Due cache LRU da 200 voci distinguono documenti validi (10 minuti) ed
@@ -71,6 +75,17 @@ l’API delle notifiche del modulo `comunicazioni`) e ArchUnit lo controlla.
 - **Ambiti.** `picus.lettura` serve sempre; `picus.azioni` è facoltativo nel
   consenso. Uno strumento di azione chiamato senza `picus.azioni` riceve
   `403 insufficient_scope`, così il client lo chiede all’utente (step-up).
+- **Un collegamento per assistente.** Ogni account ha al più un collegamento
+  aperto per `client_id`. Un nuovo consenso dello stesso assistente, per
+  esempio lo step-up che aggiunge `picus.azioni`, chiude i precedenti nella
+  stessa transazione. Due consensi contemporanei si mettono in fila con un
+  blocco consultivo per account e client, così il secondo chiude il primo.
+  V96 chiude i doppioni già salvati e aggiunge un indice univoco parziale
+  sui collegamenti non revocati: se un inserimento lo viola, lo scambio del
+  codice risponde `invalid_grant` e il client ricomincia. La scheda
+  «Assistenti AI» mostra così una riga per assistente, con i permessi
+  dell’ultimo consenso. La pagina che il browser mostra dopo «Collega» è del
+  client (spesso un server locale su `127.0.0.1`), non di PICUS.
 - **Controlli a ogni chiamata.** `/mcp` ha una catena di filtri propria: solo
   `Authorization: Bearer`, niente cookie né CSRF, `Origin` di PICUS o assente.
   Dopo la firma, ogni chiamata controlla che il collegamento sia aperto,

@@ -98,6 +98,17 @@ class DocumentoClientTest {
         assertThat(DocumentoClient.corrisponde(registrati, null)).isFalse();
     }
 
+    @Test
+    @DisplayName("Un documento letto dalla rete non dichiara origini di completamento")
+    void originiSoloCustodite() {
+        DocumentoClient letto = DocumentoClient.leggi(INDIRIZZO, documento(Map.of(
+                "origini_completamento", List.of("https://altro.example"))));
+
+        assertThat(letto.originiCompletamento()).isEmpty();
+        assertThat(letto.conOriginiCompletamento(List.of("https://Muse.Example:8443")).originiCompletamento())
+                .containsExactly("https://muse.example:8443");
+    }
+
     private static Map<String, Object> documento(Map<String, Object> campi) {
         Map<String, Object> json = new HashMap<>();
         json.put("client_id", INDIRIZZO.toString());
