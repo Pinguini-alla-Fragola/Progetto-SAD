@@ -75,7 +75,7 @@ class RegistrazioneOptController {
 
         static OptCreataJson da(OptCreata creata) {
 <span class="fc" id="L77">            Esito esito = creata.esito();</span>
-<span class="pc bpc" id="L78" title="1 of 4 branches missed.">            return new OptCreataJson(creata.accountId(), esito == Esito.INVIATO, esito == Esito.NON_RIUSCITO,</span>
+<span class="fc bfc" id="L78" title="All 4 branches covered.">            return new OptCreataJson(creata.accountId(), esito == Esito.INVIATO, esito == Esito.NON_RIUSCITO,</span>
 <span class="fc" id="L79">                    MessaggiInvito.allaCreazione(esito, &quot;Organizzazione partner registrata&quot;));</span>
         }
     }

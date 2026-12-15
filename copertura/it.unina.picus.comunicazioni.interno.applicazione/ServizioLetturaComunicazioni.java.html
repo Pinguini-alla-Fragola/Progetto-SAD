@@ -70,13 +70,13 @@ class ServizioLetturaComunicazioni implements LetturaComunicazioni {
 <span class="fc" id="L70">        Paginazione paginazione = parametri.paginazione(richiesta.pagina(), richiesta.dimensione());</span>
 <span class="fc" id="L71">        parametri.verifica();</span>
 <span class="fc" id="L72">        FiltroLettura filtro = new FiltroLettura(testo, mese, destinatari, genere,</span>
-<span class="pc bpc" id="L73" title="1 of 2 branches missed.">                ordine != null ? ordine : OrdineLettura.RECENTI);</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">                ordine != null ? ordine : OrdineLettura.RECENTI);</span>
 <span class="fc" id="L74">        return new Lettura(riepilogo.leggi(filtro, paginazione), riepilogo.perGenere(filtro), riepilogo.mesi());</span>
     }
 
     @Override
     public void apertaDallEmail(IdentitaAutenticata attore, UUID comunicazioneId, String codice) {
-<span class="pc bpc" id="L79" title="2 of 6 branches missed.">        if (attore.ruolo() == RuoloUtente.BANCO || codice == null || !FORMA_CODICE.matcher(codice).matches()) {</span>
+<span class="pc bpc" id="L79" title="1 of 6 branches missed.">        if (attore.ruolo() == RuoloUtente.BANCO || codice == null || !FORMA_CODICE.matcher(codice).matches()) {</span>
 <span class="fc" id="L80">            return;</span>
         }
         try {
@@ -90,18 +90,18 @@ class ServizioLetturaComunicazioni implements LetturaComunicazioni {
 <span class="fc" id="L90">    }</span>
 
     private static YearMonth mese(ParametriElenco parametri, String valore) {
-<span class="pc bpc" id="L93" title="3 of 4 branches missed.">        if (valore == null || valore.isBlank()) {</span>
+<span class="pc bpc" id="L93" title="1 of 4 branches missed.">        if (valore == null || valore.isBlank()) {</span>
 <span class="fc" id="L94">            return null;</span>
         }
-<span class="nc bnc" id="L96" title="All 2 branches missed.">        if (FORMA_MESE.matcher(valore.strip()).matches()) {</span>
+<span class="fc bfc" id="L96" title="All 2 branches covered.">        if (FORMA_MESE.matcher(valore.strip()).matches()) {</span>
             try {
-<span class="nc" id="L98">                return YearMonth.parse(valore.strip());</span>
-<span class="nc" id="L99">            } catch (DateTimeParseException e) {</span>
+<span class="fc" id="L98">                return YearMonth.parse(valore.strip());</span>
+<span class="fc" id="L99">            } catch (DateTimeParseException e) {</span>
                 // Un mese come 2026-13 ha la forma giusta ma non esiste: si segnala come gli altri.
             }
         }
-<span class="nc" id="L103">        parametri.segnala(CAMPO_MESE, &quot;Mese non valido&quot;);</span>
-<span class="nc" id="L104">        return null;</span>
+<span class="fc" id="L103">        parametri.segnala(CAMPO_MESE, &quot;Mese non valido&quot;);</span>
+<span class="fc" id="L104">        return null;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

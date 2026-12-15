@@ -100,8 +100,8 @@ class RiepilogoLetturaJdbc implements RiepilogoLettura {
 <span class="fc" id="L100">                    righe.add(riga(riga));</span>
 <span class="fc" id="L101">                    totale[0] = riga.getLong(&quot;totale&quot;);</span>
 <span class="fc" id="L102">                });</span>
-<span class="pc bpc" id="L103" title="3 of 4 branches missed.">        if (righe.isEmpty() &amp;&amp; paginazione.pagina() &gt; 0) {</span>
-<span class="nc" id="L104">            return Pagina.letta(righe, paginazione, () -&gt; conta(filtro));</span>
+<span class="fc bfc" id="L103" title="All 4 branches covered.">        if (righe.isEmpty() &amp;&amp; paginazione.pagina() &gt; 0) {</span>
+<span class="fc" id="L104">            return Pagina.letta(righe, paginazione, () -&gt; conta(filtro));</span>
         }
 <span class="fc" id="L106">        return Pagina.di(righe, paginazione, totale[0]);</span>
     }
@@ -128,7 +128,7 @@ class RiepilogoLetturaJdbc implements RiepilogoLettura {
     }
 
     private long conta(FiltroLettura filtro) {
-<span class="nc" id="L131">        return jdbc.sql(TOTALE).params(parametri(filtro, filtro.genere())).query(Long.class).single();</span>
+<span class="fc" id="L131">        return jdbc.sql(TOTALE).params(parametri(filtro, filtro.genere())).query(Long.class).single();</span>
     }
 
     /** Parametri del filtro: ogni valore dell'utente è legato, un filtro assente vale {@code null}. */
@@ -137,15 +137,15 @@ class RiepilogoLetturaJdbc implements RiepilogoLettura {
 <span class="fc" id="L137">        parametri.put(&quot;termini&quot;, RicercaTestuale.termini(filtro.testo()).stream()</span>
 <span class="fc" id="L138">                .map(RicercaTestuale::modello).toArray(String[]::new));</span>
 <span class="fc" id="L139">        YearMonth mese = filtro.mese();</span>
-<span class="pc bpc" id="L140" title="1 of 2 branches missed.">        parametri.put(&quot;dal&quot;, mese == null ? null : inizio(mese));</span>
-<span class="pc bpc" id="L141" title="1 of 2 branches missed.">        parametri.put(&quot;al&quot;, mese == null ? null : inizio(mese.plusMonths(1)));</span>
-<span class="pc bpc" id="L142" title="1 of 2 branches missed.">        parametri.put(&quot;destinatari&quot;, filtro.destinatari() == null ? null : filtro.destinatari().name());</span>
-<span class="pc bpc" id="L143" title="1 of 2 branches missed.">        parametri.put(&quot;genere&quot;, genere == null ? null : genere.name());</span>
+<span class="fc bfc" id="L140" title="All 2 branches covered.">        parametri.put(&quot;dal&quot;, mese == null ? null : inizio(mese));</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">        parametri.put(&quot;al&quot;, mese == null ? null : inizio(mese.plusMonths(1)));</span>
+<span class="fc bfc" id="L142" title="All 2 branches covered.">        parametri.put(&quot;destinatari&quot;, filtro.destinatari() == null ? null : filtro.destinatari().name());</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">        parametri.put(&quot;genere&quot;, genere == null ? null : genere.name());</span>
 <span class="fc" id="L144">        return parametri;</span>
     }
 
     private static OffsetDateTime inizio(YearMonth mese) {
-<span class="nc" id="L148">        return mese.atDay(1).atStartOfDay(OraDiRoma.FUSO).toOffsetDateTime().withOffsetSameInstant(ZoneOffset.UTC);</span>
+<span class="fc" id="L148">        return mese.atDay(1).atStartOfDay(OraDiRoma.FUSO).toOffsetDateTime().withOffsetSameInstant(ZoneOffset.UTC);</span>
     }
 
     private static RigaLettura riga(ResultSet riga) throws SQLException {
