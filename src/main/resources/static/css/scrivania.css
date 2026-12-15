@@ -110,6 +110,22 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
     /* Il colore resta quello chiaro del rosso anche nell’aspetto scuro: la barra è sempre scura. */
     .barra-schede .contatore-notifiche { position: absolute; top: -.25rem; left: calc(50% + .5rem); min-width: 1.125rem; margin: 0; padding: 0 .3125rem; border-radius: 999px;
         background: #9c3844; color: #fff; box-shadow: 0 0 0 2px var(--color-chrome); font: 700 .6875rem/1.125rem var(--font-ui); font-variant-numeric: tabular-nums; }
+    /* Trascinamento (barra-schede.js): una sola pastiglia, .cursore, scivola sotto le voci. Tenendo il dito sulla barra
+       segue il dito ingrandita e più chiara, poi si aggancia alla voce scelta con un piccolo rimbalzo. */
+    .barra-schede { touch-action: none; -webkit-user-select: none; user-select: none; }
+    .barra-schede a { z-index: 1; }
+    .barra-schede .cursore { position: absolute; top: 0; left: 0; z-index: 0; width: 3.5rem; height: 2rem; border-radius: 1rem; background: var(--color-accent); pointer-events: none; }
+    .barra-schede.cursore-pronto .cursore { transition: translate .42s cubic-bezier(.34, 1.5, .5, 1), scale .22s ease-out, box-shadow .22s ease-out, background-color .22s ease-out; }
+    .barra-schede.con-cursore a[aria-current="page"] .pastiglia { background: transparent; }
+    .barra-schede.trascinando a[aria-current="page"]:not(.sotto-dito) { color: var(--color-on-blue); font-weight: 550; }
+    .barra-schede a.sotto-dito { color: var(--color-on-chrome); font-weight: 700; }
+    .barra-schede a.sotto-dito .pastiglia { color: var(--color-on-accent); }
+    .barra-schede.trascinando .cursore { scale: 1.2; transition: translate .07s linear, scale .22s ease-out, box-shadow .22s ease-out;
+        background: color-mix(in srgb, var(--color-accent) 88%, #fff); box-shadow: 0 .375rem 1.25rem rgb(0 0 0 / .4), inset 0 1px 0 rgb(255 255 255 / .5); }
+    @media (prefers-reduced-motion: reduce) {
+        .barra-schede.cursore-pronto .cursore { transition: none; }
+        .barra-schede.trascinando .cursore { scale: 1; }
+    }
     /* Passaggio fra le sezioni (navigazione.js, .sezione-entra): il pannello che arriva scivola di poco dal lato della
        voce scelta. 180 ms, solo transform e opacity; con meno movimento richiesto resta una dissolvenza. */
     @media (prefers-reduced-motion: no-preference) {
