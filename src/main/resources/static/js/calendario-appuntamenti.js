@@ -137,6 +137,18 @@ export const statoVisibile = appuntamento => NOMI_STATO[appuntamento.stato] ?? N
 /** {@return gli appuntamenti che il filtro lascia vedere} */
 export const filtrati = (appuntamenti, filtro) => appuntamenti.filter(FILTRI[filtro] ?? FILTRI.tutti);
 
+/**
+ * Appuntamenti di un mese che contano ancora: quelli di oggi e dei giorni dopo. I giorni passati restano nella
+ * griglia, ma non sono più da erogare né da seguire.
+ *
+ * @param {object[]} appuntamenti appuntamenti con il giorno di Roma
+ * @param {string} mese mese da contare, come {@code 2026-12}
+ * @param {string} oggi giorno di oggi a Roma
+ * @returns {object[]} gli appuntamenti del mese da oggi in poi
+ */
+export const ancoraDaVenire = (appuntamenti, mese, oggi) =>
+    appuntamenti.filter(appuntamento => appuntamento.giorno.startsWith(mese) && appuntamento.giorno >= oggi);
+
 function icona(nome) {
     const svg = elSvg('svg', { class: 'icon', 'aria-hidden': 'true' });
     svg.append(elSvg('use', { href: '/img/icons.svg#' + nome }));
@@ -439,14 +451,13 @@ export class CalendarioAppuntamenti {
         this.#conteggi();
     }
 
-    /** Conteggi delle pillole della OPT, per il mese mostrato. */
+    /** Conteggi delle pillole della OPT: gli appuntamenti del mese mostrato da oggi in poi, non quelli già passati. */
     #conteggi() {
-        const mese = this.#scelto.slice(0, 7);
-        const delMese = this.#appuntamenti.filter(appuntamento => appuntamento.giorno.startsWith(mese));
+        const daContare = ancoraDaVenire(this.#appuntamenti, this.#scelto.slice(0, 7), this.#oggi());
         for (const pillola of this.#radice.querySelectorAll('[data-filtro]')) {
             pillola.setAttribute('aria-pressed', String(pillola.dataset.filtro === this.#filtro));
             const conteggio = pillola.querySelector('b');
-            if (conteggio) conteggio.textContent = String(filtrati(delMese, pillola.dataset.filtro).length);
+            if (conteggio) conteggio.textContent = String(filtrati(daContare, pillola.dataset.filtro).length);
         }
     }
 
