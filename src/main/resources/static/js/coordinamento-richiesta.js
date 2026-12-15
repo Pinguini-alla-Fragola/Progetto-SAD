@@ -12,7 +12,7 @@ import { el as elemento, elSvg as forma, mantieniComandoVisibile } from './dom.j
 import { registraErrore, ripiega } from './registro-errori.js';
 import { tempoDiAttesa, etichettaDiAttesa } from './attesa-contatto.js';
 import { icona } from './pannello-contenuti.js';
-import { messaggioErrore } from './esiti-form.js';
+import { messaggioErrore, mostraAttesa, mostraEsito } from './esiti-form.js';
 import { guidaCarico, mostraCarico, quadroCarichi, seguiCarichi } from './carico-erogatori.js';
 
 /*
@@ -331,14 +331,13 @@ export async function avviaCoordinamento(pagina) {
         if (!document.getElementById('sezione-mappa-erogatori')) return;
     } else {
         if (!ammesse.has('INTERPELLA')) return;
-        esito.textContent = 'Caricamento dei contatti…';
+        mostraAttesa(esito, 'Caricamento dei contatti');
     }
     try {
         await mostraContatti(pagina, id, esito, { solaLettura, ritiro: ammesse.has('RITIRA_CONTATTO') });
     } catch (causa) {
         registraErrore('Contatti non caricati', causa);
-        esito.textContent = messaggioErrore(causa, { rete: 'Ricarica per aggiornare i contatti.' });
-        esito.classList.add('picus-errore');
+        mostraEsito(esito, messaggioErrore(causa, { rete: 'Ricarica per aggiornare i contatti.' }), { errore: true });
         azioni.append(link('Riprova', location.pathname + location.search));
     }
 }

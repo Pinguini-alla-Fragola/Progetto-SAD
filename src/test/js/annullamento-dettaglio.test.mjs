@@ -334,7 +334,7 @@ test('Esc chiude il dialog, ma non mentre l\'annullamento è in volo', async t =
     await ui.dialogo.dispatch('cancel', inVolo);
     assert.equal(inVolo.preventDefault.mock.callCount(), 1, 'durante l\'invio Esc non chiude');
     assert.equal(ui.indietro.disabled, true, 'anche «Indietro» aspetta la risposta');
-    assert.equal(ui.esito.textContent, 'Annullamento in corso…');
+    assert.equal(ui.esito.getAttribute('aria-busy'), 'true', 'tre puntini mentre l’annullamento è in volo');
 
     comando.completa();
     await invio;

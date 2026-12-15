@@ -17,6 +17,7 @@ function elemento(proprieta = {}) {
         setAttribute(nome, valore) { this.attributi.set(nome, String(valore)); },
         removeAttribute(nome) { this.attributi.delete(nome); },
         querySelectorAll() { return []; }, querySelector() { return null; },
+        append() {}, remove() {},
         focus() { globalThis.document.activeElement = this; },
         ...proprieta
     };
@@ -58,7 +59,9 @@ async function modulo(t, server) {
     const sessionStorage = {
         getItem: k => memoria.get(k) ?? null, setItem: (k, v) => memoria.set(k, v), removeItem: k => memoria.delete(k)
     };
-    const document = { getElementById: id => id === 'errore-richiesta' ? null : nodo(id), activeElement: null };
+    const document = {
+        getElementById: id => id === 'errore-richiesta' ? null : nodo(id), activeElement: null, createElement: () => elemento()
+    };
     for (const [nome, value] of Object.entries({ document, sessionStorage, fetch })) {
         Object.defineProperty(globalThis, nome, { value, configurable: true, writable: true });
         t.after(() => originali[nome] ? Object.defineProperty(globalThis, nome, originali[nome]) : delete globalThis[nome]);

@@ -533,7 +533,7 @@ function selezionaTuttiIFiltrati(modulo) {
 
 /* ---------------------------------------------------------------- casi */
 
-const CARICAMENTO = 'Caricamento dei destinatari…';
+const CARICAMENTO = 'Caricamento dei destinatari';
 
 /** Scrive in un campo come il browser: gli eventi partono solo se il valore cambia, «change» solo per le scelte. */
 function scrivi(modulo, nome, valore) {

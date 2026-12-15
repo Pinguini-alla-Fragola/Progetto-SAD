@@ -212,7 +212,7 @@ export function initRegistroOperazioni({ segui = iscrivi } = {}) {
     };
 
     const mostraProblema = errore => {
-        const messaggio = el('p', descriviProblema(errore), 'picus-errore');
+        const messaggio = el('p', descriviProblema(errore), 'picus-esito picus-errore');
         messaggio.setAttribute('role', 'alert');
         nodi.problema.replaceChildren(messaggio);
         // Con filtri non validi ripetere la stessa richiesta non serve: si correggono i filtri.

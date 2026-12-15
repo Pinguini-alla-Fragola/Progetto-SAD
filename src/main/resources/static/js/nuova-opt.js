@@ -23,7 +23,7 @@ export function collegaModuloNuovaOpt(form, aggiornaAccountBanco) {
     form.addEventListener('reset', () => mostraErrore(''));
 
     button.disabled = codici.size === 0;
-    if (button.disabled) esito.textContent = 'Il catalogo dei comuni non è disponibile. Ricarica la pagina e riprova.';
+    if (button.disabled) mostraEsito(esito, 'Comuni non disponibili. Ricarica la pagina.', { errore: true });
     form.addEventListener('submit', async event => {
         event.preventDefault();
         if (button.disabled) return;

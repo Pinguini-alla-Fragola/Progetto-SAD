@@ -523,7 +523,7 @@ export class ElencoPaginato {
     }
 
     mostraProblema(causa) {
-        const messaggio = el('p', messaggioErrore(causa, { rete: 'Riprova a caricare l’elenco.' }), 'picus-errore');
+        const messaggio = el('p', messaggioErrore(causa, { rete: 'Riprova a caricare l’elenco.' }), 'picus-esito picus-errore');
         messaggio.setAttribute('role', 'alert');
         const riprova = pulsante('Riprova', () => this.carica());
         this.problema.replaceChildren(messaggio, riprova);

@@ -3,7 +3,7 @@ import { api, ErroreHttp } from './area-client.js';
 import { confermaOperazione } from './conferma.js';
 import { el } from './dom.js';
 import { ElencoPaginato } from './elenco-paginato.js';
-import { messaggioErrore, mostraErroriForm, mostraEsito, pulisciErroriForm } from './esiti-form.js';
+import { messaggioErrore, mostraAttesa, mostraErroriForm, mostraEsito, pulisciErroriForm } from './esiti-form.js';
 import { ascolta, EVENTI } from './eventi-area.js';
 import { formattaDataOra } from './formato-data.js';
 import { linkScarica } from './monitoraggio-dom.js';
@@ -243,7 +243,7 @@ class ModuloScheda {
         nodi.inviata.hidden = true;
         pulisciErroriForm(this.form);
         mostraEsito(nodi.esito, '');
-        mostraEsito(nodi.stato, 'Caricamento in corso…');
+        mostraAttesa(nodi.stato, 'Caricamento della scheda');
         const query = trimestre ? `?anno=${trimestre.anno}&trimestre=${trimestre.numero}` : '';
         try {
             const modulo = await api(`${SCHEDE}/modulo${query}`, { condividi: false });

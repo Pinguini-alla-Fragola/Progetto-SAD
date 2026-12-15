@@ -17,7 +17,10 @@ async function schermata(t, esito = 'IN_ATTESA', {
         if (!elementi.has(id)) elementi.set(id, Object.assign(new NodoFinto('div', { id }), { hidden: true }));
         return elementi.get(id);
     };
-    const documento = { getElementById: nodo, querySelectorAll: () => [], addEventListener() {}, activeElement: null };
+    const documento = {
+        getElementById: nodo, querySelectorAll: () => [], addEventListener() {}, activeElement: null,
+        createElement: tag => new NodoFinto(tag)
+    };
     Object.assign(nodo('contenuto').dataset, { contattoId: 'contatto', richiestaId: 'richiesta' });
     const azioni = nodo('sezione-azioni');
     const pulsanti = [['btnDisponibile', 'Sono disponibile'], ['btnNonDisponibile', 'Non disponibile']]

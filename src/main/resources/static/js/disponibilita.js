@@ -2,6 +2,7 @@ import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { contattoRispondibile } from './avvisi-operativi.js';
 import { etichettaDiAttesa } from './attesa-contatto.js';
+import { avviaAttesa } from './attesa-pulsante.js';
 
 const etichetteEsito = {
     IN_ATTESA: 'In attesa',
@@ -188,10 +189,7 @@ async function collegaRisposta(contattoId, richiestaId, segui) {
             const turno = nuovoTurno();
             pulsanti.forEach(azione => { azione.disabled = true; });
             azioni.setAttribute('aria-busy', 'true');
-            // Cambia solo il testo: l'icona del pulsante resta.
-            const testo = pulsante.querySelector?.('[data-etichetta]') ?? pulsante;
-            const etichetta = testo.textContent;
-            testo.textContent = 'Invio della risposta…';
+            const fineAttesa = avviaAttesa(pulsante);
             perId('errore-contatto').hidden = true;
             try {
                 const disponibile = pulsante.dataset.disponibile === 'true';
@@ -208,7 +206,7 @@ async function collegaRisposta(contattoId, richiestaId, segui) {
                 if (turno.applica()) mostraErroreContatto(causa, azioni);
             } finally {
                 azioni.removeAttribute('aria-busy');
-                testo.textContent = etichetta;
+                fineAttesa();
                 pulsanti.forEach(azione => { azione.disabled = false; });
             }
         });
