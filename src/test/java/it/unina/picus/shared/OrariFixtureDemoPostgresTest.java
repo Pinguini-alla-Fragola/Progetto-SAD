@@ -34,6 +34,7 @@ class OrariFixtureDemoPostgresTest {
     void preparaDatabaseDemo() throws Exception {
         database = PostgresqlCondiviso.databaseMigrato("orari_fixture_demo");
         jdbc = database.jdbc();
+        jdbc.execute("create schema if not exists picus_demo");
         jdbc.execute(Files.readString(Path.of("src/main/resources/db/demo/prepara.sql")));
         jdbc.execute("""
                 insert into picus_demo.credenziali values (true, 'hash-di-prova');
