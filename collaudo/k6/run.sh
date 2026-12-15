@@ -15,7 +15,13 @@ export PROFILO="$profilo"
 # Ambiente esplicito e isolato: nessun valore predefinito, mai la demo condivisa (controllo prima di ogni richiesta).
 [ -n "${BASE_URL:-}" ] || { echo "Manca BASE_URL: indica l'ambiente di collaudo ISOLATO nel .env. Nessuna richiesta inviata." >&2; exit 2; }
 case "$(printf '%s' "$BASE_URL" | tr '[:upper:]' '[:lower:]')" in
-  *demo.picus.strawberrypenguin.it*) echo "BASE_URL punta alla demo condivisa: prove di carico vietate. Nessuna richiesta inviata." >&2; exit 2 ;;
+  *demo.picus.strawberrypenguin.it*)
+    # Unica eccezione sulla demo: smoke di verifica in sola lettura, richiesto in modo esplicito.
+    if [ "${DEMO_SOLO_SMOKE:-0}" != 1 ] || [ "$profilo" != smoke ] || [ "${SCRITTURE:-0}" = 1 ] \
+       || [ "${ABILITA_RETTIFICHE:-0}" = 1 ] || [ "${ACCOUNT_ESTESI:-0}" = 1 ]; then
+      echo "BASE_URL punta alla demo condivisa: prove di carico vietate. Sulla demo solo DEMO_SOLO_SMOKE=1 con il profilo smoke, senza SCRITTURE, ABILITA_RETTIFICHE e ACCOUNT_ESTESI. Nessuna richiesta inviata." >&2
+      exit 2
+    fi ;;
 esac
 
 if [ "$profilo" = pulizia ]; then exec k6 run pulizia.js; fi

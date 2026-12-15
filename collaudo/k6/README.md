@@ -69,13 +69,19 @@ Sul server, in ogni prova: `strumenti/monitora.sh > risorse.csv`. Fra una prova 
 (banco, `opt-a/b`, `opt-mappa-001..450`, `operatore`, `operatore-demo-01..60`, più `BANCO_EXTRA` sessioni del Banco):
 1. **copertura**: ogni persona percorre una volta il flusso del proprio ruolo (`utenti_coperti` deve valere 514 e `sessioni_banco_extra` 4, cioè le 518 sessioni);
 2. **scalata**: da 100 a 10.000 utenti contemporanei come il profilo `utenti`, con gli account distribuiti su tutti.
-I nuovi percorsi (anche in carico/stress/utenti/soak, con `QUOTA_ORARI`) sono letture: calendario con apertura degli
-appuntamenti e `.ics`, trattativa (`/proposte`, `/proposte/orari`), offerta con le fasce (`/api/catalogo/offerte-opt/{id}`),
-pratiche in programmazione del Banco, confronto del carico delle OPT 265, 255 e 256.
-Nuovi controlli: `violazioni_isolamento` anche sulle trattative altrui; `orari_incoerenti` se la demo non contiene le
-fasce dichiarate (265: M01 e M02, almeno 5; 255: M01, almeno 2; 256: M01 con almeno una fascia; seed #704). Metriche: `tempo_calendario`, `tempo_trattativa`, `tempo_offerta`.
-Gli appuntamenti della fixture sono datati dal primo caricamento; il calendario legge ±30 giorni.
-Il login ammette 60 accessi ogni 5 minuti per IP: con 518 sessioni la preparazione dura circa 45-60 minuti.
+   I nuovi percorsi (anche in carico/stress/utenti/soak, con `QUOTA_ORARI`) sono letture: calendario con apertura degli
+   appuntamenti e `.ics`, trattativa (`/proposte`, `/proposte/orari`), offerta con le fasce (`/api/catalogo/offerte-opt/{id}`),
+   pratiche in programmazione del Banco, confronto del carico delle OPT 265, 255 e 256.
+   Nuovi controlli: `violazioni_isolamento` anche sulle trattative altrui; `orari_incoerenti` se la demo non contiene le
+   fasce dichiarate (265: M01 e M02, almeno 5; 255: M01, almeno 2; 256: M01 con almeno una fascia; seed #704). Metriche: `tempo_calendario`, `tempo_trattativa`, `tempo_offerta`.
+   Gli appuntamenti della fixture sono datati dal primo caricamento; il calendario legge ±30 giorni.
+   Regole di accesso rispettate dai percorsi: la trattativa (`/proposte`, `/proposte/orari`) si legge solo come erogatore
+   assegnato, cioè dal calendario con ruolo `EROGATORE` (il richiedente riceverebbe 403; per lui restano dettaglio e `.ics`).
+   `/api/richieste/mie` elenca per titolare e non legge la trattativa; da lì parte solo la verifica di isolamento, con un
+   account OPT estraneo (né titolare, né nominato nella pratica, né della fixture). I candidati (`/api/richieste/{id}/candidati`)
+   si leggono su pratiche `CREATA` o `PRESA_IN_CARICO` (sulle pratiche in programmazione il servizio risponde 409); se la coda
+   non ne contiene, il Banco lo segnala nel log e non esegue la chiamata.
+   Il login ammette 60 accessi ogni 5 minuti per IP: con 518 sessioni la preparazione dura circa 45-60 minuti.
 
 ## Account della simulazione
 `demo_coordinamento.py --dati-fittizi` crea 450 OPT, 60 operatori e circa 6.500 richieste, . Dalla PR #695 tutte le OPT hanno la
@@ -121,6 +127,26 @@ docker run --rm --env-file .env --ulimit nofile=65535:65535 -v "$PWD/risultati:/
   Le virgolette nel `.env` (es. `PICUS_PASSWORD='...'`) vengono tolte dall'entrypoint.
 - Parametri come `SCALA`, `DURATA`, `LIVELLI`, `DEBUG=1` vanno passati con `-e` (es. `-e DURATA=5m`).
 - Riepilogo, metriche e grafico (`riepilogo.md`, `metriche.json`, `andamento.html`) finiscono in `./risultati/`.
+
+### Smoke di verifica sulla demo condivisa
+
+Il carico sulla demo condivisa resta vietato. Per controllare che suite, credenziali e gateway funzionino si può lanciare
+**solo** lo `smoke` (un utente virtuale, sole letture), con un consenso esplicito:
+
+```
+BASE_URL='https://demo.picus.strawberrypenguin.it'
+GATE_EMAIL='...'            # credenziali del gateway /invito, fornite al tester
+GATE_PASSWORD='...'
+PICUS_PASSWORD='...'        # password in chiaro degli account di prova della demo
+DEMO_SOLO_SMOKE=1
+```
+```
+docker run --rm --env-file .env -v "$PWD/risultati:/app/risultati" -e FIXTURE=1 picus-collaudo smoke
+```
+- Ammesso solo con il profilo `smoke`, senza `SCRITTURE=1`, `ABILITA_RETTIFICHE=1` e `ACCOUNT_ESTESI=1`: in caso contrario la suite
+  si ferma prima di ogni richiesta. Ogni altro profilo sulla demo è rifiutato anche con `DEMO_SOLO_SMOKE=1`.
+- Le credenziali vanno solo nel `.env` locale del tester (ignorato da git), mai nel repository né nelle chat.
+- Lo smoke sulla demo non sostituisce le baseline: carico, utenti, breakpoint e qs03 richiedono l'ambiente isolato.
   Se la cartella non è scrivibile dall'utente del container aggiungi `--user "$(id -u):$(id -g)"`.
 - Dashboard dal vivo: aggiungi `-p 5665:5665` e apri http://localhost:5665.
 - Codice di uscita del container = quello di k6 (0 = soglie rispettate, 99 = soglie non rispettate), utile in CI.
@@ -148,4 +174,3 @@ docker run --rm --env-file .env --ulimit nofile=65535:65535 -v "$PWD/risultati:/
   una `consultazioni_fallite`, non una `utenti_coperti`.
 - Gli script SQL usano `account_id uuid`. Se una versione precedente aveva creato `picus_demo.k6_modifiche_account` con
   `bigint`, viene ricreata solo se è vuota; con righe presenti lo script si ferma.
-

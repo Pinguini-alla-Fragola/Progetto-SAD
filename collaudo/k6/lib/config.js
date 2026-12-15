@@ -9,10 +9,17 @@ if (!BASE) {
     throw new Error('BASE_URL manca o è vuoto: indica l\'ambiente di collaudo isolato (anche un indirizzo locale, ma esplicito). '
         + 'Nessuna richiesta è stata inviata.');
 }
-if (BASE.toLowerCase().includes(DEMO_CONDIVISA)) {
+// Sulla demo condivisa è ammessa una sola eccezione, esplicita: DEMO_SOLO_SMOKE=1 con il profilo smoke (un VU, letture),
+// senza scritture, rettifiche né account estesi. Ogni altro profilo resta vietato: nessun carico sulla demo.
+const SULLA_DEMO = BASE.toLowerCase().includes(DEMO_CONDIVISA);
+const VERIFICA_DEMO = __ENV.DEMO_SOLO_SMOKE === '1' && (__ENV.PROFILO || 'smoke') === 'smoke'
+    && __ENV.SCRITTURE !== '1' && __ENV.ABILITA_RETTIFICHE !== '1' && __ENV.ACCOUNT_ESTESI !== '1';
+if (SULLA_DEMO && !VERIFICA_DEMO) {
     throw new Error(`BASE_URL punta alla demo condivisa (${DEMO_CONDIVISA}): le prove di carico vanno eseguite solo su un `
-        + 'ambiente di collaudo isolato concordato con PO e tester. Nessuna richiesta è stata inviata.');
+        + 'ambiente di collaudo isolato concordato con PO e tester. Sulla demo è ammesso solo lo smoke di verifica '
+        + '(DEMO_SOLO_SMOKE=1, profilo smoke, senza SCRITTURE, ABILITA_RETTIFICHE e ACCOUNT_ESTESI). Nessuna richiesta è stata inviata.');
 }
+if (SULLA_DEMO) console.warn('[demo condivisa] smoke di verifica in sola lettura: un solo utente virtuale, nessuna scrittura.');
 export const HTTPS = BASE.startsWith('https://');
 
 export const PROFILO = __ENV.PROFILO || 'smoke';
@@ -33,10 +40,10 @@ export const FIXTURE = __ENV.FIXTURE === '1' || ACCOUNT_ESTESI;
 const simulati = (elenco) => (ACCOUNT_ESTESI ? elenco : FIXTURE ? elenco.slice(0, 3) : []);
 
 export const ACCOUNT = {
-  banco: lista('ACCOUNT_BANCO', [BASE_DEMO.banco]),
-  // Con FIXTURE=1 ci sono anche le tre OPT dei casi sugli orari (password per tutte dalla PR #695).
-  opt: lista('ACCOUNT_OPT', [...new Set([...BASE_DEMO.opt, ...simulati(OPT_SIMULAZIONE), ...(FIXTURE ? OPT_ORARI : [])])]),
-  operatore: lista('ACCOUNT_OPERATORE', [BASE_DEMO.operatore, ...simulati(OPERATORI_SIMULAZIONE)]),
+    banco: lista('ACCOUNT_BANCO', [BASE_DEMO.banco]),
+    // Con FIXTURE=1 ci sono anche le tre OPT dei casi sugli orari (password per tutte dalla PR #695).
+    opt: lista('ACCOUNT_OPT', [...new Set([...BASE_DEMO.opt, ...simulati(OPT_SIMULAZIONE), ...(FIXTURE ? OPT_ORARI : [])])]),
+    operatore: lista('ACCOUNT_OPERATORE', [BASE_DEMO.operatore, ...simulati(OPERATORI_SIMULAZIONE)]),
 };
 
 const num = (nome, predefinito) => (__ENV[nome] ? Number(__ENV[nome]) : predefinito);

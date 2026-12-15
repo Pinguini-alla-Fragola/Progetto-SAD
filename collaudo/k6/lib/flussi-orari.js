@@ -53,11 +53,18 @@ export function trattativa(s, id) {
     ], T.trattativa);
 }
 
-/** Pagina di una richiesta e, se c'è un appuntamento in vigore, il file .ics («Aggiungi al calendario»). */
-function dettaglioConAppuntamento(s, id, confermato) {
+// Ruolo della sessione sull'appuntamento, come lo riporta il calendario (RICHIEDENTE o EROGATORE).
+const ruoloRiga = (r) => String((r && (r.ruolo || r.ruoloUtente || r.ruoloOpt || r.ruoloCalendario)) || '').toUpperCase();
+
+/**
+ * Pagina di una richiesta e, se c'è un appuntamento in vigore, il file .ics («Aggiungi al calendario»).
+ * La trattativa (proposte e orari) è riservata all'erogatore assegnato: per il richiedente risponde 403 per regola
+ * di accesso, quindi si legge solo con ruolo EROGATORE (senza ruolo nel calendario non si indovina: si omette).
+ */
+function dettaglioConAppuntamento(s, id, confermato, ruolo) {
     const dett = chiama(s, 'GET', `/richieste/${id}`, { nome: 'GET /richieste/{id}', trend: T.consultazione });
     if (!dett || !dett.ok) segnalaErroreFlusso();
-    trattativa(s, id);
+    if (ruolo === 'EROGATORE') trattativa(s, id);
     if (confermato) {
         const ics = chiama(s, 'GET', `/richieste/${id}/appuntamento.ics`,
             { nome: 'GET /richieste/{id}/appuntamento.ics', headers: { Accept: 'text/calendar' }, trend: T.consultazione });
@@ -74,7 +81,7 @@ export function calendario(s, quanti = 3) {
     const scelte = righe.slice().sort(() => Math.random() - 0.5).slice(0, quanti);
     for (const r of scelte) {
         pensa();
-        dettaglioConAppuntamento(s, r.richiestaId, r.stato === 'CONFERMATO');
+        dettaglioConAppuntamento(s, r.richiestaId, r.stato === 'CONFERMATO', ruoloRiga(r));
     }
     return righe;
 }
@@ -102,11 +109,11 @@ export function agendaOpt(data, s) {
     if (!resMie || !resMie.ok) segnalaErroreFlusso();
     const mie = (resMie && json(resMie)) || {};
     const elenco = mie.elementi || [];
-    if (elenco.length) {
+    // /mie cerca per titolare: la sessione è la richiedente, non l'erogatore, quindi qui NON si legge la trattativa
+    // (403 per regola). La trattativa positiva passa dal calendario (ruolo EROGATORE); qui resta il diniego verificato.
+    if (elenco.length && Math.random() < 0.3) {
         pensa();
-        const id = caso(elenco).id;
-        trattativa(s, id);
-        if (Math.random() < 0.3) verificaIsolamentoTrattativa(data, s, id);
+        verificaIsolamentoTrattativa(data, s, caso(elenco));
     }
     const offerta = offertaPropria(data, s);
     controlloFixtureDa(data, s, offerta, righe);
@@ -119,11 +126,26 @@ export function agendaOperatore(s) {
     calendario(s, 2);
 }
 
-/** QS-01A: una OPT estranea alla pratica non deve leggerne la trattativa. */
-export function verificaIsolamentoTrattativa(data, proprietaria, id) {
-    const esclusi = new Set([proprietaria.email, TITOLARE_ORARI, ...OPT_ORARI]);
+/** Email degli account OPT che compaiono nella pratica (id erogatore ovunque nel suo JSON): non sono estranei. */
+function coinvoltiNella(data, pratica) {
+    const testo = JSON.stringify(pratica || {});
+    const email = new Set();
+    for (const [id, chiave] of Object.entries(data.erogatori || {})) {
+        if (testo.includes(id) && data.emailDi && data.emailDi[chiave]) email.add(data.emailDi[chiave]);
+    }
+    return email;
+}
+
+/**
+ * QS-01A: una OPT estranea alla pratica non deve leggerne la trattativa. Estranea = né titolare (proprietaria), né
+ * erogatore o altro account che la pratica nomina, né un'OPT della fixture (che può esservi assegnata).
+ */
+export function verificaIsolamentoTrattativa(data, proprietaria, pratica) {
+    const id = pratica && pratica.id;
+    if (!id) return;
+    const esclusi = new Set([proprietaria.email, TITOLARE_ORARI, ...OPT_ORARI, ...coinvoltiNella(data, pratica)]);
     const altra = data.sessioni.opt.find((o) => !esclusi.has(o.email));
-    if (!altra || !id) return;
+    if (!altra) return;
     const res = chiama(altra, 'GET', `/api/richieste/${id}/proposte`,
         { nome: 'GET /api/richieste/{id}/proposte (altrui)', attesi: [403, 404] });
     if (res.status === 200) violazioni.add(1);
@@ -177,7 +199,7 @@ export function valutaOffertaFixture(email, offerta, righe = [], idMisure = {}) 
 }
 
 /** Confronta ciò che la demo contiene con quanto dichiara la PR #695, rendendo l'esito vincolante. */
-export function controllaFixture(s, offerta, righe = [], idMisure) {
+export function controllaFixture(s, offerta, righe, idMisure) {
     if (!ATTESE_FIXTURE[s.email]) {
         return { verificato: false, motivo: 'account_non_fixture' };
     }
@@ -201,7 +223,8 @@ export function controllaFixture(s, offerta, righe = [], idMisure) {
         console.warn(`[fixture orari] ${s.email}: esito non valido (${esito.motivo}), `
             + `rilevate ${esito.fasce} fasce, attese almeno ${esito.attese}${esito.misura ? ` (misura ${esito.misura})` : ''}.`);
     }
-    if (s.email === OPT_ORARI[0] && righe.length < 3 && __ENV.DEBUG === '1') {
+    // Solo se il calendario è stato davvero letto: verificaFixtureOrari non lo legge e non passa righe.
+    if (Array.isArray(righe) && s.email === OPT_ORARI[0] && righe.length < 3 && __ENV.DEBUG === '1') {
         console.warn(`${s.email}: ${righe.length} appuntamenti nel calendario (la PR ne prevede tre; sono datati dal primo caricamento).`);
     }
     return { verificato: true, ...esito };
@@ -230,7 +253,7 @@ export function verificaFixtureOrari(data) {
             continue;
         }
         const offerta = offertaPropria(data, s);
-        risultati.push({ email, ...controllaFixture(s, offerta, [], data.idMisure) });
+        risultati.push({ email, ...controllaFixture(s, offerta, undefined, data.idMisure) });
     }
     return { verificato: true, risultati };
 }
@@ -255,7 +278,21 @@ export function bancoOrari(data, s) {
         const id = e.richiesta.id;
         controlla(chiama(s, 'GET', `/richieste/${id}?da=coda`, { nome: 'GET /richieste/{id}', trend: T.consultazione }));
         trattativa(s, id);
+    }
+    // I candidati si elencano solo per pratiche create o prese in carico (su quelle in programmazione il servizio dà 409).
+    // Campione separato: se manca lo si dichiara, senza chiamare e senza far passare il 409 per una lettura riuscita.
+    const compatibili = json(controlla(chiama(s, 'GET', '/banco/richieste/coda?ordine=meno-recenti&dimensione=50',
+        { nome: 'GET /banco/richieste/coda', trend: T.apertura_coda }))) || {};
+    const perCandidati = (compatibili.elementi || []).filter((e) => {
+        const stato = String((e.richiesta && e.richiesta.stato) || e.stato || '').toUpperCase();
+        return stato === 'CREATA' || stato === 'PRESA_IN_CARICO';
+    });
+    if (perCandidati.length) {
+        pensa();
+        const id = caso(perCandidati).richiesta.id;
         controlla(chiama(s, 'GET', `/api/richieste/${id}/candidati`, { nome: 'GET /api/richieste/{id}/candidati', trend: T.consultazione }));
+    } else {
+        console.warn('[bancoOrari] nessuna pratica CREATA o PRESA_IN_CARICO nella coda: lettura dei candidati non eseguita.');
     }
     pensa();
     for (const email of OPT_ORARI) {

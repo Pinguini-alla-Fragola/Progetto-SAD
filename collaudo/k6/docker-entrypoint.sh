@@ -29,8 +29,12 @@ if [ -z "${BASE_URL:-}" ]; then
   exit 2
 fi
 if [[ "${BASE_URL,,}" == *demo.picus.strawberrypenguin.it* ]]; then
-  echo "BASE_URL punta alla demo condivisa: prove di carico vietate. Usa un ambiente isolato concordato con PO e tester. Nessuna richiesta inviata." >&2
-  exit 2
+  # Unica eccezione sulla demo: smoke di verifica in sola lettura, richiesto in modo esplicito.
+  if [ "${DEMO_SOLO_SMOKE:-0}" != 1 ] || [ "$profilo" != smoke ] || [ "${SCRITTURE:-0}" = 1 ] \
+     || [ "${ABILITA_RETTIFICHE:-0}" = 1 ] || [ "${ACCOUNT_ESTESI:-0}" = 1 ]; then
+    echo "BASE_URL punta alla demo condivisa: prove di carico vietate. Usa un ambiente isolato concordato con PO e tester. Sulla demo solo DEMO_SOLO_SMOKE=1 con il profilo smoke, senza SCRITTURE, ABILITA_RETTIFICHE e ACCOUNT_ESTESI. Nessuna richiesta inviata." >&2
+    exit 2
+  fi
 fi
 
 if [ -z "${PICUS_PASSWORD:-}" ] && [ ! -f .env ]; then

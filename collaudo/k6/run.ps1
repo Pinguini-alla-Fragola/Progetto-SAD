@@ -14,7 +14,12 @@ foreach ($riga in Get-Content .env) {
 $env:PROFILO = $Profilo
 # Ambiente esplicito e isolato: nessun valore predefinito, mai la demo condivisa (controllo prima di ogni richiesta).
 if (-not $env:BASE_URL) { throw 'Manca BASE_URL: indica l''ambiente di collaudo ISOLATO nel .env. Nessuna richiesta inviata.' }
-if ($env:BASE_URL.ToLower().Contains('demo.picus.strawberrypenguin.it')) { throw 'BASE_URL punta alla demo condivisa: prove di carico vietate. Nessuna richiesta inviata.' }
+if ($env:BASE_URL.ToLower().Contains('demo.picus.strawberrypenguin.it')) {
+    # Unica eccezione sulla demo: smoke di verifica in sola lettura, richiesto in modo esplicito.
+    if ($env:DEMO_SOLO_SMOKE -ne '1' -or $Profilo -ne 'smoke' -or $env:SCRITTURE -eq '1' -or $env:ABILITA_RETTIFICHE -eq '1' -or $env:ACCOUNT_ESTESI -eq '1') {
+        throw 'BASE_URL punta alla demo condivisa: prove di carico vietate. Sulla demo solo DEMO_SOLO_SMOKE=1 con il profilo smoke, senza SCRITTURE, ABILITA_RETTIFICHE e ACCOUNT_ESTESI. Nessuna richiesta inviata.'
+    }
+}
 
 if ($Profilo -eq 'pulizia') { k6 run pulizia.js; exit $LASTEXITCODE }
 
