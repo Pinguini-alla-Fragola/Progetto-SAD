@@ -5,7 +5,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SOGLIA_TRASCINAMENTO, collegaTrascinamento } from '../../main/resources/static/js/barra-schede.js';
+import { RAGGIUNGI_DITO_MS, SOGLIA_TRASCINAMENTO, collegaTrascinamento } from '../../main/resources/static/js/barra-schede.js';
 import { collegaGestoIndietro } from '../../main/resources/static/js/gesto-indietro.js';
 
 /** Elenco di classi come classList, per leggere le classi nei controlli. */
@@ -14,7 +14,7 @@ function classi() {
     return {
         insieme,
         add: nome => insieme.add(nome),
-        remove: nome => insieme.delete(nome),
+        remove: (...nomi) => nomi.forEach(nome => insieme.delete(nome)),
         contains: nome => insieme.has(nome)
     };
 }
@@ -234,3 +234,23 @@ function finestraDelGesto(doc) {
         : creaPrima(tag)))(doc.createElement);
     doc.createElementNS = () => ({ setAttribute() {}, append() {} });
 }
+
+test('all\u2019inizio del trascinamento la pastiglia raggiunge il dito, poi lo segue senza ritardo fino al rilascio', t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { barra, dito } = barraFinta();
+    dito('pointerdown', 50);
+    dito('pointermove', 70);
+    assert.ok(barra.classList.contains('trascinando'));
+    assert.ok(!barra.classList.contains('segue-dito'), 'prima la raggiunge con un breve scivolamento');
+    t.mock.timers.tick(RAGGIUNGI_DITO_MS);
+    assert.ok(barra.classList.contains('segue-dito'));
+    dito('pointerup', 150);
+    assert.ok(!barra.classList.contains('trascinando') && !barra.classList.contains('segue-dito'));
+
+    // Un trascinamento brevissimo non lascia il segno al successivo.
+    dito('pointerdown', 50);
+    dito('pointermove', 70);
+    dito('pointercancel', 70);
+    t.mock.timers.tick(RAGGIUNGI_DITO_MS);
+    assert.ok(!barra.classList.contains('segue-dito'));
+});

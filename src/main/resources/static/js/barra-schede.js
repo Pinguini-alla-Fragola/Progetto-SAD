@@ -78,6 +78,12 @@ export function collegaBarraSchede(doc = document) {
 export const SOGLIA_TRASCINAMENTO = 8;
 
 /**
+ * Millisecondi in cui, all'inizio del trascinamento, la pastiglia raggiunge il dito (scrivania.css); poi lo segue
+ * senza ritardo.
+ */
+export const RAGGIUNGI_DITO_MS = 140;
+
+/**
  * La pastiglia unica della barra (.cursore): la crea e la sposta al centro orizzontale dato, all'altezza delle
  * pastiglie delle voci. Le misure si leggono a ogni spostamento: la barra può essere nascosta, per esempio mentre si
  * scrive, e allora non si sposta nulla.
@@ -130,6 +136,7 @@ export function collegaTrascinamento(barra) {
     let sotto = null;
     let trascinando = false;
     let ignoraClic = false;
+    let raggiunto = null;
 
     /** {@return la voce sotto il dito; fuori dalla barra, di lato o sopra, nessuna} */
     const voceA = (x, y) => {
@@ -148,7 +155,8 @@ export function collegaTrascinamento(barra) {
         vibraLeggero();
     };
     const fine = () => {
-        barra.classList.remove('trascinando');
+        clearTimeout(raggiunto);
+        barra.classList.remove('trascinando', 'segue-dito');
         sotto?.classList.remove('sotto-dito');
         inizio = null;
         sotto = null;
@@ -166,6 +174,7 @@ export function collegaTrascinamento(barra) {
             trascinando = true;
             barra.setPointerCapture?.(evento.pointerId);
             barra.classList.add('trascinando');
+            raggiunto = setTimeout(() => barra.classList.add('segue-dito'), RAGGIUNGI_DITO_MS);
         }
         cursore.segui(evento.clientX);
         accendi(voceA(evento.clientX, evento.clientY));
