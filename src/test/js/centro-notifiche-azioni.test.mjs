@@ -233,11 +233,12 @@ const ordinaria = (campi = {}) => ({
     id: 'n1', tipo: 'RICHIESTA_RIFIUTATA', richiestaId: 'r1', registrataIl: '2026-12-14T17:14:00Z', lettaIl: null, ...campi
 });
 
-/** Clic sul collegamento della prima riga mostrata, con il pulsante principale salvo diversa indicazione. */
-function clicSulCollegamento(c, campi = {}) {
-    const collegamento = c.elenco.children[0].querySelector('.notifica-apri');
+/** Clic sul collegamento della riga mostrata della notifica, con il pulsante principale salvo diversa indicazione. */
+function clicSulCollegamento(c, campi = {}, id = 'n1') {
+    const indice = c.centro.mostrate.findIndex(mostrata => mostrata.id === id);
+    const collegamento = c.elenco.children[indice].querySelector('.notifica-apri');
     const evento = { button: 0, prevenuto: false, preventDefault() { this.prevenuto = true; }, ...campi };
-    c.centro.apri(c.centro.mostrate[0], collegamento, evento);
+    c.centro.apri(c.centro.mostrate[indice], collegamento, evento);
     return { collegamento, evento };
 }
 
@@ -309,4 +310,55 @@ test('lettura non riuscita: la pagina si apre comunque e la notifica resta da le
             assert.equal(letture(c).length, 2, 'dopo un errore il tocco seguente riprova la lettura');
         });
     }
+});
+test('riaperta mentre la lettura è in corso, la campanella mostra A già letta: il secondo tocco non apre una seconda pagina', async t => {
+    const attesa = rispostaInSospeso();
+    const elementi = [ordinaria()];
+    const c = centro(t, { elementi, risposte: { [URL_LETTURA]: attesa.risposta } });
+    await c.apri();
+    clicSulCollegamento(c);
+    await attendiGiri();
+
+    // Il server ha già registrato la lettura, ma la risposta alla POST non è ancora arrivata.
+    elementi[0].lettaIl = '2026-12-14T17:15:00Z';
+    await c.apri();
+    const { evento } = clicSulCollegamento(c);
+    assert.equal(evento.prevenuto, true, 'il collegamento già letto non parte mentre la sua apertura è in corso');
+
+    attesa.consegna(null);
+    await attendiChe(() => c.destinazioni.length === 1, 'pagina aperta');
+    await attendiGiri();
+    assert.equal(c.destinazioni.length, 1);
+    assert.equal(letture(c).length, 1);
+
+    const { evento: dopo } = clicSulCollegamento(c);
+    assert.equal(dopo.prevenuto, false, 'a lettura conclusa la notifica letta torna un collegamento ordinario');
+});
+
+test('A → B → A con due letture in corso: una lettura per notifica, e la fine di A non sblocca B', async t => {
+    const attese = { n1: rispostaInSospeso(), n2: rispostaInSospeso() };
+    const elementi = [ordinaria(), ordinaria({ id: 'n2', richiestaId: 'r2' })];
+    const url = id => `${API_NOTIFICHE}/${id}/lettura`;
+    const c = centro(t, { elementi, risposte: { [url('n1')]: attese.n1.risposta, [url('n2')]: attese.n2.risposta } });
+    const lettureDi = id => c.chiamate.filter(chiamata => chiamata.url === url(id) && chiamata.metodo === 'POST').length;
+    await c.apri();
+    for (const id of ['n1', 'n2', 'n1']) {
+        clicSulCollegamento(c, {}, id);
+        await attendiGiri();
+        await c.apri();
+    }
+    assert.equal(lettureDi('n1'), 1);
+    assert.equal(lettureDi('n2'), 1);
+
+    attese.n1.consegna(null);
+    await attendiChe(() => c.destinazioni.length === 1, 'pagina di A aperta');
+    const { evento } = clicSulCollegamento(c, {}, 'n2');
+    assert.equal(evento.prevenuto, true, 'B resta protetta finché la sua lettura non finisce');
+    await attendiGiri();
+    assert.equal(lettureDi('n2'), 1);
+
+    attese.n2.consegna(Promise.reject(new ErroreHttp(500, null)));
+    await attendiChe(() => c.destinazioni.length === 2, 'pagina di B aperta anche dopo l\'errore');
+    clicSulCollegamento(c, {}, 'n2');
+    await attendiChe(() => lettureDi('n2') === 2, 'dopo l\'errore B si può leggere di nuovo');
 });
