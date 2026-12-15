@@ -12,6 +12,9 @@ foreach ($riga in Get-Content .env) {
     if (-not (Test-Path "Env:$nome")) { Set-Item "Env:$nome" $valore }
 }
 $env:PROFILO = $Profilo
+# Ambiente esplicito e isolato: nessun valore predefinito, mai la demo condivisa (controllo prima di ogni richiesta).
+if (-not $env:BASE_URL) { throw 'Manca BASE_URL: indica l''ambiente di collaudo ISOLATO nel .env. Nessuna richiesta inviata.' }
+if ($env:BASE_URL.ToLower().Contains('demo.picus.strawberrypenguin.it')) { throw 'BASE_URL punta alla demo condivisa: prove di carico vietate. Nessuna richiesta inviata.' }
 
 if ($Profilo -eq 'pulizia') { k6 run pulizia.js; exit $LASTEXITCODE }
 

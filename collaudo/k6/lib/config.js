@@ -1,7 +1,18 @@
 // Configurazione da variabili d'ambiente. Nessuna credenziale è scritta nel codice.
 import { BASE_DEMO, OPT_SIMULAZIONE, OPERATORI_SIMULAZIONE, OPT_ORARI } from './dati.js';
 
-export const BASE = (__ENV.BASE_URL || 'http://localhost:8080').replace(/\/+$/, '');
+// Ambiente di collaudo ISOLATO: mai la demo condivisa. Il controllo avviene all'avvio, prima di qualsiasi richiesta.
+export const DEMO_CONDIVISA = 'demo.picus.strawberrypenguin.it';
+// Nessun ripiego implicito (nemmeno localhost): l'indirizzo va indicato. Un indirizzo locale esplicito resta possibile.
+export const BASE = String(__ENV.BASE_URL || '').trim().replace(/\/+$/, '');
+if (!BASE) {
+    throw new Error('BASE_URL manca o è vuoto: indica l\'ambiente di collaudo isolato (anche un indirizzo locale, ma esplicito). '
+        + 'Nessuna richiesta è stata inviata.');
+}
+if (BASE.toLowerCase().includes(DEMO_CONDIVISA)) {
+    throw new Error(`BASE_URL punta alla demo condivisa (${DEMO_CONDIVISA}): le prove di carico vanno eseguite solo su un `
+        + 'ambiente di collaudo isolato concordato con PO e tester. Nessuna richiesta è stata inviata.');
+}
 export const HTTPS = BASE.startsWith('https://');
 
 export const PROFILO = __ENV.PROFILO || 'smoke';

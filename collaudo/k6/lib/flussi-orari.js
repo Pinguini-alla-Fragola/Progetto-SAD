@@ -15,12 +15,16 @@ const giorno = (scarto) => new Date(Date.now() + scarto * 86400000).toISOString(
 // Calendario: 60 giorni, come la sezione «Calendario» della dashboard (il limite del server è oltre).
 export const FINESTRA = () => `dal=${giorno(-30)}&al=${giorno(30)}`;
 
-// Fixture #695 (scripts/db/demo-opt-mappa.sql): 265 con almeno 5 fasce, 255 con almeno 2 e 256 con l'offerta M01
-// presente ma volutamente SENZA fasce («orari da completare»).
+// Fixture orari (scripts/db/demo-opt-mappa.sql, #695, completata dalla #704, in main; vincolo della #681: almeno una
+// fascia per ogni misura dichiarata). Attese per OPT: misure obbligatorie (per codice) e minimo di fasce contate SOLO sulle
+// voci di quelle misure (il totale congiunto per la 265, M01 per la 255 e la 256). Le fasce di altre misure non compensano.
+//   265: M01 + M02, almeno 5 fasce in totale;  255: M01, almeno 2 fasce;  256: M01 (giovedì 10:00-12:30, venerdì 14:00-17:00).
+// Ogni voce dell'offerta, di qualunque misura, deve comunque avere almeno una fascia (vincolo generale).
+// Il caso storico «256 senza orari» è fuori dal collaudo k6.
 export const ATTESE_FIXTURE = {
-    [OPT_ORARI[0]]: { minimo: 5 },
-    [OPT_ORARI[1]]: { minimo: 2 },
-    [OPT_ORARI[2]]: { senzaFasce: true },
+    [OPT_ORARI[0]]: { minimo: 5, misure: ['M01', 'M02'] },
+    [OPT_ORARI[1]]: { minimo: 2, misure: ['M01'] },
+    [OPT_ORARI[2]]: { minimo: 1, misure: ['M01'] },
 };
 
 /** Id dell'account di una sessione, ricavato dalla mappa costruita in preparazione (id -> chiave). */
@@ -108,7 +112,7 @@ export function agendaOpt(data, s) {
     controlloFixtureDa(data, s, offerta, righe);
 }
 
-const controlloFixtureDa = (data, s, offerta, righe) => controllaFixture(s, offerta, righe, data.misuraCiclo);
+const controlloFixtureDa = (data, s, offerta, righe) => controllaFixture(s, offerta, righe, data.idMisure);
 
 /** Giornata di un operatore: il calendario è la sua vista principale degli appuntamenti. */
 export function agendaOperatore(s) {
@@ -126,43 +130,54 @@ export function verificaIsolamentoTrattativa(data, proprietaria, id) {
 }
 
 const codiciMisura = (o) => [o && o.misuraCodice, o && o.codiceMisura, o && o.codice, o && o.misura && o.misura.codice];
+// OffertaOpt espone misuraId (CatalogoApi); si accetta anche misura.id.
 const idMisura = (o) => [o && o.misuraId, o && o.misura && o.misura.id].filter((v) => v !== undefined && v !== null);
-const identificabile = (o) => codiciMisura(o).some(Boolean) || idMisura(o).length > 0;
-const eM01 = (o, m01Id) => codiciMisura(o).includes('M01') || (m01Id !== undefined && idMisura(o).includes(m01Id));
 const contaFasce = (o) => (Array.isArray(o && o.fasce) ? o.fasce.length : 0);
+// Una voce è di una misura se ne porta il codice oppure l'id che il catalogo attivo assegna a quel codice (nessun id fisso).
+const eMisura = (o, codice, idMisure) => codiciMisura(o).includes(codice)
+    || (idMisure[codice] !== undefined && idMisura(o).some((id) => String(id) === String(idMisure[codice])));
 
 /**
- * Valuta in modo puro la risposta di GET /api/catalogo/offerte-opt/{id} rispetto alla fixture PR #695.
- * Distingue: campione corretto, offerta assente (anche con HTTP 200 e []), fasce mancanti (265, 255) e,
- * per la 256, il caso atteso (offerta M01 presente senza fasce) da offerta M01 assente o orari compilati.
- * Se le voci dell'offerta non indicano la misura, per la 256 si controlla l'insieme delle voci.
+ * Valuta in modo puro la risposta di GET /api/catalogo/offerte-opt/{id} rispetto alla fixture orari.
+ * idMisure: mappa codice -> id ricavata da /api/catalogo/misure per le misure attese (nessun id fisso).
+ * Le fasce si controllano per misura, senza compensazioni: ogni voce dell'offerta deve avere almeno una fascia, ogni
+ * misura attesa deve essere nel catalogo e nell'offerta, e il minimo si conta solo sulle voci delle misure attese.
+ * Motivi: offerta_vuota, m01_assente_catalogo, misura_assente_catalogo, misura_non_identificabile (nessuna voce indica la
+ * misura per codice o id: non si valida contando le voci), misura_assente, misura_senza_fasce, fasce_mancanti.
  */
-export function valutaOffertaFixture(email, offerta, righe = [], m01Id) {
+export function valutaOffertaFixture(email, offerta, righe = [], idMisure = {}) {
     const attesa = ATTESE_FIXTURE[email];
     if (!attesa) {
         return { applicabile: false, valido: true, fasce: 0, attese: 0, motivo: null };
     }
-    const attese = attesa.senzaFasce ? 0 : attesa.minimo;
-    if (!Array.isArray(offerta) || offerta.length === 0) {
-        return { applicabile: true, valido: false, fasce: 0, attese,
-            motivo: attesa.senzaFasce ? 'offerta_m01_assente' : 'offerta_vuota' };
+    const attese = attesa.minimo;
+    const esito = (valido, fasce, motivo, extra = {}) => ({ applicabile: true, valido, fasce, attese, motivo, ...extra });
+    const mappa = idMisure || {};
+    for (const codice of attesa.misure) {
+        if (mappa[codice] === undefined) {
+            return esito(false, 0, codice === 'M01' ? 'm01_assente_catalogo' : 'misura_assente_catalogo', { misura: codice });
+        }
     }
-    if (attesa.senzaFasce) {
-        const voci = offerta.some(identificabile) ? offerta.filter((o) => eM01(o, m01Id)) : offerta;
-        if (!voci.length) return { applicabile: true, valido: false, fasce: 0, attese, motivo: 'offerta_m01_assente' };
-        const fasce = voci.reduce((n, o) => n + contaFasce(o), 0);
-        if (fasce > 0) return { applicabile: true, valido: false, fasce, attese, motivo: 'fasce_inattese' };
-        return { applicabile: true, valido: true, fasce: 0, attese, motivo: null };
+    if (!Array.isArray(offerta) || offerta.length === 0) return esito(false, 0, 'offerta_vuota');
+
+    const fasceTotali = offerta.reduce((n, o) => n + contaFasce(o), 0);
+    if (!offerta.some((o) => codiciMisura(o).some(Boolean) || idMisura(o).length > 0)) {
+        return esito(false, fasceTotali, 'misura_non_identificabile');
     }
-    const fasce = offerta.reduce((n, o) => n + contaFasce(o), 0);
-    if (fasce < attesa.minimo) {
-        return { applicabile: true, valido: false, fasce, attese, motivo: 'fasce_mancanti' };
+    let fasceAttese = 0;
+    for (const codice of attesa.misure) {
+        const voci = offerta.filter((o) => eMisura(o, codice, mappa));
+        if (!voci.length) return esito(false, fasceTotali, 'misura_assente', { misura: codice });
+        if (voci.some((o) => contaFasce(o) === 0)) return esito(false, fasceTotali, 'misura_senza_fasce', { misura: codice });
+        fasceAttese += voci.reduce((n, o) => n + contaFasce(o), 0);
     }
-    return { applicabile: true, valido: true, fasce, attese, appuntamenti: Array.isArray(righe) ? righe.length : 0, motivo: null };
+    if (offerta.some((o) => contaFasce(o) === 0)) return esito(false, fasceTotali, 'misura_senza_fasce');
+    if (fasceAttese < attesa.minimo) return esito(false, fasceAttese, 'fasce_mancanti');
+    return esito(true, fasceAttese, null, { appuntamenti: Array.isArray(righe) ? righe.length : 0 });
 }
 
 /** Confronta ciò che la demo contiene con quanto dichiara la PR #695, rendendo l'esito vincolante. */
-export function controllaFixture(s, offerta, righe = [], m01Id) {
+export function controllaFixture(s, offerta, righe = [], idMisure) {
     if (!ATTESE_FIXTURE[s.email]) {
         return { verificato: false, motivo: 'account_non_fixture' };
     }
@@ -174,7 +189,7 @@ export function controllaFixture(s, offerta, righe = [], m01Id) {
     }
 
     controlliFixtureOrari.add(1, { account: s.email });
-    const esito = valutaOffertaFixture(s.email, offerta, righe, m01Id);
+    const esito = valutaOffertaFixture(s.email, offerta, righe, idMisure);
 
     check(esito, {
         'fixture #695: offerta coerente con il caso atteso': (r) => r.valido,
@@ -183,8 +198,8 @@ export function controllaFixture(s, offerta, righe = [], m01Id) {
     if (!esito.valido) {
         orariIncoerenti.add(1, { account: s.email, motivo: esito.motivo });
         segnalaErroreFlusso();
-        console.warn(`[fixture #695] ${s.email}: esito non valido (${esito.motivo}), `
-            + `rilevate ${esito.fasce} fasce, attese ${esito.attese === 0 ? 'zero' : `almeno ${esito.attese}`}.`);
+        console.warn(`[fixture orari] ${s.email}: esito non valido (${esito.motivo}), `
+            + `rilevate ${esito.fasce} fasce, attese almeno ${esito.attese}${esito.misura ? ` (misura ${esito.misura})` : ''}.`);
     }
     if (s.email === OPT_ORARI[0] && righe.length < 3 && __ENV.DEBUG === '1') {
         console.warn(`${s.email}: ${righe.length} appuntamenti nel calendario (la PR ne prevede tre; sono datati dal primo caricamento).`);
@@ -215,7 +230,7 @@ export function verificaFixtureOrari(data) {
             continue;
         }
         const offerta = offertaPropria(data, s);
-        risultati.push({ email, ...controllaFixture(s, offerta, [], data.misuraCiclo) });
+        risultati.push({ email, ...controllaFixture(s, offerta, [], data.idMisure) });
     }
     return { verificato: true, risultati };
 }
