@@ -182,9 +182,10 @@ test('mentre il dispositivo conferma, password e passkey non ripartono', async t
 
     const inCorso = pagina.usaPasskey.dispatch('click');
     await attendiGiri(6);
-    assert.equal(pagina.esito.textContent, 'Conferma con il dispositivo…');
-    assert.equal(pagina.usaPasskey.disabled, true);
-    assert.equal(pagina.conferma.disabled, true);
+    assert.equal(pagina.esito.textContent, '', 'il sistema mostra la sua richiesta: sotto non serve una scritta');
+    assert.equal(pagina.usaPasskey.getAttribute('aria-busy'), 'true');
+    assert.ok(pagina.usaPasskey.querySelector('.puntini'));
+    assert.equal(pagina.conferma.getAttribute('aria-disabled'), 'true');
     assert.equal(pagina.pannello.getAttribute('aria-busy'), 'true');
 
     consegna(credenzialeDelDispositivo());
