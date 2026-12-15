@@ -11,20 +11,20 @@ import org.junit.jupiter.params.provider.CsvSource;
 class PoliticaConsensoTest {
 
     @Test
-    @DisplayName("È la politica di tutte le pagine, con il solo ritorno all'assistente in form-action")
+    @DisplayName("È la politica di tutte le pagine; form-action ammette anche i redirect HTTPS dopo il ritorno")
     void comeLeAltrePagine() {
         assertThat(PoliticaConsenso.per("https://assistente.example/callback?x=1")).isEqualTo(
                 "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; "
-                        + "form-action 'self' https://assistente.example; frame-ancestors 'none'");
+                        + "form-action 'self' https:; frame-ancestors 'none'");
     }
 
     @ParameterizedTest
     @CsvSource({
-        "https://Assistente.Example:8443/cb, https://assistente.example:8443",
-        "http://127.0.0.1:51234/cb, http://127.0.0.1:51234",
-        "http://[::1]:3000/cb, http:",
-        "com.example.app:/cb, com.example.app:"})
-    @DisplayName("La destinazione è l'origine del ritorno; per le app e per IPv6 solo lo schema")
+        "https://Assistente.Example:8443/cb, https:",
+        "http://127.0.0.1:51234/cb, https: http://127.0.0.1:51234",
+        "http://[::1]:3000/cb, https: http:",
+        "com.example.app:/cb, https: com.example.app:"})
+    @DisplayName("Oltre a HTTPS, il ritorno in loopback o in uno schema privato; per IPv6 solo lo schema")
     void destinazione(String ritorno, String attesa) {
         assertThat(PoliticaConsenso.per(ritorno)).contains("form-action 'self' " + attesa + ";");
     }

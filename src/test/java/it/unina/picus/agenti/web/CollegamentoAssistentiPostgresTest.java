@@ -178,21 +178,21 @@ class CollegamentoAssistentiPostgresTest {
     }
 
     @Test
-    @DisplayName("La pagina del consenso si apre solo per chi l'ha chiesto, con il ritorno all'assistente nella CSP")
+    @DisplayName("La pagina del consenso si apre solo per chi l'ha chiesto, con i redirect HTTPS ammessi nella CSP")
     void paginaDelConsenso() throws Exception {
         AssistenteDiProva.Richiesta richiesta = assistente.chiedi(browserOpt, LETTURA + " " + AZIONI);
 
         browserOpt.esegui(get(URI.create(richiesta.consenso())))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Security-Policy",
-                        containsString("form-action 'self' https://" + DOMINIO + ";")))
+                        containsString("form-action 'self' https:;")))
                 .andExpect(content().string(containsString("Collegare " + NOME + "?")))
                 .andExpect(content().string(containsString("name=\"scope\" value=\"" + AZIONI + "\"")));
 
         SessioneDiProva altraOpt = accesso.accedi(dati.opt("Altra OPT", "napoli"));
         altraOpt.esegui(get(URI.create(richiesta.consenso())))
                 .andExpect(status().isOk())
-                .andExpect(header().string("Content-Security-Policy", not(containsString(DOMINIO))))
+                .andExpect(header().string("Content-Security-Policy", not(containsString("https:"))))
                 .andExpect(content().string(containsString("Collegamento non valido")));
         browserOpt.get(ConfigurazioneAssistenti.PAGINA_CONSENSO + "?client_id={c}&state=sconosciuto", CLIENT_ID)
                 .andExpect(status().isOk())
