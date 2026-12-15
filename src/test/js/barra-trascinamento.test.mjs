@@ -25,7 +25,8 @@ function barraFinta() {
     const doc = {
         defaultView: finestra,
         createElement: () => ({ className: '', hidden: false, offsetWidth: 56, style: {}, setAttribute() {} }),
-        elementFromPoint: x => ({ closest: () => voci[Math.floor(x / 100)] ?? null })
+        // Le voci occupano la barra da x = 0 a x = 300 e da y = 0 a y = 64: sopra c'è la pagina.
+        elementFromPoint: (x, y) => ({ closest: () => (y >= 0 && y <= 64 ? voci[Math.floor(x / 100)] : null) ?? null })
     };
     const barra = Object.assign(new EventTarget(), {
         ownerDocument: doc,
@@ -34,7 +35,7 @@ function barraFinta() {
         prepend(nodo) { this.cursore = nodo; },
         contains: nodo => voci.includes(nodo),
         setPointerCapture(id) { this.catture.push(id); },
-        getBoundingClientRect: () => ({ left: 0, right: 300, top: 0, width: 300, height: 64 }),
+        getBoundingClientRect: () => ({ left: 0, right: 300, top: 0, bottom: 64, width: 300, height: 64 }),
         querySelector(selettore) {
             if (selettore === '.pastiglia') return voci[0].pastiglia;
             if (selettore === 'a[aria-current="page"] .pastiglia') return voci.find(v => v.aperta)?.pastiglia ?? null;
@@ -51,8 +52,8 @@ function barraFinta() {
             }
         });
     }
-    const dito = (tipo, x, { id = 1, pointerType = 'touch', isPrimary = true } = {}) =>
-        barra.dispatchEvent(Object.assign(new Event(tipo), { clientX: x, pointerId: id, pointerType, isPrimary }));
+    const dito = (tipo, x, { y = 32, id = 1, pointerType = 'touch', isPrimary = true } = {}) =>
+        barra.dispatchEvent(Object.assign(new Event(tipo), { clientX: x, clientY: y, pointerId: id, pointerType, isPrimary }));
     /** Il clic che il browser manda da solo dopo il rilascio: isTrusted non si può impostare, si simula. */
     const clicDelSistema = () => {
         const evento = new Event('click', { cancelable: true });
@@ -158,4 +159,18 @@ test('ogni nuova voce sotto il dito lo annuncia una volta, per la vibrazione', (
     dito('pointermove', 150);
     dito('pointermove', 160);
     assert.deepEqual(annunciate, ['panoramica', 'richieste']);
+});
+
+test('passando su una voce e uscendo dalla barra, di lato o verso l\u2019alto, al rilascio non si apre nulla', () => {
+    for (const uscita of [{ x: 299.5, y: 32, oltre: 310 }, { x: 150, y: -40 }]) {
+        const { barra, voci, dito, sottoDito } = barraFinta();
+        dito('pointerdown', 50);
+        dito('pointermove', 150);
+        assert.deepEqual(sottoDito(), ['richieste']);
+        dito('pointermove', uscita.oltre ?? uscita.x, { y: uscita.y });
+        assert.deepEqual(sottoDito(), [], 'fuori dalla barra nessuna voce resta accesa');
+        dito('pointerup', uscita.oltre ?? uscita.x, { y: uscita.y });
+        assert.deepEqual(voci.map(v => v.clic), [0, 0, 0], JSON.stringify(uscita));
+        assert.equal(barra.cursore.style.translate, '22px 8px', 'la pastiglia torna sulla sezione aperta');
+    }
 });

@@ -127,16 +127,20 @@ export function collegaTrascinamento(barra) {
     let trascinando = false;
     let ignoraClic = false;
 
-    const voceA = x => {
-        const { top, height } = barra.getBoundingClientRect();
-        const voce = doc.elementFromPoint(x, top + height / 2)?.closest?.('a');
+    /** {@return la voce sotto il dito; fuori dalla barra, di lato o sopra, nessuna} */
+    const voceA = (x, y) => {
+        const { left, right, top, bottom } = barra.getBoundingClientRect();
+        if (x < left || x > right || y < top || y > bottom) return null;
+        const voce = doc.elementFromPoint(x, y)?.closest?.('a');
         return voce && barra.contains(voce) ? voce : null;
     };
+    /** Accende la voce sotto il dito; uscendo dalle voci si spegne, e al rilascio non si apre nulla. */
     const accendi = voce => {
-        if (!voce || voce === sotto) return;
+        if (voce === sotto) return;
         sotto?.classList.remove('sotto-dito');
         sotto = voce;
-        sotto.classList.add('sotto-dito');
+        if (!voce) return;
+        voce.classList.add('sotto-dito');
         barra.dispatchEvent(new CustomEvent('barra:voce-sotto-dito', { detail: { voce } }));
     };
     const fine = () => {
@@ -160,11 +164,12 @@ export function collegaTrascinamento(barra) {
             barra.classList.add('trascinando');
         }
         cursore.segui(evento.clientX);
-        accendi(voceA(evento.clientX));
+        accendi(voceA(evento.clientX, evento.clientY));
     });
     barra.addEventListener('pointerup', evento => {
         if (!inizio || evento.pointerId !== inizio.id) return;
-        const scelta = trascinando ? sotto : null;
+        // Conta il punto del rilascio: un dito uscito dalla barra dopo essere passato su una voce non la apre.
+        const scelta = trascinando ? voceA(evento.clientX, evento.clientY) : null;
         const trascinato = trascinando;
         fine();
         if (trascinato) {
