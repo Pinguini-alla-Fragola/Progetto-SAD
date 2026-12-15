@@ -1,4 +1,5 @@
 import { EVENTI, ascolta } from './eventi-area.js';
+import { vibraLeggero } from './vibrazione.js';
 
 /*
  * Barra delle sezioni in basso, solo sul telefono: lì prende il posto del menu laterale (fragments/layout.html,
@@ -54,6 +55,8 @@ export function collegaBarraSchede(doc = document) {
             const corrispondente = [...menu.querySelectorAll('a')].find(link => link.hash === voce.hash);
             if (!corrispondente) return;
             evento.preventDefault();
+            // Il tocco vibra; l'apertura dopo un trascinamento no, perché ha già vibrato sotto il dito.
+            if (evento.isTrusted && voce.getAttribute('aria-current') !== 'page') vibraLeggero();
             corrispondente.click();
         });
     }
@@ -114,7 +117,8 @@ function cursoreDellaBarra(barra) {
 /**
  * Tenendo il dito sulla barra e muovendolo, la pastiglia segue il dito e la voce sotto il dito si accende; lasciando
  * il dito, la pastiglia si aggancia e la voce si apre come con un tocco. Un tocco semplice resta un clic normale, e
- * anche allora la pastiglia scivola sulla voce aperta. Il mouse e la tastiera non cambiano.
+ * anche allora la pastiglia scivola sulla voce aperta. Ogni nuova voce sotto il dito dà una vibrazione leggera, nell'app
+ * che la offre. Il mouse e la tastiera non cambiano.
  *
  * @param {HTMLElement} barra la barra delle schede
  * @return {{aggancia: () => void}} per riportare la pastiglia sulla voce aperta
@@ -137,7 +141,7 @@ export function collegaTrascinamento(barra) {
         sotto?.classList.remove('sotto-dito');
         sotto = voce;
         sotto.classList.add('sotto-dito');
-        barra.dispatchEvent(new CustomEvent('barra:voce-sotto-dito', { detail: { voce } }));
+        vibraLeggero();
     };
     const fine = () => {
         barra.classList.remove('trascinando');
