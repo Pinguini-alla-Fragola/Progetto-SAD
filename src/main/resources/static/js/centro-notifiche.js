@@ -632,6 +632,7 @@ class CentroNotifiche {
             .catch(causa => registraErrore('Lettura della notifica non registrata', causa))
             .finally(() => {
                 this.inApertura.delete(notifica.id);
+                this.pannello.hidePopover?.();
                 this.finestra.location.assign(collegamento.href);
             });
     }
