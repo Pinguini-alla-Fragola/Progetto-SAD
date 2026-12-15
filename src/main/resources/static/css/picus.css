@@ -511,6 +511,13 @@ body[data-area] { background: var(--color-white); }
     .list-view[aria-busy="true"] > .list-items:empty::before { animation: attesa-mostra .15s .3s both, segnaposto 1.2s .45s ease-in-out infinite alternate; }
 }
 @keyframes segnaposto { to { opacity: .55; } }
+/* Elenchi lunghi sul telefono: il browser salta il disegno delle righe fuori dallo schermo finché non ci si arriva e
+   ne ricorda poi l'altezza vera. Una riga con un menu aperto, o con il fuoco dentro, si disegna sempre: il contenimento
+   taglierebbe il menu che esce dai suoi bordi. */
+@media (max-width: 660px) {
+    .list-items > [role="listitem"] { content-visibility: auto; contain-intrinsic-size: auto 4.5rem; }
+    .list-items > [role="listitem"]:is(:focus-within, :has([open], [aria-expanded="true"])) { content-visibility: visible; }
+}
 
 /* Risposta al tocco: niente riquadro grigio del sistema né attesa del doppio tocco, il tocco si vede sull'elemento. */
 a, button, summary, label, [role="button"] { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
