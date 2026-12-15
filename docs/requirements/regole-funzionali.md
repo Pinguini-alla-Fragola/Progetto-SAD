@@ -61,7 +61,7 @@ Il motivo è facoltativo da Creata e obbligatorio negli altri stati. PICUS avvis
 
 ## Offerta e disponibilità
 
-Nel percorso base l’offerta dichiara le misure e la disponibilità concreta si verifica sulla singola richiesta. Le OPT non pubblicano calendari né fasce di disponibilità per misura (#73 li rendeva facoltativi): data e ora si concordano con le proposte di appuntamento. Il dato temporale minimo richiesto nella seconda tornata resta da decidere in Q-03.
+La OPT dichiara giorni e fasce settimanali per ciascuna misura offerta. Quando si propone un appuntamento il selettore evidenzia i giorni e gli orari indicati dall’OPT e avverte chi sceglie fuori fascia. Le parti possono concordare un orario diverso. La disponibilità dell’operatore resta una risposta alla singola richiesta. [Offerta della misura](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/660) · [Selettore di data e ora](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/661)
 
 Il ritiro dell’offerta o la disattivazione di una misura non cancellano riferimenti già usati. Le pratiche già aperte su una misura poi disattivata proseguono: ricerca degli erogatori e contatto restano possibili. La registrazione delle attività pregresse è da precisare in Q-20.
 

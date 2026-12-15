@@ -19,9 +19,7 @@ degli assistiti. Restano da precisare le validazioni di dettaglio.
 
 ## Q-03 Disponibilità preventiva
 
-La disponibilità si verifica sulla singola richiesta. La #73 ha chiarito che
-il calendario per misura è facoltativo. Resta da capire quale dato temporale
-minimo occorra raccogliere. [#73](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/73)
+La [#73](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/73) tratta il calendario come facoltativo. Nella versione della quarta review, le [fasce settimanali per misura](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/652) guidano la [scelta di data e ora](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/656). La disponibilità effettiva si verifica sulla singola richiesta. Le fasce non riservano posti.
 
 ## Q-04 Confine e annullamento
 

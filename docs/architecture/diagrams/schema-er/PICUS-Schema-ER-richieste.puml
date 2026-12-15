@@ -1,5 +1,5 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V85.
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V96.
 skinparam linetype ortho
 skinparam roundCorner 0
 skinparam nodesep 88
@@ -27,7 +27,7 @@ hide circle
 hide stereotype
 hide empty members
 
-title <size:20><b>PICUS · Schema ER · Richieste · V85</b></size>
+title <size:20><b>PICUS · Schema ER · Richieste · V96</b></size>
 
 entity richieste <<Richieste>> {
   id : uuid [PK]

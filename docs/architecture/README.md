@@ -5,11 +5,11 @@
 Il [Compose principale](../../docker-compose.yml) avvia la webapp, il servizio
 di Rendicontazione, PostgreSQL e RabbitMQ. Browser e app accedono alla webapp,
 che gestisce sessioni, permessi, pagine Thymeleaf, API HTTP e aggiornamenti SSE.
-Le viste rappresentano la configurazione del **12 dicembre 2026**.
+Le viste rappresentano la configurazione del **15 dicembre 2026**.
 
 | Componente | Attivazione | Collegamento e dati |
 | --- | --- | --- |
-| Webapp | `picus-webapp` | Utenze, Catalogo, Richieste, Comunicazioni e Registro usano il database `picus`. Aggiornamenti segnala ai client quali dati rileggere. [Flussi SSE](../adr/ADR-011-aggiornamenti-sse.md) |
+| Webapp | `picus-webapp` | Utenze, Catalogo, Richieste, Comunicazioni, Agenti e Registro usano il database `picus`. Aggiornamenti segnala ai client quali dati rileggere. [Flussi SSE](../adr/ADR-011-aggiornamenti-sse.md) |
 | Rendicontazione | `PICUS_RENDICONTAZIONE_REMOTA=false` di default | Il modulo Monitoraggio serve le API localmente. Con `true` il gateway le inoltra a `picus-rendicontazione` via HTTP con JWT. Il servizio usa il database `rendicontazione`. [ADR-014](../adr/ADR-014-rendicontazione-servizio-separato.md) |
 | Dati ed eventi | `picus-db` e `picus-broker` | PostgreSQL 17 ospita i due database. Ogni applicazione aggiorna il proprio schema tramite Flyway. RabbitMQ inoltra eventi su account, schede, rettifiche e completamento dei trimestri. |
 | Oscuramento dati personali | Profilo Compose `oscuramento` e impostazione del Banco | La webapp chiama RizzoPII via HTTP sulla rete interna. Con la protezione attiva, un invio con descrizione riceve 503 se l'oscuratore è indisponibile. |
@@ -27,11 +27,13 @@ dati con le scritture sospese. [Inoltro HTTP](../../src/main/java/it/unina/picus
 ### Proprietà dei dati
 
 La [matrice di proprietà dei dati](proprieta-dati.md) elenca scrittori, lettori
-e dipendenze fra moduli. Il database PICUS a V85 ha 36 tabelle applicative
-e 46 chiavi esterne, 23 delle quali tra moduli. Il database Rendicontazione
-a V2 ha 7 tabelle. I riferimenti agli account sono identificativi logici.
+e dipendenze fra moduli. Il database PICUS a V96 ha 48 tabelle applicative
+e 57 chiavi esterne, 29 delle quali tra moduli. Il database Rendicontazione
+a V3 ha 10 tabelle e 2 chiavi esterne interne. I riferimenti agli account sono identificativi logici.
 
 ## Diagrammi
+
+Il contesto illustra i ruoli e il percorso dal browser. CC-04 dettaglia il client MCP e il sito del fornitore. CC-01 e la vista di deployment descrivono i servizi e i canali principali. Per le sonde facoltative, compresa quella della posta, vedere la [pagina di stato](../pagina-stato-servizi.md). Nella ricerca del secondo diagramma di sequenza il Banco vede sia gli impegni confermati sia le pratiche da fissare. I due valori hanno significati distinti, come precisato nelle [regole funzionali](../requirements/regole-funzionali.md).
 
 | Diagramma | Anteprima | Descrizione |
 | --- | --- | --- |
@@ -49,14 +51,15 @@ a V2 ha 7 tabelle. I riferimenti agli account sono identificativi logici.
 | Walking skeleton 3 · Risposta e assegnazione | ![Risposta e assegnazione](diagrams/walking-skeleton/03-assegnazione/PICUS-Walking-Skeleton-3-Assegnazione.png) | Risposta dell’erogatore e assegnazione della richiesta. |
 | Walking skeleton 4 · Conferma o rifiuto | ![Conferma o rifiuto](diagrams/walking-skeleton/04-esito/PICUS-Walking-Skeleton-4-Esito.png) | Conferma dell’appuntamento o rifiuto della richiesta. |
 | Stati della richiesta | ![Stati della richiesta](diagrams/stati-richiesta/PICUS-Stati-Richiesta.svg) | Stati della richiesta e passaggi da uno stato all’altro. |
-| Schema ER PostgreSQL | ![Schema ER](diagrams/schema-er/PICUS-Schema-ER.svg) | Tabelle e chiavi esterne del database PICUS a V85, con il monitoraggio a V89. |
-| Schema ER · Catalogo | ![Schema ER del catalogo](diagrams/schema-er/PICUS-Schema-ER-catalogo.svg) | Colonne e chiavi di comuni, adiacenze, misure e offerte delle OPT. |
-| Schema ER · Utenze | ![Schema ER delle utenze](diagrams/schema-er/PICUS-Schema-ER-utenze.svg) | Colonne e chiavi di account, profili, token e inviti. |
+| Schema ER PostgreSQL | ![Schema ER](diagrams/schema-er/PICUS-Schema-ER.svg) | Tabelle e chiavi esterne del database PICUS a V96. |
+| Schema ER · Catalogo | ![Schema ER del catalogo](diagrams/schema-er/PICUS-Schema-ER-catalogo.svg) | Colonne e chiavi di comuni, adiacenze, misure, offerte e fasce orarie delle OPT. |
+| Schema ER · Utenze | ![Schema ER delle utenze](diagrams/schema-er/PICUS-Schema-ER-utenze.svg) | Colonne e chiavi di account, profili, consensi, token e inviti. |
 | Schema ER · Richieste | ![Schema ER delle richieste](diagrams/schema-er/PICUS-Schema-ER-richieste.svg) | Colonne e chiavi delle richieste, dello storico dei cambi di stato, dei contatti di disponibilità e della coda degli annullamenti dopo la revoca. |
 | Schema ER · Comunicazioni | ![Schema ER delle comunicazioni](diagrams/schema-er/PICUS-Schema-ER-comunicazioni.svg) | Colonne e chiavi di comunicazioni, destinatari, allegati e avvisi operativi. |
 | Schema ER · Monitoraggio locale | ![Schema ER del monitoraggio](diagrams/schema-er/PICUS-Schema-ER-monitoraggio.svg) | Schede trimestrali, figure professionali con le ore dichiarate e finestre di rettifica nel database della webapp. |
 | Schema ER · Eventi | ![Schema ER degli eventi](diagrams/schema-er/PICUS-Schema-ER-eventi.svg) | Eventi in uscita e messaggi ricevuti dalla webapp. |
-| Schema ER · Rendicontazione | ![Schema ER della Rendicontazione](diagrams/schema-er/PICUS-Schema-ER-rendicontazione.svg) | Database del servizio a V2, con schede, compilatori, stato del trimestre e scambio di eventi. |
+| Schema ER · Rendicontazione | ![Schema ER della Rendicontazione](diagrams/schema-er/PICUS-Schema-ER-rendicontazione.svg) | Database del servizio a V3, con schede, compilatori, stato del trimestre e scambio di eventi. |
+| Schema ER · Assistenti AI | ![Schema ER degli assistenti](diagrams/schema-er/PICUS-Schema-ER-agenti.svg) | Configurazione, client ammessi, ruoli, chiavi, tentativi, collegamenti e azioni. |
 | Schema ER · Registro | ![Schema ER del registro](diagrams/schema-er/PICUS-Schema-ER-registro.svg) | Account, ruolo, istante ed esito del comando registrato. |
 
 ### Aggiornare le anteprime SVG

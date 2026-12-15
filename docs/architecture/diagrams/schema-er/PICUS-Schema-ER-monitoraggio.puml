@@ -1,5 +1,5 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V89.
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V96.
 skinparam linetype ortho
 skinparam roundCorner 0
 skinparam nodesep 70
@@ -25,7 +25,7 @@ hide circle
 hide stereotype
 hide empty members
 
-title <size:20><b>PICUS · Schema ER · Monitoraggio locale · V89</b></size>
+title <size:20><b>PICUS · Schema ER · Monitoraggio locale · V96</b></size>
 
 entity monitoraggio_finestre_rettifica <<Monitoraggio>> {
   tipo : varchar(16) [PK]
@@ -81,7 +81,8 @@ end note
 entity monitoraggio_figure <<Monitoraggio>> {
   id : uuid [PK]
   --
-  nome : varchar(80) [UK senza maiuscole]
+  nome : varchar(80)
+  nome_confronto : varchar(80) [UK, generata da lower(nome), facoltativo]
   posizione : int [UK]
   attiva : boolean
   .. decise dal Banco nelle impostazioni ..

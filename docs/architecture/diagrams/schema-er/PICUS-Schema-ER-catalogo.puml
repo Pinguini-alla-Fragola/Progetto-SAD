@@ -1,5 +1,5 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V85.
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V96.
 skinparam linetype ortho
 skinparam roundCorner 0
 skinparam nodesep 70
@@ -26,7 +26,7 @@ hide circle
 hide stereotype
 hide empty members
 
-title <size:20><b>PICUS · Schema ER · Catalogo · V85</b></size>
+title <size:20><b>PICUS · Schema ER · Catalogo · V96</b></size>
 
 entity catalogo_adiacenze <<Catalogo>> {
   id : bigint [PK, identity]
@@ -61,6 +61,7 @@ entity catalogo_offerte_opt <<Catalogo>> {
   --
   tramite_professionista : boolean
   attiva : boolean
+  versione_orari : int
 }
 
 entity utenze_profili_opt <<Utenze>>
@@ -70,4 +71,13 @@ catalogo_comuni ||..o{ catalogo_adiacenze : <back:white>comune_b </back>
 catalogo_misure ||..o{ catalogo_offerte_opt : <back:white>misura_id </back>
 utenze_profili_opt ||..o{ catalogo_offerte_opt : <back:white>opt_id </back>
 
+entity catalogo_orari_settimanali <<Catalogo>> {
+  opt_id : uuid [PK, FK]
+  misura_id : bigint [PK, FK]
+  giorno : smallint [PK]
+  inizio : time [PK]
+  fine : time [PK]
+}
+
+catalogo_offerte_opt ||..o{ catalogo_orari_settimanali : <back:white>opt_id, misura_id</back>
 @enduml

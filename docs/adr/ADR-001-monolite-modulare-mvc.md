@@ -17,7 +17,7 @@ Distribuiamo una sola applicazione Spring Boot, con pagine generate sul server d
 
 L’applicazione è semplice da avviare e rilasciare. I moduli condividono il rilascio, quindi le modifiche allo schema vanno coordinate e un guasto può coinvolgere più funzioni. Nella decisione iniziale il monitoraggio era il primo candidato a diventare un servizio separato via gRPC.
 
-La [vista di deployment](../architecture/README.md#componenti-in-esercizio) mostra la configurazione del 12 dicembre. Il gateway inoltra le richieste via HTTP quando è attiva la Rendicontazione remota. I due processi scambiano eventi tramite RabbitMQ. [ADR-014](ADR-014-rendicontazione-servizio-separato.md) · [Alternativa gRPC considerata il 7 dicembre](ADR-019-riepilogo-trimestrale-grpc.md)
+La [vista di deployment](../architecture/README.md#componenti-in-esercizio) mostra la configurazione del 15 dicembre. Il gateway inoltra le richieste via HTTP quando è attiva la Rendicontazione remota. I due processi scambiano eventi tramite RabbitMQ. [ADR-014](ADR-014-rendicontazione-servizio-separato.md) · [Alternativa gRPC considerata il 7 dicembre](ADR-019-riepilogo-trimestrale-grpc.md)
 
 ## Applicazione ai confini dei moduli
 

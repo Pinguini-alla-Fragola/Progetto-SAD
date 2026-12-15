@@ -1,5 +1,5 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V85.
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V96.
 skinparam linetype ortho
 skinparam roundCorner 0
 skinparam nodesep 88
@@ -25,7 +25,7 @@ hide circle
 hide stereotype
 hide empty members
 
-title <size:20><b>PICUS · Schema ER · Utenze · V85</b></size>
+title <size:20><b>PICUS · Schema ER · Utenze · V96</b></size>
 
 entity utenze_accessi_persistenti <<Utenze>> {
   id : uuid [PK]
@@ -179,4 +179,15 @@ utenze_token_attivazione }o..|| utenze_account : <back:white>account_id</back>
 utenze_accessi_persistenti ||..o| utenze_token_notifiche : <back:white>dispositivo_id</back>
 utenze_token_recupero_password }o..|| utenze_account : <back:white>account_id</back>
 
+entity utenze_consensi <<Utenze>> {
+  id : bigint [PK, identity]
+  --
+  account_id : uuid [FK]
+  tipo : varchar(30)
+  accettato : boolean
+  versione : varchar(40)
+  scelto_il : timestamptz
+}
+
+utenze_account ||..o{ utenze_consensi : <back:white>account_id</back>
 @enduml

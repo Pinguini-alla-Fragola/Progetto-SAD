@@ -1,5 +1,5 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V2.
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V3.
 skinparam linetype ortho
 skinparam roundCorner 0
 skinparam nodesep 37
@@ -24,7 +24,7 @@ hide stereotype
 hide empty members
 
 left to right direction
-title <size:20><b>PICUS · Schema ER · Database rendicontazione · V2</b></size>
+title <size:20><b>PICUS · Schema ER · Database rendicontazione · V3</b></size>
 
 entity compilatori <<Rendicontazione>> {
   account_id : uuid [PK]
@@ -96,7 +96,6 @@ entity schede <<Rendicontazione>> {
   codice_fiscale : varchar(16) [facoltativo]
   luogo_nascita : varchar(100) [facoltativo]
   data_nascita : date [facoltativo]
-  tipologia_operatore : varchar(32) [facoltativo]
   tipologia_contratto : varchar(32) [facoltativo]
   livello : varchar(2) [facoltativo]
   costo_orario : numeric(6,2) [facoltativo]
@@ -116,7 +115,32 @@ entity schede <<Rendicontazione>> {
   senza_dimora : int
 }
 
-' Collegamenti invisibili per allineare le colonne. Il database del servizio è privo di FK.
+entity elenco_figure <<Rendicontazione>> {
+  id : smallint [PK]
+  --
+  versione_record : bigint
+}
+
+entity figure <<Rendicontazione>> {
+  id : uuid [PK]
+  --
+  nome : varchar(80)
+  nome_confronto : varchar(80) [UK, facoltativo]
+  posizione : int [UK]
+  attiva : boolean
+}
+
+entity schede_figure <<Rendicontazione>> {
+  scheda_id : uuid [PK, FK]
+  figura_id : uuid [PK, FK]
+  --
+  ore : numeric(6,2)
+}
+
+figure ||..o{ schede_figure : <back:white>figura_id</back>
+schede ||..o{ schede_figure : <back:white>scheda_id</back>
+
+' Collegamenti invisibili per allineare le colonne.
 schede -[hidden]-> compilatori
 schede -[hidden]-> fotografia_compilatori
 schede -[hidden]-> completezza_trimestri

@@ -37,7 +37,7 @@ flowchart LR
 ```
 
 - **Database per servizio.** Database `rendicontazione` con ruolo proprio nello
-  stesso container PostgreSQL; schema delle schede identico a V71/V79. Nessuna
+  stesso container PostgreSQL. Il modello delle schede della V71 e delle finestre della V79 si estende alle figure professionali (V89 in PICUS e V3 in Rendicontazione). Nessuna
   chiave esterna verso gli account.
 - **Replica dei compilatori.** Il servizio tiene una copia di nomi, ruoli e stati
   degli OPT e degli operatori: fotografia iniziale da `/interno/compilatori`,

@@ -1,5 +1,5 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V85.
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V96.
 skinparam linetype ortho
 skinparam roundCorner 0
 skinparam nodesep 88
@@ -27,7 +27,7 @@ hide circle
 hide stereotype
 hide empty members
 
-title <size:20><b>PICUS · Schema ER · Comunicazioni · V85</b></size>
+title <size:20><b>PICUS · Schema ER · Comunicazioni · V96</b></size>
 
 entity comunicazioni <<Comunicazioni>> {
   id : uuid [PK]
@@ -38,6 +38,7 @@ entity comunicazioni <<Comunicazioni>> {
   tipo_destinatari : varchar(30)
   inviata_il : timestamptz
   genere : varchar(20)
+  formato_testo : varchar(10)
 }
 
 entity comunicazioni_allegati <<Comunicazioni>> {
@@ -60,6 +61,10 @@ entity comunicazioni_avvisi_email <<Comunicazioni>> {
   prenotazione_id : uuid [facoltativo]
   aggiornato_il : timestamptz
   motivo : varchar(20)
+  codice_link : varchar(64) [UK]
+  prima_consegna_il : timestamptz [facoltativo]
+  primo_clic_il : timestamptz [facoltativo]
+  link_consegnato : boolean
 }
 
 entity comunicazioni_avvisi_operativi <<Comunicazioni>> {
@@ -82,6 +87,14 @@ entity comunicazioni_avvisi_operativi <<Comunicazioni>> {
   appuntamento_il : timestamptz [facoltativo]
   da_inviare : boolean
   progressivo : int
+  azione_id : uuid [facoltativo]
+  azione_tipo : varchar(40) [facoltativo]
+  azione_etichetta : varchar(80) [facoltativo]
+  azione_completa : boolean [facoltativo]
+  azione_riepilogo : varchar(300) [facoltativo]
+  azione_assistente : varchar(120) [facoltativo]
+  azione_scade_il : timestamptz [facoltativo]
+  azione_esito : varchar(20) [facoltativo]
 }
 
 entity comunicazioni_destinatari <<Comunicazioni>> {

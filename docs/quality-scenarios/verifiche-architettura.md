@@ -32,14 +32,14 @@ dalla nuova istanza. [Procedura ed esito](../pagina-stato-servizi.md#copia-e-rip
 
 La [soluzione integrata il 12 dicembre](../adr/ADR-014-rendicontazione-servizio-separato.md) usa HTTP ed eventi RabbitMQ. Le verifiche gRPC seguenti riguardano l’alternativa di sola lettura descritta nella [ADR-019](../adr/ADR-019-riepilogo-trimestrale-grpc.md).
 
-Il [contratto v1](../architecture/contratti/rendicontazione/v1/riepilogo.proto)
+Il [contratto v1](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/7164e229c746a66c69948a7b5a30f51a6bd7e3e5/docs/architecture/contratti/rendicontazione/v1/riepilogo.proto)
 è stato compilato il 7 dicembre con `grpcio-tools 1.86.0`. La prova ha
 verificato la RPC unaria, i tipi di richiesta e risposta e la presenza dei
 campi del periodo. Dopo serializzazione e lettura è stato controllato un
 trimestre vuoto e un esempio con zero dichiarato, chiave assente e totale
-`9007199254740993` conservato esattamente. Gli [esempi wire del consumatore](../architecture/contratti/rendicontazione/v1/test_riepilogo.py)
+`9007199254740993` conservato esattamente. Gli [esempi wire del consumatore](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/7164e229c746a66c69948a7b5a30f51a6bd7e3e5/docs/architecture/contratti/rendicontazione/v1/test_riepilogo.py)
 fissano i byte della v1 per poter rilevare anche una rinumerazione dei campi.
-La prova si esegue dalla radice, in un ambiente Python con `grpcio-tools==1.86.0`.
+Per riprodurre la prova storica, usare il commit `7164e229c` e dalla sua radice avviare Python con `grpcio-tools==1.86.0`.
 
 ```sh
 python docs/architecture/contratti/rendicontazione/v1/test_riepilogo.py

@@ -1,28 +1,31 @@
 # Proprietà dei dati e dipendenze tra moduli
 
-Il 12 dicembre 2026 sono state applicate le migrazioni dei due database in ambienti PostgreSQL 17 isolati. La tabella riporta i dati del catalogo PostgreSQL, escluse le tabelle di servizio di Flyway. Il proprietario di un dato ne applica le regole e ne aggiorna il valore.
+Il 15 dicembre 2026 sono state applicate le migrazioni dei due database in ambienti PostgreSQL 17 isolati. La tabella riporta i dati del catalogo PostgreSQL, escluse le tabelle di servizio di Flyway. Il proprietario di un dato ne applica le regole e ne aggiorna il valore.
 
 | Database | Migrazioni | Tabelle | Colonne | Chiavi esterne |
 |---|---:|---:|---:|---:|
-| [`picus`](diagrams/schema-er/PICUS-Schema-ER.svg) | 77 fino a V85 | 36 | 265 | 46, di cui 23 tra moduli |
-| [`rendicontazione`](diagrams/schema-er/PICUS-Schema-ER-rendicontazione.svg) | 2 fino a V2 | 7 | 62 | 0 |
+| [`picus`](diagrams/schema-er/PICUS-Schema-ER.svg) | 88 fino a V96 | 48 | 349 | 57, di cui 29 tra moduli |
+| [`rendicontazione`](diagrams/schema-er/PICUS-Schema-ER-rendicontazione.svg) | 3 fino a V3 | 10 | 71 | 2, interne al servizio |
 
 Compose ospita i due database nello stesso container PostgreSQL, con ruoli distinti. Con `PICUS_RENDICONTAZIONE_REMOTA=false`, valore predefinito, il modulo locale usa le tabelle `monitoraggio_*` di `picus`. Con l’opzione attiva, la webapp inoltra le richieste al servizio che scrive nel database `rendicontazione`. Il passaggio richiede la sospensione delle scritture e il trasferimento dei dati. [Compose](../../docker-compose.yml) · [Migrazioni di PICUS](../../src/main/resources/db/migration) · [Migrazioni PostgreSQL](../../src/main/resources/db/postgresql) · [Migrazioni del servizio](../../rendicontazione/src/main/resources/db/migration)
 
 Rispetto alla [prova del 7 dicembre su V65](../quality-scenarios/esito-ripristino-baseline.md), V66 elimina le fasce di offerta, V71 sostituisce le vecchie tabelle dei conteggi e delle categorie con la scheda unica e V79 unifica le finestre di rettifica. Le migrazioni successive aggiungono accessi persistenti, notifiche sui dispositivi, scambio di eventi e scelta della modalità di conferma della lettura.
 
+Alla [revisione del 15 dicembre](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/commit/bfc68143f8f83b60ca103ffdc65c38766078c390) lo schema comprende anche i consensi, il formato dei messaggi, le figure professionali, gli orari delle offerte e gli assistenti AI. La [V92](../../src/main/resources/db/migration/V92__clic_email_comunicazioni.sql) rimuove le tabelle delle campagne e della misurazione delle aperture introdotte da V86 e V88. Il clic sul collegamento dell'email si registra al primo accesso del destinatario autenticato e resta distinto dal riscontro di lettura.
+
 ## Scritture e letture
 
 | Proprietario | Dati e responsabilità di scrittura | Chi li usa e per quale operazione |
 |---|---|---|
-| [Utenze · 13 tabelle](diagrams/schema-er/PICUS-Schema-ER-utenze.svg) | Gestisce account, stato e versione delle credenziali, preferenze di interfaccia, dispositivi connessi, token per le notifiche, passkey e identificativo WebAuthn, token, coda inviti, profili, referente e foto OPT, abilitazioni degli operatori. | Catalogo verifica profili e abilitazioni. Richieste usa identità, nomi, revoca e scadenza dei dati. Comunicazioni risolve destinatari e recapiti attivi, Monitoraggio verifica la platea degli operatori e Registro risolve i nomi per la pagina del Banco. |
-| [Catalogo · 4 tabelle](diagrams/schema-er/PICUS-Schema-ER-catalogo.svg) | Gestisce misure, comuni, adiacenze, offerte delle OPT. | Utenze valida i riferimenti territoriali e le misure degli operatori. Richieste verifica misura e compatibilità di un erogatore. |
+| [Utenze · 14 tabelle](diagrams/schema-er/PICUS-Schema-ER-utenze.svg) | Gestisce consensi, account, stato e versione delle credenziali, preferenze di interfaccia, dispositivi connessi, token per le notifiche, passkey e identificativo WebAuthn, token, coda inviti, profili, referente e foto OPT, abilitazioni degli operatori. | Catalogo verifica profili e abilitazioni. Richieste usa identità, nomi, revoca e scadenza dei dati. Comunicazioni risolve destinatari e recapiti attivi, Monitoraggio verifica la platea degli operatori e Registro risolve i nomi per la pagina del Banco. |
+| [Catalogo · 5 tabelle](diagrams/schema-er/PICUS-Schema-ER-catalogo.svg) | Gestisce misure, comuni, adiacenze, offerte delle OPT e fasce orarie per misura. | Utenze valida i riferimenti territoriali e le misure degli operatori. Richieste verifica misura e compatibilità di un erogatore. |
 | [Richieste · 8 tabelle](diagrams/schema-er/PICUS-Schema-ER-richieste.svg) | Gestisce ultima apertura della coda, pratica, accordo, istante dell’esito corrente, proposte e assensi, contatti, storico, annullamenti da revoca, impostazioni di oscuramento e ritentativi. | Comunicazioni verifica pratica e destinatario degli avvisi collegati a un contatto. L’archivio del Banco legge le pratiche concluse e applica il limite di conservazione ottenuto da Utenze. |
-| [Comunicazioni · 6 tabelle](diagrams/schema-er/PICUS-Schema-ER-comunicazioni.svg) | Conserva testo e allegati, destinatari al momento dell’invio, modalità di conferma e primi riscontri, avvisi personali, data di lettura e coda dei recapiti email. | Richieste chiede una notifica quando registra contatti, esiti o proposte. Il completamento delle schede genera un avviso locale o un evento proveniente dal servizio. Il Banco consulta riscontri e consegne. |
-| [Monitoraggio locale · 2 tabelle](diagrams/schema-er/PICUS-Schema-ER-monitoraggio.svg) | Registra una scheda per autore e trimestre e gestisce le finestre di rettifica per ruolo. | OPT e operatori compilano e rettificano. Il Banco consulta i totali, esporta i dati e configura le finestre. |
+| [Comunicazioni · 6 tabelle](diagrams/schema-er/PICUS-Schema-ER-comunicazioni.svg) | Conserva testo, formato e allegati, destinatari al momento dell’invio, modalità di conferma e primi riscontri, avvisi personali, data di lettura e coda dei recapiti email con primo clic. | Richieste chiede una notifica quando registra contatti, esiti o proposte. Il completamento delle schede genera un avviso locale o un evento proveniente dal servizio. Il Banco consulta riscontri e consegne. |
+| [Monitoraggio locale · 5 tabelle](diagrams/schema-er/PICUS-Schema-ER-monitoraggio.svg) | Registra una scheda per autore e trimestre e gestisce figure, ore e finestre di rettifica per ruolo. | OPT e operatori compilano e rettificano. Il Banco consulta i totali, esporta i dati e configura le finestre. |
+| [Assistenti AI · 7 tabelle](diagrams/schema-er/PICUS-Schema-ER-agenti.svg) | Gestisce client ammessi, ruoli, collegamenti, chiavi, tentativi e proposte di azione. | Il Banco definisce le autorizzazioni. Ogni azione usa i permessi del titolare del collegamento. |
 | [Registro · 1 tabella](diagrams/schema-er/PICUS-Schema-ER-registro.svg) | Registra gli esiti dei comandi riconosciuti, anche se respinti. Il trigger impedisce gli aggiornamenti delle voci. Il processo di conservazione elimina le righe scadute. | Il Banco consulta per periodo, operazione, esito, ruolo e account. I nomi visualizzati sono letti in blocco da Utenze. Il riferimento storico all’account è privo di FK. |
 | [Eventi di PICUS · 2 tabelle](diagrams/schema-er/PICUS-Schema-ER-eventi.svg) | `shared.eventi` salva gli eventi in uscita. `rendicontazioneremota` registra i messaggi ricevuti. | Il processo di pubblicazione legge la coda. Il consumatore degli eventi di Rendicontazione riconosce le riconsegne. |
-| [Servizio Rendicontazione · 7 tabelle](diagrams/schema-er/PICUS-Schema-ER-rendicontazione.svg) | Gestisce schede, rettifiche, completezza, replica dei compilatori e messaggi nel proprio database. | Il Banco, le OPT e gli operatori accedono tramite la webapp. PICUS riceve gli eventi di completamento e riapertura. |
+| [Servizio Rendicontazione · 10 tabelle](diagrams/schema-er/PICUS-Schema-ER-rendicontazione.svg) | Gestisce schede, rettifiche, completezza, replica dei compilatori e messaggi nel proprio database. | Il Banco, le OPT e gli operatori accedono tramite la webapp. PICUS riceve gli eventi di completamento e riapertura. |
 
 ## Relazioni tra proprietari
 
@@ -30,12 +33,14 @@ Nella vista generale di `picus` ogni riquadro riporta le tabelle del modulo con 
 
 | Modulo che contiene il riferimento | FK interne | FK verso altri proprietari |
 |---|---:|---|
-| Utenze | 13 | 4 verso Catalogo, per comune dei due profili, altri comuni di lavoro e misura dell’operatore. |
-| Catalogo | 3 | 1 verso Utenze, per il profilo OPT titolare dell’offerta. |
+| Utenze | 14 | 4 verso Catalogo, per comune dei due profili, altri comuni di lavoro e misura dell’operatore. |
+| Catalogo | 4 | 1 verso Utenze, per il profilo OPT titolare dell’offerta. |
 | Richieste | 3 | 9 verso Utenze e 2 verso Catalogo, per titolarità, erogatore, attori, apertura della coda, impostazione privacy, ritenti, misura e comune. |
 | Comunicazioni | 4 | 4 verso Utenze per mittente, destinatari e autore dell’impostazione di lettura, 2 verso Richieste per pratica e riferimenti del contatto. |
-| Monitoraggio locale | 0 | 1 verso Utenze per l’autore della scheda. |
-| Registro, eventi di PICUS e servizio Rendicontazione | 0 | 0. |
+| Monitoraggio locale | 2 | 1 verso Utenze per l’autore della scheda. |
+| Assistenti AI | 1 | 6 verso Utenze per titolari, richiedenti e amministratori. |
+| Servizio Rendicontazione | 2 | 0. Gli identificativi logici dei compilatori arrivano tramite eventi. |
+| Registro ed eventi di PICUS | 0 | 0. |
 
 **Richieste e Catalogo.** Una misura attiva viene bloccata in lettura fino al commit dell’invio. Per l’assegnazione il controllo di compatibilità può bloccare anche profilo, offerta e adiacenza. Una separazione dei database richiederebbe una regola esplicita per la concorrenza fra queste operazioni e la disattivazione di una misura o la revoca dell’erogatore. [Selezione misure](../../src/main/java/it/unina/picus/catalogo/interno/applicazione/ServizioSelezioneMisure.java) · [Compatibilità](../../src/main/java/it/unina/picus/catalogo/interno/applicazione/ServizioRicercaErogatori.java)
 
@@ -61,6 +66,7 @@ Ogni gruppo indica il proprietario delle scritture. La colonna dei lettori compr
 | Tabella | Lettori e impiego | FK verso altri moduli | Effetto della revoca |
 |---|---|---|---|
 | `utenze_account` | Utenze per accesso, sessioni e anagrafiche. Catalogo e Richieste per gli erogatori attivi, Comunicazioni per destinatari e recapiti, Monitoraggio per la platea, Registro per i nomi. | — | Stato `REVOCATO` e istante `revocato_il` sulla stessa riga. L’identificativo continua a risolvere i riferimenti storici. |
+| `utenze_consensi` | Utenze verifica l’accettazione dei Termini e la versione del testo. | — | Un consenso precedente non riattiva un account. |
 | `utenze_profili_opt` | Utenze per anagrafica, referente e sede. Catalogo per compatibilità e offerte, Richieste per i riferimenti territoriali. | `comune_codice → catalogo_comuni.codice` | Il profilo resta. Alla riattivazione oltre la finestra Utenze svuota sede, riferimento foto e referente, conservando i dati identificativi della struttura. |
 | `utenze_foto_opt` | Utenze per mostrare la foto di profilo e distinguere la versione corrente. | — | La foto resta alla revoca ed è eliminata alla riattivazione OPT oltre la finestra. |
 | `utenze_profili_operatore` | Utenze per scheda personale, Catalogo per comune e disponibilità del Centro PICUS, Monitoraggio per l’anagrafica della scheda. | `comune_codice → catalogo_comuni.codice` | La riga resta collegata allo storico. La ricerca di operatori attivi esclude l’account revocato. |
@@ -83,9 +89,10 @@ Ogni gruppo indica il proprietario delle scritture. La colonna dei lettori compr
 | `catalogo_comuni` | Catalogo per selezione e ricerca territoriale. Utenze valida e mostra i comuni, Richieste usa i comuni della pratica e della coda Banco. | — | L’elenco dei comuni conserva la stessa validità. |
 | `catalogo_adiacenze` | Catalogo per gli erogatori nei comuni limitrofi. Richieste usa il risultato nel coordinamento. | — | Restano i collegamenti geografici. L’erogatore revocato viene escluso dal controllo sul profilo. |
 | `catalogo_misure` | Catalogo per gestione e offerte, Utenze per abilitazioni, Richieste per invio e verifica della misura. | — | Il catalogo delle misure conserva la stessa validità. |
+| `catalogo_orari_settimanali` | Catalogo associa gli intervalli alla coppia OPT e misura. Richieste li mostra per proporre un appuntamento. | — | La ricerca esclude le OPT revocate. |
 | `catalogo_offerte_opt` | Catalogo per gestione dell’offerta, Richieste per la compatibilità della OPT candidata. | `opt_id → utenze_profili_opt.account_id` | L’offerta resta associata al profilo. Una OPT revocata è esclusa dalla ricerca dei candidati attivi e dal controllo alla conferma. |
 
-[Ricerca e blocco della compatibilità](../../src/main/java/it/unina/picus/catalogo/interno/applicazione/ServizioRicercaErogatori.java) · [Rimozione delle fasce](../../src/main/resources/db/migration/V66__rimozione_fasce_offerta_opt.sql)
+[Ricerca e blocco della compatibilità](../../src/main/java/it/unina/picus/catalogo/interno/applicazione/ServizioRicercaErogatori.java) · [Orari per offerta](../../src/main/resources/db/migration/V89_1__orari_settimanali_offerte_opt.sql)
 
 ### Richieste
 
@@ -111,7 +118,7 @@ Ogni gruppo indica il proprietario delle scritture. La colonna dei lettori compr
 | `comunicazioni_destinatari` | Comunicazioni consulta destinatari, prima conferma e sua modalità, anche per individuare chi deve ancora rispondere. | `destinatario_id → utenze_account.id` | Si conservano la platea registrata all’invio e i riscontri già avvenuti. |
 | `comunicazioni_impostazione_lettura` | Comunicazioni applica la scelta del Banco tra conferma all’apertura ed esplicita. | `aggiornata_da → utenze_account.id` | La scelta e l’autore dell’ultima modifica restano registrati. |
 | `comunicazioni_avvisi_operativi` | Comunicazioni mostra avvisi personali, contatore e stato di lettura. Registra anche passaggi del trimestre e stato dell’invio al dispositivo. | `destinatario_id → utenze_account.id`, `richiesta_id → richieste.id`, `(contatto_id, richiesta_id, destinatario_id) → richieste_contatti_disponibilita.(id, richiesta_id, erogatore_id)` | Si aggiungono gli avvisi di annullamento dovuti alla revoca. Gli avvisi già presenti restano associati al destinatario. |
-| `comunicazioni_avvisi_email` | Il processo di consegna prenota e aggiorna gli avvisi. Il Banco consulta gli esiti e ripete le consegne ammesse. | — | Prima della spedizione viene risolto il recapito attivo. Per un destinatario ormai inattivo l’esito diventa `DESTINATARIO_NON_ATTIVO`. |
+| `comunicazioni_avvisi_email` | Il processo di consegna prenota e aggiorna gli avvisi. Il Banco consulta gli esiti e ripete le consegne ammesse. Il codice del collegamento, la prima consegna e il primo clic alimentano il conteggio dei clic. | — | Prima della spedizione viene risolto il recapito attivo. Per un destinatario ormai inattivo l’esito diventa `DESTINATARIO_NON_ATTIVO`. |
 
 [Destinatari e riscontri](../adr/ADR-005-destinatari-e-riscontri-comunicazioni.md) · [Consegna degli avvisi](../../src/main/java/it/unina/picus/comunicazioni/interno/applicazione/ConsegnaAvvisiEmail.java)
 
@@ -119,10 +126,27 @@ Ogni gruppo indica il proprietario delle scritture. La colonna dei lettori compr
 
 | Tabella | Lettori e impiego | FK verso altri moduli | Effetto della revoca |
 |---|---|---|---|
+| `monitoraggio_elenco_figure` | Versione dell’elenco modificabile dal Banco. | — | L’elenco resta comune a tutti gli operatori. |
+| `monitoraggio_figure` | Nomi, posizione e stato delle figure professionali. | — | Le figure già utilizzate restano consultabili. |
+| `monitoraggio_schede_figure` | Ore per coppia scheda e figura. | — | Le ore già dichiarate restano associate alla scheda. |
 | `monitoraggio_schede` | Il Banco consulta ed esporta le schede di operatori e OPT. Per ogni autore e trimestre esiste al massimo una scheda, con il numero di versione corrente. | `autore_id → utenze_account.id` | Le schede già inviate restano associate all’account. La verifica locale di completezza considera gli operatori attivi. |
 | `monitoraggio_finestre_rettifica` | Monitoraggio applica le regole di rettifica del Banco per ciascun tipo di scheda. | — | La scelta vale per gli account abilitati. |
 
 [Scheda unica](../../src/main/resources/db/migration/V71__schede_trimestrali_modello_committente.sql) · [Finestre di rettifica](../../src/main/resources/db/migration/V79__finestre_rettifica_monitoraggio.sql)
+
+### Assistenti AI
+
+| Tabella | Lettori e impiego | FK verso altri moduli | Effetto della revoca |
+|---|---|---|---|
+| `agenti_impostazioni` | Il Banco configura il servizio. | `aggiornata_da → utenze_account.id` | L’autore resta un riferimento amministrativo. |
+| `agenti_client_ammessi` | Il Banco seleziona i client autorizzati. | `aggiunto_da → utenze_account.id` | L’elenco è distinto dalle abilitazioni del singolo account. |
+| `agenti_ruoli` | Il servizio verifica l’abilitazione del ruolo. | `aggiornata_da → utenze_account.id` | Il ruolo da solo non consente l’accesso. |
+| `agenti_collegamenti` | Il servizio lega l’assistente al titolare. | `account_id → utenze_account.id` | L’account revocato non può usare il collegamento. |
+| `agenti_tentativi` | Il servizio tratta i tentativi di collegamento. | `account_id → utenze_account.id` | L’abilitazione richiede un account attivo. |
+| `agenti_azioni` | Il titolare valuta una proposta riferita al proprio collegamento. | `account_id → utenze_account.id` | L’esecuzione richiede autorizzazioni valide anche alla conferma. |
+| `agenti_chiavi` | Il servizio custodisce il materiale crittografico cifrato. | — | Le chiavi del servizio sono indipendenti dall’utente. |
+
+[Perimetro e controlli degli assistenti](../adr/ADR-022-assistenti-ai-mcp.md)
 
 ### Registro
 
@@ -147,6 +171,9 @@ Il database `rendicontazione` usa identificativi logici. Il servizio ottiene la 
 
 | Tabella | Lettori e impiego | FK verso altri moduli | Effetto della revoca |
 |---|---|---|---|
+| `elenco_figure` | Versione dell’elenco modificabile dal Banco. | — | L’elenco resta comune a tutti gli operatori. |
+| `figure` | Nomi, posizione e stato delle figure professionali. | — | Le figure già utilizzate restano consultabili. |
+| `schede_figure` | Ore per coppia scheda e figura. | — | Le ore già dichiarate restano associate alla scheda. |
 | `schede` | Il servizio gestisce le schede, genera totali ed esportazioni e mantiene l’anagrafica dell’operatore al momento dell’invio. | — | Le schede ricevute restano nel trimestre. |
 | `finestre_rettifica` | Il servizio verifica la finestra per ruolo prima di accettare una correzione. | — | Le regole valgono per gli account abilitati. |
 | `compilatori` | Il servizio risolve nome, ruolo, stato e riferimento dalla propria replica. | — | L’evento più recente aggiorna lo stato dell’account. |

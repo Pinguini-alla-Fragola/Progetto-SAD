@@ -16,7 +16,7 @@ dei guasti prima di intervenire sugli invii. [Deployment attuale](../architectur
 
 Sperimentare la sola lettura del riepilogo. La webapp conserva sessione,
 interfaccia e contratto HTTP. Il nuovo servizio espone una RPC unaria.
-Il [contratto protobuf v1](../architecture/contratti/rendicontazione/v1/riepilogo.proto)
+Il [contratto protobuf v1](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/7164e229c746a66c69948a7b5a30f51a6bd7e3e5/docs/architecture/contratti/rendicontazione/v1/riepilogo.proto)
 descrive la proposta sulla baseline del 7 dicembre. In quella versione la
 [rotta del Banco](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/f97c624da9c50d6e9b0407c3e548533b11657f32/src/main/java/it/unina/picus/monitoraggio/web/SchedeOperatoreController.java)
 usa il servizio applicativo locale.
@@ -29,7 +29,7 @@ mostra il percorso locale e l’inoltro HTTP dell’intera consultazione.
 
 Il client fissa una deadline entro il budget della pagina. La consultazione
 paginata delle singole schede segue il percorso esistente. Gli esempi
-del [test del consumatore v1](../architecture/contratti/rendicontazione/v1/test_riepilogo.py)
+del [test del consumatore v1](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/7164e229c746a66c69948a7b5a30f51a6bd7e3e5/docs/architecture/contratti/rendicontazione/v1/test_riepilogo.py)
 fissano i campi della richiesta e la rappresentazione dei totali.
 
 L’ipotesi prevedeva una sonda HTTP per il nuovo processo e chiamate gRPC
