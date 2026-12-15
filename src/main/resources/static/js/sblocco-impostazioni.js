@@ -245,6 +245,8 @@ class SbloccoImpostazioni {
 
     #confermaPassword(event) {
         event.preventDefault();
+        // Durante un'attesa i pulsanti restano attivi (aria-disabled): un secondo tocco non valida né sposta il fuoco.
+        if (this.#occupato) return;
         const password = this.campo.value;
         if (!password.trim()) {
             this.segnaCampo(true);
@@ -260,6 +262,7 @@ class SbloccoImpostazioni {
         this.form.addEventListener('submit', event => this.#confermaPassword(event));
         this.campo.addEventListener('input', () => this.segnaCampo(false));
         this.usaPasskey?.addEventListener('click', () => {
+            if (this.#occupato) return;
             this.segnaCampo(false);
             void this.sblocca(sbloccaConPasskey, this.usaPasskey, messaggioSbloccoPasskey);
         });

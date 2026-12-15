@@ -171,7 +171,7 @@ for (const { caso, supportate, passkey } of [
 
 test('mentre il dispositivo conferma, password e passkey non ripartono', async t => {
     const { risposta: confermata, consegna } = rispostaInSospeso();
-    browser(t, {
+    const rete = browser(t, {
         dispositivo: () => confermata,
         risposte: {
             [`POST ${URL_SBLOCCO}/passkey/opzioni`]: () => Response.json(OPZIONI),
@@ -187,6 +187,17 @@ test('mentre il dispositivo conferma, password e passkey non ripartono', async t
     assert.ok(pagina.usaPasskey.querySelector('.puntini'));
     assert.equal(pagina.conferma.getAttribute('aria-disabled'), 'true');
     assert.equal(pagina.pannello.getAttribute('aria-busy'), 'true');
+
+    // I pulsanti restano attivi: un secondo tocco, anche con la password vuota, è ignorato prima di ogni controllo.
+    const fuocoPrima = pagina.documento.activeElement;
+    await pagina.form.dispatch('submit');
+    await pagina.usaPasskey.dispatch('click');
+    await attendiGiri(6);
+    assert.equal(pagina.esito.textContent, '', 'nessun errore sulla password mentre la passkey è in corso');
+    assert.equal(pagina.campo.getAttribute('aria-invalid'), null);
+    assert.equal(pagina.documento.activeElement, fuocoPrima, 'il fuoco non salta sul campo');
+    assert.equal(rete.chiamate.filter(({ url }) => url === `${URL_SBLOCCO}/passkey/opzioni`).length, 1);
+    assert.equal(rete.chiamate.filter(({ url }) => url === `${URL_SBLOCCO}/password`).length, 0);
 
     consegna(credenzialeDelDispositivo());
     await inCorso;
