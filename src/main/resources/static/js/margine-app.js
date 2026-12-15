@@ -1,6 +1,6 @@
 // Caricato con la barra delle sezioni, solo nell'app (fragments/layout :: barraSchede), prima che la barra si veda.
 // Nell'app per iPhone la pagina arriva fino al bordo basso dello schermo, dietro la barretta per tornare alla Home
-// (PicusViewController in app/mobile/ios/App/App/CapacitorView.swift lascia il margine solo in alto), ma WebKit non
+// (app/mobile/ios/App/App/App.swift: la WebView lascia libera solo la barra di stato in alto), ma WebKit non
 // lo dice al CSS: env(safe-area-inset-bottom) vale 0. Gli iPhone con la barretta hanno in alto la tacca o la Dynamic
 // Island, cioè fra 40 e 70 px tra il bordo alto dello schermo e la pagina; lì, in verticale, la barretta occupa 34 px.
 // Se invece WebKit toglie già dalla pagina anche la zona in basso, la differenza supera i 70 px e non serve altro

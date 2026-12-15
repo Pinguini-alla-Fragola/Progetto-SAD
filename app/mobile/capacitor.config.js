@@ -19,8 +19,8 @@ module.exports = {
     // Con l'Apple ID gratuito le notifiche push non sono permesse: l'app iOS non include quel plugin. La vibrazione
     // leggera (Haptics) non chiede permessi e c'è anche su iOS.
     includePlugins: ['@capacitor/haptics'],
-    // Il margine della pagina lo decide PicusViewController (CapacitorView.swift): sotto la barra di stato sì, sopra
-    // la barretta della Home no, così la pagina arriva fino al bordo basso.
+    // Nessun margine aggiunto allo scorrimento: la WebView parte già sotto la barra di stato e arriva fino al bordo
+    // basso (App.swift, CapacitorView.swift).
     contentInset: 'never'
   },
   plugins: {
