@@ -1,6 +1,6 @@
 # QS-06 Aggiornamento del catalogo senza rilascio software
 
-**Attributo di qualità** · Modificabilità del catalogo
+**Attributo di qualità** · Usabilità
 
 **Priorità proposta** · P2
 
