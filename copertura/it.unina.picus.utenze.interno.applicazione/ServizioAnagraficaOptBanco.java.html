@@ -56,7 +56,7 @@ class ServizioAnagraficaOptBanco implements AnagraficaOptBanco {
         }
 <span class="fc" id="L57">        String canonico = registrazione.conComuneCanonico(</span>
 <span class="fc" id="L58">                new DatiOpt(attuale.codiceStruttura(), denominazione, codice, attuale.email())).comuneCodice();</span>
-<span class="pc bpc" id="L59" title="3 of 4 branches missed.">        if (denominazione.equals(attuale.nome()) &amp;&amp; canonico.equals(attuale.comuneCodice())) {</span>
+<span class="pc bpc" id="L59" title="1 of 4 branches missed.">        if (denominazione.equals(attuale.nome()) &amp;&amp; canonico.equals(attuale.comuneCodice())) {</span>
 <span class="nc" id="L60">            return new AnagraficaOpt(accountId, denominazione, canonico, false);</span>
         }
 <span class="fc" id="L62">        boolean sedeCancellata = archivio.salva(accountId, denominazione, canonico);</span>

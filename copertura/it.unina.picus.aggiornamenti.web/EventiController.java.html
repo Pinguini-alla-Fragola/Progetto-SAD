@@ -50,9 +50,9 @@ class EventiController {
         }
 <span class="fc" id="L51">        SseEmitter emitter = new SseEmitter(durata.toMillis());</span>
 <span class="fc" id="L52">        Optional&lt;Connessione&gt; aperta = registro.apri(identita, sessione, CanaleSse.aperto(emitter));</span>
-<span class="pc bpc" id="L53" title="1 of 2 branches missed.">        if (aperta.isEmpty()) {</span>
-<span class="nc" id="L54">            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)</span>
-<span class="nc" id="L55">                    .header(HttpHeaders.RETRY_AFTER, RIPROVA_DOPO).build();</span>
+<span class="fc bfc" id="L53" title="All 2 branches covered.">        if (aperta.isEmpty()) {</span>
+<span class="fc" id="L54">            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)</span>
+<span class="fc" id="L55">                    .header(HttpHeaders.RETRY_AFTER, RIPROVA_DOPO).build();</span>
         }
 <span class="fc" id="L57">        Connessione connessione = aperta.get();</span>
 <span class="fc" id="L58">        emitter.onCompletion(() -&gt; registro.chiudi(connessione));</span>

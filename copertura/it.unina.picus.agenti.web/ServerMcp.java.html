@@ -178,8 +178,8 @@ final class ServerMcp implements HttpRequestHandler {
     /** Chiude i due server all'arresto, lasciando finire le chiamate in corso. */
     void chiudi() {
 <span class="fc" id="L180">        serverModerno.closeGracefully();</span>
-<span class="nc" id="L181">        serverPrecedente.closeGracefully();</span>
-<span class="nc" id="L182">    }</span>
+<span class="fc" id="L181">        serverPrecedente.closeGracefully();</span>
+<span class="fc" id="L182">    }</span>
 
     /**
      * Sigillo dello stato che il server nuovo affida al client tra due richieste: chiave di questo processo (PICUS ha

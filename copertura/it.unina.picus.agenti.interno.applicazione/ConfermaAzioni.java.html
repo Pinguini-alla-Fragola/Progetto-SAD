@@ -228,8 +228,8 @@ public class ConfermaAzioni {
 <span class="fc" id="L228">            return nonRiuscita(azione, 403, NEGATA);</span>
 <span class="nc" id="L229">        } catch (RisorsaRichiesteNonTrovataException e) {</span>
 <span class="nc" id="L230">            return nonRiuscita(azione, 404, ASSENTE);</span>
-<span class="nc" id="L231">        } catch (ConflittoRichiestaException e) {</span>
-<span class="nc" id="L232">            return nonRiuscita(azione, 409, CAMBIATA);</span>
+<span class="fc" id="L231">        } catch (ConflittoRichiestaException e) {</span>
+<span class="fc" id="L232">            return nonRiuscita(azione, 409, CAMBIATA);</span>
 <span class="fc" id="L233">        } catch (RuntimeException e) {</span>
 <span class="fc" id="L234">            diagnostica(azione, e);</span>
 <span class="fc" id="L235">            return nonRiuscita(azione, 500, ERRORE);</span>

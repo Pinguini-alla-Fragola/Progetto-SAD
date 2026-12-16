@@ -90,7 +90,7 @@ final class LimitiChiamate&lt;K&gt; {
     long attesaSecondi(K account) {
 <span class="fc" id="L91">        Contatore contatore = contatori.get(account);</span>
 <span class="fc" id="L92">        Instant adesso = clock.instant();</span>
-<span class="pc bpc" id="L93" title="1 of 4 branches missed.">        if (contatore == null || !contatore.esaurito(adesso, perMinuto)) {</span>
+<span class="fc bfc" id="L93" title="All 4 branches covered.">        if (contatore == null || !contatore.esaurito(adesso, perMinuto)) {</span>
 <span class="fc" id="L94">            return 1;</span>
         }
 <span class="fc" id="L96">        return Math.max(1, contatore.secondiAllaFine(adesso));</span>
@@ -122,7 +122,7 @@ final class LimitiChiamate&lt;K&gt; {
         }
 
         synchronized boolean esaurito(Instant adesso, int massimo) {
-<span class="pc bpc" id="L125" title="2 of 4 branches missed.">            return adesso.isBefore(inizio.plus(FINESTRA)) &amp;&amp; chiamate &gt;= massimo;</span>
+<span class="pc bpc" id="L125" title="1 of 4 branches missed.">            return adesso.isBefore(inizio.plus(FINESTRA)) &amp;&amp; chiamate &gt;= massimo;</span>
         }
 
         synchronized long secondiAllaFine(Instant adesso) {
