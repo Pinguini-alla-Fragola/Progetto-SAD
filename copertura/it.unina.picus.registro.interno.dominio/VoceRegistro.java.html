@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>VoceRegistro.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.registro.interno.dominio</a> &gt; <span class="el_source">VoceRegistro.java</span></div><h1>VoceRegistro.java</h1><pre class="source lang-java linenums">package it.unina.picus.registro.interno.dominio;
 
+import java.net.Inet4Address;
+import java.net.InetAddress;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Objects;
@@ -25,26 +27,51 @@ public record VoceRegistro(Instant istante, String operazione, EsitoOperazione e
         RuoloUtente ruolo, String indirizzoIp, String risorsa) {
 
     /** Al più 45 caratteri, la forma testuale più lunga di un indirizzo IPv6. */
-<span class="fc" id="L28">    private static final Pattern FORMA_INDIRIZZO_IP = Pattern.compile(&quot;[0-9A-Fa-f:.]{2,45}&quot;);</span>
-<span class="fc" id="L29">    private static final Pattern FORMA_RISORSA = Pattern.compile(&quot;[0-9A-Za-z_-]{1,64}&quot;);</span>
+<span class="fc" id="L30">    private static final Pattern FORMA_INDIRIZZO_IP = Pattern.compile(&quot;[0-9A-Fa-f:.]{2,45}&quot;);</span>
+<span class="fc" id="L31">    private static final Pattern FORMA_RISORSA = Pattern.compile(&quot;[0-9A-Za-z_-]{1,64}&quot;);</span>
 
-<span class="fc" id="L31">    public VoceRegistro {</span>
-<span class="fc" id="L32">        Objects.requireNonNull(istante, &quot;istante&quot;);</span>
-<span class="fc" id="L33">        Objects.requireNonNull(operazione, &quot;operazione&quot;);</span>
-<span class="fc" id="L34">        Objects.requireNonNull(esito, &quot;esito&quot;);</span>
-<span class="fc" id="L35">        istante = istante.truncatedTo(ChronoUnit.MICROS);</span>
-<span class="fc" id="L36">        indirizzoIp = senzaZonaSeValido(indirizzoIp);</span>
-<span class="fc bfc" id="L37" title="All 4 branches covered.">        risorsa = risorsa == null || !FORMA_RISORSA.matcher(risorsa).matches() ? null : risorsa;</span>
-<span class="fc" id="L38">    }</span>
+<span class="fc" id="L33">    public VoceRegistro {</span>
+<span class="fc" id="L34">        Objects.requireNonNull(istante, &quot;istante&quot;);</span>
+<span class="fc" id="L35">        Objects.requireNonNull(operazione, &quot;operazione&quot;);</span>
+<span class="fc" id="L36">        Objects.requireNonNull(esito, &quot;esito&quot;);</span>
+<span class="fc" id="L37">        istante = istante.truncatedTo(ChronoUnit.MICROS);</span>
+<span class="fc" id="L38">        indirizzoIp = senzaZonaSeValido(indirizzoIp);</span>
+<span class="fc bfc" id="L39" title="All 4 branches covered.">        risorsa = risorsa == null || !FORMA_RISORSA.matcher(risorsa).matches() ? null : risorsa;</span>
+<span class="fc" id="L40">    }</span>
 
-    /** Toglie l'eventuale zona di un indirizzo IPv6 ({@code fe80::1%eth0}): non serve a riconoscere il client. */
+    /**
+     * Verifica solo la sintassi del letterale, senza risoluzione DNS. La zona di un IPv6
+     * ({@code fe80::1%eth0}) non viene conservata. La forma originale resta invariata anche
+     * per gli IPv6 che contengono un IPv4.
+     *
+     * @param valore indirizzo facoltativo da registrare
+     * @return letterale senza zona, oppure {@code null} se la forma non è valida
+     */
     private static String senzaZonaSeValido(String valore) {
-<span class="fc bfc" id="L42" title="All 2 branches covered.">        if (valore == null) {</span>
-<span class="fc" id="L43">            return null;</span>
+<span class="fc bfc" id="L51" title="All 2 branches covered.">        if (valore == null) {</span>
+<span class="fc" id="L52">            return null;</span>
         }
-<span class="fc" id="L45">        int zona = valore.indexOf('%');</span>
-<span class="fc bfc" id="L46" title="All 2 branches covered.">        String indirizzo = zona &lt; 0 ? valore : valore.substring(0, zona);</span>
-<span class="fc bfc" id="L47" title="All 2 branches covered.">        return FORMA_INDIRIZZO_IP.matcher(indirizzo).matches() ? indirizzo : null;</span>
+<span class="fc" id="L54">        int zona = valore.indexOf('%');</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        String indirizzo = zona &lt; 0 ? valore : valore.substring(0, zona);</span>
+<span class="fc bfc" id="L56" title="All 8 branches covered.">        if (zona &gt;= 0 &amp;&amp; (!indirizzo.contains(&quot;:&quot;) || zona == valore.length() - 1 || zona != valore.lastIndexOf('%'))) {</span>
+<span class="fc" id="L57">            return null;</span>
+        }
+<span class="fc bfc" id="L59" title="All 4 branches covered.">        return FORMA_INDIRIZZO_IP.matcher(indirizzo).matches() &amp;&amp; letteraleValido(indirizzo) ? indirizzo : null;</span>
+    }
+
+    /** Il JDK ammette anche IPv4 abbreviati. Qui servono quattro ottetti decimali, anche in coda a un IPv6. */
+    private static boolean letteraleValido(String indirizzo) {
+        try {
+<span class="fc" id="L65">            InetAddress letterale = InetAddress.ofLiteral(indirizzo);</span>
+<span class="fc" id="L66">            int separatore = indirizzo.lastIndexOf(':');</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">            if (separatore &lt; 0) {</span>
+<span class="fc" id="L68">                return letterale.getHostAddress().equals(indirizzo);</span>
+            }
+<span class="fc" id="L70">            String coda = indirizzo.substring(separatore + 1);</span>
+<span class="fc bfc" id="L71" title="All 4 branches covered.">            return !coda.contains(&quot;.&quot;) || Inet4Address.ofLiteral(coda).getHostAddress().equals(coda);</span>
+<span class="fc" id="L72">        } catch (IllegalArgumentException ignorata) {</span>
+<span class="fc" id="L73">            return false;</span>
+        }
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
