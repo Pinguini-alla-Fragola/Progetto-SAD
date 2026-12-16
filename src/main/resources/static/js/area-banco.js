@@ -123,11 +123,13 @@ export function percentualeConferme(confermate, destinatari) {
 
 /**
  * Una misura della riga: percentuale, «94 su 120» e barra. La barra ripete il numero accanto e resta muta: i lettori
- * di schermo leggono l'etichetta, che sugli schermi larghi è nella testata delle colonne.
+ * di schermo trovano il nome della misura anche quando le colonne sono solo visive.
  */
 function misuraLettura(etichetta, parte, totale, unita, tipo) {
     const misura = el('div', null, 'pan-misura');
     misura.dataset.tipo = tipo;
+    misura.setAttribute('role', 'group');
+    misura.setAttribute('aria-label', tipo === 'email' ? 'Aperta dall’email' : 'Lettura confermata');
     const percentuale = percentualeConferme(parte, totale);
     const numeri = el('p');
     const forte = el('strong');

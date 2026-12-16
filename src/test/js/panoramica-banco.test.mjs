@@ -59,6 +59,8 @@ test('la riga apre la comunicazione e mostra conferme e aperture dall’email, c
     assert.equal(riga.querySelector('.pan-voce span').textContent, '10 dic 2026 · Tutte le OPT · 452 destinatari');
     const [lette, email] = riga.querySelectorAll('.pan-misura');
     assert.deepEqual([lette.dataset.tipo, email.dataset.tipo], ['lettura', 'email']);
+    assert.deepEqual([lette, email].map(m => [m.getAttribute('role'), m.getAttribute('aria-label')]),
+        [['group', 'Lettura confermata'], ['group', 'Aperta dall’email']]);
     assert.equal(lette.querySelector('strong').textContent, 'Lette 45%');
     assert.equal(lette.querySelector('p').children[1].textContent, '202 su 452');
     assert.equal(email.querySelector('strong').textContent, 'Email 25%');
