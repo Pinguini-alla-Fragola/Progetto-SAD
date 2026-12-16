@@ -1,17 +1,19 @@
-# ADR-004 · Come PICUS decide quali comuni sono limitrofi
+# ADR-004 · Utilizzo di un catalogo territoriale basato sui dati ISTAT
 
-- **Stato** Proposta
+- **Stato** Accettato
 - **Data di registrazione** 2026-12-03
 - **Riferimenti** [Catalogo territoriale della Campania](../architecture/catalogo-territoriale-campania.md) · [Regole per la ricerca dell’erogatore](../requirements/regole-funzionali.md#richiesta-e-accordo)
 
+## Problema
+
+Il Banco deve individuare gli erogatori disponibili nel comune della richiesta e nei comuni limitrofi, applicando un criterio uniforme.
+
 ## Decisione
 
-**Due comuni sono limitrofi se condividono un tratto di confine.** PICUS usa i confini
-amministrativi ISTAT della Campania. Un solo punto di contatto, come quello tra Pompei e
-Sant’Antonio Abate, non basta.
+PICUS utilizza un catalogo territoriale costruito a partire dai dati ufficiali **ISTAT** dei comuni della Campania.
 
-## Effetto sulla ricerca
+Due comuni sono considerati limitrofi quando condividono un tratto di confine. Le relazioni tra comuni vengono calcolate in anticipo e conservate nel database.
 
-Il Banco vede prima gli erogatori del comune della richiesta, poi quelli dei comuni limitrofi.
-Il catalogo permette di verificare ogni abbinamento con la stessa regola. L’ordine indica la
-vicinanza amministrativa e può quindi differire dall’ordine per tempo di viaggio.
+## Conseguenze
+
+La ricerca degli erogatori e la mappa utilizzano lo stesso criterio territoriale. La vicinanza amministrativa può comunque differire dalla distanza stradale o dal tempo di percorrenza.

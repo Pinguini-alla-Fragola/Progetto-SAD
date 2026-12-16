@@ -1,26 +1,19 @@
-# ADR-010 · Scegliere la sede della OPT tra gli indirizzi suggeriti da Photon
+# ADR-010 · Localizzazione delle sedi delle OPT
 
-- **Stato** Proposta
+- **Stato** Accettato
 - **Data di registrazione** 2026-12-03
 - **Riferimenti** [Localizzazione delle sedi](../esercizio-e-privacy.md#localizzazione-delle-sedi-delle-opt) · [PR #250](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/250)
 
-## Decisione aggiornata l’8 dicembre 2026
+## Problema
 
-**PICUS cerca gli indirizzi con Photon mentre la OPT scrive e salva le coordinate dell’indirizzo
-scelto.** Il Banco può quindi aprire la mappa usando i dati già presenti in PostgreSQL.
+Il Banco deve visualizzare le sedi delle OPT sulla mappa. Gli indirizzi inseriti liberamente possono risultare incompleti o difficili da localizzare.
 
-1. Il server invia a Photon il testo digitato, il comune della OPT e il riquadro geografico
-   della Campania. Photon restituisce indirizzi e coordinate da OpenStreetMap.
-2. PICUS indica la fonte dei suggerimenti nel modulo e firma ogni suggerimento per 30 minuti.
-3. La OPT sceglie un indirizzo. Il server verifica la firma e la sessione e salva la sede senza
-   interrogare di nuovo Photon.
+## Decisione
 
-Se Photon è indisponibile, la ricerca di nuovi indirizzi si interrompe. Le sedi già salvate
-restano consultabili.
+PICUS utilizza **Photon**, basato sui dati di **OpenStreetMap**, per suggerire gli indirizzi durante la digitazione.
 
-## Proposta iniziale
+La OPT seleziona l’indirizzo desiderato e PICUS salva nel database le coordinate associate alla sede.
 
-Il 3 dicembre la proposta prevedeva di inviare a Nominatim via, civico, comune e provincia al
-salvataggio della sede, informando la OPT del passaggio. Un guasto avrebbe richiesto di ripetere
-il salvataggio. La scelta dei suggerimenti durante la digitazione ha portato a Photon perché il
-servizio pubblico di Nominatim esclude questo uso.
+## Conseguenze
+
+La mappa utilizza le coordinate già disponibili nel sistema. Un’interruzione di Photon impedisce temporaneamente la ricerca di nuovi indirizzi, mentre le sedi già registrate restano consultabili.
