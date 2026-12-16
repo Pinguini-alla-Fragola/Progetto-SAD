@@ -2,7 +2,7 @@ import { iscrivi } from './aggiornamenti.js';
 import { api, CODICE_IMPOSTAZIONI_BLOCCATE } from './area-client.js';
 import { el, pulsante } from './dom.js';
 import { EVENTI, ascolta, pubblica } from './eventi-area.js';
-import { messaggioErrore, mostraEsito } from './esiti-form.js';
+import { messaggioErrore, mostraAttesa, mostraEsito } from './esiti-form.js';
 import { dalGiorno, quandoAParole } from './formato-data.js';
 
 const BASE = '/api/assistenti/impostazioni/collegamenti';
@@ -157,7 +157,7 @@ export function initAssistentiCollegatiBanco({
             riga.dataset.scollegato = '';
             const comandi = riga.querySelector('.comandi');
             comandi.replaceChildren(el('span', 'Scollegato adesso', 'picus-meta'));
-            mostraEsito(nodi.esito, `${collegamento.assistente?.nome ?? 'L’assistente'} di ${collegamento.account?.nome ?? 'questo account'} è scollegato.`);
+            mostraEsito(nodi.esito, '');
             nodi.riepilogo.focus?.();
         } catch (causa) {
             scollega.disabled = false;
@@ -168,37 +168,45 @@ export function initAssistentiCollegatiBanco({
         }
     };
 
+    /** Il riepilogo esce dall'attesa con un testo semplice: il conteggio non è una conferma. */
+    const scriviRiepilogo = testo => {
+        nodi.riepilogo.removeAttribute('aria-busy');
+        nodi.riepilogo.textContent = testo;
+    };
+    const inAttesa = () => nodi.riepilogo.getAttribute('aria-busy') === 'true';
+
     const mostra = letti => {
         const collegamenti = letti.collegamenti ?? [];
         aggiornaAssistenti(letti);
         nodi.righe.replaceChildren(...collegamenti.map(rigaCollegamento));
         nodi.tabella.hidden = collegamenti.length === 0;
         nodi.problema.hidden = true;
-        nodi.riepilogo.textContent = riepilogoCollegati(collegamenti.length, filtrato());
+        scriviRiepilogo(riepilogoCollegati(collegamenti.length, filtrato()));
         occupato = 0;
     };
 
     const mostraProblema = errore => {
-        const messaggio = el('p', messaggioErrore(errore, { rete: 'Riprova a caricare gli assistenti collegati.' }), 'picus-errore');
+        const messaggio = el('p', messaggioErrore(errore, { rete: 'Riprova a caricare gli assistenti collegati.' }), 'picus-esito picus-errore');
         messaggio.setAttribute('role', 'alert');
         nodi.problema.replaceChildren(messaggio, pulsante('Riprova', () => carica(), 'btn btn-secondary btn-sm'));
         nodi.problema.hidden = false;
         nodi.tabella.hidden = true;
-        nodi.riepilogo.textContent = '';
+        scriviRiepilogo('');
     };
 
     /** Legge con i filtri scelti; vale solo l'ultima lettura partita. */
     async function carica({ automatica = false } = {}) {
         if (automatica && occupato) return;
         const numero = ++ultima;
-        if (!automatica && nodi.tabella.hidden) nodi.riepilogo.textContent = 'Caricamento degli assistenti collegati…';
+        if (!automatica && nodi.tabella.hidden) mostraAttesa(nodi.riepilogo, 'Caricamento degli assistenti collegati');
         try {
             const parametri = parametriCollegati(filtri()).toString();
             const letti = await chiama(BASE + (parametri ? `?${parametri}` : ''), { condividi: false, sblocco: true, automatica });
             if (numero === ultima) mostra(letti);
         } catch (errore) {
             if (errore?.codice === CODICE_IMPOSTAZIONI_BLOCCATE) visibile = false;
-            if (numero === ultima && !automatica) mostraProblema(errore);
+            // Una lettura automatica che fallisce mentre si aspetta la prima mostra il problema: l'attesa non resta aperta.
+            if (numero === ultima && (!automatica || inAttesa())) mostraProblema(errore);
         }
     }
 

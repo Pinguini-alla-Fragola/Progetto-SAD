@@ -98,7 +98,7 @@ test('conclusa o scaduta: niente pulsanti né scadenza, e non conta tra le non l
 });
 
 /** Il centro notifiche collegato a una pagina finta, con il server simulato. */
-function centro(t, { elementi, risposte = {}, documento = documentoFinto(t), segui = () => () => {} }) {
+function centro(t, { elementi, risposte = {}, area = 'opt', documento = documentoFinto(t), segui = () => () => {} }) {
     const nodo = (tag, attributi = {}) => {
         const creato = new Nodo(tag);
         for (const [nome, valore] of Object.entries(attributi)) creato.setAttribute(nome, valore);
@@ -106,7 +106,8 @@ function centro(t, { elementi, risposte = {}, documento = documentoFinto(t), seg
     };
     const pannello = nodo('div', { id: 'centro-notifiche' });
     pannello.id = 'centro-notifiche';
-    pannello.dataset.area = 'opt';
+    pannello.dataset.area = area;
+    pannello.hidePopover = t.mock.fn();
     pannello.ownerDocument = { querySelector: () => null };
     const filtri = nodo('fieldset', { 'data-filtri': '' });
     const radio = Object.assign(nodo('input'), { value: '', checked: true });
@@ -128,10 +129,14 @@ function centro(t, { elementi, risposte = {}, documento = documentoFinto(t), seg
     documento.addEventListener(EVENTO_AZIONI_ASSISTENTI, () => eventi.push(EVENTO_AZIONI_ASSISTENTI));
     const chiamate = [];
     const destinazioni = [];
+    const finestra = Object.assign(new EventTarget(), {
+        navigation: new EventTarget(),
+        location: { assign: indirizzo => destinazioni.push(indirizzo) }
+    });
     let nonLette = 1;
     let adesso = ADESSO;
     const centroCollegato = collegaCentroNotifiche(documento, {
-        finestra: { location: { assign: indirizzo => destinazioni.push(indirizzo) } },
+        finestra,
         segui,
         adesso: () => adesso,
         leggi: async (url, opzioni = {}) => {
@@ -145,7 +150,8 @@ function centro(t, { elementi, risposte = {}, documento = documentoFinto(t), seg
     });
     const elenco = pannello.querySelector('[data-elenco-notifiche]');
     return {
-        centro: centroCollegato, elenco, annuncio, chiamate, destinazioni, eventi, campanella, contatore, titolo,
+        centro: centroCollegato, elenco, annuncio, chiamate, destinazioni, eventi, finestra, pannello,
+        campanella, contatore, titolo,
         imposta: ({ letti, ora }) => {
             if (letti !== undefined) nonLette = letti;
             if (ora !== undefined) adesso = ora;
@@ -388,11 +394,70 @@ test('notifica non letta riaperta e toccata di nuovo mentre la lettura è in cor
     assert.equal(letture(c).length, 1);
 });
 
-test('dopo la lettura conclusa la stessa notifica si può aprire di nuovo, senza altre letture', async t => {
+for (const [area, vista] of [['banco', 'coda'], ['opt', 'mie']]) {
+    test('#720 · ' + area + ' mantiene la notifica sul dettaglio lento fino all’uscita', async t => {
+        const c = centro(t, { area, elementi: [ordinaria({ richiestaId: 'r99' })] });
+        await c.apri();
+        clicSulCollegamento(c);
+        await attendiChe(() => c.destinazioni.length === 1);
+        assert.ok(c.centro.mostrate[0].lettaIl);
+        assert.equal(c.pannello.hidePopover.mock.callCount(), 0);
+        assert.equal(clicSulCollegamento(c).evento.prevenuto, true);
+        assert.equal(clicSulCollegamento(c, { ctrlKey: true }).evento.prevenuto, false);
+        assert.deepEqual(c.destinazioni, ['/richieste/r99?da=' + vista]);
+        assert.equal(letture(c).length, 1);
+        c.finestra.dispatchEvent(new Event('pagehide'));
+        assert.equal(c.pannello.hidePopover.mock.callCount(), 1);
+        c.finestra.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+        assert.equal(clicSulCollegamento(c).evento.prevenuto, false);
+    });
+}
+
+test('#720 · annullare la navigazione permette il ritento senza un altro POST', async t => {
+    const c = centro(t, { elementi: [ordinaria()] });
+    const viaggio = new AbortController();
+    c.finestra.location.assign = url => {
+        c.destinazioni.push(url);
+        c.finestra.navigation.dispatchEvent(Object.assign(new Event('navigate'), { signal: viaggio.signal }));
+    };
+    await c.apri();
+    clicSulCollegamento(c);
+    await attendiChe(() => c.destinazioni.length === 1);
+    viaggio.abort();
+    assert.equal(clicSulCollegamento(c).evento.prevenuto, false);
+    assert.equal(letture(c).length, 1);
+});
+
+test('#720 · uscire prima del POST impedisce una navigazione tardiva al ritorno', async t => {
+    const attesa = rispostaInSospeso();
+    const c = centro(t, { elementi: [ordinaria()], risposte: { [URL_LETTURA]: attesa.risposta } });
+    await c.apri();
+    clicSulCollegamento(c);
+    c.finestra.dispatchEvent(new Event('pagehide'));
+    c.finestra.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+    attesa.consegna(null);
+    await attendiGiri();
+    assert.deepEqual(c.destinazioni, []);
+    assert.equal(c.pannello.hidePopover.mock.callCount(), 1);
+});
+
+test('#720 · senza Navigation API chiudere la campanella permette di riaprire la notifica', async t => {
+    const c = centro(t, { elementi: [ordinaria()] });
+    delete c.finestra.navigation;
+    await c.apri();
+    clicSulCollegamento(c);
+    await attendiChe(() => c.destinazioni.length === 1);
+    assert.equal(clicSulCollegamento(c).evento.prevenuto, true);
+    await c.pannello.dispatch('beforetoggle', { newState: 'closed' });
+    assert.equal(clicSulCollegamento(c).evento.prevenuto, false);
+});
+
+test('dopo il ritorno dalla cache la stessa notifica si può aprire di nuovo, senza altre letture', async t => {
     const c = centro(t, { elementi: [ordinaria()], risposte: { [URL_LETTURA]: null } });
     await c.apri();
     clicSulCollegamento(c);
     await attendiChe(() => c.destinazioni.length === 1, 'prima apertura');
+    c.finestra.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
     assert.ok(c.centro.mostrate[0].lettaIl, 'la data di lettura è sulla notifica mostrata');
 
     const { evento } = clicSulCollegamento(c);
@@ -449,6 +514,8 @@ for (const [nome, errore] of [['500', new ErroreHttp(500, null)], ['rete', new T
         assert.equal(contatori(c).length, 0, 'nessuna GET del contatore dopo l’errore');
         assert.equal(c.contatore.textContent, '1', 'il numero non scende prima della conferma');
 
+        c.finestra.dispatchEvent(new Event('pagehide'));
+        c.finestra.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
         risposte[URL_LETTURA] = null;
         c.imposta({ letti: 0 });
         clicSulCollegamento(c);
@@ -479,6 +546,7 @@ test('riaperta mentre la lettura è in corso, la campanella mostra A già letta:
     assert.equal(c.destinazioni.length, 1);
     assert.equal(letture(c).length, 1);
 
+    c.finestra.dispatchEvent(new Event('pagehide'));
     const { evento: dopo } = clicSulCollegamento(c);
     assert.equal(dopo.prevenuto, false, 'a lettura conclusa la notifica letta torna un collegamento ordinario');
 });
@@ -507,6 +575,7 @@ test('A → B → A con due letture in corso: una lettura per notifica, e la fin
 
     attese.n2.consegna(Promise.reject(new ErroreHttp(500, null)));
     await attendiChe(() => c.destinazioni.length === 2, 'pagina di B aperta anche dopo l\'errore');
+    c.finestra.dispatchEvent(new Event('pagehide'));
     clicSulCollegamento(c, {}, 'n2');
     await attendiChe(() => lettureDi('n2') === 2, 'dopo l\'errore B si può leggere di nuovo');
 });

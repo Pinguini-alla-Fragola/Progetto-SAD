@@ -350,7 +350,7 @@ export function apriPannelloOrari({ codice, nome, fasce, sorgenti = [], salva, a
             blocca(false);
             dialogo.close();
         } catch (causa) {
-            esito.textContent = causa?.campi?.versione || causa?.message || 'Salvataggio non riuscito.';
+            esito.textContent = causa?.campi?.versione || causa?.message || 'Orari non salvati. Riprova.';
             blocca(false);
         }
     }, 'btn btn-primary');

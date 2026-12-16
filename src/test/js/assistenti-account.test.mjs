@@ -280,7 +280,7 @@ test('«Conferma» chiama il server e la riga dice com’è andata; la campanell
         'Risposta inviata al Banco. L’assistente lo saprà alla prossima domanda.');
     assert.equal(riga.querySelectorAll('button').length, 0);
     assert.equal(globalThis.document.activeElement, riga);
-    assert.equal(p.parte('[data-azioni-esito]').textContent, riga.querySelector('.picus-meta').textContent);
+    assert.equal(p.parte('[data-azioni-esito]').textContent, '', 'l’esito sta nella riga, non si ripete sotto');
     assert.ok(p.inviati.includes('notifiche:lette'));
 
     // La rilettura dopo la scelta non elenca più l'azione: la riga conclusa resta con il suo esito.
@@ -371,7 +371,7 @@ test('confermato «Scollega», il server riceve il collegamento e la riga dice �
     assert.equal(riga.querySelector('.picus-meta').textContent, 'Scollegato adesso.');
     assert.equal(riga.querySelector('.assistenti-fa'), null);
     assert.equal(riga.querySelectorAll('button').length, 0);
-    assert.equal(p.parte('[data-collegati-esito]').textContent, 'Assistente Esempio è scollegato.');
+    assert.equal(p.parte('[data-collegati-esito]').textContent, '', 'la riga dice già «Scollegato adesso.»');
 });
 
 test('se lo scollegamento non riesce, torna il pulsante e si vede l’errore', async t => {

@@ -244,10 +244,9 @@ export class ElencoPaginato {
         this.pagine.append(bottoni);
         this.pagine.hidden = true;
 
-        let attesa;
         this.ricerca.addEventListener('input', () => {
-            clearTimeout(attesa);
-            attesa = setTimeout(() => this.vaiA(0), ATTESA_RICERCA_MS);
+            clearTimeout(this.attesaRicerca);
+            this.attesaRicerca = setTimeout(() => this.vaiA(0), ATTESA_RICERCA_MS);
         });
         this.ricerca.addEventListener('keydown', evento => {
             if (evento.key === 'Enter') evento.preventDefault();
@@ -407,6 +406,8 @@ export class ElencoPaginato {
     }
 
     vaiA(pagina, fuocoRiepilogo = false, opzioni = {}) {
+        // La scelta esplicita usa già il testo corrente e supera la ricerca differita.
+        clearTimeout(this.attesaRicerca);
         this.pagina = Math.max(0, pagina);
         return this.carica(fuocoRiepilogo, opzioni);
     }
@@ -523,7 +524,7 @@ export class ElencoPaginato {
     }
 
     mostraProblema(causa) {
-        const messaggio = el('p', messaggioErrore(causa, { rete: 'Riprova a caricare l’elenco.' }), 'picus-errore');
+        const messaggio = el('p', messaggioErrore(causa, { rete: 'Riprova a caricare l’elenco.' }), 'picus-esito picus-errore');
         messaggio.setAttribute('role', 'alert');
         const riprova = pulsante('Riprova', () => this.carica());
         this.problema.replaceChildren(messaggio, riprova);

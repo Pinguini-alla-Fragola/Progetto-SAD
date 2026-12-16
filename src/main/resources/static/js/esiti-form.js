@@ -1,5 +1,5 @@
 import { ErroreHttp } from './area-client.js';
-import { el } from './dom.js';
+import { el, puntini } from './dom.js';
 import { apriSessioneScaduta } from './sessione-scaduta.js';
 
 /** Testo per una richiesta a cui il server non ha risposto, quando chi chiama non dice che cosa fare. */
@@ -33,19 +33,29 @@ export function messaggioErrore(causa, { rete, ripiego = messaggioRete(rete), pr
     return preferisciServerSu409 && causa.stato === 409 && causa.messaggioServer ? causa.messaggioServer : causa.message;
 }
 
+/** Mette o toglie una classe con add e remove, che ogni nodo ha. */
+function segna(nodo, classe, attiva) {
+    if (attiva) nodo.classList.add(classe);
+    else nodo.classList.remove(classe);
+}
+
 /** Evento che {@link mostraEsito} invia dal nodo dell'esito dopo ogni nuovo testo; risale fino al documento. */
 export const EVENTO_ESITO = 'esito:mostrato';
 
 /**
  * Scrive l'esito di un'operazione in un nodo di stato. Con {@code errore} il nodo diventa il riquadro rosso accanto
- * all'azione (picus.css), che resta finché non si riprova. Con {@code mostraLogin} aggiunge il collegamento per
- * accedere di nuovo e apre la finestra della sessione scaduta (401).
+ * all'azione, che resta finché non si riprova; senza, un testo diventa il riquadro verde con la spunta (picus.css).
+ * Con {@code neutro} il testo resta semplice, senza riquadro: per un avviso che non è né un errore né una conferma,
+ * come un'operazione annullata da chi la stava facendo. Un testo vuoto toglie il riquadro. Con {@code mostraLogin} aggiunge il collegamento per accedere di nuovo e apre la
+ * finestra della sessione scaduta (401).
  */
-export function mostraEsito(nodo, testo, { errore = false, mostraLogin = false } = {}) {
+export function mostraEsito(nodo, testo, { errore = false, neutro = false, mostraLogin = false } = {}) {
     if (!nodo) return;
-    nodo.classList.toggle('picus-errore', errore);
+    segna(nodo, 'picus-errore', errore);
+    segna(nodo, 'picus-riuscito', !errore && !neutro && Boolean(testo));
+    nodo.removeAttribute?.('aria-busy');
     nodo.replaceChildren();
-    if (testo) nodo.append(document.createTextNode(testo));
+    if (testo) nodo.append(testo);
     if (mostraLogin) {
         const link = el('a', 'Accedi di nuovo', 'btn btn-secondary btn-sm');
         link.href = '/login';
@@ -53,6 +63,18 @@ export function mostraEsito(nodo, testo, { errore = false, mostraLogin = false }
         apriSessioneScaduta();
     }
     nodo.dispatchEvent?.(new CustomEvent(EVENTO_ESITO, { bubbles: true, detail: { errore } }));
+}
+
+/**
+ * Mostra nel nodo di stato i tre puntini dell'attesa al posto di un testo come «Caricamento in corso…». I lettori di
+ * schermo sentono {@code etichetta}; i puntini compaiono dopo 300 ms, così una risposta rapida non fa lampeggiare
+ * nulla. Il prossimo {@link mostraEsito} li toglie.
+ */
+export function mostraAttesa(nodo, etichetta = 'Caricamento') {
+    if (!nodo) return;
+    nodo.classList.remove('picus-errore', 'picus-riuscito');
+    nodo.setAttribute?.('aria-busy', 'true');
+    nodo.replaceChildren(puntini(), el('span', etichetta, 'sr-only'));
 }
 
 /** Toglie dal modulo i messaggi di errore sui campi e lo stato aria-invalid, lasciando l'esito generale. */

@@ -271,6 +271,8 @@ test('il 403 dopo lo sblocco riporta il pannello; il nuovo sblocco riprende dal 
     assert.equal(pagina.contenuto.hidden, true);
     assert.equal(pagina.pannello.hidden, false);
     assert.match(pagina.esito.textContent, RICHIUSE);
+    assert.equal(pagina.esito.classList.contains('picus-riuscito'), false, 'un avviso, non una conferma verde');
+    assert.equal(pagina.esito.classList.contains('picus-errore'), false);
     assert.equal(pagina.documento.activeElement, pagina.titolo);
 
     await pagina.sblocca();
@@ -328,12 +330,14 @@ test('uno sblocco partito prima di uscire e tornare non apre la nuova apertura: 
     ascolta(EVENTI.IMPOSTAZIONI_SBLOCCATE, () => sbloccate.push(true), { documento: pagina.documento });
     const sblocco = pagina.sblocca();
     await pagina.asincrono();
-    assert.equal(pagina.conferma.disabled, true);
+    assert.equal(pagina.conferma.getAttribute('aria-busy'), 'true');
 
     // Si esce e si torna prima della risposta: la sezione è di nuovo visibile, ma è un'altra apertura.
     await pagina.mostraSezione(pagina.altraSezione);
     await pagina.mostraSezione(pagina.sezione);
-    assert.equal(pagina.conferma.disabled, false, 'la nuova apertura può confermare subito');
+    assert.equal(pagina.conferma.getAttribute('aria-busy'), null, 'la nuova apertura può confermare subito');
+    assert.equal(pagina.conferma.getAttribute('aria-disabled'), null);
+    assert.equal(pagina.conferma.querySelector('.puntini'), null);
     assert.equal(pagina.pannello.getAttribute('aria-busy'), null);
 
     lenta.consegna(Response.json({ chiave: 'chiave-tardiva' }));
@@ -397,7 +401,11 @@ test('durante una conferma il modulo non riparte', async t => {
     pagina.collega();
     const prima = pagina.sblocca();
     await pagina.asincrono();
-    assert.equal(pagina.conferma.disabled, true);
+    // Tre puntini sul pulsante, come all'accesso, e nessuna scritta di attesa sotto.
+    assert.equal(pagina.conferma.getAttribute('aria-busy'), 'true');
+    assert.ok(pagina.conferma.querySelector('.puntini'));
+    assert.equal(pagina.conferma.disabled, false, 'il pulsante resta attivo, senza diventare grigio');
+    assert.equal(pagina.esito.textContent, '');
     assert.equal(pagina.pannello.getAttribute('aria-busy'), 'true');
     await pagina.sblocca();
     assert.equal(pagina.chiamate.filter(({ url }) => url === `${URL_SBLOCCO}/password`).length, 1);
@@ -406,7 +414,8 @@ test('durante una conferma il modulo non riparte', async t => {
     await prima;
     await pagina.asincrono();
     assert.equal(pagina.aperte(), true);
-    assert.equal(pagina.conferma.disabled, false);
+    assert.equal(pagina.conferma.getAttribute('aria-busy'), null);
+    assert.equal(pagina.conferma.querySelector('.puntini'), null);
 });
 
 test('messaggioSblocco: testo per stato, poi campo, poi server', () => {

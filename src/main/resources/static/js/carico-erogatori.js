@@ -33,17 +33,31 @@ export function mostraCarico(nodo, candidato, quadro) {
 export function guidaCarico(riprova) {
     const box = el('div', null, 'guida-carico');
     box.tabIndex = -1;
+    box.setAttribute('role', 'group');
+    const conferma = el('span', 'Carichi aggiornati.');
+    conferma.hidden = true;
+    box.addEventListener('blur', () => {
+        conferma.hidden = true;
+        box.removeAttribute('aria-label');
+    });
     const avviso = el('div', null, 'avviso-carico');
     avviso.setAttribute('role', 'status');
     const pulsante = el('button', 'Riprova', 'btn btn-secondary btn-sm');
     pulsante.type = 'button';
     pulsante.addEventListener('click', riprova);
     avviso.append(el('span', 'Carichi non aggiornati.'), pulsante);
-    box.append(avviso);
+    box.append(avviso, conferma);
     return { box, aggiorna: quadro => {
-        // L'avviso sparisce col pulsante che aveva il fuoco: il fuoco resta nel riquadro.
-        if (quadro.aggiornato && document.activeElement === pulsante) box.focus({ preventScroll: true });
+        // Solo la vista in cui si è premuto Riprova mostra e annuncia la conferma fino al prossimo Tab.
+        const ripristinato = quadro.aggiornato && document.activeElement === pulsante;
         avviso.hidden = quadro.aggiornato;
+        if (ripristinato) {
+            conferma.hidden = false;
+            box.setAttribute('aria-label', conferma.textContent);
+            box.focus();
+        } else if (!quadro.aggiornato && document.activeElement === box) {
+            pulsante.focus();
+        }
     } };
 }
 

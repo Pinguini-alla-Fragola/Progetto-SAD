@@ -1,7 +1,7 @@
 import { api, conStatoVisto } from './area-client.js';
 import { confermaOperazione } from './conferma.js';
 import { istanteDaOraDiRoma } from './fuso-roma.js';
-import { messaggioErrore } from './esiti-form.js';
+import { messaggioErrore, mostraAttesa, mostraEsito } from './esiti-form.js';
 
 const QUANDO = new Intl.DateTimeFormat('it-IT', {
     weekday: 'long', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome'
@@ -94,8 +94,7 @@ export function avviaEsitoRichiesta(pagina) {
     const esito = document.getElementById('esito-accordo') || document.getElementById('coordinamento-esito');
     const recupero = document.getElementById('esito-recupero');
     function mostraErrore(causa) {
-        esito.textContent = messaggioErrore(causa, { rete: 'Verifica l’esito prima di riprovare.' });
-        esito.classList.add('picus-errore');
+        mostraEsito(esito, messaggioErrore(causa, { rete: 'Verifica l’esito prima di riprovare.' }), { errore: true });
         for (const [campo, testo] of Object.entries(causa.campi || {})) {
             const input = form?.elements.namedItem(campo);
             const messaggio = document.getElementById('errore-' + campo);
@@ -124,8 +123,7 @@ export function avviaEsitoRichiesta(pagina) {
             document.getElementById('menu-altro-pulsante')?.focus();
             return;
         }
-        esito.textContent = 'Registrazione del rifiuto…';
-        esito.classList.remove('picus-errore');
+        mostraAttesa(esito, 'Registrazione del rifiuto');
         try {
             await api('/api/richieste/' + id + '/rifiuta', conStatoVisto(pagina.dataset.stato, { method: 'POST' }));
             location.reload();
@@ -138,8 +136,7 @@ export function avviaEsitoRichiesta(pagina) {
         if (occupato || invia.getAttribute('aria-disabled') === 'true') return;
         for (const campo of form.querySelectorAll('[aria-invalid]')) campo.removeAttribute('aria-invalid');
         for (const errore of form.querySelectorAll('.field-error')) errore.textContent = '';
-        esito.textContent = '';
-        esito.classList.remove('picus-errore');
+        mostraEsito(esito, '');
         let corpo;
         try { corpo = preparaAccordo(Object.fromEntries(new FormData(form))); }
         catch (causa) { mostraErrore(causa); return; }
@@ -149,7 +146,7 @@ export function avviaEsitoRichiesta(pagina) {
             testo: riassuntoAccordo(corpo) + ' OPT ed erogatore ricevono un avviso.'
         });
         if (!confermata) { blocca(false); invia.focus(); return; }
-        esito.textContent = 'Conferma dell’appuntamento…';
+        mostraAttesa(esito, 'Conferma dell’appuntamento');
         try {
             await api('/api/richieste/' + id + '/conferma',
                 conStatoVisto(pagina.dataset.stato, { method: 'POST', body: corpo }));

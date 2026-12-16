@@ -152,6 +152,14 @@ test('Una risposta tardiva non sovrascrive i dati nuovi. Un errore sospende il m
     assert.equal(avviso.hidden, true);
     assert.equal(aggiornamenti.at(-1), iniziali);
     assert.ok(document.activeElement === guida.box);
+    assert.equal(guida.box.getAttribute('role'), 'group');
+    assert.equal(guida.box.getAttribute('aria-label'), 'Carichi aggiornati.');
+    const conferma = guida.box.children[1];
+    assert.equal(conferma.hidden, false);
+    assert.equal(conferma.textContent, 'Carichi aggiornati.');
+    await guida.box.dispatch('blur');
+    assert.equal(conferma.hidden, true);
+    assert.equal(guida.box.getAttribute('aria-label'), null);
     assert.equal(guida.box.querySelector('details'), null, 'nessuna tendina «Come si confrontano i carichi?»');
 });
 

@@ -100,3 +100,11 @@ export function pulsante(testo, azione, classe = 'btn btn-secondary btn-sm') {
     nodo.addEventListener('click', azione);
     return nodo;
 }
+
+/** {@return i tre puntini dell'attesa, nascosti alle tecnologie assistive} */
+export function puntini() {
+    const contenitore = el('span', null, 'puntini');
+    contenitore.setAttribute('aria-hidden', 'true');
+    contenitore.append(el('i'), el('i'), el('i'));
+    return contenitore;
+}

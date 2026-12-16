@@ -157,7 +157,7 @@ class RecuperoPasswordPostgresTest {
         // AC1: conferma a video e un solo link inviato all'indirizzo dell'account, con il suo nome
         MvcResult richiesta = richiediRecupero(account.email());
         assertThat(richiesta.getResponse().getStatus()).isEqualTo(200);
-        assertThat(messaggio(richiesta)).isEqualTo("Richiesta inviata con successo. Il link vale 15 minuti.");
+        assertThat(messaggio(richiesta)).isEqualTo("Se l'email è registrata, ti arriva un link valido 15 minuti.");
         attendiElaborazioni();
         List<PostaDiProva.Email> ricevute = posta.recuperiConsegnati(account.email());
         assertThat(ricevute.size()).isEqualTo(1);

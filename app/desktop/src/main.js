@@ -42,15 +42,22 @@ function avvia() {
     app.on('web-contents-created', (_evento, nuovi) => proteggi(nuovi, configurazione));
     // Accesso persistente: Chromium scrive i cookie sul disco ogni tanto, non a ogni modifica.
     // Prima di uscire si salvano, così il cookie del dispositivo appena ricevuto o ruotato c'è alla riapertura.
-    let cookieSalvati = false;
-    app.on('before-quit', (evento) => {
-        if (cookieSalvati) {
-            return;
-        }
+    let salvataggioInCorso = false;
+    /** Trattiene anche le uscite successive fino alla fine dell'unica scrittura. */
+    async function primaDiUscire(evento) {
         evento.preventDefault();
-        cookieSalvati = true;
-        session.defaultSession.cookies.flushStore().catch(() => undefined).finally(() => app.quit());
-    });
+        if (salvataggioInCorso) return;
+        salvataggioInCorso = true;
+        try {
+            await session.defaultSession.cookies.flushStore();
+        } catch {
+            // Un errore del disco non deve impedire di chiudere l'app.
+        } finally {
+            app.off('before-quit', primaDiUscire);
+            app.quit();
+        }
+    }
+    app.on('before-quit', primaDiUscire);
     app.on('window-all-closed', () => {
         if (process.platform !== 'darwin') {
             app.quit();
