@@ -21,7 +21,7 @@ import com.sun.net.httpserver.HttpServer;
  * US-295 · Servizio monitorato simulato dall'esterno: un endpoint di health HTTP su una porta libera di
  * {@code 127.0.0.1}, da indicare al servizio di stato con le variabili pubbliche {@code STATO_*_URL}. Ogni istanza ha
  * la sua porta, così le prove non condividono nulla. Il comportamento segue le regole documentate in
- * {@code docs/pagina-stato-servizi.md}: 2xx disponibile, 429 o risposta positiva di almeno due secondi degradato,
+ * {@code docs/altro/pagina-stato-servizi.md}: 2xx disponibile, 429 o risposta positiva di almeno due secondi degradato,
  * altri codici ed errori di connessione indisponibile.
  */
 final class ComponenteFinto implements AutoCloseable {

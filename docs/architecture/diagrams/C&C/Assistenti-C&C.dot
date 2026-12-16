@@ -1,0 +1,102 @@
+digraph CC04 {
+  // Coordinate in punti. I vertici senza simbolo fissano le pieghe dei connettori.
+  graph [
+    layout=neato, inputscale=72, overlap=true, splines=line,
+    outputorder=nodesfirst, bgcolor="#FFFFFF", dpi=140, pad=0.20,
+    labelloc=t, fontname=Arial, fontcolor="#172B3A", fontsize=18,
+    label=<<B>PICUS · Componenti e connettori</B><BR/><FONT POINT-SIZE="14">CC-04 · Assistenti AI</FONT>>
+  ]
+  node [
+    pin=true, shape=box, style=filled, fixedsize=true, fontname=Arial,
+    fontsize=13, penwidth=1.15, color="#7C9BB9", fontcolor="#183957"
+  ]
+  margine [pos="595,790!", width=0, height=0, style=invis, label=""]
+  JVM [pos="595,360!", width=16.5278, height=6.6667, label="", fillcolor="#F7FAFE"]
+  Assistente [pos="450,700!", shape=component, width=2.9028, height=1.25,
+    fillcolor="#F1F5F9", color="#94A3B8", fontcolor="#142B46", label=<<B>Assistente AI</B><BR/>Client MCP esterno<BR/>1..* istanze>]
+  Fornitore [pos="760,700!", shape=component, width=2.9028, height=1.25,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Sito del fornitore</B><BR/>dell'assistente AI<BR/>Documento del client>]
+  Agenti [pos="595,470!", shape=component, width=4.5, height=1.5,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Agenti · M9</B><BR/>Endpoint MCP e server OAuth 2.1<BR/>Strumenti di lettura e azioni da confermare>]
+  Utenze [pos="100,200!", shape=component, width=2.4167, height=1.3889,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Utenze · M1</B><BR/>Account, ruolo<BR/>e credenziali>]
+  Catalogo [pos="298,200!", shape=component, width=2.4167, height=1.3889,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Catalogo · M2</B><BR/>Misure, territori<BR/>e offerte>]
+  Richieste [pos="496,200!", shape=component, width=2.4167, height=1.3889,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Richieste · M3</B><BR/>Pratiche, contatti<BR/>e appuntamenti>]
+  Comunicazioni [pos="694,200!", shape=component, width=2.4167, height=1.3889,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Comunicazioni · M4</B><BR/>Messaggi, letture<BR/>e promemoria>]
+  Monitoraggio [pos="892,200!", shape=component, width=2.4167, height=1.3889,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Monitoraggio · M5</B><BR/>Schede e trimestri<BR/><FONT POINT-SIZE="10"><I>M6 se il servizio è separato</I></FONT>>]
+  Registro [pos="1090,200!", shape=component, width=2.4167, height=1.3889,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Registro · M7</B><BR/>Collegamenti<BR/>e chiamate degli strumenti>]
+
+  // Etichette dei collegamenti
+  node [shape=plaintext, fixedsize=false, width=0, height=0, style="", margin=0, fontsize=12, fontcolor="#334155"]
+  TitoloJVM [pos="165,580!", fontsize=14, fontcolor="#183957", label=<<B>Webapp PICUS · Un processo JVM</B>>]
+  mcp_testo [pos="580,627!", label="HTTPS · MCP e OAuth 2.1"]
+  documento_testo [pos="797,627!", label="HTTPS · documento del client"]
+  utenze_testo [pos="155,274!", label="Accesso e ruolo"]
+  catalogo_testo [pos="356,274!", label="Misure e offerte"]
+  richieste_testo [pos="554,274!", label="Letture e azioni"]
+  comunicazioni_testo [pos="752,274!", label="Letture e azioni"]
+  monitoraggio_testo [pos="959,274!", label="Schede e riepiloghi"]
+  registro_testo [pos="1131,274!", label="Annotazioni"]
+
+  // Porte sui bordi dei componenti
+  node [shape=box, fixedsize=true, style=filled, width=0.13, height=0.13, label="", color="#334155", fillcolor="#FFFFFF"]
+  mcp_da [pos="500,655!"]
+  mcp_a [pos="500,524!"]
+  documento_da [pos="700,524!"]
+  documento_a [pos="700,655!"]
+  utenze_da [pos="458,416!"]
+  utenze_a [pos="100,250!"]
+  catalogo_da [pos="516,416!"]
+  catalogo_a [pos="298,250!"]
+  richieste_da [pos="574,416!"]
+  richieste_a [pos="496,250!"]
+  comunicazioni_da [pos="632,416!"]
+  comunicazioni_a [pos="694,250!"]
+  monitoraggio_da [pos="690,416!"]
+  monitoraggio_a [pos="892,250!"]
+  registro_da [pos="748,416!"]
+  registro_a [pos="1090,250!"]
+
+  // Pieghe ad angolo retto
+  node [shape=point, style=invis, width=0, height=0, label=""]
+  utenze_1 [pos="458,380!"]
+  utenze_2 [pos="100,380!"]
+  catalogo_1 [pos="516,340!"]
+  catalogo_2 [pos="298,340!"]
+  richieste_1 [pos="574,300!"]
+  richieste_2 [pos="496,300!"]
+  comunicazioni_1 [pos="632,300!"]
+  comunicazioni_2 [pos="694,300!"]
+  monitoraggio_1 [pos="690,340!"]
+  monitoraggio_2 [pos="892,340!"]
+  registro_1 [pos="748,380!"]
+  registro_2 [pos="1090,380!"]
+
+  // Connettori
+  edge [color="#64748B", penwidth=1.25, arrowsize=0.75]
+  mcp_da -> mcp_a [color="#5480B0"]
+  documento_da -> documento_a
+  utenze_da -> utenze_1 [arrowhead=none, headclip=false]
+  utenze_1 -> utenze_2 [arrowhead=none, headclip=false, tailclip=false]
+  utenze_2 -> utenze_a [tailclip=false]
+  catalogo_da -> catalogo_1 [arrowhead=none, headclip=false]
+  catalogo_1 -> catalogo_2 [arrowhead=none, headclip=false, tailclip=false]
+  catalogo_2 -> catalogo_a [tailclip=false]
+  richieste_da -> richieste_1 [arrowhead=none, headclip=false]
+  richieste_1 -> richieste_2 [arrowhead=none, headclip=false, tailclip=false]
+  richieste_2 -> richieste_a [tailclip=false]
+  comunicazioni_da -> comunicazioni_1 [arrowhead=none, headclip=false]
+  comunicazioni_1 -> comunicazioni_2 [arrowhead=none, headclip=false, tailclip=false]
+  comunicazioni_2 -> comunicazioni_a [tailclip=false]
+  monitoraggio_da -> monitoraggio_1 [arrowhead=none, headclip=false]
+  monitoraggio_1 -> monitoraggio_2 [arrowhead=none, headclip=false, tailclip=false]
+  monitoraggio_2 -> monitoraggio_a [tailclip=false]
+  registro_da -> registro_1 [arrowhead=none, headclip=false]
+  registro_1 -> registro_2 [arrowhead=none, headclip=false, tailclip=false]
+  registro_2 -> registro_a [tailclip=false]
+}

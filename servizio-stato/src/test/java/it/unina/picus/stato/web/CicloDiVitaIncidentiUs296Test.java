@@ -35,7 +35,7 @@ import com.jayway.jsonpath.JsonPath;
  * #296 / #306, CA-01 e CA-02 via HTTP: un membro del team apre un incidente, lo aggiorna e lo risolve con il token,
  * e un visitatore anonimo legge l'esito in {@code /stato/stato.json}. Transizioni di stato: in corso → in corso
  * (aggiornamento) → risolto (storico); dal risolto, e su un id inesistente, nessuna transizione è ammessa (409 e 404
- * di {@code docs/pagina-stato-servizi.md}). Gli istanti assegnati dal servizio si verificano dentro l'intervallo
+ * di {@code docs/altro/pagina-stato-servizi.md}). Gli istanti assegnati dal servizio si verificano dentro l'intervallo
  * [prima, dopo] della richiesta; ogni confronto filtra l'incidente per id. Il confronto dei byte dell'archivio è
  * stato condiviso tra i metodi: la classe gira in un solo thread.
  */

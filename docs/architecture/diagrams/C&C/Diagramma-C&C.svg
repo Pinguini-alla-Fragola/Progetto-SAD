@@ -1,1 +1,585 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" data-diagram-type="DESCRIPTION" style="width:768px;height:1197px;background:#FFFFFF;" width="768.542px" height="1197.292px" viewBox="0 0 768 1197" zoomAndPan="magnify" preserveAspectRatio="none" contentStyleType="text/css"><?plantuml 1.2026.10?><defs/><g font-family="sans-serif" lengthAdjust="spacing"><g class="title" data-source-line="4"><text x="218.466" y="45.401" fill="#172B3A" font-size="20.417" textLength="322.131" font-weight="700" font-family="Arial">PICUS · Componenti e connettori</text><text x="257.59" y="68.878" fill="#172B3A" font-size="20.417" textLength="243.883" font-weight="700" font-family="Arial">CC-01 · Struttura runtime</text></g><!--cluster B--><g class="cluster" data-qualified-name="B" id="ent0001" data-source-line="6"><rect x="220.208" y="111.121" width="326.667" height="210" fill="#F1F5F9" style="stroke:#94A3B8;stroke-width:1.458;"/><rect x="517.708" y="118.413" width="21.875" height="14.583" fill="#F1F5F9" style="stroke:#94A3B8;stroke-width:1.458;"/><rect x="514.792" y="121.329" width="5.833" height="2.917" fill="#F1F5F9" style="stroke:#94A3B8;stroke-width:1.458;"/><rect x="514.792" y="127.163" width="5.833" height="2.917" fill="#F1F5F9" style="stroke:#94A3B8;stroke-width:1.458;"/><text x="271.22" y="160.897" fill="#142B46" font-size="20.417" textLength="224.643" font-weight="700" font-family="Arial">browser : Browser web</text><text x="267.267" y="184.374" fill="#142B46" font-size="20.417" textLength="232.549" font-weight="700" font-family="Arial">OPT · Banco · Operatori</text><text x="330.775" y="207.851" fill="#142B46" font-size="20.417" textLength="105.533" font-weight="700" font-family="Arial">1..* istanze</text></g><!--cluster APP--><g class="cluster" data-qualified-name="APP" id="ent0003" data-source-line="10"><rect x="259.583" y="500.496" width="291.667" height="275.625" fill="#E9F2FC" style="stroke:#5480B0;stroke-width:1.458;"/><rect x="522.083" y="507.788" width="21.875" height="14.583" fill="#E9F2FC" style="stroke:#5480B0;stroke-width:1.458;"/><rect x="519.167" y="510.704" width="5.833" height="2.917" fill="#E9F2FC" style="stroke:#5480B0;stroke-width:1.458;"/><rect x="519.167" y="516.538" width="5.833" height="2.917" fill="#E9F2FC" style="stroke:#5480B0;stroke-width:1.458;"/><text x="284.033" y="550.272" fill="#143C65" font-size="20.417" textLength="242.767" font-weight="700" font-family="Arial">picus : Applicazione web</text><text x="319.757" y="573.749" fill="#143C65" font-size="20.417" textLength="171.319" font-weight="700" font-family="Arial">Un processo JVM</text><text x="347.013" y="597.226" fill="#143C65" font-size="20.417" textLength="116.808" font-weight="700" font-family="Arial">Spring Boot</text></g><!--cluster DB--><g class="cluster" data-qualified-name="DB" id="ent0007" data-source-line="16"><rect x="10.208" y="955.496" width="198.333" height="221.667" fill="#E9F7F5" style="stroke:#3D867D;stroke-width:1.458;"/><rect x="179.375" y="962.788" width="21.875" height="14.583" fill="#E9F7F5" style="stroke:#3D867D;stroke-width:1.458;"/><rect x="176.458" y="965.704" width="5.833" height="2.917" fill="#E9F7F5" style="stroke:#3D867D;stroke-width:1.458;"/><rect x="176.458" y="971.538" width="5.833" height="2.917" fill="#E9F7F5" style="stroke:#3D867D;stroke-width:1.458;"/><text x="28.84" y="1005.272" fill="#153D38" font-size="20.417" textLength="161.07" font-weight="700" font-family="Arial">db : PostgreSQL</text><text x="34.482" y="1028.749" fill="#153D38" font-size="20.417" textLength="149.785" font-weight="700" font-family="Arial">Database picus</text><text x="43.564" y="1052.226" fill="#153D38" font-size="20.417" textLength="131.622" font-weight="700" font-family="Arial">Dati e allegati</text></g><!--cluster EMAIL--><g class="cluster" data-qualified-name="EMAIL" id="ent0009" data-source-line="20"><rect x="410.156" y="955.496" width="339.792" height="210" fill="#EDF5F0" style="stroke:#568573;stroke-width:1.458;"/><rect x="720.781" y="962.788" width="21.875" height="14.583" fill="#EDF5F0" style="stroke:#568573;stroke-width:1.458;"/><rect x="717.865" y="965.704" width="5.833" height="2.917" fill="#EDF5F0" style="stroke:#568573;stroke-width:1.458;"/><rect x="717.865" y="971.538" width="5.833" height="2.917" fill="#EDF5F0" style="stroke:#568573;stroke-width:1.458;"/><text x="476.787" y="1005.272" fill="#1A4A3C" font-size="20.417" textLength="206.529" font-weight="700" font-family="Arial">email : Servizio email</text><text x="428.592" y="1028.749" fill="#1A4A3C" font-size="20.417" textLength="302.92" font-weight="700" font-family="Arial">Attivazione e recupero account</text></g><g class="entity" data-qualified-name="B.B_WEB" id="ent0002" data-source-line="7"><text x="380.705" y="360.688" fill="#172B3A" font-size="20.417" font-family="Arial"> </text><rect x="374.792" y="312.371" width="17.5" height="17.5" fill="#F1F1F1" style="stroke:#181818;stroke-width:2.188;"/></g><g class="entity" data-qualified-name="APP.APP_WEB" id="ent0004" data-source-line="11"><text x="380.705" y="458.253" fill="#172B3A" font-size="20.417" font-family="Arial"> </text><rect x="374.792" y="491.746" width="17.5" height="17.5" fill="#F1F1F1" style="stroke:#181818;stroke-width:2.188;"/></g><g class="entity" data-qualified-name="APP.APP_DATA" id="ent0005" data-source-line="12"><text x="282.997" y="815.688" fill="#172B3A" font-size="20.417" font-family="Arial"> </text><rect x="277.083" y="767.371" width="17.5" height="17.5" fill="#F1F1F1" style="stroke:#181818;stroke-width:2.188;"/></g><g class="entity" data-qualified-name="APP.APP_MAIL" id="ent0006" data-source-line="13"><text x="380.705" y="815.688" fill="#172B3A" font-size="20.417" font-family="Arial"> </text><rect x="374.792" y="767.371" width="17.5" height="17.5" fill="#F1F1F1" style="stroke:#181818;stroke-width:2.188;"/></g><g class="entity" data-qualified-name="DB.DB_SQL" id="ent0008" data-source-line="17"><text x="166.33" y="913.253" fill="#172B3A" font-size="20.417" font-family="Arial"> </text><rect x="160.417" y="946.746" width="17.5" height="17.5" fill="#F1F1F1" style="stroke:#181818;stroke-width:2.188;"/></g><g class="entity" data-qualified-name="EMAIL.EMAIL_IN" id="ent0010" data-source-line="21"><text x="434.664" y="913.253" fill="#172B3A" font-size="20.417" font-family="Arial"> </text><rect x="428.75" y="946.746" width="17.5" height="17.5" fill="#F1F1F1" style="stroke:#181818;stroke-width:2.188;"/></g><!--link B_WEB to APP_WEB--><g class="link" data-entity-1="ent0002" data-entity-2="ent0004" id="lnk11" data-source-line="24" data-link-type="dependency"><path d="M383.542,330.265 C383.542,360.963 383.542,452.881 383.542,483.871" style="stroke:#5480B0;stroke-width:1.896;" fill="none" id="B_WEB-to-APP_WEB"/><polygon points="383.542,491.163,389.375,478.038,383.542,483.871,377.708,478.038,383.542,491.163" fill="#5480B0" style="stroke:#5480B0;stroke-width:1.896;stroke-linejoin:miter;stroke-miterlimit:10;"/><text x="325.208" y="395.038" fill="#334155" font-size="17.5" textLength="45.69" font-family="Arial">HTTP</text></g><!--link APP_DATA to DB_SQL--><g class="link" data-entity-1="ent0005" data-entity-2="ent0008" id="lnk12" data-source-line="25" data-link-type="dependency"><path d="M285.833,785.265 C285.833,821.811 285.833,955.496 285.833,955.496 C285.833,955.496 213.121,955.496 185.617,955.496" style="stroke:#3D867D;stroke-width:1.896;" fill="none" id="APP_DATA-to-DB_SQL"/><polygon points="178.325,955.496,191.45,961.329,185.617,955.496,191.45,949.663,178.325,955.496" fill="#3D867D" style="stroke:#3D867D;stroke-width:1.896;stroke-linejoin:miter;stroke-miterlimit:10;"/><text x="227.5" y="908.473" fill="#334155" font-size="17.5" textLength="45.698" font-family="Arial">JDBC</text></g><!--link APP_MAIL to EMAIL_IN--><g class="link" data-entity-1="ent0006" data-entity-2="ent0010" id="lnk13" data-source-line="26" data-link-type="dependency"><path d="M392.933,776.121 C408.406,776.121 437.5,776.121 437.5,776.121 C437.5,776.121 437.5,902.515 437.5,939.061" style="stroke:#64748B;stroke-width:1.896;" fill="none" id="APP_MAIL-to-EMAIL_IN"/><polygon points="437.5,946.352,443.333,933.227,437.5,939.061,431.667,933.227,437.5,946.352" fill="#64748B" style="stroke:#64748B;stroke-width:1.896;stroke-linejoin:miter;stroke-miterlimit:10;"/><text x="341.25" y="823.292" fill="#334155" font-size="17.5" textLength="83.646" font-family="Arial">Invio email</text></g><!--link DB to EMAIL--><?plantuml-src RP9VQzim5CNVzIdkEjZ3m25borP62VXFOIdjwk9qUvXBaELBAcfV2KbEMSS-rzxtoNhbrB1rUPDqZyxl-CYlDAbkQ17oDtdYmuyEPtheEn6CXM2WCI6O7bhjK0LjIFXxJLOwsOEJTE_Hmc8XWWuTGhdARohuynjoqrj3I443WZ94o2PErvJdoVmuAghWXX069y4DBEjH23LTWgF6cGUF3Zv1zhnwmAQcgt8TxsQIb8cBAujExesFPxEte7sGz8X783raS7ggEirsooNy503Mk606DeVzVFFjB1E__i5QhGRFqDJQJYlvo9-BU_8DWNL6eVS6phzUrbHPfsaBcJ5Xj4lBae6i_OkcQOBnTCJzbo8EYdIT7fvSfgkB5n7RXlELneUjm-hwegP21jb8Zp267_UnTDbrkENbw5N4CbhU7GnNP1jsUi71NkgEKHMwdUOYO3oeAGr1xvwRGU1_Ok0tC22LCloEezzPZ7s0CvvlLbyYQMmVak-l5-zFvjdyDacMKqaC_RnUbsAg9ghU5ISVFXQZQf-MHUT5bekf9KZYR2BmT4MxARGe8kbEjotIhTFRkv3ibU89?></g></svg>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+ "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<!-- Generated by graphviz version 16.1.3 (20261206.1658)
+ -->
+<!-- Title: CC01 Pages: 1 -->
+<svg width="2263pt" height="1564pt"
+ viewBox="0.00 0.00 2263.00 1564.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1.94444 1.94444) rotate(0) translate(14.4 790.12)">
+<title>CC01</title>
+<polygon fill="#ffffff" stroke="none" points="-14.4,14.4 -14.4,-790.12 1149.4,-790.12 1149.4,14.4 -14.4,14.4"/>
+<text xml:space="preserve" text-anchor="start" x="424.62" y="-755.62" font-family="Arial" font-weight="bold" font-size="18.00" fill="#172b3a">PICUS · Componenti e connettori</text>
+<text xml:space="preserve" text-anchor="start" x="491.37" y="-741.42" font-family="Arial" font-size="14.00" fill="#172b3a">CC&#45;01 · Struttura runtime</text>
+<!-- margine -->
+<!-- Client -->
+<g id="node2" class="node">
+<title>Client</title>
+<polygon fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.15" points="499.5,-713 290.5,-713 290.5,-709 286.5,-709 286.5,-705 290.5,-705 290.5,-625 286.5,-625 286.5,-621 290.5,-621 290.5,-617 499.5,-617 499.5,-713"/>
+<polyline fill="none" stroke="#94a3b8" stroke-width="1.15" points="290.5,-709 294.5,-709 294.5,-705 290.5,-705"/>
+<polyline fill="none" stroke="#94a3b8" stroke-width="1.15" points="290.5,-625 294.5,-625 294.5,-621 290.5,-621"/>
+<text xml:space="preserve" text-anchor="start" x="333.87" y="-673.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#142b46">Browser web o app</text>
+<text xml:space="preserve" text-anchor="start" x="323" y="-660.15" font-family="Arial" font-size="13.00" fill="#142b46">OPT · Banco · Operatori</text>
+<text xml:space="preserve" text-anchor="start" x="361.62" y="-647.15" font-family="Arial" font-size="13.00" fill="#142b46">1..* istanze</text>
+</g>
+<!-- Assistente -->
+<g id="node3" class="node">
+<title>Assistente</title>
+<polygon fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.15" points="739.5,-713 530.5,-713 530.5,-709 526.5,-709 526.5,-705 530.5,-705 530.5,-625 526.5,-625 526.5,-621 530.5,-621 530.5,-617 739.5,-617 739.5,-713"/>
+<polyline fill="none" stroke="#94a3b8" stroke-width="1.15" points="530.5,-709 534.5,-709 534.5,-705 530.5,-705"/>
+<polyline fill="none" stroke="#94a3b8" stroke-width="1.15" points="530.5,-625 534.5,-625 534.5,-621 530.5,-621"/>
+<text xml:space="preserve" text-anchor="start" x="592.62" y="-673.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#142b46">Assistente AI</text>
+<text xml:space="preserve" text-anchor="start" x="577.25" y="-660.15" font-family="Arial" font-size="13.00" fill="#142b46">Client MCP esterno</text>
+<text xml:space="preserve" text-anchor="start" x="601.62" y="-647.15" font-family="Arial" font-size="13.00" fill="#142b46">1..* istanze</text>
+</g>
+<!-- Webapp -->
+<g id="node4" class="node">
+<title>Webapp</title>
+<polygon fill="#e9f2fc" stroke="#5480b0" stroke-width="1.15" points="715,-529 425,-529 425,-525 421,-525 421,-521 425,-521 425,-345 421,-345 421,-341 425,-341 425,-337 715,-337 715,-529"/>
+<polyline fill="none" stroke="#5480b0" stroke-width="1.15" points="425,-525 429,-525 429,-521 425,-521"/>
+<polyline fill="none" stroke="#5480b0" stroke-width="1.15" points="425,-345 429,-345 429,-341 425,-341"/>
+<text xml:space="preserve" text-anchor="start" x="525.37" y="-454.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#143c65">picus&#45;webapp</text>
+<text xml:space="preserve" text-anchor="start" x="485.62" y="-441.15" font-family="Arial" font-size="13.00" fill="#143c65">Monolite modulare · Java 25</text>
+<text xml:space="preserve" text-anchor="start" x="479.62" y="-428.15" font-family="Arial" font-size="13.00" fill="#143c65">Spring Boot 4.1.3 · porta 8080</text>
+<text xml:space="preserve" text-anchor="start" x="466.12" y="-415.15" font-family="Arial" font-size="13.00" fill="#143c65">Gateway verso la Rendicontazione</text>
+<text xml:space="preserve" text-anchor="start" x="469.12" y="-402.15" font-family="Arial" font-size="13.00" fill="#143c65">Endpoint MCP e server OAuth 2.1</text>
+</g>
+<!-- Stato -->
+<g id="node5" class="node">
+<title>Stato</title>
+<polygon fill="#e9f2fc" stroke="#5480b0" stroke-width="1.15" points="260,-500 0,-500 0,-496 -4,-496 -4,-492 0,-492 0,-374 -4,-374 -4,-370 0,-370 0,-366 260,-366 260,-500"/>
+<polyline fill="none" stroke="#5480b0" stroke-width="1.15" points="0,-496 4,-496 4,-492 0,-492"/>
+<polyline fill="none" stroke="#5480b0" stroke-width="1.15" points="0,-374 4,-374 4,-370 0,-370"/>
+<text xml:space="preserve" text-anchor="start" x="94" y="-446.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#143c65">picus&#45;stato</text>
+<text xml:space="preserve" text-anchor="start" x="49.75" y="-433.15" font-family="Arial" font-size="13.00" fill="#143c65">Verifica che la webapp e la</text>
+<text xml:space="preserve" text-anchor="start" x="43.75" y="-420.15" font-family="Arial" font-size="13.00" fill="#143c65">Rendicontazione siano attive</text>
+<text xml:space="preserve" text-anchor="start" x="35.5" y="-410" font-family="Arial" font-style="italic" font-size="10.00" fill="#143c65">Controlla anche l&#39;oscuramento, se presente</text>
+</g>
+<!-- Archivio -->
+<g id="node6" class="node">
+<title>Archivio</title>
+<polygon fill="#e9f7f5" stroke="#3d867d" stroke-width="1.15" points="260,-713 0,-713 0,-709 -4,-709 -4,-705 0,-705 0,-625 -4,-625 -4,-621 0,-621 0,-617 260,-617 260,-713"/>
+<polyline fill="none" stroke="#3d867d" stroke-width="1.15" points="0,-709 4,-709 4,-705 0,-705"/>
+<polyline fill="none" stroke="#3d867d" stroke-width="1.15" points="0,-625 4,-625 4,-621 0,-621"/>
+<text xml:space="preserve" text-anchor="start" x="71.5" y="-673.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#153d38">Archivi dello stato</text>
+<text xml:space="preserve" text-anchor="start" x="33.25" y="-660.15" font-family="Arial" font-size="13.00" fill="#153d38">Storico, incidenti e manutenzioni</text>
+<text xml:space="preserve" text-anchor="start" x="99.62" y="-647.15" font-family="Arial" font-size="13.00" fill="#153d38">File JSON</text>
+</g>
+<!-- Fornitore -->
+<g id="node7" class="node">
+<title>Fornitore</title>
+<polygon fill="#edf5f0" stroke="#568573" stroke-width="1.15" points="260,-286 0,-286 0,-282 -4,-282 -4,-278 0,-278 0,-198 -4,-198 -4,-194 0,-194 0,-190 260,-190 260,-286"/>
+<polyline fill="none" stroke="#568573" stroke-width="1.15" points="0,-282 4,-282 4,-278 0,-278"/>
+<polyline fill="none" stroke="#568573" stroke-width="1.15" points="0,-198 4,-198 4,-194 0,-194"/>
+<text xml:space="preserve" text-anchor="start" x="76" y="-252.65" font-family="Arial" font-weight="bold" font-size="13.00" fill="#1a4a3c">Sito del fornitore</text>
+<text xml:space="preserve" text-anchor="start" x="80.12" y="-239.65" font-family="Arial" font-size="13.00" fill="#1a4a3c">dell&#39;assistente AI</text>
+<text xml:space="preserve" text-anchor="start" x="81.62" y="-226.65" font-family="Arial" font-size="13.00" fill="#1a4a3c">Servizio esterno</text>
+<text xml:space="preserve" text-anchor="start" x="67.37" y="-213.65" font-family="Arial" font-size="13.00" fill="#1a4a3c">Documento del client</text>
+</g>
+<!-- Firebase -->
+<g id="node8" class="node">
+<title>Firebase</title>
+<polygon fill="#edf5f0" stroke="#568573" stroke-width="1.15" points="1135,-713 895,-713 895,-709 891,-709 891,-705 895,-705 895,-625 891,-625 891,-621 895,-621 895,-617 1135,-617 1135,-713"/>
+<polyline fill="none" stroke="#568573" stroke-width="1.15" points="895,-709 899,-709 899,-705 895,-705"/>
+<polyline fill="none" stroke="#568573" stroke-width="1.15" points="895,-625 899,-625 899,-621 895,-621"/>
+<text xml:space="preserve" text-anchor="start" x="929.87" y="-673.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#1a4a3c">Firebase Cloud Messaging</text>
+<text xml:space="preserve" text-anchor="start" x="966.62" y="-660.15" font-family="Arial" font-size="13.00" fill="#1a4a3c">Servizio esterno</text>
+<text xml:space="preserve" text-anchor="start" x="964" y="-647.15" font-family="Arial" font-size="13.00" fill="#1a4a3c">Notifiche Android</text>
+</g>
+<!-- Geocodifica -->
+<g id="node9" class="node">
+<title>Geocodifica</title>
+<polygon fill="#edf5f0" stroke="#568573" stroke-width="1.15" points="1135,-570 895,-570 895,-566 891,-566 891,-562 895,-562 895,-482 891,-482 891,-478 895,-478 895,-474 1135,-474 1135,-570"/>
+<polyline fill="none" stroke="#568573" stroke-width="1.15" points="895,-566 899,-566 899,-562 895,-562"/>
+<polyline fill="none" stroke="#568573" stroke-width="1.15" points="895,-482 899,-482 899,-478 895,-478"/>
+<text xml:space="preserve" text-anchor="start" x="936.62" y="-530.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#1a4a3c">Photon · OpenStreetMap</text>
+<text xml:space="preserve" text-anchor="start" x="966.62" y="-517.15" font-family="Arial" font-size="13.00" fill="#1a4a3c">Servizio esterno</text>
+<text xml:space="preserve" text-anchor="start" x="951.62" y="-504.15" font-family="Arial" font-size="13.00" fill="#1a4a3c">Ricerca degli indirizzi</text>
+</g>
+<!-- Email -->
+<g id="node10" class="node">
+<title>Email</title>
+<polygon fill="#edf5f0" stroke="#568573" stroke-width="1.15" points="1135,-427 895,-427 895,-423 891,-423 891,-419 895,-419 895,-339 891,-339 891,-335 895,-335 895,-331 1135,-331 1135,-427"/>
+<polyline fill="none" stroke="#568573" stroke-width="1.15" points="895,-423 899,-423 899,-419 895,-419"/>
+<polyline fill="none" stroke="#568573" stroke-width="1.15" points="895,-339 899,-339 899,-335 895,-335"/>
+<text xml:space="preserve" text-anchor="start" x="970.37" y="-393.65" font-family="Arial" font-weight="bold" font-size="13.00" fill="#1a4a3c">Servizio email</text>
+<text xml:space="preserve" text-anchor="start" x="950.87" y="-380.65" font-family="Arial" font-size="13.00" fill="#1a4a3c">Server SMTP esterno</text>
+<text xml:space="preserve" text-anchor="start" x="927.25" y="-367.65" font-family="Arial" font-size="13.00" fill="#1a4a3c">Link di attivazione e recupero</text>
+<text xml:space="preserve" text-anchor="start" x="960.62" y="-354.65" font-family="Arial" font-size="13.00" fill="#1a4a3c">e avvisi del Banco</text>
+</g>
+<!-- Oscuratore -->
+<g id="node11" class="node">
+<title>Oscuratore</title>
+<polygon fill="#edf5f0" stroke="#568573" stroke-width="1.15" points="1135,-284 895,-284 895,-280 891,-280 891,-276 895,-276 895,-196 891,-196 891,-192 895,-192 895,-188 1135,-188 1135,-284"/>
+<polyline fill="none" stroke="#568573" stroke-width="1.15" points="895,-280 899,-280 899,-276 895,-276"/>
+<polyline fill="none" stroke="#568573" stroke-width="1.15" points="895,-196 899,-196 899,-192 895,-192"/>
+<text xml:space="preserve" text-anchor="start" x="953.12" y="-244.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#1a4a3c">picus&#45;oscuramento</text>
+<text xml:space="preserve" text-anchor="start" x="951.62" y="-231.15" font-family="Arial" font-size="13.00" fill="#1a4a3c">RizzoPII · porta 5005</text>
+<text xml:space="preserve" text-anchor="start" x="938.87" y="-218.15" font-family="Arial" font-size="13.00" fill="#1a4a3c">Rete interna senza uscita</text>
+</g>
+<!-- PostgreSQL -->
+<g id="node12" class="node">
+<title>PostgreSQL</title>
+<polygon fill="#e9f7f5" stroke="#3d867d" stroke-width="1.15" points="260,-110 0,-110 0,-106 -4,-106 -4,-102 0,-102 0,-8 -4,-8 -4,-4 0,-4 0,0 260,0 260,-110"/>
+<polyline fill="none" stroke="#3d867d" stroke-width="1.15" points="0,-106 4,-106 4,-102 0,-102"/>
+<polyline fill="none" stroke="#3d867d" stroke-width="1.15" points="0,-8 4,-8 4,-4 0,-4"/>
+<text xml:space="preserve" text-anchor="start" x="48.25" y="-63.15" font-family="Arial" font-weight="bold" font-size="13.00" fill="#153d38">picus&#45;db · PostgreSQL 17</text>
+<text xml:space="preserve" text-anchor="start" x="83.5" y="-50.15" font-family="Arial" font-size="13.00" fill="#153d38">Database picus</text>
+<text xml:space="preserve" text-anchor="start" x="51.62" y="-37.15" font-family="Arial" font-size="13.00" fill="#153d38">Database rendicontazione</text>
+</g>
+<!-- Servizio -->
+<g id="node13" class="node">
+<title>Servizio</title>
+<polygon fill="#e9f2fc" stroke="#5480b0" stroke-width="1.15" points="715,-110 425,-110 425,-106 421,-106 421,-102 425,-102 425,-8 421,-8 421,-4 425,-4 425,0 715,0 715,-110"/>
+<polyline fill="none" stroke="#5480b0" stroke-width="1.15" points="425,-106 429,-106 429,-102 425,-102"/>
+<polyline fill="none" stroke="#5480b0" stroke-width="1.15" points="425,-8 429,-8 429,-4 425,-4"/>
+<text xml:space="preserve" text-anchor="start" x="498.37" y="-69.65" font-family="Arial" font-weight="bold" font-size="13.00" fill="#143c65">picus&#45;rendicontazione</text>
+<text xml:space="preserve" text-anchor="start" x="466.87" y="-56.65" font-family="Arial" font-size="13.00" fill="#143c65">Java 25 · Spring Boot · porta 8081</text>
+<text xml:space="preserve" text-anchor="start" x="486.37" y="-43.65" font-family="Arial" font-size="13.00" fill="#143c65">Schede trimestrali ed export</text>
+<text xml:space="preserve" text-anchor="start" x="520.5" y="-30.65" font-family="Arial" font-size="13.00" fill="#143c65">Solo rete interna</text>
+</g>
+<!-- Broker -->
+<g id="node14" class="node">
+<title>Broker</title>
+<polygon fill="#e9f7f5" stroke="#3d867d" stroke-width="1.15" points="1135,-110 895,-110 895,-106 891,-106 891,-102 895,-102 895,-8 891,-8 891,-4 895,-4 895,0 1135,0 1135,-110"/>
+<polyline fill="none" stroke="#3d867d" stroke-width="1.15" points="895,-106 899,-106 899,-102 895,-102"/>
+<polyline fill="none" stroke="#3d867d" stroke-width="1.15" points="895,-8 899,-8 899,-4 895,-4"/>
+<text xml:space="preserve" text-anchor="start" x="931.37" y="-56.65" font-family="Arial" font-weight="bold" font-size="13.00" fill="#153d38">picus&#45;broker · RabbitMQ 4</text>
+<text xml:space="preserve" text-anchor="start" x="934.37" y="-43.65" font-family="Arial" font-size="13.00" fill="#153d38">Eventi di account e schede</text>
+</g>
+<!-- accesso_testo -->
+<g id="node15" class="node">
+<title>accesso_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="488" y="-570.73" font-family="Arial" font-size="12.00" fill="#334155">HTTPS</text>
+</g>
+<!-- mcp_testo -->
+<g id="node16" class="node">
+<title>mcp_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="668" y="-570.73" font-family="Arial" font-size="12.00" fill="#334155">HTTPS</text>
+</g>
+<!-- pagina_testo -->
+<g id="node17" class="node">
+<title>pagina_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="280" y="-576.73" font-family="Arial" font-size="12.00" fill="#334155">HTTPS</text>
+</g>
+<!-- archivi_testo -->
+<g id="node18" class="node">
+<title>archivi_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="118" y="-560.73" font-family="Arial" font-size="12.00" fill="#334155">File JSON</text>
+</g>
+<!-- sonde_testo -->
+<g id="node19" class="node">
+<title>sonde_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="341" y="-445.73" font-family="Arial" font-size="12.00" fill="#334155">HTTP</text>
+</g>
+<!-- push_testo -->
+<g id="node20" class="node">
+<title>push_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="850" y="-676.73" font-family="Arial" font-size="12.00" fill="#334155">HTTPS</text>
+</g>
+<!-- indirizzi_testo -->
+<g id="node21" class="node">
+<title>indirizzi_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="870" y="-533.73" font-family="Arial" font-size="12.00" fill="#334155">HTTPS</text>
+</g>
+<!-- email_testo -->
+<g id="node22" class="node">
+<title>email_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="848" y="-391.73" font-family="Arial" font-size="12.00" fill="#334155">SMTP</text>
+</g>
+<!-- oscuramento_testo -->
+<g id="node23" class="node">
+<title>oscuramento_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="823" y="-248.73" font-family="Arial" font-size="12.00" fill="#334155">HTTP</text>
+</g>
+<!-- dbWeb_testo -->
+<g id="node24" class="node">
+<title>dbWeb_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="290" y="-163.73" font-family="Arial" font-size="12.00" fill="#334155">JDBC · picus</text>
+</g>
+<!-- documento_testo -->
+<g id="node25" class="node">
+<title>documento_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="377" y="-296.73" font-family="Arial" font-size="12.00" fill="#334155">HTTPS</text>
+</g>
+<!-- inoltro_testo -->
+<g id="node26" class="node">
+<title>inoltro_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="550" y="-263.73" font-family="Arial" font-size="12.00" fill="#334155">HTTP</text>
+</g>
+<!-- utenze_testo -->
+<g id="node27" class="node">
+<title>utenze_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="583" y="-185.73" font-family="Arial" font-size="12.00" fill="#334155">HTTP</text>
+</g>
+<!-- eventiWeb_testo -->
+<g id="node28" class="node">
+<title>eventiWeb_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="846" y="-163.73" font-family="Arial" font-size="12.00" fill="#334155">AMQP</text>
+</g>
+<!-- dbServizio_testo -->
+<g id="node29" class="node">
+<title>dbServizio_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="341" y="-73.73" font-family="Arial" font-size="12.00" fill="#334155">JDBC · rendicontazione</text>
+</g>
+<!-- eventiServizio_testo -->
+<g id="node30" class="node">
+<title>eventiServizio_testo</title>
+<text xml:space="preserve" text-anchor="middle" x="805" y="-73.73" font-family="Arial" font-size="12.00" fill="#334155">AMQP</text>
+</g>
+<!-- accesso_da -->
+<g id="node31" class="node">
+<title>accesso_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="459.68,-621.68 450.32,-621.68 450.32,-612.32 459.68,-612.32 459.68,-621.68"/>
+</g>
+<!-- accesso_a -->
+<g id="node32" class="node">
+<title>accesso_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="459.68,-533.68 450.32,-533.68 450.32,-524.32 459.68,-524.32 459.68,-533.68"/>
+</g>
+<!-- mcp_da -->
+<g id="node33" class="node">
+<title>mcp_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="639.68,-621.68 630.32,-621.68 630.32,-612.32 639.68,-612.32 639.68,-621.68"/>
+</g>
+<!-- mcp_a -->
+<g id="node34" class="node">
+<title>mcp_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="639.68,-533.68 630.32,-533.68 630.32,-524.32 639.68,-524.32 639.68,-533.68"/>
+</g>
+<!-- pagina_da -->
+<g id="node35" class="node">
+<title>pagina_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="349.68,-621.68 340.32,-621.68 340.32,-612.32 349.68,-612.32 349.68,-621.68"/>
+</g>
+<!-- pagina_a -->
+<g id="node36" class="node">
+<title>pagina_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="219.68,-504.68 210.32,-504.68 210.32,-495.32 219.68,-495.32 219.68,-504.68"/>
+</g>
+<!-- archivi_da -->
+<g id="node37" class="node">
+<title>archivi_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="74.68,-504.68 65.32,-504.68 65.32,-495.32 74.68,-495.32 74.68,-504.68"/>
+</g>
+<!-- archivi_a -->
+<g id="node38" class="node">
+<title>archivi_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="74.68,-621.68 65.32,-621.68 65.32,-612.32 74.68,-612.32 74.68,-621.68"/>
+</g>
+<!-- sonde_da -->
+<g id="node39" class="node">
+<title>sonde_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="264.68,-437.68 255.32,-437.68 255.32,-428.32 264.68,-428.32 264.68,-437.68"/>
+</g>
+<!-- sonde_a -->
+<g id="node40" class="node">
+<title>sonde_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="429.68,-437.68 420.32,-437.68 420.32,-428.32 429.68,-428.32 429.68,-437.68"/>
+</g>
+<!-- push_da -->
+<g id="node41" class="node">
+<title>push_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="719.68,-509.68 710.32,-509.68 710.32,-500.32 719.68,-500.32 719.68,-509.68"/>
+</g>
+<!-- push_a -->
+<g id="node42" class="node">
+<title>push_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="899.68,-669.68 890.32,-669.68 890.32,-660.32 899.68,-660.32 899.68,-669.68"/>
+</g>
+<!-- indirizzi_da -->
+<g id="node43" class="node">
+<title>indirizzi_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="719.68,-461.68 710.32,-461.68 710.32,-452.32 719.68,-452.32 719.68,-461.68"/>
+</g>
+<!-- indirizzi_a -->
+<g id="node44" class="node">
+<title>indirizzi_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="899.68,-526.68 890.32,-526.68 890.32,-517.32 899.68,-517.32 899.68,-526.68"/>
+</g>
+<!-- email_da -->
+<g id="node45" class="node">
+<title>email_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="719.68,-413.68 710.32,-413.68 710.32,-404.32 719.68,-404.32 719.68,-413.68"/>
+</g>
+<!-- email_a -->
+<g id="node46" class="node">
+<title>email_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="899.68,-383.68 890.32,-383.68 890.32,-374.32 899.68,-374.32 899.68,-383.68"/>
+</g>
+<!-- oscuramento_da -->
+<g id="node47" class="node">
+<title>oscuramento_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="719.68,-365.68 710.32,-365.68 710.32,-356.32 719.68,-356.32 719.68,-365.68"/>
+</g>
+<!-- oscuramento_a -->
+<g id="node48" class="node">
+<title>oscuramento_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="899.68,-240.68 890.32,-240.68 890.32,-231.32 899.68,-231.32 899.68,-240.68"/>
+</g>
+<!-- documento_da -->
+<g id="node49" class="node">
+<title>documento_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="429.68,-367.68 420.32,-367.68 420.32,-358.32 429.68,-358.32 429.68,-367.68"/>
+</g>
+<!-- documento_a -->
+<g id="node50" class="node">
+<title>documento_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="264.68,-242.68 255.32,-242.68 255.32,-233.32 264.68,-233.32 264.68,-242.68"/>
+</g>
+<!-- dbWeb_da -->
+<g id="node51" class="node">
+<title>dbWeb_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="453.68,-341.68 444.32,-341.68 444.32,-332.32 453.68,-332.32 453.68,-341.68"/>
+</g>
+<!-- dbWeb_a -->
+<g id="node52" class="node">
+<title>dbWeb_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="134.68,-114.68 125.32,-114.68 125.32,-105.32 134.68,-105.32 134.68,-114.68"/>
+</g>
+<!-- inoltro_da -->
+<g id="node53" class="node">
+<title>inoltro_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="508.68,-341.68 499.32,-341.68 499.32,-332.32 508.68,-332.32 508.68,-341.68"/>
+</g>
+<!-- inoltro_a -->
+<g id="node54" class="node">
+<title>inoltro_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="508.68,-114.68 499.32,-114.68 499.32,-105.32 508.68,-105.32 508.68,-114.68"/>
+</g>
+<!-- utenze_da -->
+<g id="node55" class="node">
+<title>utenze_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="648.68,-114.68 639.32,-114.68 639.32,-105.32 648.68,-105.32 648.68,-114.68"/>
+</g>
+<!-- utenze_a -->
+<g id="node56" class="node">
+<title>utenze_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="648.68,-341.68 639.32,-341.68 639.32,-332.32 648.68,-332.32 648.68,-341.68"/>
+</g>
+<!-- eventiWeb_da -->
+<g id="node57" class="node">
+<title>eventiWeb_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="700.68,-341.68 691.32,-341.68 691.32,-332.32 700.68,-332.32 700.68,-341.68"/>
+</g>
+<!-- eventiWeb_a -->
+<g id="node58" class="node">
+<title>eventiWeb_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="1019.68,-114.68 1010.32,-114.68 1010.32,-105.32 1019.68,-105.32 1019.68,-114.68"/>
+</g>
+<!-- dbServizio_da -->
+<g id="node59" class="node">
+<title>dbServizio_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="429.68,-59.68 420.32,-59.68 420.32,-50.32 429.68,-50.32 429.68,-59.68"/>
+</g>
+<!-- dbServizio_a -->
+<g id="node60" class="node">
+<title>dbServizio_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="264.68,-59.68 255.32,-59.68 255.32,-50.32 264.68,-50.32 264.68,-59.68"/>
+</g>
+<!-- eventiServizio_da -->
+<g id="node61" class="node">
+<title>eventiServizio_da</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="719.68,-59.68 710.32,-59.68 710.32,-50.32 719.68,-50.32 719.68,-59.68"/>
+</g>
+<!-- eventiServizio_a -->
+<g id="node62" class="node">
+<title>eventiServizio_a</title>
+<polygon fill="#ffffff" stroke="#334155" stroke-width="1.15" points="899.68,-59.68 890.32,-59.68 890.32,-50.32 899.68,-50.32 899.68,-59.68"/>
+</g>
+<!-- pagina_1 -->
+<!-- pagina_2 -->
+<!-- push_1 -->
+<!-- push_2 -->
+<!-- indirizzi_1 -->
+<!-- indirizzi_2 -->
+<!-- email_1 -->
+<!-- email_2 -->
+<!-- oscuramento_1 -->
+<!-- oscuramento_2 -->
+<!-- dbWeb_1 -->
+<!-- dbWeb_2 -->
+<!-- documento_1 -->
+<!-- documento_2 -->
+<!-- eventiWeb_1 -->
+<!-- eventiWeb_2 -->
+<!-- accesso_da&#45;&gt;accesso_a -->
+<g id="edge1" class="edge">
+<title>accesso_da&#45;&gt;accesso_a</title>
+<path fill="none" stroke="#5480b0" stroke-width="1.25" d="M455,-611.76C455,-598.52 455,-563.38 455,-543.4"/>
+<polygon fill="#5480b0" stroke="#5480b0" stroke-width="1.25" points="457.62,-543.5 455,-536 452.37,-543.5 457.62,-543.5"/>
+</g>
+<!-- mcp_da&#45;&gt;mcp_a -->
+<g id="edge2" class="edge">
+<title>mcp_da&#45;&gt;mcp_a</title>
+<path fill="none" stroke="#5480b0" stroke-width="1.25" d="M635,-611.76C635,-598.52 635,-563.38 635,-543.4"/>
+<polygon fill="#5480b0" stroke="#5480b0" stroke-width="1.25" points="637.62,-543.5 635,-536 632.37,-543.5 637.62,-543.5"/>
+</g>
+<!-- pagina_da&#45;&gt;pagina_1 -->
+<g id="edge3" class="edge">
+<title>pagina_da&#45;&gt;pagina_1</title>
+<path fill="none" stroke="#5480b0" stroke-width="1.25" d="M345,-611.82C345,-598.67 345,-565 345,-565"/>
+</g>
+<!-- archivi_da&#45;&gt;archivi_a -->
+<g id="edge6" class="edge">
+<title>archivi_da&#45;&gt;archivi_a</title>
+<path fill="none" stroke="#3d867d" stroke-width="1.25" d="M70,-505.03C70,-521.79 70,-576.2 70,-602.5"/>
+<polygon fill="#3d867d" stroke="#3d867d" stroke-width="1.25" points="67.37,-602.47 70,-609.97 72.62,-602.47 67.37,-602.47"/>
+</g>
+<!-- sonde_da&#45;&gt;sonde_a -->
+<g id="edge7" class="edge">
+<title>sonde_da&#45;&gt;sonde_a</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M265.12,-433C287.3,-433 375.6,-433 410.6,-433"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.25" points="410.55,-435.63 418.05,-433 410.55,-430.38 410.55,-435.63"/>
+</g>
+<!-- push_da&#45;&gt;push_1 -->
+<g id="edge8" class="edge">
+<title>push_da&#45;&gt;push_1</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M720.1,-505C739.14,-505 805,-505 805,-505"/>
+</g>
+<!-- indirizzi_da&#45;&gt;indirizzi_1 -->
+<g id="edge11" class="edge">
+<title>indirizzi_da&#45;&gt;indirizzi_1</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M719.94,-457C743.68,-457 845,-457 845,-457"/>
+</g>
+<!-- email_da&#45;&gt;email_1 -->
+<g id="edge14" class="edge">
+<title>email_da&#45;&gt;email_1</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M720.1,-409C739.14,-409 805,-409 805,-409"/>
+</g>
+<!-- oscuramento_da&#45;&gt;oscuramento_1 -->
+<g id="edge17" class="edge">
+<title>oscuramento_da&#45;&gt;oscuramento_1</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M720.23,-361C731.07,-361 755,-361 755,-361"/>
+</g>
+<!-- documento_da&#45;&gt;documento_1 -->
+<g id="edge20" class="edge">
+<title>documento_da&#45;&gt;documento_1</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M419.75,-363C401.95,-363 345,-363 345,-363"/>
+</g>
+<!-- dbWeb_da&#45;&gt;dbWeb_1 -->
+<g id="edge23" class="edge">
+<title>dbWeb_da&#45;&gt;dbWeb_1</title>
+<path fill="none" stroke="#3d867d" stroke-width="1.25" d="M449,-332.08C449,-302.82 449,-153 449,-153"/>
+</g>
+<!-- inoltro_da&#45;&gt;inoltro_a -->
+<g id="edge26" class="edge">
+<title>inoltro_da&#45;&gt;inoltro_a</title>
+<path fill="none" stroke="#5480b0" stroke-width="1.25" d="M504,-331.83C504,-303.73 504,-168.88 504,-124.32"/>
+<polygon fill="#5480b0" stroke="#5480b0" stroke-width="1.25" points="506.62,-124.45 504,-116.95 501.37,-124.45 506.62,-124.45"/>
+</g>
+<!-- utenze_da&#45;&gt;utenze_a -->
+<g id="edge27" class="edge">
+<title>utenze_da&#45;&gt;utenze_a</title>
+<path fill="none" stroke="#5480b0" stroke-width="1.25" d="M644,-115.17C644,-143.28 644,-278.12 644,-322.68"/>
+<polygon fill="#5480b0" stroke="#5480b0" stroke-width="1.25" points="641.37,-322.55 644,-330.05 646.62,-322.55 641.37,-322.55"/>
+</g>
+<!-- eventiWeb_da&#45;&gt;eventiWeb_1 -->
+<g id="edge28" class="edge">
+<title>eventiWeb_da&#45;&gt;eventiWeb_1</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M696,-322.64C696,-278.85 696,-150 696,-150"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.25" points="693.37,-322.61 696,-330.11 698.62,-322.61 693.37,-322.61"/>
+</g>
+<!-- dbServizio_da&#45;&gt;dbServizio_a -->
+<g id="edge31" class="edge">
+<title>dbServizio_da&#45;&gt;dbServizio_a</title>
+<path fill="none" stroke="#3d867d" stroke-width="1.25" d="M419.88,-55C397.7,-55 309.4,-55 274.4,-55"/>
+<polygon fill="#3d867d" stroke="#3d867d" stroke-width="1.25" points="274.45,-52.38 266.95,-55 274.45,-57.63 274.45,-52.38"/>
+</g>
+<!-- eventiServizio_da&#45;&gt;eventiServizio_a -->
+<g id="edge32" class="edge">
+<title>eventiServizio_da&#45;&gt;eventiServizio_a</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M729.32,-55C763.04,-55 847.13,-55 880.77,-55"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.25" points="729.58,-52.38 722.08,-55 729.58,-57.63 729.58,-52.38"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.25" points="880.39,-57.63 887.89,-55 880.39,-52.38 880.39,-57.63"/>
+</g>
+<!-- pagina_1&#45;&gt;pagina_2 -->
+<g id="edge4" class="edge">
+<title>pagina_1&#45;&gt;pagina_2</title>
+<path fill="none" stroke="#5480b0" stroke-width="1.25" d="M345,-565C345,-565 215,-565 215,-565"/>
+</g>
+<!-- pagina_2&#45;&gt;pagina_a -->
+<g id="edge5" class="edge">
+<title>pagina_2&#45;&gt;pagina_a</title>
+<path fill="none" stroke="#5480b0" stroke-width="1.25" d="M215,-565C215,-565 215,-533.56 215,-514.41"/>
+<polygon fill="#5480b0" stroke="#5480b0" stroke-width="1.25" points="217.62,-514.49 215,-506.99 212.37,-514.49 217.62,-514.49"/>
+</g>
+<!-- push_1&#45;&gt;push_2 -->
+<g id="edge9" class="edge">
+<title>push_1&#45;&gt;push_2</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M805,-505C805,-505 805,-665 805,-665"/>
+</g>
+<!-- push_2&#45;&gt;push_a -->
+<g id="edge10" class="edge">
+<title>push_2&#45;&gt;push_a</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M805,-665C805,-665 855.43,-665 880.79,-665"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.25" points="880.51,-667.63 888.01,-665 880.51,-662.38 880.51,-667.63"/>
+</g>
+<!-- indirizzi_1&#45;&gt;indirizzi_2 -->
+<g id="edge12" class="edge">
+<title>indirizzi_1&#45;&gt;indirizzi_2</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M845,-457C845,-457 845,-522 845,-522"/>
+</g>
+<!-- indirizzi_2&#45;&gt;indirizzi_a -->
+<g id="edge13" class="edge">
+<title>indirizzi_2&#45;&gt;indirizzi_a</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M845,-522C845,-522 865.96,-522 880.74,-522"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.25" points="880.63,-524.63 888.13,-522 880.63,-519.38 880.63,-524.63"/>
+</g>
+<!-- email_1&#45;&gt;email_2 -->
+<g id="edge15" class="edge">
+<title>email_1&#45;&gt;email_2</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M805,-409C805,-409 805,-379 805,-379"/>
+</g>
+<!-- email_2&#45;&gt;email_a -->
+<g id="edge16" class="edge">
+<title>email_2&#45;&gt;email_a</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M805,-379C805,-379 855.43,-379 880.79,-379"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.25" points="880.51,-381.63 888.01,-379 880.51,-376.38 880.51,-381.63"/>
+</g>
+<!-- oscuramento_1&#45;&gt;oscuramento_2 -->
+<g id="edge18" class="edge">
+<title>oscuramento_1&#45;&gt;oscuramento_2</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M755,-361C755,-361 755,-236 755,-236"/>
+</g>
+<!-- oscuramento_2&#45;&gt;oscuramento_a -->
+<g id="edge19" class="edge">
+<title>oscuramento_2&#45;&gt;oscuramento_a</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M755,-236C755,-236 845.41,-236 880.92,-236"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.25" points="880.63,-238.63 888.12,-236 880.62,-233.38 880.63,-238.63"/>
+</g>
+<!-- dbWeb_1&#45;&gt;dbWeb_2 -->
+<g id="edge24" class="edge">
+<title>dbWeb_1&#45;&gt;dbWeb_2</title>
+<path fill="none" stroke="#3d867d" stroke-width="1.25" d="M449,-153C449,-153 130,-153 130,-153"/>
+</g>
+<!-- dbWeb_2&#45;&gt;dbWeb_a -->
+<g id="edge25" class="edge">
+<title>dbWeb_2&#45;&gt;dbWeb_a</title>
+<path fill="none" stroke="#3d867d" stroke-width="1.25" d="M130,-153C130,-153 130,-136.66 130,-124.13"/>
+<polygon fill="#3d867d" stroke="#3d867d" stroke-width="1.25" points="132.62,-124.33 130,-116.83 127.37,-124.33 132.62,-124.33"/>
+</g>
+<!-- documento_1&#45;&gt;documento_2 -->
+<g id="edge21" class="edge">
+<title>documento_1&#45;&gt;documento_2</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M345,-363C345,-363 345,-238 345,-238"/>
+</g>
+<!-- documento_2&#45;&gt;documento_a -->
+<g id="edge22" class="edge">
+<title>documento_2&#45;&gt;documento_a</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M345,-238C345,-238 298.65,-238 274.4,-238"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.25" points="274.45,-235.38 266.95,-238 274.45,-240.63 274.45,-235.38"/>
+</g>
+<!-- eventiWeb_1&#45;&gt;eventiWeb_2 -->
+<g id="edge29" class="edge">
+<title>eventiWeb_1&#45;&gt;eventiWeb_2</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M696,-150C696,-150 1015,-150 1015,-150"/>
+</g>
+<!-- eventiWeb_2&#45;&gt;eventiWeb_a -->
+<g id="edge30" class="edge">
+<title>eventiWeb_2&#45;&gt;eventiWeb_a</title>
+<path fill="none" stroke="#64748b" stroke-width="1.25" d="M1015,-150C1015,-150 1015,-135.97 1015,-124.53"/>
+<polygon fill="#64748b" stroke="#64748b" stroke-width="1.25" points="1017.62,-124.62 1015,-117.12 1012.37,-124.62 1017.62,-124.62"/>
+</g>
+</g>
+</svg>

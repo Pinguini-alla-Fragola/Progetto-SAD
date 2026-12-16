@@ -1,7 +1,7 @@
 /*
  * #368 · Collaudo black box dell'interfaccia della scheda trimestrale (storie #58 e #57, collauda #363-#366).
  *
- * Fonte degli attesi: docs/requirements/regole-funzionali.md, «Comunicazioni e monitoraggio», e i criteri del task.
+ * Fonte degli attesi: docs/altro/regole-funzionali.md, «Comunicazioni e monitoraggio», e i criteri del task.
  * I moduli reali girano su un DOM minimo (supporto/dom-finto.mjs); fetch è un server finto che registra ogni chiamata.
  * La pagina finta ricalca il frammento scheda-trimestrale.html e il quadro di banco/dashboard.html: ogni aggancio che
  * usa (id, name, data-*) viene cercato nei template reali. L'utente finto compie solo azioni possibili: non scrive in

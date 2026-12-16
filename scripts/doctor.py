@@ -17,6 +17,7 @@ import terminale
 
 RADICE = Path(__file__).resolve().parents[1]
 PORTA_PICUS = 8080
+PORTA_STATO = 8090
 PORTA_MAILPIT = 8025
 GIB = 1024 ** 3
 SPAZIO_DOCKER_CONSIGLIATO_GIB = 10
@@ -52,6 +53,7 @@ class ConfigurazioneCompose:
             comando += ["-f", "docker-compose.demo.yml", "-p", "picus-demo-coordinamento"]
         if self.mailpit:
             comando += ["-f", "docker-compose.mailpit.yml"]
+        comando += ["-f", "docker-compose.stato.yml", "-f", "docker-compose.stato-locale.yml"]
         if self.oscuramento:
             comando += ["--profile", "oscuramento"]
         return comando
@@ -315,7 +317,7 @@ def chiave_impronte_valida(chiave):
 
 
 def controlli_variabili(configurazione, compose_configurata):
-    """Controlla le chiavi configurate anche in demo e richiede valori stabili in esercizio."""
+    """In demo controlla la password del Banco e le chiavi degli assistenti solo se impostate."""
     if not compose_configurata:
         return []
     variabili = variabili_webapp(configurazione)
@@ -327,6 +329,13 @@ def controlli_variabili(configurazione, compose_configurata):
     def valore(nome):
         return variabili.get(nome) or ""
 
+    nome_password = "PICUS_IMPOSTAZIONI_PASSWORD"
+    password = valore(nome_password)
+    controllo_password = (
+        nome_password, password_impostazioni_valida(password),
+        f"Imposta in .env una password per le impostazioni del Banco di almeno {PASSWORD_IMPOSTAZIONI_MIN_CARATTERI} "
+        f"caratteri e al massimo {PASSWORD_IMPOSTAZIONI_MAX_BYTE} byte UTF-8. Non può contenere solo spazi.",
+    )
     nome = "PICUS_AGENTI_CHIAVE_PSEUDONIMI"
     chiave = valore(nome).strip()
     controllo_chiave = (nome, len(chiave.encode("utf-8")) >= 32,
@@ -337,7 +346,8 @@ def controlli_variabili(configurazione, compose_configurata):
                        "Imposta in .env una chiave stabile di almeno 32 byte per la firma dei token degli assistenti, "
                        "per esempio da openssl rand -base64 32.")
     if configurazione.demo:
-        return [c for c, valorizzata in ((controllo_chiave, chiave), (controllo_firma, chiave_firma)) if valorizzata]
+        controlli = ((controllo_password, password), (controllo_chiave, chiave), (controllo_firma, chiave_firma))
+        return [controllo for controllo, valorizzata in controlli if valorizzata]
 
     indirizzo = valore("PICUS_APP_BASE_URL").strip()
     return [
@@ -345,9 +355,7 @@ def controlli_variabili(configurazione, compose_configurata):
          "Imposta in .env l'indirizzo pubblico in https://: lo usano i link delle email e le passkey."),
         ("PICUS_MAIL_FROM", not valore("PICUS_MAIL_HOST").strip() or bool(valore("PICUS_MAIL_FROM").strip()),
          "Con PICUS_MAIL_HOST impostato, imposta in .env un mittente del tuo dominio."),
-        ("PICUS_IMPOSTAZIONI_PASSWORD", password_impostazioni_valida(valore("PICUS_IMPOSTAZIONI_PASSWORD")),
-         f"Imposta in .env la password delle impostazioni del Banco: almeno {PASSWORD_IMPOSTAZIONI_MIN_CARATTERI} "
-         f"caratteri e al massimo {PASSWORD_IMPOSTAZIONI_MAX_BYTE} byte, altrimenti l'applicazione non si avvia."),
+        controllo_password,
         controllo_chiave,
         controllo_firma,
         ("PICUS_OSCURAMENTO_CHIAVE_IMPRONTE", chiave_impronte_valida(valore("PICUS_OSCURAMENTO_CHIAVE_IMPRONTE")),
@@ -383,6 +391,7 @@ def controlla(configurazione, *, solo_avvio=False):
     esiti.extend(esiti_compose)
     esiti.extend(controlli_variabili(configurazione, esiti_compose[-1][1]))
     esiti.append(esito_porta(configurazione, "picus-webapp", 8080, PORTA_PICUS, compose_pronto))
+    esiti.append(esito_porta(configurazione, "picus-stato", 8090, PORTA_STATO, compose_pronto))
     if configurazione.mailpit:
         esiti.append(esito_porta(configurazione, "mailpit", 8025, PORTA_MAILPIT, compose_pronto))
     stampa_esiti(esiti)

@@ -1,0 +1,15 @@
+# Solo per il launcher locale, insieme a docker-compose.yml e docker-compose.stato.yml.
+# Senza reverse proxy il browser raggiunge le due applicazioni su porte diverse.
+services:
+  picus-webapp:
+    environment:
+      PICUS_STATO_URL: "${PICUS_STATO_URL:-http://localhost:8090/stato/}"
+
+  picus-stato:
+    environment:
+      STATO_URL_ACCESSO: "${STATO_URL_ACCESSO:-http://localhost:8080/login}"
+    # Evita di misurare la webapp mentre si avvia. Se fallisce, il monitor può comunque partire.
+    depends_on:
+      picus-webapp:
+        condition: service_healthy
+        required: false

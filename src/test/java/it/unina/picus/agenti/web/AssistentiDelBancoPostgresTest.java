@@ -30,7 +30,7 @@ import it.unina.picus.shared.SessioneDiProva;
 /**
  * Il Banco decide chi collega un assistente e vede chi l'ha fatto: tentativi di assistenti non ammessi da ammettere o
  * ignorare, assistenti ammessi accesi e spenti, elenco dei collegamenti con ricerca e «Scollega», scelta di dove si
- * confermano le azioni. OPT e operatori non leggono e non cambiano niente di tutto questo (QS-17, QS-19).
+ * confermano le azioni. OPT e operatori non leggono e non cambiano niente di tutto questo (QS-8C, QS-8E).
  */
 @IntegrazionePostgresql
 @DisplayName("Assistenti AI: decisioni e collegamenti visti dal Banco")

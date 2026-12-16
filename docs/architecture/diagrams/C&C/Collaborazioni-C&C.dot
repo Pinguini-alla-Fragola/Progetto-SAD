@@ -1,0 +1,160 @@
+digraph CC03 {
+  // Coordinate in punti. I vertici senza simbolo fissano le pieghe dei connettori.
+  graph [
+    layout=neato, inputscale=72, overlap=true, splines=line,
+    outputorder=nodesfirst, bgcolor="#FFFFFF", dpi=140, pad=0.20,
+    labelloc=t, fontname=Arial, fontcolor="#172B3A", fontsize=18,
+    label=<<B>PICUS · Componenti e connettori</B><BR/><FONT POINT-SIZE="14">CC-03 · Collaborazioni tra componenti applicativi</FONT>>
+  ]
+  node [
+    pin=true, shape=box, style=filled, fixedsize=true, fontname=Arial,
+    fontsize=13, penwidth=1.15, color="#7C9BB9", fontcolor="#183957"
+  ]
+  margine [pos="590,740!", width=0, height=0, style=invis, label=""]
+  JVM [pos="590,357!", width=16.25, height=10.2222, label="", fillcolor="#F7FAFE"]
+  Richieste [pos="165,534!", shape=component, width=3.3889, height=1.4722,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Richieste · M3</B><BR/>Pratiche, contatti e accordi>]
+  Catalogo [pos="590,534!", shape=component, width=3.3889, height=1.4722,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Catalogo · M2</B><BR/>Misure, territori e offerte>]
+  Utenze [pos="1015,534!", shape=component, width=3.3889, height=1.4722,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Utenze · M1</B><BR/>Account e profili>]
+  Comunicazioni [pos="590,312!", shape=component, width=3.3889, height=1.5278,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Comunicazioni · M4</B><BR/>Messaggi, allegati e avvisi>]
+  Registro [pos="1015,312!", shape=component, width=2.5833, height=1.3611,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Registro · M7</B><BR/>Operazioni tracciate>]
+  RendicontazioneRemota [pos="165,100!", shape=component, width=3.3889, height=1.4722,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Rendicontazione remota · M6</B><BR/>Inoltro al servizio separato>]
+  Aggiornamenti [pos="590,100!", shape=component, width=3.3889, height=1.4722,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Aggiornamenti (SSE) · M8</B><BR/>Segnali SSE verso i client>]
+  Monitoraggio [pos="1015,100!", shape=component, width=3.3889, height=1.4722,
+    fillcolor="#EDF5F0", color="#568573", fontcolor="#1A4A3C", label=<<B>Monitoraggio · M5</B><BR/>Schede e rettifiche>]
+
+  // Etichette dei collegamenti
+  node [shape=plaintext, fixedsize=false, width=0, height=0, style="", margin=0, fontsize=12, fontcolor="#334155"]
+  TitoloJVM [pos="155,700!", fontsize=14, fontcolor="#183957", label=<<B>Webapp PICUS · Un processo JVM</B>>]
+  identita_testo [pos="590,636!", label="Account e conservazione"]
+  revoca_testo [pos="590,683!", label="Evento UtenzaRevocata"]
+  offerte_testo [pos="378,551!", label="Misure e offerte"]
+  profili_testo [pos="802,571!", label="Profili"]
+  riferimenti_testo [pos="802,525!", label="Verifica riferimenti"]
+  avvisi_testo [pos="329,352!", label="Avvisi operativi"]
+  destinatari_testo [pos="327,303!", label="Verifica destinatari"]
+  misure_testo [pos="537,427!", label="Nomi delle misure"]
+  recapiti_testo [pos="775,348!", label="Destinatari e recapiti"]
+  nomi_testo [pos="1036,423!", label="Nomi"]
+  operatori_testo [pos="1090,214!", label="Operatori attivi"]
+  eventi_testo [pos="348,225!", label="Trimestre completato o riaperto"]
+  completezza_testo [pos="760,222!", label="Ultima scheda del trimestre"]
+  segnali_testo [pos="612,188!", label="Avvisi"]
+  regole_testo [pos="377,116!", label="Schede e regole"]
+  rettifiche_testo [pos="802,116!", label="Schede e regole"]
+  segnalazioni_testo [pos="840,170!", label="Segnalazioni"]
+  eventiAccount_testo [pos="900,8!", label="Evento UtenzaRevocata"]
+
+  // Porte sui bordi dei componenti
+  node [shape=box, fixedsize=true, style=filled, width=0.13, height=0.13, label="", color="#334155", fillcolor="#FFFFFF"]
+  identita_da [pos="219,587!"]
+  identita_a [pos="961,587!"]
+  revoca_da [pos="1066,587!"]
+  revoca_a [pos="114,587!"]
+  offerte_da [pos="287,534!"]
+  offerte_a [pos="468,534!"]
+  profili_da [pos="712,555!"]
+  profili_a [pos="893,555!"]
+  riferimenti_da [pos="893,509!"]
+  riferimenti_a [pos="712,509!"]
+  avvisi_da [pos="198,481!"]
+  avvisi_a [pos="468,335!"]
+  destinatari_da [pos="468,287!"]
+  destinatari_a [pos="134,481!"]
+  misure_da [pos="590,367!"]
+  misure_a [pos="590,481!"]
+  recapiti_da [pos="712,335!"]
+  recapiti_a [pos="947,481!"]
+  nomi_da [pos="1015,361!"]
+  nomi_a [pos="1015,481!"]
+  operatori_da [pos="1070,153!"]
+  operatori_a [pos="1090,481!"]
+  eventi_da [pos="165,153!"]
+  eventi_a [pos="521,257!"]
+  completezza_da [pos="947,153!"]
+  completezza_a [pos="659,257!"]
+  segnali_da [pos="590,257!"]
+  segnali_a [pos="590,153!"]
+  regole_da [pos="287,100!"]
+  regole_a [pos="468,100!"]
+  rettifiche_da [pos="893,100!"]
+  rettifiche_a [pos="712,100!"]
+  segnalazioni_da [pos="922,285!"]
+  segnalazioni_a [pos="712,135!"]
+  eventiAccount_da [pos="1137,560!"]
+  eventiAccount_a [pos="650,47!"]
+
+  // Pieghe ad angolo retto
+  node [shape=point, style=invis, width=0, height=0, label=""]
+  identita_1 [pos="219,621!"]
+  identita_2 [pos="961,621!"]
+  revoca_1 [pos="1066,667!"]
+  revoca_2 [pos="114,667!"]
+  avvisi_1 [pos="198,335!"]
+  destinatari_1 [pos="134,287!"]
+  recapiti_1 [pos="837,335!"]
+  recapiti_2 [pos="837,426!"]
+  recapiti_3 [pos="947,426!"]
+  operatori_1 [pos="1070,187!"]
+  operatori_2 [pos="1137,187!"]
+  operatori_3 [pos="1137,435!"]
+  operatori_4 [pos="1090,435!"]
+  eventi_1 [pos="165,208!"]
+  eventi_2 [pos="521,208!"]
+  completezza_1 [pos="947,208!"]
+  completezza_2 [pos="659,208!"]
+  segnalazioni_1 [pos="880,285!"]
+  segnalazioni_2 [pos="880,135!"]
+  eventiAccount_1 [pos="1160,560!"]
+  eventiAccount_2 [pos="1160,22!"]
+  eventiAccount_3 [pos="650,22!"]
+
+  // Connettori
+  edge [color="#64748B", penwidth=1.25, arrowsize=0.75]
+  identita_da -> identita_1 [arrowhead=none, headclip=false]
+  identita_1 -> identita_2 [arrowhead=none, headclip=false, tailclip=false]
+  identita_2 -> identita_a [tailclip=false]
+  revoca_da -> revoca_1 [arrowhead=none, headclip=false, style=dashed]
+  revoca_1 -> revoca_2 [arrowhead=none, headclip=false, tailclip=false, style=dashed]
+  revoca_2 -> revoca_a [tailclip=false, style=dashed]
+  offerte_da -> offerte_a
+  profili_da -> profili_a
+  riferimenti_da -> riferimenti_a
+  avvisi_da -> avvisi_1 [arrowhead=none, headclip=false]
+  avvisi_1 -> avvisi_a [tailclip=false]
+  destinatari_da -> destinatari_1 [arrowhead=none, headclip=false]
+  destinatari_1 -> destinatari_a [tailclip=false]
+  misure_da -> misure_a
+  recapiti_da -> recapiti_1 [arrowhead=none, headclip=false]
+  recapiti_1 -> recapiti_2 [arrowhead=none, headclip=false, tailclip=false]
+  recapiti_2 -> recapiti_3 [arrowhead=none, headclip=false, tailclip=false]
+  recapiti_3 -> recapiti_a [tailclip=false]
+  nomi_da -> nomi_a
+  operatori_da -> operatori_1 [arrowhead=none, headclip=false]
+  operatori_1 -> operatori_2 [arrowhead=none, headclip=false, tailclip=false]
+  operatori_2 -> operatori_3 [arrowhead=none, headclip=false, tailclip=false]
+  operatori_3 -> operatori_4 [arrowhead=none, headclip=false, tailclip=false]
+  operatori_4 -> operatori_a [tailclip=false]
+  eventi_da -> eventi_1 [arrowhead=none, headclip=false]
+  eventi_1 -> eventi_2 [arrowhead=none, headclip=false, tailclip=false]
+  eventi_2 -> eventi_a [tailclip=false]
+  completezza_da -> completezza_1 [arrowhead=none, headclip=false]
+  completezza_1 -> completezza_2 [arrowhead=none, headclip=false, tailclip=false]
+  completezza_2 -> completezza_a [tailclip=false]
+  segnali_da -> segnali_a
+  regole_da -> regole_a
+  rettifiche_da -> rettifiche_a
+  segnalazioni_da -> segnalazioni_1 [arrowhead=none, headclip=false]
+  segnalazioni_1 -> segnalazioni_2 [arrowhead=none, headclip=false, tailclip=false]
+  segnalazioni_2 -> segnalazioni_a [tailclip=false]
+  eventiAccount_da -> eventiAccount_1 [arrowhead=none, headclip=false, style=dashed]
+  eventiAccount_1 -> eventiAccount_2 [arrowhead=none, headclip=false, tailclip=false, style=dashed]
+  eventiAccount_2 -> eventiAccount_3 [arrowhead=none, headclip=false, tailclip=false, style=dashed]
+  eventiAccount_3 -> eventiAccount_a [tailclip=false, style=dashed]
+}

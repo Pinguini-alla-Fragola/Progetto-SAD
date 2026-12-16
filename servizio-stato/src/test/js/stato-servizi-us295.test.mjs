@@ -1,7 +1,7 @@
 /**
  * #295 · Ciò che vede l'utente nella pagina di stato per ciascuno stato di stato.json: etichetta testuale di ogni
  * servizio (non solo colore), riepilogo, orario dell'ultima rilevazione e «Stato non aggiornato» con rilevazione
- * scaduta o mancante. I dati seguono il contratto di docs/pagina-stato-servizi.md con i servizi di
+ * scaduta o mancante. I dati seguono il contratto di docs/altro/pagina-stato-servizi.md con i servizi di
  * application.yml (picus, rendicontazione, oscuratore). Gli ultimi due casi avviano la pagina sul markup reale di
  * index.html. Le frasi del riepilogo sono libere: si verificano il tipo di stato esposto dalla pagina e, dove la storia
  * lo chiede, la funzione nominata. Fa eccezione «Stato non aggiornato», testo prescritto dal CA-4.

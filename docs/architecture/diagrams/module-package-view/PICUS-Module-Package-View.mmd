@@ -6,110 +6,204 @@ config:
   theme: base
   themeVariables:
     fontFamily: "Arial"
-    fontSize: "15px"
+    fontSize: "13px"
     lineColor: "#64748B"
     edgeLabelBackground: "#FFFFFF"
   elk:
     mergeEdges: false
     nodePlacementStrategy: BRANDES_KOEPF
     nodePlacementAlignment: BALANCED
+    layeringStrategy: LONGEST_PATH
   flowchart:
     curve: linear
-    nodeSpacing: 22
+    nodeSpacing: 30
     rankSpacing: 62
-    padding: 12
+    padding: 20
     wrappingWidth: 240
     subGraphTitleMargin:
-      top: 8
-      bottom: 18
+      top: 4
+      bottom: 8
 ---
 flowchart TB
     accTitle: PICUS - Module&Package View
-    accDescr: I cinque moduli sono package annidati sotto it.unina.picus. Ciascuno contiene web, api e interno. La struttura riprende src/main/java di main. Le dipendenze import sono presenti nei sorgenti Java; use indica le collaborazioni architetturali previste. Tutte passano per api. shared contiene componenti tecnici condivisi.
+    accDescr: Package della webapp PICUS. Le cartelle rappresentano i package Java e le frecce un insieme di import tra moduli, ciascuno verso l’API pubblica del destinatario. Monitoraggio risponde in locale. In modalità remota rendicontazioneremota inoltra le richieste al servizio separato e fornisce le letture del monitoraggio. Agenti espone gli strumenti degli assistenti AI e legge i dati con le API degli altri moduli. I moduli inviano segnali tramite aggiornamenti e usano i tipi di utenze.api per l’identità.
 
-    %% Il contenimento indica la gerarchia Java, non una dipendenza.
-    %% I nodi folder richiedono Mermaid 11.17 o successivo.
-    subgraph PICUS["«package» <b>it.unina.picus</b>"]
+    %% Il contenimento indica la gerarchia Java. Per ogni modulo sono mostrati i package principali.
+    subgraph PICUS["«package» <b>it.unina.picus</b> · frecce tratteggiate: «import» verso l’API del modulo"]
         direction TB
 
-        subgraph M3["<b>richieste</b> · M3<br/>Richieste e appuntamenti"]
-            direction LR
-            R_WEB@{ shape: folder, label: "<b>web</b><br/>Controller MVC" }
-            R_API@{ shape: folder, label: "<b>api</b><br/>RichiesteApi · DTO" }
-            subgraph R_INT["«package» <b>interno</b>"]
+            subgraph AG["<b>agenti</b> · M9 · Assistenti AI ed endpoint MCP"]
                 direction LR
-                R_APP@{ shape: folder, label: "<b>applicazione</b><br/>Casi d’uso" }
-                R_DOM@{ shape: folder, label: "<b>dominio</b><br/>Regole e stati" }
-                R_PERS@{ shape: folder, label: "<b>persistenza</b><br/>Mappature JPA" }
-                R_APP ~~~ R_DOM ~~~ R_PERS
+                A_WEB@{ shape: folder, label: "<b>web</b>" }
+                subgraph A_INT["«package» <b>interno</b>"]
+                    direction LR
+                    A_APP@{ shape: folder, label: "<b>applicazione</b>" }
+                    A_DOM@{ shape: folder, label: "<b>dominio</b>" }
+                    A_PERS@{ shape: folder, label: "<b>persistenza</b>" }
+                    A_APP ~~~ A_DOM ~~~ A_PERS
+                end
+                A_WEB ~~~ A_INT
             end
-            R_WEB ~~~ R_API ~~~ R_INT
-        end
 
-        subgraph M5["<b>monitoraggio</b> · M5<br/>Schede trimestrali"]
-            direction LR
-            T_WEB@{ shape: folder, label: "<b>web</b><br/>Controller MVC" }
-            T_INT@{ shape: folder, label: "<b>interno</b><br/>Implementazione" }
-            T_WEB ~~~ T_INT
-        end
-
-        subgraph M4["<b>comunicazioni</b> · M4<br/>Comunicazioni e notifiche"]
-            direction LR
-            C_WEB@{ shape: folder, label: "<b>web</b><br/>Controller MVC" }
-            C_API@{ shape: folder, label: "<b>api</b><br/>ComunicazioniApi · DTO" }
-            C_INT@{ shape: folder, label: "<b>interno</b><br/>Implementazione" }
-            C_WEB ~~~ C_API ~~~ C_INT
-        end
-
-        subgraph M2["<b>catalogo</b> · M2<br/>Misure e offerta territoriale"]
-            direction LR
-            K_WEB@{ shape: folder, label: "<b>web</b><br/>Controller MVC" }
-            K_API@{ shape: folder, label: "<b>api</b><br/>CatalogoApi · DTO" }
-            subgraph K_INT["«package» <b>interno</b>"]
-                K_PERS@{ shape: folder, label: "<b>persistenza</b><br/>Mappature JPA" }
+            subgraph REM["<b>rendicontazioneremota</b> · M6 · Inoltro al servizio separato"]
+                direction LR
+                D_WEB@{ shape: folder, label: "<b>web</b>" }
+                subgraph D_INT["«package» <b>interno</b>"]
+                    direction LR
+                    D_APP@{ shape: folder, label: "<b>applicazione</b>" }
+                    D_DOM@{ shape: folder, label: "<b>dominio</b>" }
+                    D_PERS@{ shape: folder, label: "<b>persistenza</b>" }
+                    D_APP ~~~ D_DOM ~~~ D_PERS
+                end
+                D_WEB ~~~ D_INT
             end
-            K_WEB ~~~ K_API ~~~ K_INT
-        end
 
-        subgraph M1["<b>utenze</b> · M1<br/>Account, profili e autorizzazioni"]
-            direction LR
-            U_WEB@{ shape: folder, label: "<b>web</b><br/>Controller MVC" }
-            U_API@{ shape: folder, label: "<b>api</b><br/>UtenzeApi · DTO" }
-            subgraph U_INT["«package» <b>interno</b>"]
-                U_PERS@{ shape: folder, label: "<b>persistenza</b><br/>Mappature JPA" }
+            subgraph M3["<b>richieste</b> · M3 · Richieste e appuntamenti"]
+                direction LR
+                R_WEB@{ shape: folder, label: "<b>web</b>" }
+                R_API@{ shape: folder, label: "<b>api</b>" }
+                subgraph R_INT["«package» <b>interno</b>"]
+                    direction LR
+                    R_APP@{ shape: folder, label: "<b>applicazione</b>" }
+                    R_DOM@{ shape: folder, label: "<b>dominio</b>" }
+                    R_PERS@{ shape: folder, label: "<b>persistenza</b>" }
+                    R_APP ~~~ R_DOM ~~~ R_PERS
+                end
+                R_WEB ~~~ R_API ~~~ R_INT
             end
-            U_WEB ~~~ U_API ~~~ U_INT
-        end
 
-        SHARED@{ shape: folder, label: "<b>shared</b><br/>Componenti tecnici condivisi" }
+            subgraph M5["<b>monitoraggio</b> · M5 · Schede trimestrali locali"]
+                direction LR
+                T_WEB@{ shape: folder, label: "<b>web</b>" }
+                T_API@{ shape: folder, label: "<b>api</b>" }
+                subgraph T_INT["«package» <b>interno</b>"]
+                    direction LR
+                    T_APP@{ shape: folder, label: "<b>applicazione</b>" }
+                    T_DOM@{ shape: folder, label: "<b>dominio</b>" }
+                    T_PERS@{ shape: folder, label: "<b>persistenza</b>" }
+                    T_APP ~~~ T_DOM ~~~ T_PERS
+                end
+                T_WEB ~~~ T_API ~~~ T_INT
+            end
 
-        %% Dipendenze della vista a regime: A usa B.api.
-        %% Nessuna freccia attraversa i package interni dei moduli.
-        M3 -. "«use»<br/>ComunicazioniApi" .-> M4
-        M3 -. "«import»<br/>CatalogoApi" .-> M2
-        M5 -. "«use»<br/>NotificheMonitoraggioApi" .-> M4
-        M4 -. "«import»<br/>UtenzeApi" .-> M1
-        M2 -. "«import»<br/>UtenzeApi" .-> M1
-        M3 -. "«import»<br/>UtenzeApi" .-> M1
-        M5 -. "«import»<br/>UtenzeApi" .-> M1
+            subgraph REG["<b>registro</b> · M7 · Registro delle operazioni"]
+                direction LR
+                G_WEB@{ shape: folder, label: "<b>web</b>" }
+                G_API@{ shape: folder, label: "<b>api</b>" }
+                subgraph G_INT["«package» <b>interno</b>"]
+                    direction LR
+                    G_APP@{ shape: folder, label: "<b>applicazione</b>" }
+                    G_DOM@{ shape: folder, label: "<b>dominio</b>" }
+                    G_PERS@{ shape: folder, label: "<b>persistenza</b>" }
+                    G_APP ~~~ G_DOM ~~~ G_PERS
+                end
+                G_WEB ~~~ G_API ~~~ G_INT
+            end
 
-        %% Solo layout: shared affianca utenze, senza dipendenze applicative.
-        M2 ~~~ SHARED
+            subgraph M4["<b>comunicazioni</b> · M4 · Comunicazioni e notifiche"]
+                direction LR
+                C_WEB@{ shape: folder, label: "<b>web</b>" }
+                C_API@{ shape: folder, label: "<b>api</b>" }
+                subgraph C_INT["«package» <b>interno</b>"]
+                    direction LR
+                    C_APP@{ shape: folder, label: "<b>applicazione</b>" }
+                    C_DOM@{ shape: folder, label: "<b>dominio</b>" }
+                    C_PERS@{ shape: folder, label: "<b>persistenza</b>" }
+                    C_APP ~~~ C_DOM ~~~ C_PERS
+                end
+                C_WEB ~~~ C_API ~~~ C_INT
+            end
+
+            subgraph SSE["<b>aggiornamenti</b> (SSE) · M8 · Segnali in tempo reale"]
+                direction LR
+                S_WEB@{ shape: folder, label: "<b>web</b>" }
+                S_API@{ shape: folder, label: "<b>api</b>" }
+                subgraph S_INT["«package» <b>interno</b>"]
+                    direction LR
+                    S_APP@{ shape: folder, label: "<b>applicazione</b>" }
+                end
+                S_WEB ~~~ S_API ~~~ S_INT
+            end
+
+            subgraph M2["<b>catalogo</b> · M2 · Misure e offerta territoriale"]
+                direction LR
+                K_WEB@{ shape: folder, label: "<b>web</b>" }
+                K_API@{ shape: folder, label: "<b>api</b>" }
+                subgraph K_INT["«package» <b>interno</b>"]
+                    direction LR
+                    K_APP@{ shape: folder, label: "<b>applicazione</b>" }
+                    K_DOM@{ shape: folder, label: "<b>dominio</b>" }
+                    K_PERS@{ shape: folder, label: "<b>persistenza</b>" }
+                    K_APP ~~~ K_DOM ~~~ K_PERS
+                end
+                K_WEB ~~~ K_API ~~~ K_INT
+            end
+
+            subgraph M1["<b>utenze</b> · M1 · Account, profili e autorizzazioni"]
+                direction LR
+                U_WEB@{ shape: folder, label: "<b>web</b>" }
+                U_API@{ shape: folder, label: "<b>api</b>" }
+                subgraph U_INT["«package» <b>interno</b>"]
+                    direction LR
+                    U_APP@{ shape: folder, label: "<b>applicazione</b>" }
+                    U_DOM@{ shape: folder, label: "<b>dominio</b>" }
+                    U_PERS@{ shape: folder, label: "<b>persistenza</b>" }
+                    U_APP ~~~ U_DOM ~~~ U_PERS
+                end
+                U_WEB ~~~ U_API ~~~ U_INT
+            end
+
+            SHARED@{ shape: folder, label: "<b>shared</b><br/>Tipi comuni, outbox<br/>e token di servizio" }
+
+        M1 ~~~ SHARED
+
+        %% Import rappresentativi. Sono omessi quelli ripetuti verso i tipi di
+        %% identità, le segnalazioni SSE e l’infrastruttura condivisa.
+        M3 -. "AvvisiOperativiApi" .-> M4
+        M3 -. "ConsultazioneCatalogoApi" .-> M2
+        M5 -. "NotificheMonitoraggioApi" .-> M4
+        REM -. "NotificheMonitoraggioApi" .-> M4
+        M4 -. "ConsultazioneCatalogoApi" .-> M2
+        M4 -. "RecapitiAccountApi" .-> M1
+        M2 -. "UtenzeApi" .-> M1
+        REG -. "NomiAccountApi" .-> M1
+        REG -. "SegnalazioniApi" .-> SSE
+        SSE -. "UtenzaRevocata" .-> M1
+        M5 -. "UtenzeApi" .-> M1
+        M3 -. "UtenzeApi" .-> M1
+        REM -. "LettureMonitoraggioApi" .-> M5
+        AG -. "ConsultazioneRichiesteApi" .-> M3
+        AG -. "ConsultazioneCatalogoApi" .-> M2
+        AG -. "LettureComunicazioniApi" .-> M4
+        AG -. "LettureMonitoraggioApi" .-> M5
+        AG -. "AnnotazioniApi" .-> REG
+        AG -. "AccessiAssistentiApi" .-> M1
+
     end
 
-    classDef web fill:#E9F2FC,stroke:#5480B0,color:#143C65,stroke-width:1.4px
-    classDef api fill:#E2F1E8,stroke:#568573,color:#1A4A3C,stroke-width:1.6px
-    classDef interno fill:#F1F5F9,stroke:#94A3B8,color:#334155,stroke-width:1.3px
-    class R_WEB,T_WEB,C_WEB,K_WEB,U_WEB web
-    class R_API,C_API,K_API,U_API api
-    class R_APP,R_DOM,R_PERS,T_INT,C_INT,K_PERS,U_PERS,SHARED interno
+    classDef web fill:#E9F2FC,stroke:#5480B0,color:#143C65,stroke-width:1.4px,font-size:12px
+    classDef api fill:#E2F1E8,stroke:#568573,color:#1A4A3C,stroke-width:1.6px,font-size:12px
+    classDef interno fill:#F1F5F9,stroke:#94A3B8,color:#334155,stroke-width:1.3px,font-size:12px
+    class R_WEB,T_WEB,C_WEB,K_WEB,U_WEB,D_WEB,G_WEB,S_WEB,A_WEB web
+    class R_API,C_API,K_API,U_API,S_API,T_API,G_API api
+    class R_APP,R_DOM,R_PERS,T_APP,T_DOM,T_PERS,C_APP,C_DOM,C_PERS,K_APP,K_DOM,K_PERS,U_APP,U_DOM,U_PERS,D_APP,D_DOM,D_PERS,G_APP,G_DOM,G_PERS,S_APP,A_APP,A_DOM,A_PERS,SHARED interno
 
+    style R_INT fill:#FFFFFF,stroke:#94A3B8,stroke-width:1px,color:#334155
+    style T_INT fill:#FFFFFF,stroke:#94A3B8,stroke-width:1px,color:#334155
+    style C_INT fill:#FFFFFF,stroke:#94A3B8,stroke-width:1px,color:#334155
+    style K_INT fill:#FFFFFF,stroke:#94A3B8,stroke-width:1px,color:#334155
+    style U_INT fill:#FFFFFF,stroke:#94A3B8,stroke-width:1px,color:#334155
+    style D_INT fill:#FFFFFF,stroke:#94A3B8,stroke-width:1px,color:#334155
+    style G_INT fill:#FFFFFF,stroke:#94A3B8,stroke-width:1px,color:#334155
+    style S_INT fill:#FFFFFF,stroke:#94A3B8,stroke-width:1px,color:#334155
+    style A_INT fill:#FFFFFF,stroke:#94A3B8,stroke-width:1px,color:#334155
     style PICUS fill:#F7FAFE,stroke:#7C9BB9,stroke-width:1.5px,color:#183957
     style M1 fill:#F3F9F5,stroke:#568573,stroke-width:1.5px,color:#1A4A3C
     style M2 fill:#F3F9F5,stroke:#568573,stroke-width:1.5px,color:#1A4A3C
     style M3 fill:#F3F9F5,stroke:#568573,stroke-width:1.5px,color:#1A4A3C
     style M4 fill:#F3F9F5,stroke:#568573,stroke-width:1.5px,color:#1A4A3C
     style M5 fill:#F3F9F5,stroke:#568573,stroke-width:1.5px,color:#1A4A3C
-    style R_INT fill:#FFFFFF,stroke:#94A3B8,stroke-width:1px,color:#334155
-    style K_INT fill:#FFFFFF,stroke:#94A3B8,stroke-width:1px,color:#334155
-    style U_INT fill:#FFFFFF,stroke:#94A3B8,stroke-width:1px,color:#334155
+    style REG fill:#F3F9F5,stroke:#568573,stroke-width:1.5px,color:#1A4A3C
+    style SSE fill:#F3F9F5,stroke:#568573,stroke-width:1.5px,color:#1A4A3C
+    style REM fill:#F3F9F5,stroke:#568573,stroke-width:1.5px,color:#1A4A3C
+    style AG fill:#F3F9F5,stroke:#568573,stroke-width:1.5px,color:#1A4A3C

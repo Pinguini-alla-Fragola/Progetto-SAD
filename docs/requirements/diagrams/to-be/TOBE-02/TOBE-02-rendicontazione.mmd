@@ -1,42 +1,77 @@
 ---
 config:
+  theme: base
+  look: classic
+  themeCSS: |
+    text, tspan { font: 16px Arial, sans-serif; }
+    .sequenceNumber { font-size: 12px; }
+    .messageText, .loopText tspan { paint-order: stroke; stroke: white !important; stroke-width: 4px; stroke-linejoin: round; }
+  themeVariables:
+    fontFamily: Arial, sans-serif
+    actorBkg: "#e8f0f7"
+    actorBorder: "#567791"
+    actorTextColor: "#152635"
+    actorLineColor: "#567791"
+    signalColor: "#152635"
+    signalTextColor: "#152635"
+    sequenceNumberColor: "#ffffff"
+    labelBoxBkgColor: "#e8f0f7"
+    labelBoxBorderColor: "#567791"
+    labelTextColor: "#152635"
+    loopTextColor: "#152635"
+    noteBkgColor: "#fff5ad"
+    noteBorderColor: "#e4db95"
+    noteTextColor: "#333333"
   sequence:
-    noteAlign: left
+    actorFontFamily: Arial, sans-serif
+    messageFontFamily: Arial, sans-serif
+    noteFontFamily: Arial, sans-serif
+    actorMargin: 32
+    wrapPadding: 8
+    diagramMarginX: 16
+    height: 52
+    noteAlign: center
 ---
-%% TOBE-02 v0.4 - 07/11/2026
-%% F02 §5.5 e appendice B, F06, F07; risposte del cliente (seconda tornata) e scelte del gruppo registrate il 03/11/2026.
-%% Compilano la scheda solo gli operatori interni del Banco e gli esterni pagati dal Banco, ciascuno con account personale.
-%% Volontari, personale e operatori esterni messi a disposizione dalle OPT non la compilano.
-%% La OPT inserisce i dati quantitativi dell'organizzazione; l'attivita' degli esterni delle OPT in quei dati e' da definire.
+%% TOBE-02 v0.6 - 16/12/2026
+%% Scheda trimestrale del committente (#363–366, V71), finestre di rettifica (V79) e quadro del Banco (#472).
 sequenceDiagram
     autonumber
     participant R as Account OPT
-    participant O as Account personale del Banco<br/>(interno o esterno pagato)
+    participant O as Operatore<br/>del Banco
     participant S as Sistema PICUS
     participant B as Banco
-    participant M as Portale ministeriale
+    participant M as Portale<br/>ministeriale
 
-    Note over O,B: Processo trimestrale indipendente dalle richieste fatte in PICUS<br/>La scheda include anche servizi non richiesti tramite l'applicazione<br/>Non la compilano volontari, personale e operatori esterni delle OPT
-    O->>S: Apre la propria scheda del trimestre
-    S-->>O: Mostra i campi della scheda
-    O->>S: Compila e invia dati operatore<br/>e conteggi aggregati
-    alt Campi formalmente non validi
-        S-->>O: Evidenzia gli errori<br/>e torna alla compilazione
-    else Scheda valida
-        S->>S: Registra la scheda inviata
-        S-->>O: Conferma la ricezione della scheda
-        Note over O,S: Nessuna approvazione<br/>obbligatoria della scheda
-        S-->>B: Rende disponibile la scheda ricevuta
-        B->>S: Consulta le schede del trimestre
-        Note over S,M: PROPRIETÀ DEI DATI MOSTRATI<br/>• Aggregati: solo conteggi per categoria<br/>• Anonimi: nessun dato identificativo degli assistiti<br/>• Sovrapponibili: una persona può essere in più categorie<br/>• Non sommabili: le categorie non sono gruppi distinti
-        S-->>B: Mostra schede e conteggi autorizzati
-        B->>M: Inserisce manualmente<br/>i dati nel portale
-        Note over B,M: Nessuna integrazione applicativa<br/>con il portale
+    Note over R,B: Una scheda per account e trimestre concluso, indipendente dalle richieste gestite in PICUS<br/>La compilano le OPT e gli operatori interni o esterni pagati dal Banco<br/>Il primo invio riguarda l'ultimo trimestre concluso<br/>Per i trimestri precedenti serve una finestra di rettifica aperta per il proprio tipo di scheda
+    Note over R,S: I 13 conteggi obbligatori sono aggregati e riguardano nuclei,<br/>destinatari, fasce d'età e voci «di cui»<br/>Le voci «di cui» possono sovrapporsi
+    alt Scheda personale dell'operatore
+        O->>S: Sceglie anno e trimestre
+        S-->>O: Mostra i dati del profilo<br/>e il modulo da compilare
+        O->>S: Invia dati di nascita, inquadramento,<br/>ore, costo orario e 13 conteggi
+        S-->>O: Mostra gli errori nei campi<br/>o conferma il salvataggio
+        opt Ultima scheda operatore
+            S-->>B: Avvisa che tutti gli operatori attivi<br/>hanno inviato la scheda
+        end
+    else Scheda della OPT
+        R->>S: Sceglie anno e trimestre<br/>e invia i 13 conteggi della OPT
+        Note over R,S: La OPT invia solo i conteggi e include le attività<br/>dei propri professionisti esterni
+        S-->>R: Mostra gli errori nei campi<br/>o conferma il salvataggio
     end
-    Note over R,S: DATI QUANTITATIVI DELL'ORGANIZZAZIONE (distinti dalla scheda dell'operatore)<br/>Comprendono l’attività di volontari e personale della OPT<br/>Inclusione e attribuzione delle attività dei professionisti in #41
-    R->>S: Seleziona anno e trimestre<br/>e inserisce conteggi per misura e categoria
-    S->>S: Valida e registra i dati<br/>della OPT per il trimestre
-    S-->>R: Conferma e mostra i propri dati salvati
-    B->>S: Seleziona un trimestre<br/>oppure un periodo di trimestri
-    S-->>B: Mostra il trimestre o il cumulativo (#69)<br/>derivato dagli stessi dati
-    Note over S,B: Conteggi dichiarati, non persone uniche fra trimestri<br/>Categorie sovrapposte distinte e dati mancanti diversi da zero<br/>Correzioni e versione valida da concordare nella domanda 41
+
+    opt Rettifica di una scheda inviata
+        B->>S: Apre la finestra di rettifica per OPT<br/>o operatori con eventuale scadenza
+        Note over R,B: Le due finestre di rettifica sono indipendenti<br/>Solo il titolare può correggere la propria scheda
+        alt Rettifica dell'operatore
+            O->>S: Invia la scheda corretta
+        else Rettifica della OPT
+            R->>S: Invia i conteggi corretti
+        end
+        Note over R,B: Prima di salvare la rettifica, PICUS verifica che la finestra sia aperta<br/>e controlla la versione della scheda
+    end
+
+    B->>S: Seleziona un trimestre concluso
+    S-->>B: Mostra le schede inviate e mancanti,<br/>i totali per voce, le ore e i costi
+    Note over S,M: Per i totali conta solo l'ultima versione valida di ogni scheda<br/>Le ore e i costi riguardano gli operatori
+    B->>S: Richiede i file del trimestre
+    S-->>B: Fornisce la scheda o i totali in Excel<br/>e tutte le schede in ZIP
+    B->>M: Inserisce manualmente<br/>i dati nel portale

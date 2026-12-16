@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Controlla le migrazioni Flyway aggiunte rispetto a una revisione di base.
 
-Applica docs/convenzioni-migrazioni.md ai soli file nuovi in src/main/resources/db/migration:
+Applica docs/altro/convenzioni-migrazioni.md ai soli file nuovi in src/main/resources/db/migration:
 nome del file, versione sopra l'ultima della base, nessuna modifica alle migrazioni esistenti,
 nomi espliciti e conformi per vincoli e indici. Le `drop table` e `drop column` sono segnalate
-come avviso, perché vanno descritte in docs/aggiornamento-database.md.
+come avviso, perché vanno descritte in docs/altro/aggiornamento-database.md.
 
 Uso: python3 scripts/verifica_migrazioni.py --base <sha>
 Esce con 1 se trova errori. Con GITHUB_ACTIONS impostata scrive le annotazioni di GitHub.
@@ -135,7 +135,7 @@ def controlla_contenuto(file, testo):
                 break  # la references che segue appartiene allo stesso vincolo
     for trovato in DISTRUTTIVA.finditer(pulito):
         segnala("warning", file, riga(trovato.start()),
-                f"drop {trovato.group(1)}: elimina dati, va descritta in docs/aggiornamento-database.md")
+                f"drop {trovato.group(1)}: elimina dati, va descritta in docs/altro/aggiornamento-database.md")
 
 
 def main():

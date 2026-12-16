@@ -1,17 +1,19 @@
-# ADR-008: Chiudere le sessioni dopo una revoca o un cambio password
+# ADR-008 · Interruzione delle sessioni dopo la revoca o il cambio di password
 
-- **Stato** Proposta
+- **Stato** Accettato
 - **Data di registrazione** 2026-12-03
-- **Riferimenti** [Scenario di revoca](../quality-scenarios/QS-01C-revoca-sessione.md) · [Gestione delle sessioni](../esercizio-e-privacy.md#sessioni-dopo-il-cambio-della-password)
+- **Riferimenti** [Scenario di revoca](../quality-scenarios/QS-01C-revoca-sessione.md) · [Gestione delle sessioni](../altro/esercizio-e-privacy.md#sessioni-dopo-il-cambio-della-password)
 
 ## Problema
 
-Un account può essere revocato mentre qualcuno ha PICUS aperto. Anche dopo un cambio password, il browser può avere ancora una sessione aperta con le vecchie credenziali.
+Un account revocato o una password modificata potrebbero lasciare aperte sessioni precedentemente autorizzate.
 
 ## Decisione
 
-A ogni richiesta autenticata il server controlla che l’account sia ancora attivo e che le credenziali abbiano la stessa versione registrata all’accesso. Se l’account è stato revocato o la password è cambiata, chiude la sessione.
+PICUS utilizza **Spring Security** per verificare, a ogni operazione autenticata, che l’account sia ancora attivo e che le credenziali utilizzate per l’accesso siano valide.
+
+Dopo una revoca o un cambio di password, le sessioni precedenti vengono invalidate alla prima operazione successiva.
 
 ## Conseguenze
 
-La revoca e il cambio password hanno effetto alla prima richiesta successiva. Questo richiede di consultare il dato aggiornato dell’account a ogni richiesta autenticata.
+Le vecchie sessioni non consentono ulteriori operazioni. Il sistema deve effettuare un controllo aggiuntivo durante l’utilizzo dell’applicazione.

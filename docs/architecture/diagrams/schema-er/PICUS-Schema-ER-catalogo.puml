@@ -1,12 +1,13 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V66.
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V96.
 skinparam linetype ortho
 skinparam roundCorner 0
 skinparam nodesep 70
-skinparam ranksep 60
+skinparam ranksep 80
 skinparam shadowing false
 skinparam dpi 140
 skinparam defaultFontName Arial
+skinparam ArrowFontSize 11
 skinparam defaultFontColor #172B3A
 skinparam classFontStyle bold
 skinparam classAttributeIconSize 0
@@ -19,19 +20,13 @@ skinparam class {
   BorderColor<<Catalogo>> #5F85AB
   BackgroundColor<<Utenze>> #EAF5F0
   BorderColor<<Utenze>> #508873
-  BackgroundColor<<Richieste>> #FFF2E3
-  BorderColor<<Richieste>> #B07848
-  BackgroundColor<<Comunicazioni>> #F4EEFA
-  BorderColor<<Comunicazioni>> #7E63A3
-  BackgroundColor<<Monitoraggio>> #FBF6E1
-  BorderColor<<Monitoraggio>> #9A8240
 }
 
 hide circle
 hide stereotype
 hide empty members
 
-title <size:20><b>PICUS · Schema ER · Catalogo</b></size>
+title <size:20><b>PICUS · Schema ER · Catalogo · V96</b></size>
 
 entity catalogo_adiacenze <<Catalogo>> {
   id : bigint [PK, identity]
@@ -66,12 +61,23 @@ entity catalogo_offerte_opt <<Catalogo>> {
   --
   tramite_professionista : boolean
   attiva : boolean
+  versione_orari : int
 }
 
 entity utenze_profili_opt <<Utenze>>
 
-catalogo_comuni ||..o{ catalogo_adiacenze : comune_a
-catalogo_comuni ||..o{ catalogo_adiacenze : comune_b
-catalogo_misure ||..o{ catalogo_offerte_opt : misura_id
-utenze_profili_opt ||..o{ catalogo_offerte_opt : opt_id
+catalogo_comuni ||..o{ catalogo_adiacenze : <back:white>comune_a </back>
+catalogo_comuni ||..o{ catalogo_adiacenze : <back:white>comune_b </back>
+catalogo_misure ||..o{ catalogo_offerte_opt : <back:white>misura_id </back>
+utenze_profili_opt ||..o{ catalogo_offerte_opt : <back:white>opt_id </back>
+
+entity catalogo_orari_settimanali <<Catalogo>> {
+  opt_id : uuid [PK, FK]
+  misura_id : bigint [PK, FK]
+  giorno : smallint [PK]
+  inizio : time [PK]
+  fine : time [PK]
+}
+
+catalogo_offerte_opt ||..o{ catalogo_orari_settimanali : <back:white>opt_id, misura_id</back>
 @enduml

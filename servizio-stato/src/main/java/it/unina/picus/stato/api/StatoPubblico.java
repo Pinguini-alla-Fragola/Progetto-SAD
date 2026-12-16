@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Dati pubblici della pagina di stato, nel formato descritto in {@code docs/pagina-stato-servizi.md}.
+ * Dati pubblici della pagina di stato, nel formato descritto in {@code docs/altro/pagina-stato-servizi.md}.
  * Contiene solo informazioni sintetiche: niente log, indirizzi interni o dati delle pratiche.
  *
  * @param riepilogo         stato generale
