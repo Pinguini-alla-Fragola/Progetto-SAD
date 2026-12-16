@@ -136,11 +136,14 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
-html { scrollbar-color: var(--color-scrollbar) var(--color-ground); }
+/* La pagina riempie l'area visibile e non di più: nell'app per iPhone 100vh misura anche le zone sotto la barra di
+   stato e la barretta della Home, e una pagina corta scorrerebbe a vuoto. Il 100% segue il blocco iniziale, cioè
+   l'area davvero visibile, nel browser come nell'app. */
+html { height: 100%; scrollbar-color: var(--color-scrollbar) var(--color-ground); }
 body {
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
+    min-height: 100%;
     margin: 0;
     background: var(--color-ground);
     color: var(--color-deep);
@@ -526,9 +529,15 @@ body[data-area] { background: var(--color-white); }
 
 /* Risposta al tocco: niente riquadro grigio del sistema né attesa del doppio tocco, il tocco si vede sull'elemento. */
 a, button, summary, label, [role="button"] { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+/* Pressione come nelle app del telefono: il pulsante si stringe subito sotto il dito e al rilascio torna alla sua
+   misura con un piccolo rimbalzo. Vale per i pulsanti, i tasti a icona della testata e le voci dei menu; con meno
+   movimento richiesto resta solo il colore. */
 @media (prefers-reduced-motion: no-preference) {
-    .btn { transition: scale .1s ease-out; }
-    .btn:active:not(:disabled, [aria-disabled="true"]) { scale: .97; }
+    :is(.btn, .testata-pulsante, .sidebar-toggle, .occhio, .menu-account-voce, .gestione-scelta a) {
+        transition: scale .38s cubic-bezier(.34, 1.56, .64, 1), background-color .16s ease-out, box-shadow .16s ease-out; }
+    :is(.btn, .testata-pulsante, .sidebar-toggle, .occhio, .gestione-scelta a):active:not(:disabled, [aria-disabled="true"]) {
+        scale: .95; transition-duration: .08s, .16s, .16s; transition-timing-function: ease-out; }
+    .menu-account-voce:active { scale: .98; transition-duration: .08s, .16s, .16s; transition-timing-function: ease-out; }
 }
 
 .list-columns { display: grid; gap: 1rem; border-bottom: 1px solid var(--color-line); color: var(--color-slate-600); font-size: .8125rem; }

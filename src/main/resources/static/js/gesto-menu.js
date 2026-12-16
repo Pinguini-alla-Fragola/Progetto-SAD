@@ -4,7 +4,7 @@ import { SCHERMO_TELEFONO } from './barra-schede.js';
  * Nelle app per iPhone e Android lo scorrimento dal bordo sinistro verso destra apre il menu laterale, come nelle app
  * native. Nel browser quel bordo appartiene al gesto avanti e indietro del browser: lì il menu si apre dal pulsante.
  * Sullo schermo stretto del telefono l'app non ha il menu laterale, perché le sezioni sono nella barra in basso: lì
- * lo scorrimento verso destra torna alla schermata precedente (gesto-indietro.js).
+ * lo scorrimento verso destra non fa nulla e la pagina resta dov'è.
  */
 
 /** Le app aggiungono questo segno allo user agent (app/mobile/capacitor.config.js), lo stesso di shared/AppTelefono. */
