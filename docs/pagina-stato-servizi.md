@@ -80,6 +80,12 @@ file: le pubblica il team con le operazioni descritte in «Gestione delle manute
 
 ### Avvio
 
+Con `python scripts/demo_coordinamento.py` il monitor parte automaticamente sia in demo sia in esercizio.
+Il launcher controlla la porta 8090, attende la prima rilevazione del monitor e stampa
+<http://localhost:8090/stato/>. Il file [docker-compose.stato-locale.yml](../docker-compose.stato-locale.yml)
+collega il login e la pagina di stato sulle rispettive porte e rispetta eventuali indirizzi configurati
+con `PICUS_STATO_URL` e `STATO_URL_ACCESSO`.
+
 Il servizio ha un file Compose proprio, `docker-compose.stato.yml`, che non richiede il database né le altre
 variabili di PICUS. Dalla radice del repository:
 
@@ -166,10 +172,10 @@ ha restituito HTTP 200 e il nuovo stato era leggibile dalla pagina dati.
 
 ### Collegamenti tra PICUS e la pagina
 
-Con un reverse proxy sullo stesso host bastano i predefiniti, che sono percorsi relativi. La regola del proxy è: `/stato/`
-verso `127.0.0.1:8090` (il servizio) e tutto il resto verso PICUS. Senza proxy, per esempio in locale con PICUS su
-`127.0.0.1:8080` e il servizio su `127.0.0.1:8090`, i due indirizzi vanno scritti per esteso nel file `.env` (sono
-già in `.env.example`, commentati):
+Con un reverse proxy sullo stesso host bastano i percorsi relativi predefiniti. Il proxy inoltra `/stato/`
+verso `127.0.0.1:8090` e tutto il resto verso PICUS. Se usi Compose direttamente, senza proxy e senza launcher,
+scrivi i due indirizzi per esteso nel file `.env`. Per esempio, con PICUS sulla porta 8080 e il monitor sulla 8090
+puoi usare le due righe già presenti come commenti in `.env.example`.
 
 ```bash
 PICUS_STATO_URL=http://127.0.0.1:8090/stato/

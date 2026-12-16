@@ -29,10 +29,15 @@ neppure su un volume preparato da una versione precedente dello script: in quel
 caso il primo avvio registra la fixture e conserva i valori scelti durante le prove,
 anche se nel frattempo il Banco ha cambiato il codice di `M01` o `M04`.
 
-Quando compare **Demo pronta**, apri <http://localhost:8080>. Premi Invio nel
-terminale del launcher a fine prova. Il comando arresta i servizi del progetto,
-inclusi Mailpit e il servizio di oscuramento, e conserva i volumi. Lo stesso vale
-per la modalità **Esercizio**.
+Quando compare **Demo pronta**, apri <http://localhost:8080>. Il launcher
+avvia anche il [monitor dei servizi](../pagina-stato-servizi.md) e attende la
+prima rilevazione. Puoi consultarla dal collegamento nella pagina di accesso
+o su <http://localhost:8090/stato/>. Se un servizio accessorio è
+indisponibile, il monitor segnala il problema e la demo resta accessibile.
+
+Premi Invio nel terminale del launcher a fine prova. Il comando arresta i
+servizi del progetto, inclusi il monitor, Mailpit e il servizio di oscuramento,
+e conserva i volumi. Lo stesso vale per la modalità **Esercizio**.
 
 Per avviare la demo in background con la modalità esplicita, usa
 `python scripts/demo_coordinamento.py --demo --detach`. Senza terminale,
@@ -41,11 +46,11 @@ se ometti la modalità e le opzioni della demo. Per arrestare la demo in
 background:
 
 ```console
-docker compose -f docker-compose.yml -f docker-compose.demo.yml -f docker-compose.mailpit.yml --profile "*" -p picus-demo-coordinamento down --timeout 45
+docker compose -f docker-compose.yml -f docker-compose.demo.yml -f docker-compose.mailpit.yml -f docker-compose.stato.yml --profile "*" -p picus-demo-coordinamento down --timeout 45
 ```
 
 Per arrestare lo stack di esercizio usa
-`docker compose -f docker-compose.yml --profile "*" down --timeout 45`.
+`docker compose -f docker-compose.yml -f docker-compose.stato.yml --profile "*" down --timeout 45`.
 
 ### Provare le email con Mailpit
 
