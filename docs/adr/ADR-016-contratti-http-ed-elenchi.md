@@ -1,24 +1,19 @@
-# ADR-016 · Uniformare i contratti HTTP e interrogare gli elenchi sul server
+# ADR-016 · Gestione delle richieste HTTP e degli elenchi sul server
 
-- **Stato** Proposta
+- **Stato** Accettato
 - **Data di registrazione** 2026-12-09
 - **Riferimenti** [PR #335](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/335) · [PR #337](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/337) · [PR #339](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/339)
 
+## Problema
+
+Con l’aumento dei dati registrati, trasferire interi elenchi al browser può rallentare l’applicazione. Regole differenti per la gestione dei dati ricevuti possono inoltre produrre comportamenti incoerenti.
+
 ## Decisione
 
-**È il server a cercare e ordinare i risultati prima di dividerli in pagine.**
-Nella rubrica e negli elenchi delle richieste, i filtri si applicano a tutti
-i dati visibili all’account. Il browser riceve solo la pagina richiesta.
+PICUS utilizza regole comuni per interpretare e validare i dati ricevuti attraverso le **API HTTP**.
 
-Le API di scrittura descrivono i campi ammessi con oggetti tipizzati (DTO).
-I moduli usano lo stesso lettore JSON e restituiscono gli errori nello stesso
-formato. Se il corpo contiene due volte la stessa chiave, il server respinge
-la richiesta per evitare interpretazioni diverse del valore.
+Per gli elenchi delle richieste e degli account, il server esegue la ricerca, applica i filtri e ordina i risultati prima di restituire la pagina richiesta.
 
-## Effetti per chi consulta un elenco
+## Conseguenze
 
-Una ricerca trova anche i risultati che prima si trovavano su altre pagine.
-La quantità di dati trasferiti dipende dalla dimensione della pagina.
-Cambiare filtro o pagina richiede una nuova lettura. Per evitare che due
-risultati a pari merito si scambino di posto fra le letture, ogni query deve
-avere un ordinamento stabile.
+Il browser riceve soltanto i dati necessari alla visualizzazione. Le ricerche considerano l’intero insieme delle informazioni accessibili all’utente, anche quando i risultati sono distribuiti su più pagine.

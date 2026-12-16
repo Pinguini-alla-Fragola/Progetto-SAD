@@ -1,34 +1,19 @@
-# ADR-015 · Pubblicare lo stato da un servizio indipendente da PICUS
+# ADR-015 · Servizio indipendente per lo stato del sistema
 
-- **Stato** Proposta
+- **Stato** Accettato
 - **Data di registrazione** 2026-12-09
 - **Riferimenti** [PR #351](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/351) · [PR #356](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/356) · [PR #393](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/393) · [Pagina di stato](../pagina-stato-servizi.md)
 
+## Problema
+
+Gli utenti devono poter conoscere lo stato di PICUS anche quando l’applicazione principale è indisponibile.
+
 ## Decisione
 
-**La pagina di stato deve restare consultabile anche quando la webapp si ferma.**
-Per questo `picus-stato` è un’applicazione Spring Boot separata. Pubblica la
-pagina e il riepilogo senza richiedere una sessione o il database di PICUS.
-Su un volume proprio conserva lo storico di ciascun servizio, gli incidenti
-e le manutenzioni.
+La pagina di stato è gestita da un servizio **Spring Boot** indipendente, denominato `picus-stato`.
 
-## Cosa controlla
+Il servizio controlla la disponibilità dei componenti e conserva autonomamente lo storico dei controlli, degli incidenti e degli interventi di manutenzione.
 
-| Componente | Sonda nella [configurazione Compose](../../docker-compose.stato.yml) |
-| --- | --- |
-| Webapp | `/actuator/health` sulla webapp |
-| Rendicontazione | `/actuator/rendicontazione` sulla webapp, che verifica il percorso locale o remoto in uso |
-| Oscuramento | `/health` su RizzoPII. La sonda ha un indirizzo anche quando il profilo `oscuramento` è spento. |
-| Posta | Controllo SMTP solo se è configurato `STATO_POSTA_URL` |
+## Conseguenze
 
-Chi avvia il [JAR autonomo](../../servizio-stato/src/main/resources/application.yml)
-deve impostare `STATO_RENDICONTAZIONE_URL` sull’endpoint
-`/actuator/rendicontazione` della webapp per distinguere un guasto del servizio
-remoto. Senza questa impostazione la seconda sonda legge lo stesso
-`/actuator/health` della prima.
-
-## Limiti
-
-Una rilevazione ormai scaduta e un giorno senza dati hanno indicazioni distinte.
-Se il monitor e la webapp condividono la stessa VPS, un guasto dell’host può
-rendere indisponibili entrambi.
+La pagina di stato può rimanere consultabile durante un’interruzione dell’applicazione principale. Il servizio richiede risorse e attività di manutenzione dedicate.
