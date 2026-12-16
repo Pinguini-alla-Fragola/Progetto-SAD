@@ -244,7 +244,7 @@ test('«Nuova» apre la finestra con il solo nome; «Aggiungi» mette la figura 
     assert.equal(pagina.dialogo.open, false);
     assert.deepEqual(pagina.righe().map(({ nome }) => nome),
         ['Assistente sociale', 'Psicologo', 'Mediatore socio culturale', 'Educatore professionale']);
-    assert.equal(pagina.esito.textContent, 'Figura aggiunta: Educatore professionale.');
+    assert.equal(pagina.esito.textContent, '', 'la figura nuova si vede già nell’elenco');
     assert.equal(pagina.documento.activeElement, pagina.nuova);
 });
 
@@ -292,7 +292,7 @@ test('«Rinomina» cambia solo il nome; senza cambi non salva; «Annulla» chiud
     await pagina.salvaNome('Psicologa o psicologo');
     assert.deepEqual(pagina.salvataggi().at(-1).corpo.figure[1], { id: PSICOLOGO, nome: 'Psicologa o psicologo', attiva: true });
     assert.equal(pagina.righe()[1].nome, 'Psicologa o psicologo');
-    assert.equal(pagina.esito.textContent, 'Nome salvato.');
+    assert.equal(pagina.esito.textContent, '', 'il nome nuovo si vede già nell’elenco');
     assert.equal(pagina.documento.activeElement, pagina.rinomina('Psicologa o psicologo'));
 });
 
@@ -315,7 +315,7 @@ test('una figura che nessuna scheda usa si elimina da «Rinomina», dopo la conf
     await pagina.rispondiConferma('conferma');
     assert.deepEqual(pagina.salvataggi().at(-1).corpo.figure.map(({ id }) => id), [ASSISTENTE, PSICOLOGO]);
     assert.deepEqual(pagina.righe().map(({ nome }) => nome), ['Assistente sociale', 'Psicologo']);
-    assert.equal(pagina.esito.textContent, 'Figura eliminata: Mediatore socio culturale.');
+    assert.equal(pagina.esito.textContent, '', 'la figura tolta non è più nell’elenco');
 });
 
 test('se nel frattempo una scheda ha dichiarato la figura, l’eliminazione dice perché non si può e rilegge', async t => {
@@ -351,7 +351,7 @@ test('con l’elenco cambiato da un altro account (409) si rilegge quello in vig
     assert.equal(pagina.dialogo.open, false, 'la finestra si chiude: l’elenco è cambiato');
     assert.equal(pagina.righe()[0].nome, 'Assistente sociale e familiare');
     assert.equal(pagina.righe()[1].nome, 'Psicologo', 'la modifica non è passata');
-    assert.match(pagina.esito.textContent, /^Un altro account del Banco ha cambiato le figure nel frattempo/);
+    assert.match(pagina.esito.textContent, /^Un altro account ha appena cambiato le figure/);
     await pagina.clic(pagina.leva('Psicologo'));
     assert.equal(pagina.salvataggi().at(-1).corpo.versioneRecord, 9, 'si riparte dalla revisione riletta');
 });
@@ -404,7 +404,7 @@ test('se durante la conferma un altro account rinomina la figura, l’eliminazio
         'la conferma vale per l’elenco su cui è stata chiesta: il server risponde 409');
     assert.deepEqual(server.stato.figure.map(({ nome }) => nome), ['Assistente sociale', 'Psicologo', 'Educatore']);
     assert.deepEqual(pagina.righe().map(({ nome }) => nome), ['Assistente sociale', 'Psicologo', 'Educatore']);
-    assert.match(pagina.esito.textContent, /^Un altro account del Banco ha cambiato le figure nel frattempo/);
+    assert.match(pagina.esito.textContent, /^Un altro account ha appena cambiato le figure/);
 });
 
 test('anche con una rilettura già in volo quando si apre la conferma, l’eliminazione usa la revisione confermata', async t => {
@@ -425,7 +425,7 @@ test('anche con una rilettura già in volo quando si apre la conferma, l’elimi
     await pagina.rispondiConferma('conferma');
     assert.equal(pagina.salvataggi().at(-1).corpo.versioneRecord, 3);
     assert.equal(server.stato.figure.length, 3, 'la figura rinominata resta');
-    assert.match(pagina.esito.textContent, /^Un altro account del Banco ha cambiato le figure nel frattempo/);
+    assert.match(pagina.esito.textContent, /^Un altro account ha appena cambiato le figure/);
 });
 
 test('una rilettura lenta partita prima di un salvataggio non riporta a video lo stato di prima', async t => {

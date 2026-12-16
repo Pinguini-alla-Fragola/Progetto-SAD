@@ -83,3 +83,21 @@ test('un errore in una scheda nascosta del profilo apre quella scheda, uno in qu
     mostraSchedaDelPrimoErrore({ querySelector: () => null }, doc);
     assert.equal(premute.length, 1, 'nessun errore: nessun clic');
 });
+
+test('esito: rosso per un errore, verde per una conferma, testo semplice per un avviso neutro; l’attesa si chiude', async t => {
+    const { NodoFinto } = await import('./supporto/dom-finto.mjs');
+    const { sostituisciGlobali } = await import('./supporto/ambiente.mjs');
+    const { mostraAttesa, mostraEsito } = await import('../../main/resources/static/js/esiti-form.js');
+    sostituisciGlobali(t, { document: { createElement: tag => new NodoFinto(tag) } });
+    const esito = new NodoFinto('p', { classe: 'picus-esito' });
+    const classi = () => ['picus-errore', 'picus-riuscito'].filter(c => esito.classList.contains(c));
+
+    mostraAttesa(esito, 'Caricamento');
+    assert.equal(esito.getAttribute('aria-busy'), 'true');
+    mostraEsito(esito, 'Misura creata.');
+    assert.deepEqual([classi(), esito.getAttribute('aria-busy')], [['picus-riuscito'], null]);
+    mostraEsito(esito, 'Non salvato. Riprova.', { errore: true });
+    assert.deepEqual(classi(), ['picus-errore']);
+    mostraEsito(esito, 'Operazione annullata.', { neutro: true });
+    assert.deepEqual([classi(), esito.textContent], [[], 'Operazione annullata.']);
+});

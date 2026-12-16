@@ -253,7 +253,7 @@ async function aggiornaPanoramica() {
     const esiti = await Promise.allSettled([mostraRichieste(), mostraAccount(), mostraLettura()]);
     for (const [indice, contenitore] of [byId('pan-stati'), byId('pan-utenze')].entries()) {
         if (esiti[indice].status === 'rejected') {
-            contenitore.replaceChildren(el('p', 'Dati non disponibili. Riapri la panoramica per riprovare.', 'picus-errore'));
+            contenitore.replaceChildren(el('p', 'Dati non disponibili. Riapri la panoramica per riprovare.', 'picus-esito picus-errore'));
         }
     }
 }

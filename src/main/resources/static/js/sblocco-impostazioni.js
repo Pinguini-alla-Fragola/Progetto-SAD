@@ -193,7 +193,8 @@ class SbloccoImpostazioni {
         this.#messaggioRichiuse = messaggio ?? '';
         this.#dimenticaChiave();
         this.#mostraPannello();
-        mostraEsito(this.esito, MESSAGGI.richiuse);
+        // Un avviso, non una conferma: testo semplice, senza il riquadro verde.
+        mostraEsito(this.esito, MESSAGGI.richiuse, { neutro: true });
         if (this.sezione && !this.sezione.hidden) this.titolo.focus();
         void this.rileggiPasskey();
     }

@@ -29,7 +29,6 @@
             <span id="testo-errore" th:text="${param.attesa != null} ? 'Accesso temporaneamente bloccato. Riprova tra poco.' : 'Credenziali non valide.'"></span>
         </div>
 
-        <p th:if="${param.logout != null}" class="alert alert-success" role="status">Disconnessione completata.</p>
         <p id="esito-recupero" th:if="${passwordAggiornata != null}" th:text="${passwordAggiornata}"
            class="alert alert-success" role="status" tabindex="-1">Password cambiata.</p>
 

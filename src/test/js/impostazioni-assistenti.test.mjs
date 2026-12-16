@@ -253,7 +253,7 @@ test('«Da decidere»: un tentativo con account, assistente, sito e ora; «Ammet
     assert.equal(p.ammessi.children.length, 1);
     assert.match(p.ammessi.children[0].textContent, /Assistente Esempio/);
     assert.equal(p.byId('tentativi-assistenti-esito').textContent,
-        'Assistente Esempio ora è tra gli assistenti ammessi. Organizzazione di Prova può riprovare a collegarlo.');
+        'Assistente Esempio è ammesso: Organizzazione di Prova può collegarlo di nuovo.');
 });
 
 test('«Ignora» toglie il tentativo senza ammettere l’assistente', async t => {
@@ -265,7 +265,7 @@ test('«Ignora» toglie il tentativo senza ammettere l’assistente', async t =>
     await p.clic(pulsanteDi(p.tentativi()[0], 'Ignora'));
     assert.deepEqual(p.chiamate.at(-1), { metodo: 'POST', url: `${BASE}/tentativi/t1/rifiuto`, corpo: undefined });
     assert.equal(p.ammessi.children.length, 0);
-    assert.equal(p.byId('tentativi-assistenti-esito').textContent, 'Ignorato. assistente.example resta fuori.');
+    assert.equal(p.byId('tentativi-assistenti-esito').textContent, 'assistente.example ignorato.');
 });
 
 test('un assistente ammesso ha nome, collegati e levetta; spegnerlo con collegati chiede conferma', async t => {
@@ -285,7 +285,7 @@ test('un assistente ammesso ha nome, collegati e levetta; spegnerlo con collegat
     assert.equal(p.domande[0].pericolo, true);
     assert.deepEqual(p.chiamate.at(-1), { metodo: 'PUT', url: `${BASE}/ammessi/assistente.example`, corpo: { attivo: false } });
     assert.equal(leva.getAttribute('aria-checked'), 'false');
-    assert.equal(p.byId('ammessi-assistenti-esito').textContent, 'Assistente Esempio è spento.');
+    assert.equal(p.byId('ammessi-assistenti-esito').textContent, '', 'la levetta dice già che è spento');
 });
 
 test('rinunciare allo spegnimento non chiama il server; accendere non chiede nulla', async t => {
@@ -320,7 +320,7 @@ test('«Ammetti un altro assistente»: il sito vuoto si segnala sul campo, quell
     assert.deepEqual(p.chiamate.at(-1), { metodo: 'POST', url: `${BASE}/domini`, corpo: { dominio: 'assistente.example' } });
     assert.equal(p.ammessi.children.length, 1);
     assert.equal(p.byId('ammessi-assistenti-vuoto').hidden, true);
-    assert.equal(p.byId('ammessi-assistenti-esito').textContent, 'assistente.example è ammesso.');
+    assert.equal(p.byId('ammessi-assistenti-esito').textContent, '', 'il sito nuovo si vede già nell’elenco');
     assert.equal(p.campo.value, '');
 });
 
@@ -345,7 +345,7 @@ test('«Sempre in PICUS» si salva con la revisione letta', async t => {
     await p.scegli('PICUS');
     assert.deepEqual(p.chiamate.at(-1), { metodo: 'PUT', url: `${BASE}/conferma`, corpo: { modalita: 'PICUS', versioneRecord: 3 } });
     assert.equal(p.radio[1].checked, true);
-    assert.equal(p.byId('conferma-assistenti-esito').textContent, 'Da ora ogni azione si conferma in PICUS.');
+    assert.equal(p.byId('conferma-assistenti-esito').textContent, '', 'la scelta resta segnata, senza testo');
 });
 
 test('se un altro account ha cambiato la conferma, si rilegge quella in vigore e lo si dice', async t => {
@@ -360,5 +360,5 @@ test('se un altro account ha cambiato la conferma, si rilegge quella in vigore e
     await p.scegli('PICUS');
     assert.equal(p.chiamate.at(-1).url, `${BASE}/riepilogo`);
     assert.equal(p.radio[1].checked, true);
-    assert.match(p.byId('conferma-assistenti-esito').textContent, /Un altro account del Banco ha cambiato/);
+    assert.match(p.byId('conferma-assistenti-esito').textContent, /Un altro account ha appena cambiato/);
 });

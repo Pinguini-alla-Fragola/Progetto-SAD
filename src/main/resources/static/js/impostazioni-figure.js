@@ -3,11 +3,10 @@ import { api } from './area-client.js';
 import { leggiAOgniApertura, seguiImpostazioni } from './apertura-impostazioni.js';
 import { confermaOperazione } from './conferma.js';
 import { el } from './dom.js';
-import { messaggioErrore, mostraErroreSuControllo, pulisciErroriForm } from './esiti-form.js';
+import { messaggioErrore, mostraErroreSuControllo, mostraEsito, pulisciErroriForm } from './esiti-form.js';
 
 export const ENDPOINT_FIGURE = '/api/monitoraggio/configurazione-figure';
-const CONFLITTO = 'Un altro account del Banco ha cambiato le figure nel frattempo: ora vedi quelle in vigore. '
-    + 'Se serve, ripeti la modifica.';
+const CONFLITTO = 'Un altro account ha appena cambiato le figure: ora vedi quelle aggiornate. Se serve, ripeti la modifica.';
 const NOME_MANCANTE = 'Indica il nome della figura.';
 
 /** Il nome scritto, senza spazi in più: lo stesso confronto del server per i nomi uguali. */
@@ -100,7 +99,7 @@ export async function initFigureProfessionaliBanco({ segui = iscrivi, documento 
         elenco.replaceChildren();
         elenco.hidden = true;
         nuova.hidden = true;
-        esito.textContent = messaggio;
+        mostraEsito(esito, messaggio, { errore: true });
         riprova.hidden = false;
     };
     const occupa = attivo => {
@@ -116,7 +115,7 @@ export async function initFigureProfessionaliBanco({ segui = iscrivi, documento 
         turno += 1;
         const attuale = turnoAttuale();
         occupa(true);
-        esito.textContent = '';
+        mostraEsito(esito, '');
         riprova.hidden = true;
         try {
             const letto = await leggiDalServer();
@@ -140,7 +139,7 @@ export async function initFigureProfessionaliBanco({ segui = iscrivi, documento 
         turno += 1;
         const attuale = turnoAttuale();
         occupa(true);
-        esito.textContent = '';
+        mostraEsito(esito, '');
         try {
             const salvato = await api(ENDPOINT_FIGURE, {
                 method: 'PUT', sblocco: true, body: corpoFigure(figure, base.versioneRecord)
@@ -167,9 +166,9 @@ export async function initFigureProfessionaliBanco({ segui = iscrivi, documento 
             const letto = await leggiDalServer();
             if (!attuale()) return;
             disegna(letto);
-            esito.textContent = testoPer(letto);
+            mostraEsito(esito, testoPer(letto), { errore: true });
         } catch (lettura) {
-            if (attuale()) nonLetto('Le figure sono cambiate nel frattempo e non si sono potute rileggere. ' + lettura.message);
+            if (attuale()) nonLetto('Le figure sono cambiate e non si sono potute rileggere. ' + lettura.message);
         }
     };
 
@@ -182,7 +181,7 @@ export async function initFigureProfessionaliBanco({ segui = iscrivi, documento 
         const indice = stato.figure.findIndex(({ id }) => id === figura.id);
         const risultato = await salva(stato.figure.map(voce =>
             (voce.id === figura.id ? { ...voce, attiva: !voce.attiva } : voce)));
-        if (!risultato.salvato && !risultato.conflitto) esito.textContent = testoErrore(risultato, indice);
+        if (!risultato.salvato && !risultato.conflitto) mostraEsito(esito, testoErrore(risultato, indice), { errore: true });
     };
 
     /**
@@ -263,17 +262,14 @@ export async function initFigureProfessionaliBanco({ segui = iscrivi, documento 
 
     const apriNuova = async () => {
         if (inCorso || !stato) return;
-        let aggiunta = null;
-        const chiusura = await chiedi({
+        await chiedi({
             titolo: 'Nuova figura professionale', azione: 'Aggiungi', nome: '', eliminabile: false,
             salvaNome: async nome => {
                 const figure = [...stato.figure, { nome, attiva: true }];
                 const risultato = await salva(figure);
-                if (risultato.salvato) aggiunta = nome;
                 return erroreDalSalvataggio(risultato, figure.length - 1);
             }
         });
-        if (chiusura === 'conferma' && aggiunta) esito.textContent = `Figura aggiunta: ${aggiunta}.`;
         nuova.focus();
     };
 
@@ -287,7 +283,6 @@ export async function initFigureProfessionaliBanco({ segui = iscrivi, documento 
             salvaNome: async nome => {
                 if (nome === figura.nome) return null;
                 const risultato = await salva(stato.figure.map(voce => (voce.id === figura.id ? { ...voce, nome } : voce)));
-                if (risultato.salvato) esito.textContent = 'Nome salvato.';
                 return erroreDalSalvataggio(risultato, indice);
             }
         });
@@ -314,8 +309,8 @@ export async function initFigureProfessionaliBanco({ segui = iscrivi, documento 
             return;
         }
         const risultato = await salva(base.figure.filter(({ id }) => id !== figura.id), { eliminazione: true, base });
-        if (risultato.salvato) esito.textContent = `Figura eliminata: ${figura.nome}.`;
-        else if (!risultato.conflitto) esito.textContent = testoErrore(risultato, -1);
+        // Riuscita, l'elenco mostra già la figura tolta: nessun testo di conferma.
+        if (!risultato.salvato && !risultato.conflitto) mostraEsito(esito, testoErrore(risultato, -1), { errore: true });
         nuova.focus();
     };
 

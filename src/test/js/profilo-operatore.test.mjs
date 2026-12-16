@@ -99,7 +99,7 @@ test('il salvataggio manda nome e cognome ripuliti e aggiorna il menu dell\'acco
     assert.equal(p.chi.textContent, 'Maria Rosa De Luca');
     assert.equal(p.cerchio.getAttribute('aria-label'), 'Menu dell’account Maria Rosa De Luca');
     assert.equal(p.sigla.textContent, 'ML');
-    assert.equal(p.esito.textContent, 'Profilo salvato.');
+    assert.equal(p.esito.textContent, '', 'il profilo salvato si vede già: resta la spunta sul pulsante');
     assert.equal(p.invio.disabled, false);
 });
 
@@ -149,7 +149,7 @@ test('durante il salvataggio nome e cognome non si modificano; dopo un errore re
     risposta = async () => ({ nome: 'Maria Rosa', cognome: 'Rossi' });
     await p.modulo.dispatch('submit');
 
-    assert.equal(p.esito.textContent, 'Profilo salvato.');
+    assert.equal(p.esito.textContent, '', 'il profilo salvato si vede già: resta la spunta sul pulsante');
     assert.deepEqual([p.campi.nome.readOnly, p.campi.cognome.readOnly], [false, false]);
 });
 
@@ -229,7 +229,7 @@ test('i comuni già scelti e quello del Banco non si offrono; un comune scelto d
     assert.deepEqual(c.opzioni(), ['', 'ercolano']);
     assert.equal(c.select.value, '', 'il campo torna vuoto per aggiungerne un altro');
     assert.equal(c.annuncio.textContent, 'Pozzuoli aggiunto.');
-    assert.equal(p.esito.textContent, 'Premi «Salva» per confermare i comuni.');
+    assert.equal(p.esito.textContent, '', 'la pillola nuova basta: nessun testo sotto');
 });
 
 test('«Togli» toglie la pillola, rimette il comune nell’elenco e porta il fuoco alla pillola seguente', t => {
@@ -271,7 +271,7 @@ test('il salvataggio manda i comuni aggiunti, senza quello del Banco, e mostra q
     assert.deepEqual(chiamate, [{ nome: 'Maria', cognome: 'Rossi', comuni: ['portici', 'ercolano'] }]);
     assert.deepEqual(c.codici(), ['napoli', 'ercolano', 'portici'], 'l’ordine è quello del server');
     assert.equal(c.testo.disabled, false);
-    assert.equal(p.esito.textContent, 'Profilo salvato.');
+    assert.equal(p.esito.textContent, '', 'il profilo salvato si vede già: resta la spunta sul pulsante');
 });
 
 test('un errore sui comuni va accanto al campo per aggiungere e i comuni restano quelli scelti', async t => {

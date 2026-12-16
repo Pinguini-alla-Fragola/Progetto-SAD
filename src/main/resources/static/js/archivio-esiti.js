@@ -2,6 +2,7 @@ import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { corpoAnnullamento } from './avvisi-annullamento-area.js';
 import { el } from './dom.js';
+import { mostraAttesa } from './esiti-form.js';
 import { ElencoPaginato } from './elenco-paginato.js';
 import { ascolta, EVENTI } from './eventi-area.js';
 import {
@@ -120,8 +121,9 @@ export function corpoEsito(riepilogo) {
 }
 
 function inAttesa() {
-    const attesa = el('p', 'Caricamento del dettaglio…', 'picus-meta');
+    const attesa = el('p', null, 'picus-meta');
     attesa.setAttribute('role', 'status');
+    mostraAttesa(attesa, 'Caricamento del dettaglio');
     return attesa;
 }
 
@@ -130,7 +132,7 @@ function riepilogoMancante(causa, riprova) {
     const definitivo = [403, 404, 409].includes(causa?.stato);
     const messaggio = el('p', definitivo
         ? 'Il dettaglio di questa richiesta non è consultabile.'
-        : 'Dettaglio non disponibile in questo momento.', 'picus-errore');
+        : 'Dettaglio non disponibile. Riprova tra poco.', 'picus-esito picus-errore');
     messaggio.setAttribute('role', 'alert');
     if (definitivo) return [messaggio];
     const pulsante = el('button', 'Riprova', 'btn btn-secondary btn-sm');

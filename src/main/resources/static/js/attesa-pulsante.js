@@ -3,7 +3,7 @@
  * momento la spunta con una parola di conferma («Salvato», «Copiato»). Aspetto in picus.css (.puntini, .btn.fatto).
  */
 
-import { el, elSvg } from './dom.js';
+import { el, elSvg, puntini } from './dom.js';
 import { vibraLeggero } from './vibrazione.js';
 
 /** Per quanto resta la conferma sul pulsante prima che torni com'era. */
@@ -14,13 +14,6 @@ const ID_ANNUNCI = 'annunci-pulsanti';
 /** {@return se il pulsante ha un'azione in corso} */
 export function inAttesa(pulsante) {
     return pulsante?.getAttribute('aria-busy') === 'true';
-}
-
-function puntini() {
-    const contenitore = el('span', null, 'puntini');
-    contenitore.setAttribute('aria-hidden', 'true');
-    contenitore.append(el('i'), el('i'), el('i'));
-    return contenitore;
 }
 
 function iconaSpunta() {

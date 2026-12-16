@@ -346,7 +346,7 @@ test('revoca: conferma con il nome, POST all’API del ruolo, poi riga e dettagl
     assert.deepEqual(ui.chiamate.map(chiamata => [chiamata.url, chiamata.metodo]), [['/api/operatori/op-1/revoca', 'POST']]);
     assert.equal(ui.riga('op-1').querySelector('.riga-quando').textContent, 'Revocato');
     assert.equal(ui.riga('op-1').dataset.stato, 'REVOCATO');
-    assert.equal(ui.esito().textContent, 'Accesso revocato.');
+    assert.equal(ui.esito().textContent, '', 'riga e dettaglio dicono già che l’accesso è revocato');
     assert.deepEqual(ui.azioni(), [RIATTIVA], 'il dettaglio revocato offre solo la riattivazione');
 });
 
