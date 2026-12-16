@@ -47,12 +47,18 @@ class PrivacyClicBlackBoxTest extends BlackBoxPostgresTest {
         List<Element> sezioni = DocumentoHtml.di(risposta.getContentAsString(StandardCharsets.UTF_8)).tutti("section")
                 .stream().filter(sezione -> "email".equals(sezione.getAttributeValue("id"))).toList();
         assertThat(sezioni).as("sezione sulle email").hasSize(1);
-        String testo = DocumentoHtml.testo(sezioni.getFirst());
+        List<String> paragrafi = DocumentoHtml.dentro(sezioni.getFirst(), "p").stream()
+                .map(DocumentoHtml::testo).toList();
 
-        assertThat(testo).as("cosa registra il clic").contains("codice casuale, diverso per ogni destinatario",
-                "dopo l’accesso", "la data e l’ora del primo clic", "senza immagini invisibili");
-        assertThat(testo).as("cosa vede il Banco").contains("quante persone hanno ricevuto l’email con il pulsante",
-                "quante l’hanno aperta da lì, senza nomi");
-        assertThat(testo).as("non è una conferma").contains("Il clic non è una conferma di lettura");
+        assertThat(paragrafi).as("apertura della sola email").anySatisfy(testo -> assertThat(testo)
+                .contains("PICUS non registra l’apertura", "codice casuale diverso per ciascun destinatario"));
+        assertThat(paragrafi).as("primo clic del destinatario autenticato").anySatisfy(testo -> assertThat(testo)
+                .contains("l’accesso con l’account destinatario", "la data e l’ora del primo clic valido",
+                        "Clic ripetuti", "non aumentano il conteggio"));
+        assertThat(paragrafi).as("totali per comunicazione visibili al Banco").anySatisfy(testo -> assertThat(testo)
+                .contains("Per ogni comunicazione", "a quanti destinatari PICUS ha inviato",
+                        "quanti lo hanno usato", "Il riepilogo non mostra i nomi"));
+        assertThat(paragrafi).as("conferma di lettura distinta dal clic").anySatisfy(testo -> assertThat(testo)
+                .contains("Il clic non è una conferma di lettura", "Il Banco vede quale account ha confermato e quando"));
     }
 }
