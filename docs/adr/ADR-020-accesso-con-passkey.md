@@ -4,14 +4,31 @@
 - **Data di registrazione** 2026-12-09
 - **Riferimenti** [PR #349](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/349) · [PR #430](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/430) · [PR #454](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/454) · [Collaudo passkey](../collaudo-passkey.md)
 
-## Problema
-
-Banco, OPT e operatori devono poter accedere con il proprio dispositivo. Per le impostazioni del Banco serve anche una nuova verifica dell’identità quando la sezione viene aperta.
-
 ## Decisione
 
-Affiancare le passkey WebAuthn all’accesso con password. Il server usa la libreria Yubico per verificare la risposta del dispositivo a una sfida associata alla sessione e all’origine del servizio. PICUS conserva la chiave pubblica e i metadati della credenziale. Il Banco può usare una propria passkey anche per sbloccare le impostazioni.
+**Banco, OPT e operatori possono accedere con una passkey oppure con email
+e password.** Il Banco può anche usare una sua passkey per sbloccare le
+impostazioni. Questa seconda verifica serve anche quando la sessione è già
+aperta.
 
-## Conseguenze
+1. Per registrare una passkey, l’utente conferma la password del proprio
+   account e completa la verifica sul dispositivo.
+2. A ogni accesso con passkey, PICUS genera una richiesta di verifica
+   monouso, detta *sfida*, legata alla sessione e valida cinque minuti.
+3. Il dispositivo firma la risposta. Il server usa la libreria Yubico per
+   verificare la firma, la sfida, l’origine e il dominio. Se l’account è
+   attivo e la verifica riesce, apre la sessione con il ruolo dell’utente.
 
-Chiavi private e dati biometrici restano fuori da PICUS. Le credenziali sono legate al dominio pubblico e un cambio di dominio richiede una nuova registrazione. Il percorso con password e il relativo recupero restano disponibili.
+## Quali dati restano in PICUS
+
+Il server conserva la chiave pubblica e i metadati della credenziale.
+La chiave privata e gli eventuali dati biometrici restano fuori da PICUS.
+Se cambia il dominio a cui sono associate le credenziali, gli utenti devono
+registrarle di nuovo. Per l’app Android vale anche l’[associazione fra sito
+e app firmata](ADR-012-app-desktop-e-mobile.md).
+
+Per rimuovere una passkey serve la password. Se l’utente dimentica la password,
+può recuperarla tramite email. Completare il recupero elimina tutte le passkey
+dell’account. Cambiare la password conoscendo quella attuale le conserva.
+Le [regole di accesso](../requirements/regole-accessi.md#passkey) riportano
+i limiti e gli esiti di errore.

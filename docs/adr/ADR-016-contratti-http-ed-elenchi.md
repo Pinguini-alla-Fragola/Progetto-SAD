@@ -4,14 +4,21 @@
 - **Data di registrazione** 2026-12-09
 - **Riferimenti** [PR #335](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/335) · [PR #337](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/337) · [PR #339](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/339)
 
-## Problema
-
-I moduli esponevano formati di errore diversi e leggevano in modo diverso lo stesso JSON. Rubrica, richieste e altri elenchi in crescita venivano trasferiti per intero per poter cercare nel browser.
-
 ## Decisione
 
-Le API di scrittura espongono DTO tipizzati, un lettore JSON condiviso e una risposta di errore uniforme. Il server rifiuta i corpi ambigui con chiavi duplicate. Per gli elenchi paginati il server applica ricerca, filtri e ordinamento sull’intero insieme visibile al chiamante, poi restituisce la pagina richiesta.
+**È il server a cercare e ordinare i risultati prima di dividerli in pagine.**
+Nella rubrica e negli elenchi delle richieste, i filtri si applicano a tutti
+i dati visibili all’account. Il browser riceve solo la pagina richiesta.
 
-## Conseguenze
+Le API di scrittura descrivono i campi ammessi con oggetti tipizzati (DTO).
+I moduli usano lo stesso lettore JSON e restituiscono gli errori nello stesso
+formato. Se il corpo contiene due volte la stessa chiave, il server respinge
+la richiesta per evitare interpretazioni diverse del valore.
 
-Il client può mostrare errori e risultati coerenti tra moduli. Il volume trasferito dipende dalla dimensione della pagina. Cambiare pagina o filtro richiede una lettura al server e le query devono garantire un ordinamento stabile.
+## Effetti per chi consulta un elenco
+
+Una ricerca trova anche i risultati che prima si trovavano su altre pagine.
+La quantità di dati trasferiti dipende dalla dimensione della pagina.
+Cambiare filtro o pagina richiede una nuova lettura. Per evitare che due
+risultati a pari merito si scambino di posto fra le letture, ogni query deve
+avere un ordinamento stabile.

@@ -1,25 +1,56 @@
-# ADR-013: Restare connessi sul dispositivo personale
+# ADR-013 · Restare connessi sul dispositivo personale
 
 - **Stato** Proposta
 - **Data di registrazione** 2026-12-11
 - **Riferimenti** [#532](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/532) · [#518](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/518) · [ADR-008](ADR-008-chiusura-sessioni-revoca-password.md) · [ADR-011](ADR-011-aggiornamenti-sse.md) · [OWASP Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
 
-## Problema
-
-La sessione (`JSESSIONID`) si chiude con il browser o l’app, dopo 30 minuti senza attività e comunque dopo 8 ore. Chi usa PICUS dal proprio telefono o computer deve rifare l’accesso a ogni riapertura (#518).
-
 ## Decisione
 
-Ogni accesso riuscito, con password o con passkey, tiene connesso il dispositivo. Non c’è un’opzione da scegliere: la casella «Resta connesso su questo dispositivo», prima spenta per impostazione predefinita, è stata tolta su richiesta del PO (2026-12-11). Un nuovo accesso dallo stesso browser sostituisce il dispositivo con un nuovo segreto.
+**Dopo il primo accesso con password o passkey, PICUS riconosce il dispositivo
+per 30 giorni.** Ogni ripristino rinnova questo periodo. Su un dispositivo
+condiviso è quindi importante usare «Esci» prima di lasciarlo a un’altra persona.
+Chiudere la finestra può lasciare disponibile l’accesso automatico.
 
-- Il dispositivo riceve un cookie dedicato, `PICUS_RESTA_CONNESSO` (`HttpOnly`, `Secure`, `SameSite=Lax`), con l’identificativo del dispositivo e un segreto casuale di 256 bit. Il server conserva solo l’impronta SHA-256 del segreto (tabella `utenze_accessi_persistenti`).
-- Senza una sessione valida il server ripristina l’accesso dal cookie e apre una sessione ordinaria, con nuovo identificativo e nuovo token CSRF. La sessione ripristinata ha gli stessi limiti di quella del login.
-- A ogni ripristino il segreto cambia e la scadenza si sposta a 30 giorni dall’ultimo utilizzo (`picus.utenze.resta-connesso.durata`). Un segreto non più valido fa dimenticare il dispositivo; quello appena sostituito vale ancora 30 secondi, per le schede riaperte insieme.
-- Il ripristino riesce solo se l’account è attivo e ha la stessa versione delle credenziali dell’emissione (ADR-008). L’uscita dimentica il dispositivo e chiude tutte le sessioni legate a lui (ogni sessione aperta dal ripristino o dall’accesso ne conserva l’identificativo e, a ogni richiesta, verifica che sia ancora registrato). L’uscita dimentica anche il dispositivo legato alla sessione quando il browser non presenta più il cookie, e un nuovo accesso toglie il legame della sessione con il dispositivo di prima; la revoca dell’utenza dimentica tutti quelli dell’account; cambio o recupero della password, riattivazione e rimozione di una passkey da un altro dispositivo li rendono inutilizzabili. Chi toglie una passkey resta connesso sul dispositivo da cui l’ha tolta.
-- Il flusso degli aggiornamenti e le riletture automatiche non ripristinano l’accesso: una pagina lasciata aperta non tiene connesso il dispositivo (ADR-011).
-- Le operazioni sensibili mantengono i loro controlli: le impostazioni del Banco restano bloccate in ogni nuova sessione fino allo sblocco con password o passkey, e aggiungere o togliere una passkey chiede la password.
-- Le app desktop e Android salvano i cookie sul disco prima di chiudersi o di passare in secondo piano.
+L’11 dicembre 2026 il Product Owner ha chiesto di applicare questa regola a
+ogni accesso. Prima l’utente doveva selezionare «Resta connesso su questo
+dispositivo». La casella è stata rimossa.
 
-## Conseguenze
+## Sessione e dispositivo
 
-Chi accede riapre PICUS nella propria area per 30 giorni dall’ultimo utilizzo. Su un dispositivo condiviso bisogna uscire quando si ha finito: lo ricordano il manuale e l’informativa sui cookie. Il server tiene una riga per dispositivo connesso; quelle scadute si eliminano ogni giorno.
+| Cosa riconosce PICUS | Come funziona | Quanto dura |
+| --- | --- | --- |
+| Sessione corrente | Il cookie `JSESSIONID` identifica la sessione aperta nel browser o nell’app. | Scade dopo 30 minuti di inattività e comunque dopo 8 ore. |
+| Dispositivo | Il cookie `PICUS_RESTA_CONNESSO` permette di aprire una nuova sessione quando manca quella precedente. | 30 giorni dall’accesso o dall’ultimo ripristino, configurabili con `picus.utenze.resta-connesso.durata`. |
+
+Il cookie persistente contiene l’identificativo del dispositivo e un segreto
+casuale di 256 bit. In esercizio usa `HttpOnly`, `Secure` e `SameSite=Lax`.
+Il server conserva in `utenze_accessi_persistenti` solo l’impronta SHA-256
+del segreto. Ogni giorno elimina le registrazioni scadute.
+
+1. Al ritorno dell’utente, PICUS controlla scadenza, segreto, stato dell’account
+   e versione delle credenziali.
+2. Se il controllo riesce, apre una sessione con un nuovo identificativo e un
+   nuovo token CSRF. Le impostazioni del Banco restano bloccate fino allo
+   sblocco con password o passkey. Aggiungere o rimuovere una passkey richiede
+   comunque la password.
+3. Il server cambia il segreto. Per 30 secondi accetta anche quello appena
+   sostituito, così due schede possono riaprirsi insieme. Un segreto diverso
+   da entrambi invalida la registrazione del dispositivo.
+
+I flussi SSE e le letture automatiche non ripristinano l’accesso. L’app desktop
+salva i cookie prima di chiudersi e Android quando passa in secondo piano.
+Su iPhone li conserva la WebView.
+
+## Quando si interrompe l’accesso
+
+Ogni richiesta verifica che il dispositivo legato alla sessione sia ancora
+registrato. Un nuovo accesso dallo stesso browser sostituisce la registrazione
+precedente e assegna un nuovo segreto.
+
+- **Uscita.** PICUS dimentica il dispositivo anche se il browser ha perso il
+  cookie persistente. Le sessioni associate smettono di funzionare.
+- **Revoca dell’account.** PICUS dimentica tutti i dispositivi dell’account.
+  Anche cambio o recupero della password e riattivazione invalidano gli accessi
+  precedenti.
+- **Rimozione di una passkey.** Il dispositivo usato per rimuoverla resta
+  connesso. Gli altri devono ripetere l’accesso.

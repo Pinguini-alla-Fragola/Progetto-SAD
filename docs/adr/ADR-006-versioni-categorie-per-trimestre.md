@@ -1,17 +1,26 @@
-# ADR-006: Ogni trimestre usa la sua versione delle categorie
+# ADR-006 · Le categorie trimestrali prima e dopo la migrazione V71
 
 - **Stato** Proposta
 - **Data di registrazione** 2026-12-03
 - **Riferimenti** [#41](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/41) · [#181](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/181) · [#246](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/246)
 
-## Problema
+## Decisione proposta il 3 dicembre
 
-Il Banco può aggiungere o disattivare voci di monitoraggio nel tempo. Un riepilogo di aprile deve continuare a usare le categorie previste per quel trimestre anche dopo una modifica a ottobre.
+**Conservare per ogni trimestre la versione delle categorie pubblicata per quel periodo.** Una
+modifica del Banco in ottobre doveva lasciare intatte le voci del riepilogo di aprile.
 
-## Decisione
+La proposta prevedeva una versione fissa per tipo di modulo e trimestre. Il riepilogo avrebbe
+usato quella versione e l’ultima scheda accettata di ogni operatore.
 
-PICUS associa al trimestre la versione pubblicata delle categorie di ciascun tipo di modulo. Una volta pubblicata, la versione è fissa. Il riepilogo usa le voci previste per il periodo e, per ciascun operatore, l’ultima scheda accettata.
+## Modello in uso dalla migrazione V71
 
-## Conseguenze
+La
+[migrazione V71](../../src/main/resources/db/migration/V71__schede_trimestrali_modello_committente.sql)
+ha sostituito le categorie configurabili con **13 conteggi obbligatori** definiti dal
+committente. Ogni account OPT o Operatore invia una sola scheda per trimestre concluso. Il
+riepilogo considera l’ultima versione valida di ciascuna scheda.
 
-Le categorie disponibili possono differire tra due trimestri. Ogni riepilogo storico usa quelle previste per il periodo a cui si riferisce.
+Il Banco può ancora gestire le
+[figure professionali](../requirements/regole-funzionali.md#comunicazioni-e-monitoraggio) a cui
+gli operatori attribuiscono le ore lavorate. Modificare le figure lascia invariati i 13
+conteggi.

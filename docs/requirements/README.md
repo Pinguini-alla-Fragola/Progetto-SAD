@@ -6,6 +6,19 @@ degli account. I documenti di riferimento sono le [regole di accesso](regole-acc
 e le [regole funzionali](regole-funzionali.md). Le domande aperte sono
 raccolte nel [registro dei chiarimenti](open-questions.md).
 
+## Come leggere i flussi
+
+Alcune tavole descrivono le prime versioni dei processi. Per usare i diagrammi
+durante il collaudo si applicano queste precisazioni.
+
+- **IAM-24.** Dopo l’anteprima il Banco conferma il CSV. PICUS salva gli account e accoda gli inviti. La [spedizione delle email](../adr/ADR-009-inviti-dopo-importazione-opt.md) parte dopo il salvataggio e può finire dopo la visualizzazione del report.
+- **IAM-26 e IAM-30.** Se la OPT o l’operatore revocato è l’erogatore assegnato, PICUS annulla le richieste *In programmazione* o *Confermate*. Registra il motivo, avvisa le parti e conserva lo storico. La ricerca rimane chiusa. La [decisione sulla revoca](open-questions.md#q-18-subentro-nelle-pratiche-dopo-revoca) riguarda l’assegnatario. Il caso della [sola OPT titolare](open-questions.md#q-22-ciclo-di-vita-da-confermare) resta aperto.
+- **TOBE-01A.** Per un nucleo la OPT può indicare a quante persone serve la misura. A parità di territorio e tipo di erogatore, contano solo gli appuntamenti confermati che iniziano da ora in poi. A parità di carico si ordinano i candidati per nome e poi per identificativo. Le pratiche da fissare hanno un contatore separato.
+- **TOBE-01B.** Il Banco invia la prima proposta tramite PICUS. Le parti possono accettare o fare una controproposta. Il luogo serve in presenza. A distanza il Banco inserisce il link alla conferma finale, possibile anche senza un assenso registrato. Chi annulla non riceve l’avviso. Se annulla il Banco sono esclusi tutti i suoi account. [Regole della richiesta](regole-funzionali.md#richiesta-e-accordo)
+- **TOBE-02.** Ogni operatore dichiara le ore per figura professionale. Il Banco consulta ore e costi per figura. Le OPT inviano soltanto i 13 conteggi.
+
+## Diagrammi
+
 | Diagramma | Anteprima |
 | --- | --- |
 | Diagramma di contesto | ![Diagramma di contesto](diagrams/context/Context%20Diagram.png) |

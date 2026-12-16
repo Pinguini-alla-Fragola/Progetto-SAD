@@ -1,68 +1,60 @@
-# ADR-011: Avvisare i browser con un flusso di eventi
+# ADR-011 · Avvisare i browser con un flusso di eventi
 
 - **Stato** Accettata
 - **Data di registrazione** 2026-12-08
 - **Riferimenti** [#439](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/439) · [#440](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/440) · [Aggiornamenti automatici](../esercizio-e-privacy.md#aggiornamenti-automatici)
 
-## Problema
-
-Banco, OPT e operatori vedono le modifiche degli altri solo ricaricando la
-pagina o con letture periodiche, come quella ogni 30 secondi della panoramica
-dell’OPT. Le letture periodiche si ripetono anche quando non cambia nulla e
-arrivano comunque in ritardo. La storia #439 chiede che una modifica compaia
-entro 3 secondi, che la campanella si aggiorni e che, dopo una disconnessione,
-la pagina si riallinei senza duplicati.
-
 ## Decisione
 
-Ogni scheda visibile apre un flusso Server-Sent Events su `GET /api/eventi`.
-Il flusso porta solo segnali: l’argomento cambiato (`richieste`, `contatti`,
-`notifiche`, `comunicazioni`, `utenze`, `catalogo`, `monitoraggio`,
-`impostazioni`, `registro`) e, quando c’è, l’id della risorsa. Il browser
-rilegge i dati con le API che usa già, quindi i permessi restano dove sono e
-il flusso non espone dati.
+**Quando un dato cambia, PICUS avvisa il browser. Il browser rilegge i dati tramite le API già
+autorizzate.** Ogni scheda visibile apre un flusso Server-Sent Events (SSE) su
+`GET /api/eventi`.
 
-- I servizi dichiarano i segnali dentro la loro transazione con
-  `SegnalazioniApi`. Il modulo `aggiornamenti` li consegna dopo il commit, una
-  volta per argomento e risorsa. Un comando respinto non segnala nulla.
-- Un segnale va a degli account o a tutti gli account di un ruolo.
-- Ogni flusso comincia con `pronto`: il browser rilegge quello che mostra,
-  perché durante la disconnessione può aver perso dei segnali. Non si usa
-  `Last-Event-ID` per riprendere gli eventi, così il server non conserva uno
-  storico.
-- Un `battito` ogni 25 secondi tiene aperta la connessione attraverso i proxy.
-- Un flusso dura al massimo 30 minuti, poi il browser si ricollega.
-  Al massimo 5 flussi per sessione e 10 per account: oltre, il più vecchio
-  riceve `sostituito` e si chiude. Quella scheda non riapre il flusso e passa
-  alla rilettura di ripiego; se il browser prova comunque a ricollegarsi,
-  rimanda l’id `sostituito` e riceve 204, che ferma `EventSource`. Così, a
-  schede ferme, flussi e riletture restano stabili. Con 1000 flussi aperti il
-  server risponde 503 con `Retry-After`.
-- Il flusso e le letture con l’header `X-Lettura-Automatica` non contano come
-  attività: dopo 30 minuti senza azioni dell’utente la sessione scade anche
-  con la scheda aperta.
-- I flussi si chiudono all’uscita, alla scadenza della sessione, alla revoca,
-  al cambio della password, alla rimozione di una passkey e allo spegnimento.
-- L’applicazione è un solo processo ([ADR-001](ADR-001-monolite-modulare-mvc.md)):
-  i flussi aperti sono tenuti in memoria.
+Prima, la panoramica della OPT interrogava il server ogni 30 secondi anche senza novità. La
+storia #439 chiede di mostrare le modifiche entro 3 secondi, aggiornare la campanella e
+recuperare i dati senza duplicati dopo una disconnessione.
 
-Alternative scartate: letture periodiche più frequenti, che caricano il server
-anche quando non cambia nulla; WebSocket, che porta un canale bidirezionale
-che qui non serve e richiede più configurazione sul proxy; dati completi nel
-flusso, che duplicherebbero permessi e formati delle API; eventi consegnati
-prima del commit, che potrebbero annunciare modifiche poi annullate.
+## Dalla modifica alla schermata
 
-## Conseguenze
+1. Il servizio indica tramite `SegnalazioniApi` quali account o ruoli avvisare. Se la
+   transazione va a buon fine, il modulo Aggiornamenti invia un segnale per ciascuna coppia di
+   argomento e risorsa. Una modifica annullata non genera segnali.
+2. Il segnale contiene l’argomento e, se presente, l’ID della risorsa. Gli argomenti sono
+   `richieste`, `contatti`, `notifiche`, `comunicazioni`, `utenze`, `catalogo`, `monitoraggio`,
+   `impostazioni` e `registro`.
+3. Il browser rilegge i dati interessati senza sovrascrivere i moduli in compilazione. Dal 10
+   dicembre 2026 gli aggiornamenti coprono anche account, profili e passkey, catalogo e offerte,
+   schede trimestrali, impostazioni e registro.
 
-Ogni scheda visibile tiene aperta una connessione HTTP. L’attesa non occupa
-thread di Tomcat e gli invii usano thread virtuali. Il proxy deve inoltrare
-`text/event-stream` senza trattenerlo e attendere più di 25 secondi senza
-dati. PICUS gira come una sola istanza (vincolo dichiarato in
-[ADR-001](ADR-001-monolite-modulare-mvc.md#vincoli-di-esercizio-una-sola-istanza)):
-con più istanze servirebbe un canale comune, per esempio LISTEN/NOTIFY di
-PostgreSQL. Il browser (#441) rilegge a
-ogni segnale e torna alle letture ogni 60 secondi solo mentre il flusso è
-interrotto. Dal 10 dicembre 2026 i segnali coprono anche account, profili e
-passkey, catalogo e offerte, schede trimestrali, impostazioni e registro: un
-modulo scritto e non salvato non si rilegge mai sopra quello che si sta
-scrivendo.
+## Disconnessioni e limiti
+
+Ogni connessione inizia con `pronto`. Anche dopo una riconnessione, il browser rilegge i dati
+visibili e recupera le modifiche che può aver perso. Il server può così evitare di conservare
+uno storico degli eventi.
+
+| Condizione | Comportamento |
+| --- | --- |
+| Flusso interrotto per 30 secondi | Il browser attiva le letture periodiche ogni 60 secondi fino alla riconnessione (#441). |
+| Scheda nascosta da un minuto | Il browser chiude il flusso e lo riapre quando la scheda torna visibile. |
+| Flusso aperto da 30 minuti | Il flusso termina e il browser si ricollega. |
+| Oltre 5 flussi per sessione o 10 per account | Il flusso più vecchio riceve `sostituito` e si chiude. La scheda passa subito alle letture periodiche. Se `EventSource` tenta di riaprire lo stesso flusso con `Last-Event-ID: sostituito`, il server risponde HTTP 204 per fermare i tentativi. |
+| 1.000 flussi aperti nel processo | Il server rifiuta una nuova connessione con HTTP 503 e `Retry-After: 30`. |
+| 30 minuti senza azioni dell’utente | La sessione scade. Il flusso e le richieste con `X-Lettura-Automatica` non contano come attività. |
+
+PICUS chiude i flussi anche all’uscita, alla scadenza della sessione, alla revoca dell’account,
+al cambio password, alla rimozione di una passkey e allo spegnimento.
+
+## Conseguenze e alternative
+
+Ciascuna scheda visibile tiene aperta una connessione HTTP. L’attesa lascia liberi i thread di
+Tomcat e gli invii usano thread virtuali. Il proxy deve inoltrare subito le risposte
+`text/event-stream` e accettare pause superiori ai 25 secondi tra due segnali `battito`.
+
+La [webapp](ADR-001-monolite-modulare-mvc.md) conserva le connessioni in memoria e richiede
+[una sola istanza](ADR-001-monolite-modulare-mvc.md#vincoli-di-esercizio-una-sola-istanza). Per
+aggiungere repliche servirebbe un canale comune, per esempio `LISTEN/NOTIFY` di PostgreSQL.
+
+Letture periodiche più frequenti avrebbero aumentato il carico anche a dati fermi. WebSocket
+avrebbe richiesto più configurazione sul proxy per un canale bidirezionale superfluo. Inviare i
+dati completi avrebbe duplicato formati e controlli di accesso delle API. Attendere il commit
+evita di annunciare modifiche che potrebbero essere annullate.

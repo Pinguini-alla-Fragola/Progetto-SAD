@@ -1,9 +1,22 @@
-# PICUS
+<h1 align="center">PICUS</h1>
+
+<p align="center">
+  <img src="docs/assets/picus-logo.svg" alt="Logo di PICUS, un pinguino con una fragola" width="116" height="116">
+</p>
+
+<p align="center">
+  <a href="https://sonarcloud.io/dashboard?id=Pinguini-alla-Fragola_Progetto-SAD"><img src="https://sonarcloud.io/api/project_badges/measure?project=Pinguini-alla-Fragola_Progetto-SAD&amp;metric=alert_status" alt="Quality Gate Status"></a>
+  <a href="https://sonarcloud.io/dashboard?id=Pinguini-alla-Fragola_Progetto-SAD"><img src="https://sonarcloud.io/api/project_badges/measure?project=Pinguini-alla-Fragola_Progetto-SAD&amp;metric=reliability_rating" alt="Reliability Rating"></a>
+  <a href="https://sonarcloud.io/dashboard?id=Pinguini-alla-Fragola_Progetto-SAD"><img src="https://sonarcloud.io/api/project_badges/measure?project=Pinguini-alla-Fragola_Progetto-SAD&amp;metric=security_rating" alt="Security Rating"></a>
+  <a href="https://sonarcloud.io/dashboard?id=Pinguini-alla-Fragola_Progetto-SAD"><img src="https://sonarcloud.io/api/project_badges/measure?project=Pinguini-alla-Fragola_Progetto-SAD&amp;metric=sqale_rating" alt="Maintainability Rating"></a>
+</p>
+
+---
 
 Progetto di Software Architecture Design del gruppo **Pinguini alla Fragola**,
 a.a. 2026/27, Università degli Studi di Napoli Federico II.
 
-**Docente:** Prof. Anna Rita Fasolino.
+**Docente** · Prof. Anna Rita Fasolino.
 
 PICUS è un’applicazione web per il Banco, le Organizzazioni Partner Territoriali (OPT) e gli operatori.
 Le OPT inviano le richieste di misure di accompagnamento e ne seguono lo stato.
@@ -11,7 +24,8 @@ Il Banco prende in carico le richieste e contatta le OPT o gli operatori che pos
 Chi viene contattato indica la propria disponibilità e il Banco conferma gli appuntamenti.
 Il Banco invia comunicazioni alle OPT e agli operatori, ne consulta i riscontri e raccoglie i conteggi
 trimestrali delle OPT e le schede degli operatori. Il registro delle operazioni permette al Banco
-di consultare gli esiti dei comandi. La Rendicontazione può essere gestita dalla webapp o dal servizio
+di consultare gli esiti dei comandi e delle chiamate degli assistenti AI collegati.
+La Rendicontazione può essere gestita dalla webapp o dal servizio
 dedicato. La pagina pubblica di stato ha un proprio servizio. [Moduli e deployment](docs/architecture/README.md)
 
 ## Team
@@ -108,9 +122,14 @@ Il comando stampa i controlli di Docker, della configurazione e delle porte prim
 di avviare PICUS su <http://localhost:8080>. La barra mostra le fasi completate.
 Quando hai finito, premi Invio nel terminale per arrestare lo stack e conservare
 i dati. Per eseguire solo i controlli dello stack di esercizio, usa
-`python scripts/doctor.py --solo-avvio`: segnala anche le variabili obbligatorie
-in esercizio rimaste ai valori di sviluppo (indirizzo pubblico, mittente,
-password delle impostazioni, chiave delle impronte).
+`python scripts/doctor.py --esercizio --solo-avvio`.
+
+Oltre alle tre password di Compose, il controllo di esercizio verifica
+l’indirizzo pubblico HTTPS, il mittente se usi la posta, la password delle
+impostazioni, la chiave delle impronte e le due chiavi degli assistenti AI.
+I nomi delle variabili e i requisiti sono in [`.env.example`](.env.example).
+Se Docker ha meno di 10 GiB liberi o il controllo non riesce a misurarli,
+compare un avviso. Puoi comunque proseguire.
 
 Su un server puoi avviare direttamente lo stack di esercizio con
 `docker compose up -d --build` e arrestarlo con `docker compose --profile "*" down`.

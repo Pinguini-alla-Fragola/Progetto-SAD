@@ -4,8 +4,7 @@ Gli scenari di qualità descrivono come PICUS dovrebbe comportarsi in situazioni
 Ogni scheda indica la risposta attesa e come verificarla.
 Le priorità in tabella sono quelle proposte dal team.
 
-Le [evidenze di verifica](verifiche-architettura.md) distinguono i risultati
-ottenuti sul monolite del 7 dicembre dai criteri proposti per l’alternativa gRPC.
+Le [evidenze di verifica](verifiche-architettura.md) riportano le condizioni e i risultati delle prove sul monolite e sugli assistenti AI. Le prove del contratto gRPC riguardano un’alternativa scartata.
 
 | Scenario | Area | Priorità proposta |
 | --- | --- | --- |
@@ -22,9 +21,18 @@ ottenuti sul monolite del 7 dicembre dai criteri proposti per l’alternativa gR
 | [QS-05B Ripristino da backup dopo la perdita del database](QS-05B-ripristino-da-backup.md) | Disponibilità | P2 |
 | [QS-06 Aggiornamento del catalogo senza rilascio software](QS-06-modificabilita.md) | Modificabilità | P2 |
 | [QS-07 Ripetere un invio dopo un’interruzione della connessione](QS-07-ritentativo-invio.md) | Affidabilità | P2 |
-| [QS-15 Un assistente AI non riceve dati personali](QS-15-privacy-assistenti.md) | Privacy | P1 |
-| [QS-16 Un’azione preparata da un assistente AI parte solo con la conferma della persona](QS-16-azioni-assistenti.md) | Sicurezza | P1 |
-| [QS-17 Un assistente AI resta nel perimetro del suo account](QS-17-isolamento-assistenti.md) | Sicurezza | P1 |
-| [QS-18 Gli assistenti AI non rallentano la coda del Banco](QS-18-carico-assistenti.md) | Performance | P2 |
-| [QS-19 Il Banco spegne gli assistenti AI di un ruolo](QS-19-spegnimento-assistenti.md) | Disponibilità | P2 |
-| [QS-20 Ogni chiamata di un assistente AI resta nel registro](QS-20-registro-assistenti.md) | Tracciabilità | P2 |
+
+## Assistenti AI
+
+[ADR-022](../adr/ADR-022-assistenti-ai-mcp.md) descrive i permessi, le conferme richieste e i limiti delle chiamate.
+
+| Scenario | Area | Priorità proposta |
+| --- | --- | --- |
+| [QS-8A Dati visibili agli assistenti AI](QS-8A-privacy-assistenti.md) | Privacy | P1 |
+| [QS-8B Conferma delle azioni preparate dagli assistenti AI](QS-8B-azioni-assistenti.md) | Sicurezza | P1 |
+| [QS-8C Isolamento degli assistenti AI tra account](QS-8C-isolamento-assistenti.md) | Sicurezza | P1 |
+| [QS-8D Tempi della coda del Banco con gli assistenti AI attivi](QS-8D-carico-assistenti.md) | Performance | P2 |
+| [QS-8E Disattivazione degli assistenti AI per ruolo o per client](QS-8E-spegnimento-assistenti.md) | Disponibilità | P2 |
+| [QS-8F Tracciabilità delle operazioni degli assistenti AI](QS-8F-registro-assistenti.md) | Tracciabilità | P2 |
+
+Nelle migrazioni già applicate e nei verbali precedenti, le sigle da QS-15 a QS-20 corrispondono, nello stesso ordine, a QS-8A, QS-8B, QS-8C, QS-8D, QS-8E e QS-8F.

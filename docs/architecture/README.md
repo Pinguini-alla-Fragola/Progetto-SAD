@@ -5,7 +5,7 @@
 Il [Compose principale](../../docker-compose.yml) avvia la webapp, il servizio
 di Rendicontazione, PostgreSQL e RabbitMQ. Browser e app accedono alla webapp,
 che gestisce sessioni, permessi, pagine Thymeleaf, API HTTP e aggiornamenti SSE.
-Le viste rappresentano la configurazione del **15 dicembre 2026**.
+Le viste del 15 dicembre 2026 descrivono anche la configurazione verificata il **16 dicembre**.
 
 | Componente | Attivazione | Collegamento e dati |
 | --- | --- | --- |
@@ -33,7 +33,11 @@ a V3 ha 10 tabelle e 2 chiavi esterne interne. I riferimenti agli account sono i
 
 ## Diagrammi
 
-Il contesto illustra i ruoli e il percorso dal browser. CC-04 dettaglia il client MCP e il sito del fornitore. CC-01 e la vista di deployment descrivono i servizi e i canali principali. Per le sonde facoltative, compresa quella della posta, vedere la [pagina di stato](../pagina-stato-servizi.md). Nella ricerca del secondo diagramma di sequenza il Banco vede sia gli impegni confermati sia le pratiche da fissare. I due valori hanno significati distinti, come precisato nelle [regole funzionali](../requirements/regole-funzionali.md).
+Il contesto mostra i ruoli e il percorso dal browser. CC-04 dettaglia il client MCP e il sito del fornitore. CC-01 e la vista di deployment descrivono i servizi e i canali principali.
+
+- **CC-01.** Il container RizzoPII è facoltativo. Stato ha comunque una sonda preconfigurata per RizzoPII. La sonda SMTP si attiva quando è configurata la posta. [Configurazione delle sonde](../pagina-stato-servizi.md)
+- **CC-03.** L’ultima scheda che fa scattare l’avviso è quella dell’ultimo operatore attivo. Le schede delle OPT sono indipendenti. Il servizio remoto segnala anche la riapertura di un trimestre.
+- **Ricerca degli erogatori.** Nella seconda sequenza il Banco vede sia gli impegni confermati sia le pratiche da fissare. Per ordinare i candidati contano solo gli appuntamenti confermati con inizio da ora in poi. [Regole funzionali](../requirements/regole-funzionali.md)
 
 | Diagramma | Anteprima | Descrizione |
 | --- | --- | --- |
@@ -43,7 +47,7 @@ Il contesto illustra i ruoli e il percorso dal browser. CC-04 dettaglia il clien
 | Deployment & Container View | ![Vista di deployment](diagrams/deployment-container-view/PICUS-Deployment-Container-View.svg) | Container e volumi sullo stesso host, con entrambi i profili opzionali e il servizio di stato. |
 | CC-01 · Struttura runtime | ![Struttura runtime](diagrams/C%26C/Diagramma-C%26C.png) | Protocolli fra client, webapp, Rendicontazione, RabbitMQ, PostgreSQL, servizio di stato e servizi esterni. |
 | CC-02 · Ingresso web e accesso ai dati | ![Ingresso web e accesso ai dati](diagrams/C%26C/Monolite-C%26C.png) | Passaggio delle richieste dal web ai moduli e accesso a PostgreSQL. |
-| CC-03 · Collaborazioni tra componenti | ![Collaborazioni tra componenti](diagrams/C%26C/Collaborazioni-C%26C.png) | Collaborazioni dei moduli applicativi, inclusa la notifica al Banco al completamento delle schede trimestrali. |
+| CC-03 · Collaborazioni tra componenti | ![Collaborazioni tra componenti](diagrams/C%26C/Collaborazioni-C%26C.png) | Collaborazioni dei moduli applicativi, inclusa la notifica al Banco quando tutti gli operatori attivi hanno inviato la scheda. |
 | CC-04 · Assistenti AI | ![Assistenti AI](diagrams/C%26C/Assistenti-C%26C.png) | Collegamento degli assistenti AI con MCP e OAuth 2.1 e componenti che gli strumenti usano per conto dell’account. |
 | Rendicontazione · Consultazione del trimestre | ![Consultazione del trimestre](diagrams/rendicontazione/PICUS-Consultazione-Trimestre.svg) | Percorso locale, inoltro via gateway e risposta al Banco in caso di guasto del servizio. |
 | Walking skeleton 1 · Accesso e invio | ![Accesso e invio](diagrams/walking-skeleton/01-accesso-invio/PICUS-Walking-Skeleton.png) | Accesso della OPT e invio di una richiesta. |

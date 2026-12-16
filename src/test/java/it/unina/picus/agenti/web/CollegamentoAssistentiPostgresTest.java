@@ -650,7 +650,7 @@ class CollegamentoAssistentiPostgresTest {
 
     @Test
     @Tag("task-607")
-    @DisplayName("QS-18 · Con venti letture MCP in corso la coda del Banco resta disponibile e la successiva riceve 429")
+    @DisplayName("QS-8D · Con venti letture MCP in corso la coda del Banco resta disponibile e la successiva riceve 429")
     void codaConAssistentiAlLimite() throws Exception {
         UUID richiesta = dati.richiesta(opt, dati.misura("M01"), "napoli", "IN_PROGRAMMAZIONE",
                 Instant.parse("2026-11-20T08:00:00Z"));

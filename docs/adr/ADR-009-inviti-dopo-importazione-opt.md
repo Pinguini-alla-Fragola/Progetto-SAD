@@ -1,21 +1,28 @@
-# ADR-009: Spedire gli inviti dopo l’importazione delle OPT
+# ADR-009 · Spedire gli inviti dopo l’importazione delle OPT
 
 - **Stato** Proposta
 - **Data di registrazione** 2026-12-03
 - **Riferimenti** [#24](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/24) · [PR #202](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/202)
 
-## Problema
-
-Un CSV può contenere molte OPT. Se il server di posta è lento o indisponibile, l’importazione deve comunque poter salvare gli account.
-
 ## Decisione
 
-PICUS salva insieme in PostgreSQL gli account e la coda degli inviti da spedire. Un processo in background parte al commit del salvataggio e spedisce gli inviti; un controllo ogni 60 secondi riprova quelli non riusciti, fino a un limite.
+**PICUS salva gli account e gli inviti insieme, poi spedisce le email in background.** Così il
+Banco può importare le OPT anche quando il server di posta è lento o indisponibile.
 
-## Conseguenze
+1. Il Banco controlla l’[anteprima del CSV](../requirements/regole-accessi.md) e conferma
+   l’importazione.
+2. PICUS registra i nuovi account e accoda gli inviti nella stessa transazione PostgreSQL. Se la
+   transazione fallisce, nessun invito parte.
+3. Dopo il commit, PICUS avvia la spedizione. Il Banco può già vedere il report delle righe
+   importate e scartate mentre le email sono ancora in coda.
 
-La coda resta disponibile anche dopo un riavvio. La spedizione può completarsi dopo l’importazione.
+## Se la posta non risponde
 
-## Inviti e avvisi email
+La coda rimane disponibile dopo un riavvio. Per impostazione predefinita PICUS controlla ogni 60
+secondi gli inviti in attesa, fino a cinque tentativi di consegna per invito. Un errore di
+spedizione lascia intatti gli account creati.
 
-Anche gli avvisi email del Banco entrano in una coda persistente nella transazione che registra la comunicazione. Un evento dopo il commit risveglia il lavoro di spedizione. Per entrambe le code rimane una verifica periodica per i ritentativi e per il lavoro rimasto dopo un riavvio. Un rollback non genera un invio e un errore del server di posta non annulla la comunicazione già registrata. [PR #343](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/343) · [PR #452](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/452)
+Anche gli avvisi email del Banco hanno una coda persistente. PICUS li salva insieme alla
+comunicazione, avvia la consegna dopo il commit e riprova periodicamente in caso di errore.
+[PR #343](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/343) ·
+[PR #452](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/452)

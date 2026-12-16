@@ -1,21 +1,26 @@
-# ADR-010: Calcolare le coordinate quando l’OPT salva la sede
+# ADR-010 · Scegliere la sede della OPT tra gli indirizzi suggeriti da Photon
 
 - **Stato** Proposta
 - **Data di registrazione** 2026-12-03
 - **Riferimenti** [Localizzazione delle sedi](../esercizio-e-privacy.md#localizzazione-delle-sedi-delle-opt) · [PR #250](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/250)
 
-## Problema
+## Decisione aggiornata l’8 dicembre 2026
 
-Per mostrare una sede sulla mappa, PICUS deve ricavare le coordinate da un indirizzo. Serve decidere quali dati inviare al servizio esterno e quando chiamarlo.
+**PICUS cerca gli indirizzi con Photon mentre la OPT scrive e salva le coordinate dell’indirizzo
+scelto.** Il Banco può quindi aprire la mappa usando i dati già presenti in PostgreSQL.
 
-## Decisione
+1. Il server invia a Photon il testo digitato, il comune della OPT e il riquadro geografico
+   della Campania. Photon restituisce indirizzi e coordinate da OpenStreetMap.
+2. PICUS indica la fonte dei suggerimenti nel modulo e firma ogni suggerimento per 30 minuti.
+3. La OPT sceglie un indirizzo. Il server verifica la firma e la sessione e salva la sede senza
+   interrogare di nuovo Photon.
 
-Quando l’OPT salva la sede, PICUS invia a Nominatim solo via, civico, comune e provincia. L’applicazione informa l’OPT del passaggio e salva indirizzo e coordinate in PostgreSQL.
+Se Photon è indisponibile, la ricerca di nuovi indirizzi si interrompe. Le sedi già salvate
+restano consultabili.
 
-## Conseguenze
+## Proposta iniziale
 
-La mappa del Banco usa le coordinate già salvate. Se il servizio è indisponibile, l’aggiornamento della sede va riprovato.
-
-## Aggiornamento del 2026-12-08
-
-La sede ora si sceglie da un elenco di indirizzi suggeriti mentre l’OPT scrive, e Nominatim non ammette la ricerca durante la scrittura. Il servizio diventa Photon, sugli stessi dati OpenStreetMap: riceve il testo scritto e il comune dell’OPT, e restituisce indirizzi con le coordinate. PICUS salva solo un indirizzo suggerito e firmato dal server, quindi il salvataggio non chiama più il servizio esterno. Se il servizio è indisponibile, non si possono cercare indirizzi nuovi, mentre la sede già salvata resta valida.
+Il 3 dicembre la proposta prevedeva di inviare a Nominatim via, civico, comune e provincia al
+salvataggio della sede, informando la OPT del passaggio. Un guasto avrebbe richiesto di ripetere
+il salvataggio. La scelta dei suggerimenti durante la digitazione ha portato a Photon perché il
+servizio pubblico di Nominatim esclude questo uso.

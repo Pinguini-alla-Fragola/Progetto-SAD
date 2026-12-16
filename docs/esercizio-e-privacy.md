@@ -670,8 +670,13 @@ passkey e uscita, registrazione e rimozione delle passkey, recupero della
 password e attivazione, utenze, richieste, comunicazioni, catalogo,
 monitoraggio e impostazioni. Ogni voce riporta codice
 dell'operazione, esito, data e ora, account e ruolo, indirizzo IP del client e,
-dove serve, l'identificativo della risorsa coinvolta (migrazione V55). Le
-letture non si annotano.
+dove serve, l'identificativo della risorsa coinvolta (migrazione V55). Le normali consultazioni dalle pagine di PICUS restano fuori dal registro.
+
+Ogni chiamata a uno [strumento MCP](adr/ADR-022-assistenti-ai-mcp.md) lascia
+invece una voce, anche quando l’assistente si limita a leggere dati.
+PICUS annota lo strumento e l’esito, senza salvare argomenti o risultati
+nel registro. Traccia anche i collegamenti, le conferme, gli annullamenti
+e gli scollegamenti disposti dal Banco.
 
 Il registro non contiene mai dati degli assistiti, descrizioni, testi,
 password, token, link monouso né l'email digitata in un login non riuscito:

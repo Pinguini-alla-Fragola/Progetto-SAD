@@ -91,7 +91,18 @@ docker compose -f docker-compose.stato.yml up -d --build
 docker compose -f docker-compose.yml -f docker-compose.stato.yml up -d --build
 ```
 
-Il monitor parte anche da solo. Nella composizione integrata con il profilo `oscuramento`, raggiunge
+Il monitor parte anche da solo. I valori nella tabella si riferiscono a Compose.
+Se avvii direttamente il JAR di Stato, la sonda di Rendicontazione usa di
+default lo stesso `/actuator/health` della webapp. Imposta
+`STATO_RENDICONTAZIONE_URL` sull’endpoint `/actuator/rendicontazione` della
+webapp per distinguere un guasto del percorso remoto da un fermo generale.
+
+La sonda di RizzoPII ha un indirizzo predefinito anche quando il profilo
+`oscuramento` è spento. Se il servizio è irraggiungibile, la pagina può
+segnalare un disservizio parziale. La sonda SMTP si attiva con la configurazione
+della posta.
+
+Nella composizione integrata con il profilo `oscuramento`, raggiunge
 PICUS sulla rete predefinita e il controllo `/health` di RizzoPII sulla rete interna `oscuramento`.
 L'Oscuratore rimane collegato esclusivamente alla rete interna, senza porte pubblicate.
 Il servizio ascolta su `127.0.0.1:8090`, e il reverse proxy lo pubblica su un indirizzo proprio. Compose passa al

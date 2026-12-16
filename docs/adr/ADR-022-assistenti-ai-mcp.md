@@ -1,284 +1,289 @@
-# ADR-022: Gli assistenti AI si collegano a PICUS con un server MCP interno
+# ADR-022 · Collegare gli assistenti AI a PICUS tramite MCP
 
 - **Stato** Proposta
 - **Data di registrazione** 2026-12-13, aggiornata il 2026-12-15
-- **Riferimenti** [ADR-001](ADR-001-monolite-modulare-mvc.md) · [ADR-008](ADR-008-chiusura-sessioni-revoca-password.md) · [ADR-013](ADR-013-resta-connesso-sul-dispositivo.md) · [ADR-014](ADR-014-rendicontazione-servizio-separato.md) · [QS-03](../quality-scenarios/QS-03-performance.md) · [QS-15](../quality-scenarios/QS-15-privacy-assistenti.md) · [QS-16](../quality-scenarios/QS-16-azioni-assistenti.md) · [QS-17](../quality-scenarios/QS-17-isolamento-assistenti.md) · [QS-18](../quality-scenarios/QS-18-carico-assistenti.md) · [QS-19](../quality-scenarios/QS-19-spegnimento-assistenti.md) · [QS-20](../quality-scenarios/QS-20-registro-assistenti.md) · specifica MCP 2026-07-28
-
-## Problema
-
-Banco, OPT e operatori usano assistenti AI e vogliono chiedere loro lo stato
-del proprio lavoro senza copiare dati dall’app. Serve un modo standard per
-collegarli che rispetti i permessi per ruolo e titolarità, non faccia uscire
-dati personali verso i fornitori dei modelli e non rallenti la coda del Banco
-(QS-03). La specifica MCP chiede OAuth 2.1 per i server remoti, vieta di
-inoltrare il token del client e raccomanda che una persona possa negare ogni
-chiamata.
+- **Riferimenti** [ADR-001](ADR-001-monolite-modulare-mvc.md) · [ADR-008](ADR-008-chiusura-sessioni-revoca-password.md) · [ADR-013](ADR-013-resta-connesso-sul-dispositivo.md) · [ADR-014](ADR-014-rendicontazione-servizio-separato.md) · specifica MCP 2026-07-28
 
 ## Decisione
 
-PICUS espone l’endpoint MCP `/mcp` nello stesso processo dell’applicazione, in
-un nuovo modulo `agenti`. Il modulo usa gli altri moduli solo dai loro package
-`api` (`utenze.api.AccessiAssistentiApi`, `registro.api.AnnotazioniApi` e
-l’API delle notifiche del modulo `comunicazioni`) e ArchUnit lo controlla.
+Il modulo **Agenti** espone `/mcp` nella webapp. Un assistente collegato può
+leggere una selezione dei dati accessibili al titolare dell’account. Per
+modificare una pratica prepara un’azione che la persona deve confermare.
+L’unica operazione immediata è segnare le notifiche come lette.
 
-- **Server di autorizzazione.** PICUS è anche il server OAuth 2.1, con quello
-  compreso in Spring Security 7.1. Il consenso si dà con la sessione di PICUS,
-  quindi accesso, passkey e «Resta connesso» restano quelli di oggi. I client
-  sono solo pubblici, con PKCE S256 e consenso esplicito a ogni collegamento.
-  Si riconoscono dal documento pubblicato al loro `client_id` (Client ID
-  Metadata Document); niente registrazione dinamica. Il documento vale solo se
-  il suo host è tra gli assistenti ammessi dal Banco e acceso.
-  Per un assistente che non pubblica un documento e non sa registrarsi da
-  solo, ma accetta un `client_id` scritto a mano (Muse di Meta), PICUS
-  custodisce il documento in `agenti/documenti-custoditi/*.json`, con lo
-  stesso formato e gli stessi controlli: il `client_id` sta sul dominio
-  dell’assistente, gli indirizzi di ritorno sono solo i suoi e il Banco deve
-  comunque ammetterne il dominio. Il documento custodito non si legge dalla
-  rete; un file non valido ferma l’avvio. Solo un documento custodito può
-  dichiarare `origini_completamento`, le origini HTTPS a cui l’assistente
-  rimanda il browser dopo il ritorno (per Muse `https://muse.ai`): la pagina
-  di consenso le aggiunge a `form-action`, che Chrome applica a tutta la
-  catena di redirect.
-  Ogni IP ha 180 richieste OAuth al minuto e quattro simultanee. Per i
-  documenti si condividono le letture in corso, fino a 16 indirizzi insieme.
-  Due cache LRU da 200 voci distinguono documenti validi (10 minuti) ed
-  errori (2 minuti). Il download risolve il nome una sola volta, verifica che
-  tutti gli indirizzi siano pubblici (niente indirizzi locali, NAT64 e IPv4
-  compatibili) e si collega proprio all’indirizzo verificato, con TLS che
-  controlla il nome dell’host e lo invia con SNI. Una seconda risoluzione del
-  nome non c’è, quindi il DNS rebinding non porta la richiesta verso la rete
-  interna.
-- **Assistenti ammessi.** La tabella `agenti_client_ammessi` ha per ogni
-  assistente host, nome e stato acceso o spento; l’elenco parte vuoto. Il
-  codice non contiene nomi di prodotti: l’elenco si riempie quando il Banco
-  ammette un tentativo, con il nome preso dal documento del client, oppure
-  quando scrive il sito a mano. Un collegamento da un `client_id` con host
-  non ammesso salva un tentativo in `agenti_tentativi`: account, ruolo, host,
-  nome se il documento si legge, ora. Per host e account resta una sola riga
-  in sospeso. La persona vede «Questo assistente non è ancora ammesso: abbiamo
-  avvisato il Banco.»; il Banco lo trova in «Da decidere» con «Ammetti» e
-  «Ignora».
-- **Token.** Il token di accesso è un JWT ES256 di 10 minuti con audience
-  `/mcp`. La chiave di firma è salvata in `agenti_chiavi`, cifrata con
-  AES-256-GCM con la chiave d’ambiente `PICUS_AGENTI_CHIAVE_FIRMA` (almeno 32
-  byte): un riavvio non chiede più ai client un rinnovo. In sviluppo e in demo
-  la variabile può restare vuota: la chiave vive solo nel processo, come
-  prima, e il log lo segnala. In esercizio è obbligatoria e il controllo di
-  esercizio (`scripts/doctor.py`) ne verifica la presenza, come per la chiave
-  degli pseudonimi. Se la chiave d’ambiente cambia, la chiave salvata non si
-  decifra più e ne nasce una nuova: i token di accesso in corso non valgono
-  più, i collegamenti restano. Il token di rinnovo è opaco, dura 30 giorni come
-  «Resta connesso» e cambia a ogni uso. V90 conserva le impronte SHA-256 del
-  token corrente e di quello immediatamente precedente. Solo il corrente
-  consente il rinnovo. Il riuso del precedente chiude il collegamento. Un token
-  più vecchio viene rifiutato senza revoca, perché la sua impronta non è più disponibile.
-- **Ambiti.** `picus.lettura` serve sempre; `picus.azioni` è facoltativo nel
-  consenso. Uno strumento di azione chiamato senza `picus.azioni` riceve
-  `403 insufficient_scope`, così il client lo chiede all’utente (step-up).
-- **Un collegamento per assistente.** Ogni account ha al più un collegamento
-  aperto per `client_id`. Un nuovo consenso dello stesso assistente, per
-  esempio lo step-up che aggiunge `picus.azioni`, chiude i precedenti nella
-  stessa transazione. Due consensi contemporanei si mettono in fila con un
-  blocco consultivo per account e client, così il secondo chiude il primo.
-  V96 chiude i doppioni già salvati e aggiunge un indice univoco parziale
-  sui collegamenti non revocati: se un inserimento lo viola, lo scambio del
-  codice risponde `invalid_grant` e il client ricomincia. La scheda
-  «Assistenti AI» mostra così una riga per assistente, con i permessi
-  dell’ultimo consenso. La pagina che il browser mostra dopo «Collega» è del
-  client (spesso un server locale su `127.0.0.1`), non di PICUS.
-- **Controlli a ogni chiamata.** `/mcp` ha una catena di filtri propria: solo
-  `Authorization: Bearer`, niente cookie né CSRF, `Origin` di PICUS o assente.
-  Dopo la firma, ogni chiamata controlla che il collegamento sia aperto,
-  l’assistente ancora ammesso e acceso, l’account attivo con le stesse
-  credenziali e lo stesso ruolo del consenso, gli assistenti del ruolo accesi.
-  Ogni account ha al più 60 chiamate al minuto e 4 insieme. In tutto PICUS
-  esegue al più 20 chiamate di strumento insieme, qualunque sia l’account.
-  Oltre questi limiti risponde `429` con `Retry-After`.
-- **Protocollo.** L’SDK Java di MCP 2.2 serve la versione 2026-07-28 senza
-  stato e, per i client che non la conoscono ancora, la 2025-11-25 senza
-  sessione, sullo stesso `/mcp`. In `ServerMcp` un solo adattatore comune ai
-  due trasporti definisce strumenti, argomenti ed esiti. Il gestore HTTP di
-  Spring MVC passa all’SDK gli header necessari al protocollo e alla verifica
-  dell’origine. L’identità è quella già verificata dal filtro. Le intestazioni
-  di autorizzazione e i cookie restano fuori dalla vista del trasporto.
-- **Diagnostica dei trasporti.** Nell’SDK 2.2.1 il trasporto moderno scrive
-  a livello DEBUG e il server può riportare l’ID della richiesta a livello WARN.
-  Il precedente può riportare i metadati del client a livello INFO e dettagli
-  delle eccezioni di lettura a livello ERROR. In PICUS il logger
-  `io.modelcontextprotocol` è spento a tutti i livelli. Per entrambi i percorsi
-  `ServerMcp` registra una riga con il trasporto (`moderno` o `precedente`) e lo
-  stato HTTP, oppure un errore di trasporto con testo fisso. Non riporta
-  identificativi, intestazioni, corpo o messaggi del client. Il registro
-  applicativo degli strumenti resta separato.
-- **Interruttori.** Il Banco accende gli assistenti per ruolo dalle
-  Impostazioni protette; nascono tutti spenti. Nella stessa scheda accende o
-  spegne ogni assistente ammesso. Uno spegnimento, per ruolo o per assistente,
-  vale entro 2 secondi, il tempo della copia delle impostazioni, e non chiude
-  i collegamenti. L’impostazione «Dove si confermano le azioni» vale `CHAT`
-  (predefinita) o `PICUS` e sta in `agenti_impostazioni`, con la revisione
-  come le altre: chi salva una versione superata riceve un conflitto.
-- **Assistenti collegati.** Il Banco vede in Logs › «Assistenti collegati»
-  tutti i collegamenti aperti, con filtri per ruolo, assistente e testo e i
-  conteggi per ruolo e per assistente. Può scollegare quello di qualsiasi
-  account; la revoca lascia nel registro `ASSISTENTE_SCOLLEGATO_DAL_BANCO`.
-  La persona può ricollegarlo se il ruolo e l’assistente restano ammessi.
-- **Registro.** Ogni collegamento e ogni chiamata di strumento lasciano una
-  voce con strumento ed esito, mai argomenti o risultati. Lo stesso vale per
-  conferme, annullamenti e scollegamenti decisi dal Banco.
-- **Privacy.** Gli strumenti restituiscono proiezioni ridotte: niente dati
-  degli assistiti e niente dati personali degli utenti, con pseudonimi per gli
-  operatori (QS-15). Titolo e testo delle comunicazioni sono campi liberi.
-  Restano in PICUS anche nel dettaglio, negli invii e nel riepilogo del Banco.
-  Per conferme di lettura e promemoria il riepilogo dell’assistente indica
-  la data di invio. La pagina autenticata mostra anche il titolo.
-  In esercizio la chiave degli pseudonimi deve essere stabile e di almeno
-  32 byte UTF-8. Il controllo di esercizio ne verifica la presenza.
-- **Strumenti di lettura.** Nome, descrizione e argomenti sono scritti nel
-  codice; ogni strumento chiama le API degli altri moduli con l’identità
-  dell’account, quindi vede quello che l’account vede nel sito. I rifiuti dei
-  moduli tornano al modello come frasi fisse, mai con il messaggio
-  dell’eccezione.
+Il Banco decide quali assistenti ammettere e per quali ruoli. Ogni persona
+sceglie se collegare un assistente e quali permessi concedergli. PICUS
+controlla questi permessi a ogni chiamata e registra l’esito.
 
-  | Ruolo | Strumenti |
-  | --- | --- |
-  | Tutti | `chi_sono`, `notifiche`, `catalogo`, `dettaglio_richiesta` |
-  | Banco | `riepilogo_banco`, `coda_richieste`, `archivio_esiti`, `comunicazioni_inviate`, `quadro_trimestre`, `invii_mancanti` |
-  | OPT | `mie_richieste`, `mia_offerta` |
-  | OPT e operatori | `richieste_disponibilita`, `proposte_appuntamento`, `calendario`, `comunicazioni_ricevute`, `scheda_trimestre` |
+Per esempio, un operatore può chiedere quali richieste di disponibilità
+aspettano una risposta. L’assistente mostra i dati essenziali, poi prepara
+la risposta scelta. Finché l’operatore non conferma, il contatto rimane
+in attesa.
 
-  Le richieste escono con misura, comune, persona o nucleo, stato e date;
-  dell’appuntamento solo giorno, ora e modalità; della descrizione solo se
-  c’è. Le OPT escono con il nome dell’organizzazione, gli operatori come
-  «Operatore» più sei cifre esadecimali, un HMAC dell’operatore e dell’account
-  che legge con la chiave `PICUS_AGENTI_CHIAVE_PSEUDONIMI`. Lo stesso
-  operatore ha quindi pseudonimi diversi per account diversi, e due assistenti
-  di account diversi non possono unire le loro letture. L’assistente omette ore e costo degli
-  operatori anche con tre o più schede. Il Banco può riaprire le rettifiche
-  e la differenza tra due totali può rivelare i dati di una singola scheda.
-  I totali restano consultabili dal Banco in PICUS. Il monitoraggio si legge
-  dal modulo locale o, con la rendicontazione separata (ADR-014), dalle API
-  del servizio con lo stesso risultato. Leggere una comunicazione
-  dall’assistente non ne conferma la ricezione.
-- **Scritture.** Uno strumento di azione prepara una proposta; l’assistente
-  non cambia nulla da solo, tranne segnare come lette le notifiche.
-  Lo strumento controlla con le letture dell’account che l’azione sia
-  possibile e la salva in `agenti_azioni` con i soli identificativi e codici
-  che servono. L’azione scade dopo 10 minuti. Ci sono tre livelli di conferma.
+## Perché il server è nella webapp
 
-  | Strumento | Conferma |
-  | --- | --- |
-  | `segna_notifiche_lette` | Nessuna: si esegue subito e lascia la voce nel registro. |
-  | `rispondi_disponibilita`, `prendi_in_carico`, `conferma_lettura`, `dai_assenso`, `promemoria_lettura` | Nella chat, se il client la permette e il Banco non ha scelto «Sempre in PICUS»; altrimenti in PICUS. |
-  | `proponi_appuntamento` | Sempre in PICUS. |
+Banco, OPT e operatori vogliono consultare il proprio lavoro senza copiare
+informazioni dall’app nella chat. Il Model Context Protocol (MCP) offre agli
+assistenti un’interfaccia comune. Il server interno riusa l’accesso a PICUS,
+i controlli sulle singole pratiche e le transazioni dei moduli.
 
-  **Conferma nella chat.** Vale solo con il protocollo 2026-07-28 e se il
-  client dichiara la capacità `elicitation.form`. Lo strumento risponde
-  `input_required` con una richiesta di conferma in modalità form, scritta da
-  PICUS con gli stessi dati che l’assistente può già leggere, e con un
-  `requestState`. Il client richiama lo strumento con la risposta della
-  persona e lo stesso `requestState` (pattern MRTR). Il `requestState` è
-  sigillato dal server con un HMAC, con una chiave che vive nel processo, ed
-  è legato all’account. Contiene l’id dell’azione, il collegamento, la
-  scadenza dell’azione e il digest SHA-256 del nome dello strumento e degli
-  argomenti. Una risposta riusata, di un altro account o per argomenti
-  diversi non esegue nulla. Se la persona rifiuta, l’azione si annulla. Dopo
-  un riavvio le risposte ancora in sospeso non valgono più e l’azione scade
-  da sola.
+`agenti` comunica con gli altri moduli attraverso i loro package `api`.
+Per esempio, usa `utenze.api.AccessiAssistentiApi` per l’identità,
+`registro.api.AnnotazioniApi` per le annotazioni e l’API di Comunicazioni
+per le notifiche. ArchUnit verifica questo confine.
 
-  **Conferma in PICUS.** Il modulo `agenti` crea, tramite l’API delle
-  notifiche, una notifica di tipo `AZIONE_ASSISTENTE` nella categoria «Da
-  confermare». Contiene l’id dell’azione, il tipo, il riepilogo preparato da
-  PICUS, il nome dell’assistente e la scadenza, con «Conferma» e «Annulla».
-  Per `proponi_appuntamento` il pulsante è «Completa e conferma» e apre la
-  pagina `/assistenti/azioni/{id}`. Le stesse azioni compaiono in «Da
-  confermare» nella scheda «Assistenti AI». Alla conferma, all’annullamento o
-  all’esito la notifica si aggiorna e conta come letta; scaduta, non conta tra
-  le non lette. Sul telefono l’avviso push ha solo un testo generico: «Un
-  assistente ha preparato un’azione: confermala in PICUS». Il protocollo
-  2025-11-25 usa sempre la conferma in PICUS.
+La scelta evita un ulteriore servizio da distribuire. In compenso, gli
+assistenti condividono le risorse della coda del Banco. Per questo PICUS
+limita le chiamate e misura i tempi di risposta durante il picco trimestrale.
 
-  Conferma e annullamento, dalla notifica, dalla scheda o dalla pagina,
-  passano dalla sessione di PICUS con il token CSRF. La pagina mostra cosa
-  farà l’azione con i dati letti in quel momento. In ogni percorso, anche in
-  chat, la conferma passa l’azione da `IN_ATTESA` a `IN_CORSO` con un solo
-  comando condizionato (account, ruolo, in attesa, non scaduta, collegamento
-  attivo), quindi si esegue una volta sola. La riserva, l’effetto e il suo esito condividono la stessa
-  transazione. Una risposta dopo il ritiro conferma insieme l’avviso di
-  risposta tardiva e il rifiuto, lasciando invariato il contatto. In caso
-  di errore il rollback ripristina lo stato in attesa. Una seconda transazione
-  registra il fallimento solo se l’azione è ancora in attesa. Anche se questa
-  scrittura fallisce, l’azione resta disponibile fino alla scadenza.
-  «Annulla» chiude un’azione in attesa. Il ruolo o l’assistente spento dal
-  Banco ferma anche le conferme.
-  PICUS restituisce all’assistente una frase prestabilita tramite `esito_azione`.
-  Un blocco transazionale per account serializza il conteggio e l’inserimento
-  per rispettare il limite di 20 azioni in attesa. Il conteggio esclude le
-  azioni scadute e i collegamenti revocati. Le azioni si cancellano dopo 30 giorni.
+## Chi autorizza il collegamento
 
-  | Ruolo | Strumenti di azione |
-  | --- | --- |
-  | Tutti | `segna_notifiche_lette`, `dai_assenso`, `proponi_appuntamento`, `esito_azione` |
-  | Banco | `prendi_in_carico`, `promemoria_lettura` |
-  | OPT e operatori | `rispondi_disponibilita`, `conferma_lettura` |
+1. **Il Banco abilita il ruolo e l’assistente** nelle Impostazioni protette.
+   All’avvio iniziale tutti i ruoli sono disattivati e l’elenco dei client
+   ammessi è vuoto. Il Banco inserisce un dominio a mano oppure valuta i
+   tentativi di collegamento in «Da decidere», con «Ammetti» e «Ignora».
+2. **La persona accede a PICUS** con la sessione consueta, anche tramite
+   passkey o «Resta connesso». Per ogni collegamento approva esplicitamente
+   `picus.lettura` e può aggiungere `picus.azioni`. Se serve un permesso
+   mancante, il client riceve `403 insufficient_scope` e può chiedere
+   un nuovo consenso.
+3. **PICUS mantiene un solo collegamento aperto per account e `client_id`**.
+   Un nuovo consenso sostituisce il precedente, anche quando aggiunge un
+   permesso. Dopo «Collega» il browser apre la pagina del client, che può
+   trovarsi sul computer della persona, per esempio su `127.0.0.1`.
 
-  L’assistente indica solo identificativi, scelte e date. Luogo e preferenze
-  di una proposta, testi liberi che possono contenere dati personali, li
-  scrive la persona nella pagina di conferma, con le regole e l’oscuramento
-  del modulo delle richieste; non passano dall’assistente e non tornano a
-  lui. Conferme e annullamenti, in chat e in PICUS, passano dal registro come
-  `ASSISTENTE_AZIONE_CONFERMATA` e `ASSISTENTE_AZIONE_ANNULLATA`.
-- **Pagine.** OPT e operatori gestiscono gli assistenti nella scheda
-  «Assistenti AI» del profilo, il Banco in quella delle Impostazioni.
-  L’indirizzo `/assistenti` rimanda alla scheda del proprio ruolo.
+La pagina `/assistenti` rimanda alla scheda «Assistenti AI» del profilo
+per OPT e operatori e delle Impostazioni per il Banco.
 
-### Alternative scartate
+| Operazione del Banco | Effetto |
+| --- | --- |
+| Disattivare un ruolo o un assistente | Le nuove chiamate e le conferme si fermano entro 2 secondi. I collegamenti restano aperti e possono riprendere alla riattivazione finché il rinnovo è valido. |
+| Scollegare un account da un assistente | Il collegamento si chiude. Per accedere di nuovo serve un nuovo consenso. L’operazione è disponibile in Logs › Assistenti collegati, con filtri per ruolo, assistente o testo e conteggi per ruolo e assistente. |
+| Scegliere «Sempre in PICUS» | Tutte le azioni che richiedono conferma passano da PICUS, anche quando la chat supporta la conferma. |
 
-- **Servizio separato `picus-agenti`.** Isola meglio carico e guasti, ma
-  richiede un’API interna che agisce per conto degli utenti e un container in
-  più. Resta la strada se QS-18 non regge: il modulo nasce con il confine per
-  estrarlo, come la Rendicontazione (ADR-014).
-- **API del browser con il cookie di sessione.** La specifica vieta di
-  passare le credenziali del client, servirebbe il CSRF e l’assistente avrebbe
-  tutti i permessi del sito.
-- **Chiave API per account.** È una credenziale lunga che si copia a mano, non
-  scade da sola e non ha consenso né ambiti; per HTTP la specifica chiede
-  OAuth.
-- **Server MCP locale (stdio).** Va installato su ogni computer, non funziona
-  con gli assistenti web e mobile e tiene credenziali sul disco.
-- **Libreria comunitaria `mcp-security`.** Dichiarata in lavorazione; il
-  server di autorizzazione di Spring Security copre lo stesso bisogno.
-- **Tutte le azioni confermate solo in PICUS.** È la scelta più semplice da
-  controllare, ma costringe a cambiare app per ogni risposta. La conferma in
-  chat dà la stessa garanzia, perché la chiede PICUS e il testo lo scrive
-  PICUS; il Banco può comunque scegliere «Sempre in PICUS».
-- **Registrazione dinamica (RFC 7591) per gli assistenti senza documento.**
-  Avrebbe collegato Muse senza un `client_id` scritto a mano, ma apre un
-  endpoint pubblico che crea client su richiesta di chiunque: servirebbero una
-  tabella, limiti e pulizia, e il dominio del client non sarebbe più
-  verificabile dal suo identificativo. Un documento custodito per ogni
-  assistente noto costa un file JSON.
-- **Domini dei client scritti a mano dal Banco.** Il Banco doveva conoscere
-  il dominio esatto di ogni assistente prima che qualcuno provasse a
-  collegarlo. I tentativi bloccati gli mostrano invece il sito e il nome
-  dell’assistente da ammettere.
+PICUS conserva la modalità di conferma in `agenti_impostazioni`.
+Il valore predefinito è `CHAT`, l’altro è `PICUS`. Le modifiche alle
+impostazioni richiedono la revisione corrente. Un salvataggio su una
+versione superata produce un conflitto.
 
-## Conseguenze
+## Quali informazioni riceve l’assistente
 
-- Nessun container e nessun sistema di identità in più. Spenti, gli assistenti
-  lasciano PICUS com’è oggi, senza migrazioni da annullare.
-- La privacy si controlla in un solo posto, le proiezioni del modulo `agenti`.
-- Il carico degli assistenti sta nello stesso processo della coda del Banco:
-  servono i limiti e la prova QS-18.
-- Il server di autorizzazione aggiunge endpoint pubblici (`/oauth2/**`,
-  `/.well-known/**`) da coprire con test e con un’analisi di sicurezza.
-- Le autorizzazioni in attesa di consenso vivono in memoria per 10 minuti, e
-  la chiave che sigilla il `requestState` vive nel processo: PICUS resta a
-  una sola istanza, come per i limitatori e i flussi SSE.
-- In esercizio serve una variabile d’ambiente in più,
-  `PICUS_AGENTI_CHIAVE_FIRMA`.
-- Tabelle nuove (`agenti_ruoli`, `agenti_client_ammessi`,
-  `agenti_collegamenti`, `agenti_azioni`, `agenti_tentativi`,
-  `agenti_impostazioni`, `agenti_chiavi`), un tipo e una categoria di
-  notifica, una scheda «Assistenti AI» nel profilo e nelle Impostazioni del
-  Banco, una scheda «Assistenti collegati» in Logs, una pagina di conferma
-  delle azioni; l’informativa sulla privacy va aggiornata.
+Ogni strumento interroga le API con l’identità dell’account collegato.
+Il modulo Agenti seleziona i campi da restituire al fornitore esterno.
+I nomi, le descrizioni e gli argomenti degli strumenti sono definiti nel
+codice. In caso di rifiuto, il client riceve una frase prestabilita che
+omette i dettagli interni dell’errore.
+
+| Dati | Cosa vede l’assistente |
+| --- | --- |
+| Richieste | Misura, comune, persona o nucleo, stato e date. Per la descrizione vede soltanto se è presente. I dati degli assistiti restano in PICUS. |
+| Appuntamenti | Giorno, ora e modalità. Luogo, recapiti e preferenze restano in PICUS. |
+| Organizzazioni e operatori | Nome della OPT e pseudonimo dell’operatore, per esempio «Operatore 7F3A2C». PICUS calcola le sei cifre esadecimali con un HMAC che dipende dall’operatore e dall’account che legge. Lo pseudonimo cambia tra account. |
+| Comunicazioni | Informazioni sull’invio, senza titolo o testo libero, anche nel dettaglio e nel riepilogo del Banco. Per le conferme e i promemoria la chat mostra la data di invio. La pagina autenticata mostra anche il titolo. La consultazione in chat lascia invariata la conferma di ricezione. |
+| Rendicontazione | Conteggi di attività. Ore e costi restano in PICUS anche con tre o più schede, perché il confronto tra totali prima e dopo una rettifica può rivelare dati individuali. Il modulo locale e il servizio separato applicano la stessa selezione. |
+
+### Strumenti di lettura per ruolo
+
+| Destinatari | Strumenti |
+| --- | --- |
+| Tutti | `chi_sono`, `notifiche`, `catalogo`, `dettaglio_richiesta` |
+| Banco | `riepilogo_banco`, `coda_richieste`, `archivio_esiti`, `comunicazioni_inviate`, `quadro_trimestre`, `invii_mancanti` |
+| OPT | `mie_richieste`, `mia_offerta` |
+| OPT e operatori | `richieste_disponibilita`, `proposte_appuntamento`, `calendario`, `comunicazioni_ricevute`, `scheda_trimestre` |
+
+## Come si conferma un’azione
+
+L’assistente indica identificativi, scelte e date. PICUS ricontrolla i
+permessi, verifica che l’azione sia possibile e salva solo i parametri
+necessari in `agenti_azioni`. La persona ha **10 minuti** per confermare
+oppure annullare. L’assistente può consultare lo stato con `esito_azione`,
+che riporta anche l’esito in una frase prestabilita quando disponibile.
+
+| Strumento | Ruolo | Quando si esegue |
+| --- | --- | --- |
+| `segna_notifiche_lette` | Tutti | Subito, con una voce nel registro. |
+| `prendi_in_carico`, `promemoria_lettura` | Banco | Dopo conferma in chat o in PICUS. |
+| `rispondi_disponibilita`, `conferma_lettura` | OPT e operatori | Dopo conferma in chat o in PICUS. |
+| `dai_assenso` | Tutti, secondo la pratica | Dopo conferma in chat o in PICUS. |
+| `proponi_appuntamento` | Tutti, secondo la pratica | Sempre in PICUS. La persona completa la proposta e la conferma. |
+
+### Nella chat
+
+La conferma in chat richiede MCP 2026-07-28, un client che dichiari
+`elicitation.form` e il consenso del Banco a usare questa modalità.
+PICUS genera un riepilogo con gli stessi dati disponibili all’assistente e
+risponde `input_required`. Il client richiama lo strumento con la risposta
+della persona e lo stesso `requestState`, secondo il modello MRTR.
+Il rifiuto annulla l’azione.
+
+Un HMAC lega `requestState` all’account. Lo stato contiene l’identificativo
+dell’azione, il collegamento, la scadenza e l’impronta SHA-256 del nome dello
+strumento e degli argomenti. PICUS rifiuta il riuso, il cambio di account o
+di collegamento e la modifica degli argomenti. La chiave vive nel processo.
+Un riavvio invalida le risposte ancora in sospeso e le azioni scadono.
+
+### In PICUS
+
+Quando la chat non è disponibile o il Banco richiede la conferma nel sito,
+PICUS crea una notifica `AZIONE_ASSISTENTE` nella categoria «Da confermare».
+Questo percorso vale anche per MCP 2025-11-25. La notifica contiene
+identificativo, tipo di azione, riepilogo, assistente e scadenza. La stessa
+azione compare nella scheda «Assistenti AI». Sul telefono arriva solo un
+avviso generico, senza dettagli della pratica.
+
+La persona sceglie «Conferma» o «Annulla». Per gli appuntamenti,
+«Completa e conferma» apre `/assistenti/azioni/{id}` con i dati aggiornati
+della pratica. Il luogo, richiesto solo in presenza, e le preferenze
+facoltative si inseriscono qui. Restano nel modulo Richieste, che applica
+le regole di oscuramento previste per le preferenze.
+
+Le operazioni sul sito richiedono la sessione e il token CSRF. Alla conclusione
+PICUS aggiorna la notifica e la segna come letta. Le notifiche scadute sono
+escluse dal conteggio delle non lette.
+
+### Una sola esecuzione
+
+PICUS ammette fino a **20 azioni in attesa per account**. Un blocco
+transazionale per account protegge insieme il conteggio e l’inserimento.
+Il conteggio esclude le azioni scadute e i collegamenti revocati.
+
+La conferma, in chat o nel sito, porta l’azione da `IN_ATTESA` a `IN_CORSO`
+con un solo aggiornamento condizionato. PICUS verifica account, ruolo, stato,
+scadenza e collegamento attivo. Due conferme simultanee producono al massimo
+un’esecuzione.
+
+- La prenotazione dell’azione, la modifica e il salvataggio dell’esito
+  avvengono nella stessa transazione. Una risposta a un contatto già ritirato
+  salva insieme l’avviso di risposta tardiva e il rifiuto. Il contatto resta invariato.
+- Un errore annulla la transazione. Una seconda transazione registra il
+  fallimento solo se l’azione è ancora in attesa. Se fallisce anche questa
+  scrittura, l’azione resta disponibile fino alla scadenza.
+- Una pulizia giornaliera elimina le azioni preparate da più di 30 giorni.
+  Il registro delle operazioni segue il proprio periodo di conservazione.
+
+## Dettagli tecnici
+
+### Identità dei client
+
+PICUS usa il server OAuth 2.1 di Spring Security 7.1, con client pubblici
+e PKCE S256. Un client si identifica con il documento pubblicato all’indirizzo indicato dal proprio
+`client_id` (*Client ID Metadata Document*). Per autorizzare il collegamento
+il dominio deve essere ammesso e attivo in `agenti_client_ammessi`.
+Per un dominio sconosciuto PICUS registra in `agenti_tentativi` un solo
+tentativo in sospeso per account e dominio, con ruolo, ora e nome se leggibile
+dal documento. La persona vede che il Banco ha ricevuto la richiesta.
+
+Per i client che accettano un `client_id` inserito a mano ma non pubblicano
+il documento, come Muse di Meta, PICUS lo conserva in
+`agenti/documenti-custoditi/*.json`. Il file ha lo stesso formato e gli stessi
+controlli sul dominio e sugli indirizzi di ritorno. Il server lo legge
+localmente e rifiuta l’avvio se il file è invalido. Solo questi file possono
+indicare `origini_completamento`, le origini HTTPS raggiunte dopo il ritorno
+al client, come `https://muse.ai`. La pagina di consenso le include in
+`form-action` perché Chrome controlla l’intera catena di reindirizzamenti.
+
+Per i documenti remoti il server condivide le letture in corso, con un massimo
+di 16 indirizzi contemporanei. Due cache LRU da 200 voci ciascuna conservano
+i documenti validi per 10 minuti e gli errori per 2 minuti. Il server risolve
+il nome una sola volta, accetta solo indirizzi pubblici ed esclude anche NAT64
+e indirizzi IPv4 compatibili. Si collega all’indirizzo verificato e usa il nome
+del server per SNI e per il controllo TLS.
+
+### Collegamenti e token
+
+PICUS registra i ruoli in `agenti_ruoli` e i collegamenti in
+`agenti_collegamenti`. Un blocco consultivo per account e client ordina i
+consensi concorrenti. Nella stessa transazione il nuovo consenso chiude i
+precedenti. La migrazione V96 ha chiuso i duplicati e aggiunto un indice
+univoco parziale sui collegamenti aperti. Se lo scambio del codice viola
+il vincolo, il client riceve `invalid_grant` e ripete il collegamento.
+
+| Credenziale | Durata | Gestione |
+| --- | --- | --- |
+| Token di accesso | 10 minuti | JWT firmato con ES256 e destinato a `/mcp`. PICUS controlla la firma e lo stato del collegamento a ogni richiesta. |
+| Token di rinnovo | 30 giorni | Token opaco, sostituito dopo ogni uso. Dalla V90 PICUS conserva le impronte SHA-256 del token corrente e di quello subito precedente. |
+
+Solo il token corrente permette di rinnovare. Riutilizzare quello
+immediatamente precedente chiude il collegamento. Un token più vecchio
+viene rifiutato senza revoca, perché la sua impronta non è più disponibile.
+
+In esercizio `scripts/doctor.py` controlla due chiavi di almeno 32 byte
+ciascuna. `PICUS_AGENTI_CHIAVE_PSEUDONIMI` mantiene stabili gli pseudonimi.
+`PICUS_AGENTI_CHIAVE_FIRMA` protegge con AES-256-GCM la chiave di firma
+conservata in `agenti_chiavi`. Così un riavvio mantiene validi i token
+di accesso. Se cambia la chiave d’ambiente, PICUS genera una nuova chiave
+di firma. I token di accesso in corso perdono validità, i collegamenti restano
+aperti. In sviluppo e demo la chiave di firma può vivere solo in memoria.
+In questo caso il log segnala che un riavvio richiederà il rinnovo dei token.
+
+### Controlli a ogni chiamata
+
+`/mcp` accetta solo `Authorization: Bearer` e un’intestazione `Origin`
+assente o corrispondente a PICUS. La catena di filtri dedicata esclude i
+cookie di sessione e il controllo CSRF. Verifica che il collegamento sia
+aperto, che il ruolo e l’assistente siano abilitati e che l’account sia attivo
+con lo stesso ruolo e le stesse credenziali del consenso. Un cambio di
+password o una revoca chiude il collegamento alla prima chiamata.
+
+`ServerMcp` usa l’SDK Java MCP 2.2.1 per le versioni 2026-07-28 e 2025-11-25.
+Entrambe usano `/mcp` senza sessione e condividono la definizione di strumenti,
+argomenti ed esiti. Spring MVC passa all’SDK solo le intestazioni necessarie
+al protocollo e alla verifica dell’origine. L’identità viene dal filtro.
+Il token del client e i cookie restano esclusi dal trasporto.
+
+| Ambito | Limite al minuto | Chiamate simultanee |
+| --- | ---: | ---: |
+| OAuth per indirizzo IP | 180 | 4 |
+| Strumenti per account | 60 | 4 |
+| Strumenti per l’intera webapp | — | 20 |
+
+Al superamento dei limiti PICUS restituisce `429` con `Retry-After`.
+
+### Registro e log tecnici
+
+Il Banco consulta nel registro i collegamenti, le chiamate agli strumenti
+**anche in sola lettura**, le conferme, gli annullamenti e gli scollegamenti
+decisi dal Banco. Le chiamate riportano il nome dello strumento e l’esito.
+Gli argomenti e i risultati restano esclusi. Le conferme e gli annullamenti
+usano `ASSISTENTE_AZIONE_CONFERMATA` e `ASSISTENTE_AZIONE_ANNULLATA`.
+Lo scollegamento disposto dal Banco usa `ASSISTENTE_SCOLLEGATO_DAL_BANCO`.
+
+Il log tecnico ha un compito diverso. Per evitare che l’SDK registri dati
+della richiesta, metadati del client o dettagli delle eccezioni,
+`io.modelcontextprotocol` è disattivato a tutti i livelli. `ServerMcp`
+scrive il trasporto (`moderno` o `precedente`) e lo stato HTTP, oppure
+un messaggio di errore fisso. Omette identificativi, intestazioni, corpo
+e messaggi del client.
+
+## Alternative considerate
+
+| Alternativa | Motivo della scelta |
+| --- | --- |
+| Servizio separato `picus-agenti` | Isolerebbe meglio carico e guasti. Richiede un container e un’API interna che operi per conto degli utenti. Resta un’opzione se il carico compromette la coda del Banco. |
+| API del browser con il cookie di sessione | Darebbe all’assistente tutti i permessi del sito e richiederebbe la gestione del CSRF. MCP richiede di tenere separate le credenziali del client. |
+| Chiave API per account | Una chiave copiata a mano non gestisce consenso, scadenza e permessi come OAuth. |
+| Server MCP locale via `stdio` | Servirebbe un’installazione su ogni computer, con credenziali sul disco e senza copertura dei client web e mobili. |
+| Libreria `mcp-security` | Al momento della decisione era in sviluppo. Spring Security copriva già l’autorizzazione. |
+| Conferma obbligatoria nel sito | Imporrebbe di cambiare applicazione a ogni risposta. Il Banco può comunque scegliere questa modalità. |
+| Registrazione dinamica dei client (RFC 7591) | Richiederebbe un endpoint pubblico, un archivio e controlli dedicati. Il dominio non sarebbe più verificabile dal `client_id`. Per i client noti basta un documento locale. |
+| Solo domini inseriti a mano dal Banco | I tentativi in sospeso mostrano anche nome e dominio degli assistenti richiesti dagli utenti. |
+
+## Conseguenze e verifiche
+
+I contatori, i consensi in attesa per 10 minuti e la chiave di `requestState`
+vivono in memoria. Come per i flussi SSE, il progetto prevede una sola istanza
+della webapp. Una distribuzione su più istanze richiederebbe di riesaminare
+questi dati condivisi.
+
+La disattivazione degli assistenti conserva le tabelle e i collegamenti.
+Prima dell’uso in esercizio occorre aggiornare l’informativa sulla privacy
+e verificare gli endpoint pubblici `/oauth2/**` e `/.well-known/**`.
+
+| Aspetto da verificare | Scenario |
+| --- | --- |
+| Dati restituiti al fornitore esterno | [QS-8A](../quality-scenarios/QS-8A-privacy-assistenti.md) |
+| Conferma ed esecuzione singola | [QS-8B](../quality-scenarios/QS-8B-azioni-assistenti.md) |
+| Isolamento tra account e validità del collegamento | [QS-8C](../quality-scenarios/QS-8C-isolamento-assistenti.md) |
+| Tempi della coda durante il picco trimestrale | [QS-8D](../quality-scenarios/QS-8D-carico-assistenti.md) e [QS-03](../quality-scenarios/QS-03-performance.md) |
+| Disattivazione per ruolo o per assistente | [QS-8E](../quality-scenarios/QS-8E-spegnimento-assistenti.md) |
+| Tracciabilità delle operazioni | [QS-8F](../quality-scenarios/QS-8F-registro-assistenti.md) |

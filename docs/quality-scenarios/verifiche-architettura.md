@@ -1,6 +1,33 @@
-# Verifiche della baseline e del riepilogo proposto
+# Verifiche di PICUS e della Rendicontazione
 
-## Evidenze sul monolite
+## Prove locali del 16 dicembre con e senza assistenti AI
+
+Sul [commit d3469ddcb](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/commit/d3469ddcbc5980ea6faaf671e5f529c01bd5b597)
+il team ha ripetuto il picco di fine trimestre in due ambienti locali avviati
+in successione. Nel primo ha usato solo l’interfaccia web. Nel secondo ha
+aggiunto dieci assistenti che chiedevano dati a PICUS tramite MCP.
+Per entrambi ha usato Java 25, PostgreSQL 17 e Chrome sulla stessa macchina.
+
+| Prova | Senza assistenti | Con assistenti |
+| --- | --- | --- |
+| [QS-03](QS-03-performance.md) · Operazioni web riuscite | 200 su 200 | 200 su 200 |
+| Aperture della coda del Banco entro 2 secondi | 60 su 60 | 60 su 60 |
+| Invii ritrovati una sola volta nel database | 80 su 80 | 80 su 80 |
+| [QS-8D](QS-8D-carico-assistenti.md) · Letture MCP | Nessuna | 4.500 servite e 4.500 limitate |
+
+Tra le letture servite, il 95% ha ricevuto risposta entro 28,22 ms.
+Le altre hanno ricevuto HTTP 429 con `Retry-After: 1`. Nessun errore 5xx o
+di trasporto. Le chiamate partite per prime hanno ottenuto più risposte
+utili. Il risultato documenta la latenza e il limite complessivo, mentre
+restano da verificare la distribuzione equa tra gli account e il comportamento
+sull’installazione remota. [Metodo, risultati e limiti della prova](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/710#user-content-picco710)
+
+La [PR #710](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/710)
+raccoglie anche le prove su accessi, isolamento degli account, conferma delle
+azioni e aggiornamenti SSE. Il [catalogo degli scenari](README.md) riporta i
+codici attuali. I risultati seguenti si riferiscono alla versione del 7 dicembre.
+
+## Prove sul monolite del 7 dicembre
 
 Il riferimento per le verifiche del 7 dicembre 2026 è
 [`f97c624d`](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/commit/f97c624da9c50d6e9b0407c3e548533b11657f32).
@@ -13,7 +40,7 @@ e zero errori. I casi seguenti risultano tutti eseguiti.
 | Riepilogo trimestrale del Banco | 24 casi in [RiepilogoSchedeBlackBoxTest](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/f97c624da9c50d6e9b0407c3e548533b11657f32/src/test/java/it/unina/picus/monitoraggio/web/RiepilogoSchedeBlackBoxTest.java) sulle rotte HTTP. Coprono periodo, aggregati, trimestre vuoto e permessi. |
 | Revoca e concorrenza | 8 casi in [RevocaEConcorrenzaOptPostgresTest](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/f97c624da9c50d6e9b0407c3e548533b11657f32/src/test/java/it/unina/picus/utenze/web/RevocaEConcorrenzaOptPostgresTest.java). Il collaudo di un eventuale servizio identità dovrà ripetere anche la gara fra revoca e conferma a processi separati. |
 | Scritture concorrenti | 2 casi per [invio e disattivazione misura](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/f97c624da9c50d6e9b0407c3e548533b11657f32/src/test/java/it/unina/picus/richieste/web/InvioRichiestaCatalogoConcorrenzaTest.java) e 1 per [rettifiche concorrenti](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/f97c624da9c50d6e9b0407c3e548533b11657f32/src/test/java/it/unina/picus/monitoraggio/web/RettificheSchedeConcorrenzaTest.java). |
-| Passkey | 40 casi per l'accesso e 21 per registrazione/rimozione con autenticatore virtuale. Per il riscontro del team su dispositivi fisici e i passi ripetibili sulla demo vedere il [collaudo passkey](../collaudo-passkey.md#esito-sulla-demo). |
+| Passkey | 40 casi per l'accesso e 21 per registrazione e rimozione con autenticatore virtuale. La [prova su dispositivo fisico](../collaudo-passkey.md#prova-reale-su-dispositivo) del 13 dicembre documenta separatamente accesso e annullamento per i tre ruoli su Windows 11 e Chrome. Il caso di revoca è coperto dai test automatici. |
 | Schema PostgreSQL | Dopo le 57 migrazioni fino a V65 sono stati confrontati schema e diagrammi: 37 tabelle, 255 colonne e 46 chiavi esterne. [Matrice al 7 dicembre](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/7f6aa3551e62d72bb11fdce99fe7aede9042abe1/docs/architecture/proprieta-dati.md) |
 | Picco trimestrale del monolite | 50 sessioni browser, 200 operazioni riuscite su 200. Il p95 per la coda Banco è 240 ms, con 270 ms nei picchi. Per gli invii è 107 ms per le richieste, 61 ms per le schede e 49 ms per i conteggi. Tutte le 80 scritture confermate nella misura sono state riconciliate con PostgreSQL. [Verbale QS-03](esito-qs-03-baseline.md) |
 | Ripristino della baseline | Da un backup di PostgreSQL, due pratiche e le relative transizioni sono state ripristinate e consultate con una nuova sessione OPT. Il primo nuovo invio è stato confermato a 12,07 s dal fermo, su dati sintetici locali. [Verbale QS-05B](esito-ripristino-baseline.md) |

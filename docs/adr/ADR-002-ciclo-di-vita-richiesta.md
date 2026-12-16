@@ -1,33 +1,26 @@
-# ADR-002: Un solo stato per la richiesta e il suo appuntamento
+# ADR-002 · Un solo stato per la richiesta e il suo appuntamento
 
 - **Stato** Accettata
 - **Data** 2026-11-07, aggiornata il 2026-12-10
 - **Responsabile** @salvatoredc04
 - **Riferimenti** [#76](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/76) · [#29](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/29) · [#48](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/48) · [#49](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/49) · [#51](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/51) · [#52](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/52) · [#54](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/54) · [Regole per richiesta e accordo](../requirements/regole-funzionali.md#richiesta-e-accordo) · [Regole per annullare](../requirements/regole-funzionali.md#matrice-di-annullamento)
 
-## Problema
-
-Quando un erogatore rifiuta, il Banco può ancora cercarne un altro. Lo stato deve far capire se la ricerca è in corso, se c’è un appuntamento da concordare o se si è arrivati a un esito.
-
 ## Decisione
 
-La richiesta nasce **Creata**, passa a **Presa in carico** quando il Banco avvia la ricerca e diventa **In programmazione** quando assegna un erogatore. Il Banco salva insieme l’appuntamento completo e lo stato **Confermata**. Se conclude che manca una soluzione, la pratica diventa **Rifiutata**. Una persona autorizzata può annullarla in qualunque stato. Il motivo è facoltativo solo in **Creata**.
+**La richiesta e l’appuntamento condividono un solo stato.** Se un erogatore rifiuta il
+contatto, il Banco può cercarne un altro. Solo il rifiuto definitivo del Banco chiude la pratica
+come *Rifiutata*.
 
-### Transizioni ammesse
-
-Ogni stato dichiara i propri successori e i comandi che ammette (`StatoPratica.successori()` e `azioniAmmesse()`):
-una transizione che non compare qui è rifiutata prima di scrivere, e lo storico `richieste_transizioni` registra solo
-archi di questa tabella.
-
-| Da | A | Comando |
-|---|---|---|
-| Creata | Presa in carico | Il Banco prende in carico |
-| Creata, Presa in carico, In programmazione, Confermata, Rifiutata | Annullata | Annullamento di Banco, OPT titolare o erogatore assegnato |
-| In programmazione, Confermata | Annullata | Annullamento automatico alla revoca dell’erogatore assegnato (`annullaPerRevocaErogatore()`) |
-| Presa in carico | In programmazione | Il Banco assegna l’erogatore che ha dato disponibilità |
-| Presa in carico | Rifiutata | Il Banco rifiuta, solo dopo il diniego di tutte le opzioni compatibili e senza contatti in attesa |
-| In programmazione | Confermata | Il Banco conferma l’accordo, con o senza una proposta accettata |
-| In programmazione | Rifiutata | Il Banco rifiuta: la trattativa non arriva a un accordo |
+| Da | A | Quando |
+| --- | --- | --- |
+| Avvio | Creata | La OPT invia una richiesta valida. |
+| Creata | Presa in carico | Il Banco prende in carico la richiesta. |
+| Presa in carico | In programmazione | Il Banco assegna un erogatore che ha dato disponibilità. |
+| Presa in carico | Rifiutata | Il Banco ha esaurito le opzioni compatibili e nessun contatto attende risposta. |
+| In programmazione | Confermata | Il Banco registra l’accordo completo, con o senza una proposta accettata. |
+| In programmazione | Rifiutata | Il Banco chiude la trattativa senza accordo. |
+| Creata, Presa in carico, In programmazione, Confermata o Rifiutata | Annullata | Il Banco, la OPT titolare o l’erogatore assegnato annulla la richiesta. Il motivo è facoltativo solo da Creata. |
+| In programmazione o Confermata | Annullata | PICUS annulla automaticamente la pratica quando il Banco revoca l’account dell’erogatore assegnato (`annullaPerRevocaErogatore()`). |
 
 ```mermaid
 stateDiagram-v2
@@ -45,38 +38,63 @@ stateDiagram-v2
     Annullata --> [*]
 ```
 
-Durante la ricerca (Presa in carico) le guardie sui contatti stanno nello stato: un contatto in attesa blocca un nuovo
-interpello e il rifiuto, il Centro PICUS a distanza si interpella solo dopo il diniego degli erogatori locali. Lo
-stesso motivo arriva al browser con `GET /api/richieste/{id}/azioni`, così la pagina mostra il comando disattivato e
-la ragione senza ricalcolarla.
+## Ricerca, accordo e annullamento
 
-Le risposte JSON della richiesta portano `etichettaStato`, `esito` (Confermata, Rifiutata o Annullata) e `tappa`, l’ultima
-tappa raggiunta fra Creata (0) e Confermata (3): per una Rifiutata è la ricerca o la programmazione, per una Annullata
-quella in cui si trovava. Il titolo della Rifiutata resta «Nessun erogatore disponibile» in entrambi i casi, come
-chiarito in [Q-17](../requirements/open-questions.md#q-17-indicazione-del-rifiuto).
+- **Ricerca.** Il Banco contatta un erogatore per volta. Finché attende la risposta, non può
+  interpellarne un altro né rifiutare la richiesta. Può ritirare il contatto, escludendo
+  quell’erogatore per la pratica
+  ([Q-19](../requirements/open-questions.md#q-19-erogatore-senza-risposta)). Se la misura lo
+  consente, il Banco può interpellare il Centro PICUS a distanza dopo aver esaurito le opzioni
+  locali.
+- **Accordo.** Il Banco invia la prima proposta. Il Banco e l’erogatore possono rispondere con
+  un assenso o una controproposta. Solo la conferma del Banco salva insieme l’appuntamento
+  completo e lo stato *Confermata*. In presenza il Banco registra luogo, nome, cognome e
+  telefono del referente. Per un incontro a distanza aggiunge il link solo quando conferma.
+- **Annullamento manuale.** PICUS conserva i dettagli, chiude la ricerca e avvisa le altre
+  parti. Chi annulla non riceve l’avviso. Se annulla il Banco, tutti i suoi account sono
+  esclusi. Ripetere l’annullamento lascia la pratica invariata e non genera nuovi avvisi.
+- **Revoca dell’erogatore.** PICUS registra il motivo e avvisa le parti. La coda
+  `richieste_annullamenti_revoca` permette di completare gli annullamenti anche dopo un riavvio.
+  I casi ancora aperti sono in
+  [Q-22](../requirements/open-questions.md#q-22-ciclo-di-vita-da-confermare).
 
-### Comandi su una pratica cambiata
+## Cosa vede il browser
 
-Rifiuto, conferma e annullamento accettano l’intestazione facoltativa `If-Match: "STATO"` con lo stato che la pagina
-ha mostrato; la conferma accetta anche la `revisione` delle proposte lette. Se intanto la pratica è cambiata il server
-risponde 409 con codice `PRATICA_CAMBIATA` e non esegue il comando. Il confronto è forte (RFC 9110, §13.1.1): i tag
-deboli `W/"…"` e i tag forti che non sono uno stato non corrispondono mai, quindi il comando vale solo se almeno un
-tag forte indica lo stato attuale; un elenco senza corrispondenze lo respinge. Le virgole separano i tag solo fuori
-dalle virgolette, `*` vale solo come intestazione intera e un valore malformato, compreso un `*` non quotato dentro un elenco, non
-corrisponde a nessuno stato. Ripetere
-l’annullamento di una pratica già annullata resta senza effetto. La pagina della pratica legge stato, azioni e
-contatti nella stessa transazione `REPEATABLE READ`, così un comando concorrente compare in tutta la pagina o in
-nessuna parte.
+`GET /api/richieste/{id}/azioni` indica quali comandi sono disponibili e perché gli altri sono
+bloccati. Il server legge stato, azioni e contatti nella stessa transazione `REPEATABLE READ`,
+così la pagina mostra dati coerenti anche quando un altro utente interviene nello stesso
+momento.
 
-## Conseguenze
+| Campo JSON | Significato |
+| --- | --- |
+| `etichettaStato` | Nome dello stato mostrato all’utente. Per entrambi i percorsi di rifiuto il titolo è «Nessun erogatore disponibile» ([Q-17](../requirements/open-questions.md#q-17-indicazione-del-rifiuto)). |
+| `esito` | Vale `true` per una richiesta Confermata, Rifiutata o Annullata, uscita dalla coda del Banco. |
+| `tappa` | Ultima fase raggiunta, da 0 (Creata) a 3 (Confermata), oppure `null` se ignota. Una richiesta rifiutata o annullata conserva la fase raggiunta prima della chiusura. |
 
-Gli utenti vedono un unico stato coerente con i dettagli dell’accordo. I contatti e le risposte hanno uno storico proprio. L’annullamento conserva i dettagli già registrati e chiude la ricerca.
+## Se la pratica cambia mentre è aperta
 
-Ogni transizione è registrata in `richieste_transizioni` con l’istante; l’istante dell’esito sta anche sulla riga della
-richiesta (`esito_il`). La revoca di un erogatore annulla le pratiche che gli sono assegnate, anche dopo un riavvio,
-tramite la coda `richieste_annullamenti_revoca`. Il Banco può ritirare un contatto in attesa (Q-19). I comportamenti ancora da confermare sono in
-[Q-22](../requirements/open-questions.md#q-22-ciclo-di-vita-da-confermare).
+Per rifiutare, confermare o annullare, il browser può indicare lo stato letto con l’intestazione
+`If-Match`, per esempio `If-Match: "IN_PROGRAMMAZIONE"`. La conferma può includere anche la
+`revisione` delle proposte. Se un valore inviato è superato, il server respinge il comando con
+HTTP 409 e codice `PRATICA_CAMBIATA`.
 
-## Attuazione con lo State Pattern
+Il [controllo di If-Match](../../src/main/java/it/unina/picus/richieste/web/StatoVistoHttp.java)
+usa il confronto forte (RFC 9110, sezione 13.1.1).
 
-Ogni stato della pratica definisce nel dominio i comandi ammessi. Servizi e viste usano queste regole anche per stabilire le azioni disponibili. Il salvataggio verifica lo stato di partenza, così due comandi concorrenti non possono entrambi completare una transizione dallo stesso stato. Aggiungere una transizione richiede di aggiornare la regola di dominio e le relative prove. [PR #331](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/331)
+- Se manca l’intestazione o contiene soltanto `*`, il server valuta il comando sulla pratica
+  corrente.
+- In un elenco, almeno un tag forte deve indicare lo stato corrente. I tag deboli (`W/"…"`) e
+  gli stati sconosciuti non valgono.
+- Le virgole separano i tag solo fuori dalle virgolette. Un valore malformato, incluso un `*`
+  senza virgolette in un elenco, non corrisponde ad alcuno stato.
+
+## Regole di dominio e storico
+
+Il pattern State assegna a ciascuno stato i passaggi e i comandi consentiti
+(`StatoPratica.successori()` e `azioniAmmesse()`). Il salvataggio verifica lo stato di partenza
+e impedisce che due comandi concorrenti completino la stessa transizione. Una nuova transizione
+richiede una regola di dominio e le relative prove.
+[PR #331](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/331)
+
+`richieste_transizioni` registra ogni cambio di stato con il suo istante. PICUS salva l’istante
+dell’esito anche in `esito_il` sulla richiesta. Contatti e risposte hanno uno storico separato.

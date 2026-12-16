@@ -1,6 +1,6 @@
 # Regole funzionali di riferimento
 
-Versione 0.5 del **7 dicembre 2026**. Comprende il ciclo a sei stati, le regole di annullamento e le decisioni sui conteggi trimestrali delle OPT.
+Versione 0.6 del **16 dicembre 2026**. Comprende il ciclo a sei stati, le regole di annullamento e le decisioni sui conteggi trimestrali delle OPT.
 
 ## Richiesta e accordo
 
@@ -87,7 +87,9 @@ API: `GET /api/monitoraggio/schede/modulo?anno&trimestre` (modulo, inquadramento
 
 ## Centro notifiche
 
-Ogni account riceve le notifiche degli eventi che lo riguardano, una sola per evento e destinatario, registrate nella stessa transazione dell’evento. Chi compie l’azione non riceve la notifica. Lo stato di lettura sta sul server ed è dell’account: lo stesso account vede le stesse notifiche lette su ogni dispositivo. Una notifica contiene solo tipo, istante, identificativi, misura e comune, o anno e trimestre: mai dati degli assistiti né testi delle comunicazioni (#383).
+PICUS registra una sola notifica per evento e destinatario. Per gli eventi locali la salva nella stessa transazione dell’operazione. Per la [Rendicontazione remota](../adr/ADR-014-rendicontazione-servizio-separato.md) il gateway la salva quando riceve l’evento da RabbitMQ e verifica il progressivo per evitare duplicati.
+
+Lo stato di lettura appartiene all’account e vale su tutti i dispositivi. Le notifiche di pratica riportano i riferimenti necessari per riconoscerla. Le notifiche trimestrali indicano anno e trimestre. Per un’[azione dell’assistente AI](../adr/ADR-022-assistenti-ai-mcp.md) PICUS mostra anche l’assistente, il riepilogo dell’azione, la scadenza e l’esito. Restano esclusi dati degli assistiti e testi delle comunicazioni.
 
 | Categoria | Notifica | Destinatari |
 | --- | --- | --- |
@@ -99,9 +101,17 @@ Ogni account riceve le notifiche degli eventi che lo riguardano, una sola per ev
 | Disponibilità | Risposta disponibile o non disponibile | Account del Banco |
 | Comunicazioni | Nuova comunicazione, nuovo promemoria | Destinatari della comunicazione |
 | Monitoraggio | Schede del trimestre complete | Account del Banco, quando l’ultimo operatore attivo invia la scheda del trimestre |
+| Monitoraggio | Trimestre riaperto dal servizio remoto | Banco, quando per un trimestre già completo mancano di nuovo schede di operatori attivi |
+| Da confermare | Azione preparata da un assistente AI | Titolare dell’account che deve confermare in PICUS |
 
 Non sono notifiche le richieste nuove in coda (il Banco ne vede il numero sulla voce «Richieste»), l’avviso email non consegnato, la singola scheda trimestrale e la risposta dopo il ritiro del contatto, che resta un’informazione del contatto. La conferma di ricezione di una comunicazione segna come letta anche la sua notifica. Alla migrazione gli avvisi già registrati restano consultabili e risultano letti.
 
-L’API è riservata all’account in sessione: `GET /api/notifiche` restituisce una pagina dalla più recente (`categoria` = `richieste`, `disponibilita`, `comunicazioni` o `monitoraggio`; `nonLette=true`; `pagina` e `dimensione`); `GET /api/notifiche/non-lette` il numero delle non lette; `POST /api/notifiche/{id}/lettura` segna una notifica (`404` se non è dell’account); `POST /api/notifiche/lettura` segna le non lette, di una `categoria` o di tutte, fino all’istante `fino` della più recente mostrata. `GET /api/richieste/coda/nuove` dà al Banco il numero delle richieste Creata.
+L’API opera sull’account in sessione.
 
-Nell’interfaccia la campanella accanto al cerchio dell’account mostra il numero delle non lette e apre il pannello con i filtri per categoria (Monitoraggio solo per il Banco, Comunicazioni per OPT e operatori) e «Solo non lette». Aprire una notifica non letta la segna come letta. Una notifica di comunicazione o di promemoria apre la pagina del messaggio e applica la modalità di conferma scelta dal Banco. Il numero si aggiorna all’apertura della pagina, al ritorno sulla scheda del browser, all’apertura del pannello e dopo ogni lettura. Restano accanto alle sezioni solo i contatori di lavoro: comunicazioni da confermare, richieste di disponibilità in attesa di risposta e, per il Banco, richieste nuove (#384).
+- `GET /api/notifiche` restituisce una pagina, dalle notifiche più recenti. Accetta `pagina`, `dimensione`, `nonLette=true` e una `categoria` fra `richieste`, `disponibilita`, `comunicazioni`, `monitoraggio` e `da_confermare`. Senza categoria le include tutte.
+- `GET /api/notifiche/non-lette` conta le notifiche ancora da leggere.
+- `POST /api/notifiche/{id}/lettura` segna una notifica come letta. Se appartiene a un altro account restituisce 404.
+- `POST /api/notifiche/lettura` segna come lette le notifiche fino all’istante `fino` della più recente mostrata. Si può scegliere una sola `categoria`.
+- `GET /api/richieste/coda/nuove` restituisce al Banco il numero di richieste nello stato *Creata*.
+
+Nell’interfaccia la campanella accanto al cerchio dell’account mostra il numero delle non lette e apre il pannello con i filtri per categoria (Monitoraggio solo per il Banco, Comunicazioni per OPT e operatori, Da confermare per tutti i ruoli) e «Solo non lette». Aprire una notifica non letta la segna come letta. Una notifica di comunicazione o di promemoria apre la pagina del messaggio e applica la modalità di conferma scelta dal Banco. Il numero si aggiorna all’apertura della pagina, al ritorno sulla scheda del browser, all’apertura del pannello e dopo ogni lettura. Restano accanto alle sezioni solo i contatori di lavoro: comunicazioni da confermare, richieste di disponibilità in attesa di risposta e, per il Banco, richieste nuove (#384).

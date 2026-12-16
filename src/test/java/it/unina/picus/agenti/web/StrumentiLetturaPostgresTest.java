@@ -44,12 +44,12 @@ import tools.jackson.databind.json.JsonMapper;
  * carico, richieste di disponibilità, assegnazione, proposte, accordo, annullamento, comunicazione e schede del
  * trimestre. Nomi, cognomi, email, telefoni e codice fiscale degli operatori, referente e sede della OPT,
  * descrizioni, luoghi, referenti e preferenze degli appuntamenti, motivi e anagrafica della scheda contengono valori
- * «canarino»: nessuna risposta deve contenerli (QS-15).
+ * «canarino»: nessuna risposta deve contenerli (QS-8A).
  */
 @IntegrazionePostgresql
 @Tag("task-607")
 @Import(CalendarioMonitoraggioDiProva.Configurazione.class)
-@DisplayName("Assistenti AI: strumenti di lettura per ruolo, senza dati personali (QS-15)")
+@DisplayName("Assistenti AI: strumenti di lettura per ruolo, senza dati personali (QS-8A)")
 class StrumentiLetturaPostgresTest {
 
     private static final String DOMINIO = "assistente.example";

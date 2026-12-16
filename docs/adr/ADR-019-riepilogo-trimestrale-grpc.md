@@ -1,73 +1,82 @@
 # ADR-019 · Riepilogo trimestrale del Banco via gRPC
 
-- **Stato** Alternativa scartata nella [ADR-014](ADR-014-rendicontazione-servizio-separato.md). La sequenza e il contratto qui sotto documentano l’ipotesi del 7 dicembre. Per il percorso HTTP e gli eventi RabbitMQ vedere le [viste attuali](../architecture/README.md#diagrammi).
+- **Stato** Alternativa scartata nella [ADR-014](ADR-014-rendicontazione-servizio-separato.md)
 - **Data** 7 dicembre 2026.
 - **Riferimenti** [ADR-001](ADR-001-monolite-modulare-mvc.md) · [Riepilogo Banco #57](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/57) · [Stato per componente #295](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/295) · [Tracciato della scheda #363](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/363).
 
-## Problema
+## Perché il team ha scartato l’ipotesi
 
-Durante il picco trimestrale il Banco deve poter continuare a coordinare le
-richieste. Al 7 dicembre il riepilogo era una chiamata Java dentro PICUS. La sonda di
-Rendicontazione leggeva lo stesso endpoint di salute della webapp. Una lettura
-separata permette di misurare il costo della rete e verificare l'isolamento
-dei guasti prima di intervenire sugli invii. [Deployment attuale](../architecture/README.md#componenti-in-esercizio) · [QS-03](../quality-scenarios/QS-03-performance.md)
+**La proposta separava solo la lettura del riepilogo.** Invii e rettifiche
+sarebbero rimasti nella webapp. Per poter gestire l’intera Rendicontazione
+in un processo autonomo il team ha scelto il
+[percorso HTTP con eventi RabbitMQ](../architecture/README.md#diagrammi),
+che riusa le API del browser e assegna al servizio un database proprio.
+
+La [sequenza implementata](../architecture/diagrams/rendicontazione/PICUS-Consultazione-Trimestre.svg) mostra come la webapp possa
+servire il trimestre in locale oppure inoltrare le richieste al servizio.
+Nella [configurazione Compose](../architecture/README.md#componenti-in-esercizio) la [pagina di stato](../pagina-stato-servizi.md)
+controlla il percorso attivo su `/actuator/rendicontazione`.
 
 ## Ipotesi del 7 dicembre
 
-Sperimentare la sola lettura del riepilogo. La webapp conserva sessione,
-interfaccia e contratto HTTP. Il nuovo servizio espone una RPC unaria.
-Il [contratto protobuf v1](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/7164e229c746a66c69948a7b5a30f51a6bd7e3e5/docs/architecture/contratti/rendicontazione/v1/riepilogo.proto)
-descrive la proposta sulla baseline del 7 dicembre. In quella versione la
-[rotta del Banco](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/f97c624da9c50d6e9b0407c3e548533b11657f32/src/main/java/it/unina/picus/monitoraggio/web/SchedeOperatoreController.java)
-usa il servizio applicativo locale.
+Il Banco doveva continuare a coordinare le richieste durante il
+[picco trimestrale](../quality-scenarios/QS-03-performance.md). In quella versione la [rotta del Banco](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/f97c624da9c50d6e9b0407c3e548533b11657f32/src/main/java/it/unina/picus/monitoraggio/web/SchedeOperatoreController.java)
+chiamava un servizio Java locale e la sonda della Rendicontazione leggeva
+lo stesso endpoint di salute della webapp.
 
-### Sequenza di lettura e guasto
-
-La [sequenza proposta il 7 dicembre](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/505ac3777c3b6f8b3733131382e19430eb201854/docs/adr/ADR-012-riepilogo-trimestrale-grpc.md#sequenza-di-lettura-e-guasto)
-prevedeva una RPC per il riepilogo. La [sequenza implementata](../architecture/diagrams/rendicontazione/PICUS-Consultazione-Trimestre.svg)
-mostra il percorso locale e l’inoltro HTTP dell’intera consultazione.
-
-Il client fissa una deadline entro il budget della pagina. La consultazione
-paginata delle singole schede segue il percorso esistente. Gli esempi
-del [test del consumatore v1](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/7164e229c746a66c69948a7b5a30f51a6bd7e3e5/docs/architecture/contratti/rendicontazione/v1/test_riepilogo.py)
-fissano i campi della richiesta e la rappresentazione dei totali.
-
-L’ipotesi prevedeva una sonda HTTP per il nuovo processo e chiamate gRPC
-per il riepilogo. La [sonda attuale](../pagina-stato-servizi.md) interroga
-invece la webapp su `/actuator/rendicontazione`.
+La [sequenza proposta](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/505ac3777c3b6f8b3733131382e19430eb201854/docs/adr/ADR-012-riepilogo-trimestrale-grpc.md#sequenza-di-lettura-e-guasto) avrebbe permesso di misurare il costo della
+rete e osservare un guasto del riepilogo prima di trasferire gli invii.
+La webapp avrebbe mantenuto la sessione, le pagine e il contratto HTTP.
+Solo per il riepilogo avrebbe fatto una chiamata gRPC con una richiesta
+e una risposta. La consultazione paginata delle singole schede sarebbe
+rimasta locale. Il nuovo processo avrebbe avuto una sonda HTTP dedicata.
 
 ### Regole del contratto
 
-- Anno tra 2000 e 2100, trimestre tra 1 e 4. Un parametro assente o fuori intervallo produce `INVALID_ARGUMENT` (HTTP 400). Identità assente o scaduta produce `UNAUTHENTICATED` (401), utente autenticato senza permesso `PERMISSION_DENIED` (403). La webapp respinge comunque le sessioni revocate secondo [QS-01C](../quality-scenarios/QS-01C-revoca-sessione.md).
-- Un trimestre vuoto ha esito `OK`, zero schede e mappa vuota. Una voce mai dichiarata è assente, uno zero dichiarato è la stringa `"0"`. Rappresentare in decimale anche i totali grandi evita conversioni in virgola mobile. La vista usa l'ultima scheda accettata di ogni operatore e le categorie applicabili al periodo. [Regole del riepilogo](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/f97c624da9c50d6e9b0407c3e548533b11657f32/src/main/java/it/unina/picus/monitoraggio/interno/applicazione/ServizioRiepilogoSchede.java)
-- `UNAVAILABLE` e `DEADLINE_EXCEEDED` diventano un errore temporaneo della pagina (503). Per questa lettura è possibile un nuovo tentativo entro la deadline complessiva. Registrare tempi, esiti e scadenze senza dati delle schede. Riservare nomi e numeri dei campi rimossi. Una modifica incompatibile richiede una nuova versione del contratto.
+Il [contratto protobuf v1](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/7164e229c746a66c69948a7b5a30f51a6bd7e3e5/docs/architecture/contratti/rendicontazione/v1/riepilogo.proto) e il [test del consumatore](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/7164e229c746a66c69948a7b5a30f51a6bd7e3e5/docs/architecture/contratti/rendicontazione/v1/test_riepilogo.py)
+documentano i campi e gli esempi della proposta. La tabella riporta
+come la webapp avrebbe tradotto le risposte.
 
-### Dati e passaggio in esercizio
+| Caso | Esito gRPC | Risposta HTTP |
+| --- | --- | --- |
+| Anno assente o fuori da 2000–2100, trimestre assente o fuori da 1–4 | `INVALID_ARGUMENT` | 400 |
+| Identità assente o scaduta | `UNAUTHENTICATED` | 401 |
+| Account autenticato senza permesso | `PERMISSION_DENIED` | 403 |
+| Trimestre vuoto | `OK` | 200 con zero schede e una mappa vuota |
+| Servizio indisponibile o tempo scaduto | `UNAVAILABLE` o `DEADLINE_EXCEEDED` | 503 temporaneo |
 
-Per la prima prova il monolite resta l'unico scrittore. Alimentare nell'ambiente
-di collaudo una copia per la lettura con versioni, rettifiche e configurazioni
-storiche. Confrontare vecchio e nuovo riepilogo sullo stesso punto dei dati.
-Prima del passaggio alle letture reali definire e misurare il ritardo ammissibile
-anche subito dopo una rettifica. Il ritorno al percorso locale si effettua
-commutando la sola lettura.
+- **Totali.** Le [regole del 7 dicembre](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/f97c624da9c50d6e9b0407c3e548533b11657f32/src/main/java/it/unina/picus/monitoraggio/interno/applicazione/ServizioRiepilogoSchede.java) usavano l’ultima scheda
+  accettata di ogni operatore e le categorie del periodo. Una voce mai
+  dichiarata era assente dalla mappa. Uno zero dichiarato era la stringa
+  `"0"`. Le stringhe decimali conservavano esattamente anche i totali grandi.
+- **Accesso e tempi.** La webapp avrebbe respinto le sessioni revocate
+  secondo [QS-01C](../quality-scenarios/QS-01C-revoca-sessione.md). La chiamata e un eventuale secondo tentativo
+  dovevano concludersi entro il tempo assegnato alla pagina. Per ogni
+  chiamata si sarebbero registrati tempi, esiti e scadenze senza dati delle schede.
+- **Compatibilità.** Nomi e numeri dei campi rimossi sarebbero rimasti
+  riservati. Una modifica incompatibile avrebbe richiesto una nuova versione.
 
-Per trasferire le scritture servono decisioni ulteriori. Utenze possiede i
-profili e Catalogo le misure referenziate. L'ultima scheda di un trimestre
-attiva la notifica al Banco nella stessa transazione. Una coda persistente
-con consegna gRPC dopo il commit ritarderebbe la visibilità dell'avviso.
-Serve una decisione con il Product Owner su questa garanzia e sull'istante
-di riferimento per gli operatori attivi. [Regole del centro notifiche](../requirements/regole-funzionali.md#centro-notifiche) · [Invio della scheda](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/f97c624da9c50d6e9b0407c3e548533b11657f32/src/main/java/it/unina/picus/monitoraggio/interno/applicazione/InvioSchedaOperatore.java)
+## Cosa avrebbe richiesto il passaggio in esercizio
 
-## Conseguenze e alternative
+Nella prima prova il monolite sarebbe rimasto l’unico a scrivere i dati.
+Una copia di lettura avrebbe incluso versioni, rettifiche e configurazioni
+storiche. Il confronto dei due riepiloghi richiedeva dati riferiti allo stesso
+istante e una misura del ritardo anche subito dopo una rettifica. Per tornare
+indietro sarebbe bastato riportare la lettura al modulo locale.
 
-Il team può mantenere il riepilogo nel monolite se le prove mostrano poco
-beneficio rispetto al costo di un nuovo processo, del suo archivio e della
-sincronizzazione. Il Registro operazioni offrirebbe un esperimento più piccolo:
-scrive fuori dalla transazione applicativa e ha una tabella senza FK all'account.
-Separare subito Autenticazione renderebbe la verifica di ogni sessione dipendente
-dalla rete e richiederebbe una nuova garanzia sulla revoca durante la conferma
-di una pratica. [Revoca e sessioni](ADR-008-chiusura-sessioni-revoca-password.md)
+Spostare anche gli invii avrebbe richiesto altre decisioni. Utenze gestiva i
+profili e Catalogo le misure. Con l’[ultima scheda degli operatori](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/f97c624da9c50d6e9b0407c3e548533b11657f32/src/main/java/it/unina/picus/monitoraggio/interno/applicazione/InvioSchedaOperatore.java)
+il monolite registrava l’[avviso al Banco](../requirements/regole-funzionali.md#centro-notifiche) nella stessa transazione.
+Una coda persistente con consegna gRPC dopo il commit avrebbe ritardato
+l’avviso. Sarebbe stato necessario concordare con il Product Owner sia il
+ritardo accettabile sia l’istante in cui contare gli operatori attivi.
 
-Il passaggio in esercizio va deciso sui risultati di parità dei riepiloghi,
-autorizzazione, picco trimestrale, isolamento del guasto e ripristino.
-[Casi di verifica ed evidenze](../quality-scenarios/verifiche-architettura.md)
+Il team aveva valutato anche di tenere il riepilogo locale, evitando il costo
+di una copia sincronizzata, o di sperimentare prima con il Registro, che
+scrive fuori dalla transazione applicativa e ha una tabella senza chiave
+esterna verso gli account. Separare subito l’autenticazione avrebbe invece
+legato ogni controllo di sessione alla rete, con il problema della
+[revoca durante la conferma di una pratica](ADR-008-chiusura-sessioni-revoca-password.md).
+
+Le [verifiche previste](../quality-scenarios/verifiche-architettura.md) riguardavano parità dei riepiloghi, permessi,
+picco trimestrale, isolamento dei guasti e ripristino.
