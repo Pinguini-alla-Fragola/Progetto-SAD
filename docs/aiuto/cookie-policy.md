@@ -1,6 +1,6 @@
 # Cookie, memoria del dispositivo e link nelle email
 
-**Analisi del 13 dicembre 2026** sulla base `252aad410` di PICUS.
+**Informativa del 14 dicembre 2026**. Verifica del login del 16 dicembre 2026 su `87a3a481f`.
 [Testo mostrato nell’app](../../src/main/resources/templates/aiuto/cookie-policy.html)
 · [Trattamento dei dati personali](privacy-policy.md).
 
@@ -8,11 +8,11 @@
 
 La sessione e l’accesso persistente svolgono compiti diversi. La seconda
 funzione opera automaticamente dopo ogni login. È il punto prioritario da
-risolvere prima dell’esercizio. L’avviso al login rende il comportamento
-visibile senza cambiare la scelta di prodotto descritta in
-[ADR-013](../adr/ADR-013-resta-connesso-sul-dispositivo.md).
-L’avviso e l’uscita successiva non raccolgono un consenso preventivo.
-Login, manuale e informative mostrano la durata configurata in
+risolvere prima dell’esercizio (vedi [ADR-013](../adr/ADR-013-resta-connesso-sul-dispositivo.md)).
+In demo il [login](../../src/main/resources/templates/login.html) rimanda alle
+due informative senza indicare la durata dell’accesso. Il testo sotto i
+pulsanti non offre una scelta separata sull’accesso persistente.
+Il manuale e le due informative mostrano la durata configurata in
 `picus.utenze.resta-connesso.durata`, la stessa usata per il cookie.
 I 30 giorni riportati nell’analisi sono il valore predefinito.
 
@@ -52,8 +52,12 @@ di distribuzione. Ogni installazione richiede un controllo proprio.
 | `picus.pagina-aggiornata` e `picus.ricaricaVersione` · [ripresa](../../src/main/resources/static/js/pagina-aggiornata.js) e [ricarica](../../src/main/resources/static/js/ricarica-versione.js) | URL, focus e ora per la ripresa, rimossi alla lettura. Istante dell’ultimo tentativo per evitare ricariche cicliche. Finestre di 10 e 60 secondi in `sessionStorage`. | Uso funzionale breve. La finestra di validità non garantisce la rimozione fisica. Evitare URL che includano riferimenti a pratiche se basta un percorso ridotto. |
 | Cache HTTP · [risorse](../../src/main/java/it/unina/picus/shared/ConfigurazioneRisorseStatiche.java) e foto OPT in `PosizioniErogatoriController` | Riutilizzo fino a 7 giorni per la cartografia e 365 per JS, CSS e foto OPT versionati. Cache privata per la foto. | La freschezza della cache non garantisce la cancellazione. Valutare una durata più breve o riconvalida per le immagini su postazioni condivise. |
 
-Il browser applica `HttpOnly` e `SameSite=Lax` ai due cookie. In esercizio
-mantenere HTTPS e `Secure`. L’impostazione `PICUS_COOKIE_SECURE=false` è per
+La sezione espandibile dell’informativa riunisce i nomi dei cookie e delle
+chiavi di memoria. Le impostazioni per la verifica tecnica sono comuni ai
+due cookie. `HttpOnly` ne impedisce la lettura dagli script della pagina,
+`SameSite=Lax` ne limita l’invio nelle richieste provenienti da altri siti
+e `Secure` ne limita la trasmissione a HTTPS. In esercizio mantenere HTTPS
+e `Secure`. L’impostazione `PICUS_COOKIE_SECURE=false` è per
 sviluppo locale. Il cambio password e la revoca rendono inutilizzabile il
 ripristino precedente. Le letture automatiche e il flusso di aggiornamento
 non prolungano da soli la sessione. «Esci» invalida il dispositivo corrente.
@@ -84,20 +88,38 @@ il conteggio con il pixel è stato tolto con la migrazione
 [V92](../../src/main/resources/db/migration/V92__clic_email_comunicazioni.sql), insieme alle preferenze
 di esclusione e all’informativa specifica.
 
-**Clic sul pulsante dell’avviso.** Il link «Leggi la comunicazione» porta un codice casuale per
-destinatario (`?da-email=`), lo stesso per tentativi e solleciti. PICUS registra la data del primo clic
-solo quando l’account destinatario ha già fatto l’accesso, poi reindirizza all’indirizzo senza codice
+**Clic sul pulsante dell’avviso.** I link «Leggi la comunicazione» e «Leggi il promemoria» portano
+un codice casuale per destinatario e comunicazione (`?da-email=`), lo stesso per tentativi e solleciti.
+PICUS registra data e ora del primo clic solo dopo l’accesso con l’account destinatario,
+poi reindirizza all’indirizzo senza codice
 ([servizio](../../src/main/java/it/unina/picus/comunicazioni/interno/applicazione/ServizioLetturaComunicazioni.java)).
-Un link aperto da filtri antispam, anteprime o da un’altra persona non conta. Il Banco vede, per
-comunicazione, quante persone hanno ricevuto un’email con il pulsante e quante l’hanno aperta da lì, senza nomi
+Anteprime e filtri senza sessione del destinatario, altri account e clic successivi non contano.
+Il Banco vede, per comunicazione, a quanti destinatari PICUS ha inviato un’email con il link
+e quanti lo hanno usato, senza nomi
 ([riepilogo](../../src/main/java/it/unina/picus/comunicazioni/interno/persistenza/RiepilogoLetturaJdbc.java)).
-Le email spedite prima della V92 non avevano il codice: conservano la data di consegna ma restano fuori dal
-conteggio, e una comunicazione senza email con il pulsante risulta «Non misurabile». Il clic non conferma la
-lettura e il Banco non vede chi l’ha fatto. Non si usano cookie né memorie del dispositivo.
+La [coda degli avvisi](../../src/main/java/it/unina/picus/comunicazioni/interno/persistenza/CodaAvvisiEmailJdbc.java)
+registra il passaggio al server di posta, che non prova l’arrivo nella casella. Un clic valido
+conferma inoltre che il link è stato inviato. Le email precedenti alla V92 non avevano il codice.
+Il destinatario entra nel conteggio solo con un nuovo invio riuscito che include il link, anche
+un sollecito, o con un clic valido. Se manca qualunque invio con il link, la comunicazione
+risulta «Non misurabile». Il clic e la conferma di
+lettura sono dati separati. Aprire il contenuto in PICUS può confermare la lettura, a prescindere
+dal canale usato per raggiungerlo. Il collegamento è presente anche nella
+[versione in testo semplice](../../src/main/java/it/unina/picus/shared/ModelloEmailLink.java).
 
 **Verifica prima dell’esercizio.** La data del primo clic è un dato per destinatario, conservato con
 l’avviso. In una comunicazione con pochi destinatari il totale può far capire chi ha cliccato. Il
-titolare valuti base giuridica e obblighi di informazione (art. 13 GDPR) per questo conteggio.
+titolare deve definire la durata, valutare la necessità del dato individuale e indicare finalità,
+base giuridica e diritti prima della raccolta.
+
+Il conteggio non aggiunge cookie. Il codice nel link resta uno strumento di tracciamento.
+Le [linee guida EDPB 2/2023, § 3.1, punti 49–51](https://www.edpb.europa.eu/system/files/documents/2024-10/edpb_guidelines_202302_technical_scope_art_53_eprivacydirective_v2_en_0.pdf#page=13)
+includono nell’ambito dell’art. 5, par. 3 della direttiva ePrivacy sia l’invio di link con
+identificatori sia la raccolta del codice restituito dal dispositivo. Prima dell’esercizio,
+verificare separatamente l’art. 122 del Codice privacy. Distinguere l’accesso alla comunicazione
+richiesta dall’analisi dell’utilità delle email. In assenza di un’esenzione documentata, usare
+link privi del codice di conteggio fino al consenso preventivo. Il legittimo interesse ipotizzato
+per il trattamento successivo non sostituisce questo passaggio.
 
 ## Verifica su ogni ambiente
 
@@ -108,7 +130,9 @@ titolare valuti base giuridica e obblighi di informazione (art. 13 GDPR) per que
    separatamente aggiornamenti GitHub, preferenze dell’app installata, WebView,
    permessi, inizializzazione del software Firebase, token e anteprime di sistema.
    Il permesso di mostrare notifiche non equivale a consenso generale al trattamento.
-3. Per la posta provare impostazione iniziale, esclusione, riattivazione, spegnimento,
-   testo semplice, soglia e scadenza. Ispezionare anche eventuali tracce nel
-   proxy, nel sistema di invio e nei backup. Il fatto che la tabella delle
-   metriche non registri IP e programma di posta non esclude altri log.
+3. Provare l’avviso e il sollecito, in HTML e in testo semplice. Verificare che
+   la sola apertura dell’email, un altro account e l’accesso diretto da PICUS
+   non contino. Ripetere il clic con l’account destinatario anche dopo il login.
+   Controllare che sia contato una sola volta e che l’indirizzo finale sia privo
+   del codice. Verificare entrambe le modalità di conferma della lettura.
+   Controllare che i codici dei link non finiscano in log, statistiche o segnalazioni.
