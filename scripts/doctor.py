@@ -17,6 +17,7 @@ import terminale
 
 RADICE = Path(__file__).resolve().parents[1]
 PORTA_PICUS = 8080
+PORTA_STATO = 8090
 PORTA_MAILPIT = 8025
 GIB = 1024 ** 3
 SPAZIO_DOCKER_CONSIGLIATO_GIB = 10
@@ -52,6 +53,7 @@ class ConfigurazioneCompose:
             comando += ["-f", "docker-compose.demo.yml", "-p", "picus-demo-coordinamento"]
         if self.mailpit:
             comando += ["-f", "docker-compose.mailpit.yml"]
+        comando += ["-f", "docker-compose.stato.yml", "-f", "docker-compose.stato-locale.yml"]
         if self.oscuramento:
             comando += ["--profile", "oscuramento"]
         return comando
@@ -389,6 +391,7 @@ def controlla(configurazione, *, solo_avvio=False):
     esiti.extend(esiti_compose)
     esiti.extend(controlli_variabili(configurazione, esiti_compose[-1][1]))
     esiti.append(esito_porta(configurazione, "picus-webapp", 8080, PORTA_PICUS, compose_pronto))
+    esiti.append(esito_porta(configurazione, "picus-stato", 8090, PORTA_STATO, compose_pronto))
     if configurazione.mailpit:
         esiti.append(esito_porta(configurazione, "mailpit", 8025, PORTA_MAILPIT, compose_pronto))
     stampa_esiti(esiti)

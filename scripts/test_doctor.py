@@ -82,6 +82,21 @@ class VariabiliObbligatorieDeiFileCompose(unittest.TestCase):
                 obbligatorie = doctor.variabili_obbligatorie(configurazione)
                 self.assertEqual(self.verifica(configurazione, obbligatorie), (True, ""))
 
+    def test_collegamenti_locali_del_monitor_e_indirizzi_personalizzati(self):
+        for nome, configurazione in CONFIGURAZIONI.items():
+            ambiente = self.ambiente(doctor.variabili_obbligatorie(configurazione))
+            for stato, accesso in (("", ""), ("https://stato.esempio.it/", "https://picus.esempio.it/login")):
+                with self.subTest(configurazione=nome, stato=stato):
+                    ambiente.update(PICUS_STATO_URL=stato, STATO_URL_ACCESSO=accesso)
+                    testo = doctor.esegui(*configurazione.comando, "config", "--format", "json", env=ambiente)
+                    servizi = json.loads(testo)["services"]
+                    self.assertEqual(servizi["picus-webapp"]["environment"]["PICUS_STATO_URL"],
+                                     stato or "http://localhost:8090/stato/")
+                    self.assertEqual(servizi["picus-stato"]["environment"]["STATO_URL_ACCESSO"],
+                                     accesso or "http://localhost:8080/login")
+                    self.assertEqual(servizi["picus-stato"]["depends_on"]["picus-webapp"]["condition"],
+                                     "service_healthy")
+
     def test_ogni_obbligatoria_mancante_e_nominata(self):
         for nome, configurazione in CONFIGURAZIONI.items():
             obbligatorie = doctor.variabili_obbligatorie(configurazione)

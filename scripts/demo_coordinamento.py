@@ -4,6 +4,7 @@ import argparse
 from dataclasses import dataclass, replace
 import csv
 from functools import partial
+from http.client import HTTPConnection, HTTPException
 from io import StringIO
 import json
 import re
@@ -47,20 +48,54 @@ def segnala_errore_webapp(configurazione):
     raise RuntimeError("Il container picus-webapp si è fermato durante l’avvio.")
 
 
+def stato_container(configurazione, servizio):
+    esito = compose(
+        configurazione, "ps", "--all", "--format", "{{.State}} {{.Health}}", servizio,
+        capture_output=True, text=True, timeout=10,
+    )
+    return esito.stdout.split()
+
+
 def attendi_picus(configurazione):
     scadenza = monotonic() + 120
     while monotonic() < scadenza:
-        esito = compose(
-            configurazione, "ps", "--all", "--format", "{{.State}} {{.Health}}", "picus-webapp",
-            capture_output=True, text=True, timeout=10,
-        )
-        stato = esito.stdout.split()
+        stato = stato_container(configurazione, "picus-webapp")
         if stato == ["running", "healthy"]:
             return
         if stato and (stato[0] in ("exited", "dead") or stato == ["running", "unhealthy"]):
             segnala_errore_webapp(configurazione)
         sleep(2)
     raise TimeoutError("PICUS non è pronto. Controlla i log di avvio.")
+
+
+def rilevazione_disponibile():
+    """Interroga il monitor locale anche quando il link pubblico passa da un proxy."""
+    connessione = HTTPConnection("127.0.0.1", doctor.PORTA_STATO, timeout=3)
+    try:
+        connessione.request("GET", "/stato/stato.json")
+        with connessione.getresponse() as risposta:
+            if risposta.status != 200:
+                return False
+            dati = json.load(risposta)
+        # Anche un disservizio è una rilevazione valida.
+        return (isinstance(dati, dict) and bool(dati.get("ultimaRilevazione"))
+                and dati.get("riepilogo") not in (None, "RILEVAZIONE_SCADUTA"))
+    except (OSError, HTTPException, ValueError):
+        return False
+    finally:
+        connessione.close()
+
+
+def attendi_stato(configurazione):
+    scadenza = monotonic() + 60
+    while monotonic() < scadenza:
+        stato = stato_container(configurazione, "picus-stato")
+        if stato == ["running", "healthy"] and rilevazione_disponibile():
+            return
+        if stato and (stato[0] in ("exited", "dead", "restarting") or "unhealthy" in stato):
+            raise RuntimeError("Il monitor picus-stato non è riuscito ad avviarsi.")
+        sleep(2)
+    raise TimeoutError("Il monitor picus-stato non ha pubblicato una rilevazione valida entro 60 secondi.")
 
 
 def sedi_comune(strade, municipio):
@@ -166,6 +201,7 @@ def prepara_picus(configurazione, sql, sql_simulazione, sql_profili):
              partial(compose, configurazione, *PSQL, input=sql_profili, capture_output=True, timeout=30)),
         ])
 
+    fasi.append(("Prima rilevazione dello stato dei servizi", partial(attendi_stato, configurazione)))
     totale = len(fasi)
     dinamica = terminale.supporta_ansi(sys.stdout)
     for completate, (nome, avvia) in enumerate(fasi):
@@ -227,7 +263,7 @@ def stampa_errore_avvio(configurazione, errore):
     if dettaglio:
         print(dettaglio.rstrip(), file=sys.stderr)
     servizi = "picus-db-credenziali picus-webapp" if configurazione.demo else "picus-webapp"
-    print(f"Log: {' '.join(configurazione.comando)} logs {servizi}", file=sys.stderr)
+    print(f"Log: {' '.join(configurazione.comando)} logs {servizi} picus-stato", file=sys.stderr)
 
 
 def avvia(configurazione, fixture):
@@ -249,6 +285,8 @@ def stampa_indirizzi(configurazione):
     nome = terminale.colora("Demo pronta" if configurazione.demo else "PICUS pronto", terminale.VERDE)
     url = terminale.colora(f"http://localhost:{doctor.PORTA_PICUS}", terminale.BLU)
     print(f"{nome} su {url}")
+    url = terminale.colora(f"http://localhost:{doctor.PORTA_STATO}/stato/", terminale.BLU)
+    print(f"Stato dei servizi locale su {url}")
     if configurazione.mailpit:
         url = terminale.colora(f"http://localhost:{doctor.PORTA_MAILPIT}", terminale.BLU)
         print(f"Casella email locale su {url}")
