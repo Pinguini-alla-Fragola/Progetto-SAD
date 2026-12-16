@@ -29,6 +29,8 @@ const PAROLA_ORA = /^(?:alle|ore)\s/i;
 /** Gli orari proposti per data e ora: dalle 7 alle 21:30, ogni mezz'ora. */
 const PRIMA_ORA = 7;
 const ULTIMA_ORA = 21;
+/** Spazio in pixel per il contorno di focus (3 px più 1 di distacco) e il margine dalla barra. */
+const MARGINE_FOCUS = 6;
 /** Quanti anni prima e dopo oggi offre l'elenco degli anni quando il campo non ha limiti più stretti. */
 const ANNI_PRIMA = 120;
 const ANNI_DOPO = 20;
@@ -251,6 +253,7 @@ class CampoData {
                 this.apriCalendario();
             }
         });
+        this.cal.addEventListener('focusin', evento => this.mostraControlloAttivo(evento.target));
         parti.pannello.addEventListener('focusout', evento => {
             const verso = evento.relatedTarget;
             if (verso && !parti.pannello.contains(verso) && verso !== apri) this.chiudi();
@@ -378,6 +381,22 @@ class CampoData {
             for (const voce of voci) voce.tabIndex = voce === corrente ? 0 : -1;
         }
         corrente.focus();
+    }
+
+    /**
+     * Il browser considera visibile anche la parte del calendario coperta dai comandi fissi.
+     * Scorre quanto basta per mostrare il contorno di focus. Con mouse o tocco, spostare il pulsante
+     * fra pressione e rilascio farebbe perdere il clic.
+     */
+    mostraControlloAttivo(controllo) {
+        if (!this.conFasce() || !controllo.matches(':focus-visible')) return;
+        const piede = this.cal.querySelector('.cal-piede');
+        if (piede.contains(controllo)) return;
+        const riquadro = controllo.getBoundingClientRect();
+        const sopra = this.cal.getBoundingClientRect().top + MARGINE_FOCUS;
+        const sotto = piede.getBoundingClientRect().top - MARGINE_FOCUS;
+        if (riquadro.bottom > sotto) this.cal.scrollTop += Math.ceil(riquadro.bottom - sotto);
+        else if (riquadro.top < sopra) this.cal.scrollTop -= Math.ceil(sopra - riquadro.top);
     }
 
     /** {@return il primo e l'ultimo giorno che il campo accetta} */
