@@ -385,10 +385,11 @@ class CampoData {
 
     /**
      * Il browser considera visibile anche la parte del calendario coperta dai comandi fissi.
-     * Dopo un ridisegno o uno spostamento da tastiera, scorri il calendario quanto basta per vedere il contorno.
+     * Scorre quanto basta per mostrare il contorno di focus. Con mouse o tocco, spostare il pulsante
+     * fra pressione e rilascio farebbe perdere il clic.
      */
     mostraControlloAttivo(controllo) {
-        if (!this.conFasce()) return;
+        if (!this.conFasce() || !controllo.matches(':focus-visible')) return;
         const piede = this.cal.querySelector('.cal-piede');
         if (piede.contains(controllo)) return;
         const riquadro = controllo.getBoundingClientRect();

@@ -397,6 +397,26 @@ test('#731 · Tab mantiene visibili anche gli altri orari e i comandi fissi non 
     assert.ok(prima.getBoundingClientRect().top - 4 >= 100, 'anche il bordo superiore resta visibile');
 });
 
+test('#731 · un clic o un tocco vicino alla barra non sposta l’ora prima del rilascio', () => {
+    const { pannello, ora, originale } = appuntamento({ valore: '2026-12-28T14:00' });
+    const cal = pannello.querySelector('.cal');
+    cal.scrollTop = 69;
+    pannello.querySelector('.cal-piede').getBoundingClientRect = () => ({ top: 631, bottom: 700 });
+    const destinazione = ora('14:30');
+    destinazione.getBoundingClientRect = () => ({ top: 682 - cal.scrollTop, bottom: 718 - cal.scrollTop });
+    const corrisponde = destinazione.matches.bind(destinazione);
+    destinazione.matches = selettore => selettore !== ':focus-visible' && corrisponde(selettore);
+
+    destinazione.focus();
+    cal.dispatchEvent({ type: 'focusin', target: destinazione });
+    assert.equal(cal.scrollTop, 69, 'il pulsante rimane sotto il puntatore fra pressione e rilascio');
+    destinazione.clic();
+    assert.equal(ora('14:30').getAttribute('aria-pressed'), 'true');
+    assert.equal(originale.value, '2026-12-28T14:00');
+    pulsante(pannello, 'Conferma').clic();
+    assert.equal(originale.value, '2026-12-28T14:30');
+});
+
 test('#659 · le fasce arrivate dopo la freccia conservano l’ora a fuoco senza confermare la bozza', () => {
     const { documento, originale, apri, pannello, eventi } = prepara({
         type: 'datetime-local', valore: '2026-12-28T13:30'
