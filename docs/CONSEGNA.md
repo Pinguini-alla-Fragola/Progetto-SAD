@@ -6,15 +6,15 @@ Il Banco coordina le richieste delle organizzazioni partner territoriali (OPT). 
 
 ## Materiali della review
 
-| Materiale | Dove consultarlo | Stato al 15 dicembre |
+| Materiale | Dove consultarlo | Stato al 16 dicembre |
 | --- | --- | --- |
 | Presentazione | [Quarta review in PowerPoint](reviews/review-iterazione-4.pptx) | Copertina e sei schede GR01 con note per quattro minuti di esposizione. Seguono due minuti per le domande. |
 | Dimostrazione | [Scaletta degli otto minuti](reviews/scaletta-demo-4.md) e [guida al coordinamento](reviews/demo-coordinamento.md) | La registrazione è in preparazione. I docenti potranno vederla nei Materiali del Team. La review non prevede una demo dal vivo. |
-| Software | [Codice sottoposto alla prova di avvio](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/tree/bfc68143f8f83b60ca103ffdc65c38766078c390) e [README](../README.md#avvio-locale) | La prova riguarda la revisione `bfc6814`. Il tag della review è da fissare. |
+| Software | [Codice sottoposto alla prova di avvio](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/tree/87a3a481fa452ff97599b0fa0d29822a19039b58) e [README](../README.md#avvio-locale) | La prova riguarda la revisione `87a3a48`. Il tag della review è da fissare. |
 | Elaborato | [Documento di progetto 0.15](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/1ee8c926602f75652663014044f8d957be42b3a4/docs/Documentazione_SAD_2026.pdf) | La [PR #438](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/438) contiene la nuova versione e le figure dell’appendice D3. |
 | Backlog | [Project del gruppo](https://github.com/orgs/Pinguini-alla-Fragola/projects/2) e [issue](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues) | Le schede distinguono il primo MVP dagli incrementi successivi. |
 
-Le verifiche riportano la revisione effettivamente esaminata. Le misure ancora da consolidare rimangono in sospeso fino alla chiusura del lavoro e alla scelta della versione della review.
+Il 16 dicembre abbiamo verificato sul clone pulito i due esiti del primo MVP e confrontato i report di test con lo stesso codice. Il [bug #731](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/731) riguarda la visibilità dell’ora a fuoco sui piccoli schermi. La [#732](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/732) raccoglie verifiche manuali in backlog, fuori dallo Sprint 4.
 
 ## Evidenze per il questionario
 
@@ -25,7 +25,7 @@ Le verifiche riportano la revisione effettivamente esaminata. Le misure ancora d
 | 33–45 | [Architettura](verifica-finale/verifica-architettura.md) | Confronto tra le viste e il software, diagrammi di supporto e decisioni. |
 | 46–49 | [Avvio da clone pulito](verifica-finale/avvio-clone-pulito.md) | Ambiente, configurazione, controlli sui servizi e prova del percorso. |
 | 50–55 | [Test e copertura](verifica-finale/risultati-test.md) | Perimetro dei test Java e JavaScript, CI, prove end-to-end, difetti e rischi. |
-| 56–60 | [Attività su GitHub](verifica-finale/statistiche-github.md) | Criteri di conteggio e correzione tracciata dal difetto al collaudo. |
+| 56–60 | [Attività su GitHub](verifica-finale/statistiche-github.md) | Consuntivo di progetto, dettaglio dello Sprint 4 e correzione tracciata dal difetto al collaudo. |
 
 ## Percorsi di lettura
 

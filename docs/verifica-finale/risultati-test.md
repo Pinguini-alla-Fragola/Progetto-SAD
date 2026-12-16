@@ -1,81 +1,69 @@
-# Risultati dei test e rischi residui
+# Test e copertura per la review del 17 dicembre
 
-Scheda per le domande 50–55. La [Java CI n. 49642416832](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49642416832) sul commit [bfc6814](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/commit/bfc68143f8f83b60ca103ffdc65c38766078c390) ha completato con successo le tre parti della suite e il [controllo aggregato](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49642416832/job/152895814767). È un riferimento riproducibile per individuare gli artefatti. Fissare prima del conteggio lo SHA consegnato, il tentativo CI, la data limite e i componenti inclusi. Se cambia la revisione, aggiornare i collegamenti. Le tabelle vuote servono a registrare le misure effettive.
+**GR01 · 16 dicembre 2026 · [PICUS 87a3a48](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/tree/87a3a481fa452ff97599b0fa0d29822a19039b58)**
 
-## Classificazione e conteggi · Domande 50–52
+La [Java CI](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215) della webapp ha eseguito 5471 verifiche con esito positivo. Sei casi condizionali sono stati saltati. Su clone pulito i due percorsi end-to-end via API hanno confermato sia l’accordo sia il rifiuto definitivo. Tra le issue aperte al momento del consuntivo del 16 dicembre non risultano difetti che impediscano i percorsi essenziali del primo MVP.
 
-| Domanda | Che cosa contare | Esempio verificabile e limite |
+## D50–52 · Risultati
+
+| Categoria | Superati | Eseguiti | Falliti | Errori | Saltati |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| D50 · Unitari webapp Java | 2590 | 2590 | 0 | 0 | 0 |
+| D51 · Integrazione webapp Java | 2862 | 2862 | 0 | 0 | 6 |
+| Controlli di architettura ArchUnit | 19 | 19 | 0 | 0 | 0 |
+| **Totale webapp Java** | **5471** | **5471** | **0** | **0** | **6** |
+| D52 · Percorsi end-to-end via API, separati dalla CI Java | 2 | 2 | 0 | 0 | 0 |
+
+La CI usa Java 25 su Ubuntu. I test unitari esercitano il singolo componente in isolamento, anche con dipendenze simulate. Ne sono esempi le [fasce settimanali](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/87a3a481fa452ff97599b0fa0d29822a19039b58/src/test/java/it/unina/picus/catalogo/api/FasciaSettimanaleTest.java) e gli [pseudonimi degli assistenti](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/87a3a481fa452ff97599b0fa0d29822a19039b58/src/test/java/it/unina/picus/agenti/interno/applicazione/strumenti/PseudonimiTest.java). Le integrazioni riguardano il comportamento tra componenti, i servizi reali, i contratti fra moduli e i test con [Spring, MockMvc e PostgreSQL 17 in Docker](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/87a3a481fa452ff97599b0fa0d29822a19039b58/src/test/java/it/unina/picus/shared/IntegrazionePostgresql.java). I controlli strutturali sui moduli sono riportati separatamente.
+
+Nel [verbale di avvio e collaudo](avvio-clone-pulito.md), ogni percorso conta una volta, indipendentemente dal numero di chiamate. Il primo verifica la coerenza dell’accordo tra Banco, OPT ed erogatore. Il secondo verifica il rifiuto definitivo dopo entrambi i dinieghi, anche nel dettaglio HTML della OPT. Il collaudo è automatico via API con Docker Compose e dati sintetici. Le prove con persone su smartphone hanno un [protocollo dedicato](protocollo-usabilita.md).
+
+### Riconciliazione dei report
+
+Nel primo tentativo della [Java CI del 16 dicembre](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/attempts/1) i 417 XML Surefire delle tre parti contengono 5477 invocazioni. Ogni caso parametrizzato conta una volta per invocazione. Abbiamo verificato l’univocità di classe sorgente, gruppo e nome del caso, l’assenza di ritentativi e la corrispondenza delle impronte SHA-256 degli archivi con i metadati GitHub. I duplicati nel pacchetto di analisi Sonar sono esclusi.
+
+| Log Maven | XML Surefire | Invocazioni | Saltate | Eseguite e superate |
+| --- | --- | ---: | ---: | ---: |
+| [Parte 1](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/job/153276991045) | [Archivio 1](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/artifacts/16977818881) | 1901 | 0 | 1901 |
+| [Parte 2](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/job/153276991095) | [Archivio 2](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/artifacts/16979081249) | 1904 | 0 | 1904 |
+| [Parte 3](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/job/153276991086) | [Archivio 3](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/artifacts/16979570545) | 1672 | 6 | 1666 |
+| **Totale** | **417 XML** | **5477** | **6** | **5471** |
+
+In sette XML il contatore di intestazione della suite è inferiore al numero degli elementi `testcase`. La somma delle intestazioni sarebbe 5460. La somma dei casi individuali coincide invece con i totali stampati da Maven in ciascuna delle tre parti. Per questo la classificazione usa gli elementi `testcase`. Le 17 invocazioni di differenza appartengono a `TestoComunicazioneTest` (+1), `RiprovaConclusioneReinvioTest` (+3), `ServizioGestioneCatalogoConcorrenzaTest` (+2), `DichiarazioneOrariJsonTest` (+1), `GestioneCatalogoIntegrazioneTest` (+1), `AnnotazioneComandoTest` (+1) e `DatiDellaCartaTest` (+8).
+
+### Suite separate
+
+I [log della build](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/job/153280496214) riportano 284 casi superati su 284 eseguiti per Stato e 213 su 213 per Rendicontazione. In Stato è stato saltato un altro caso nella [suite sulla risposta pubblica dei servizi](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/87a3a481fa452ff97599b0fa0d29822a19039b58/servizio-stato/src/test/java/it/unina/picus/stato/web/StatoServiziUs295Test.java). La [CI JavaScript](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375239) riporta 1582 casi superati, zero falliti e [sei TODO del servizio Stato](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/87a3a481fa452ff97599b0fa0d29822a19039b58/servizio-stato/src/test/js/stato-servizi-us295.test.mjs#L294-L470). Questi esiti sono separati dai rapporti D50 e D51 della webapp Java.
+
+## D53 · Copertura
+
+La [verifica aggregata](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/job/153280496214) ha superato entrambe le [soglie del progetto Maven principale](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/87a3a481fa452ff97599b0fa0d29822a19039b58/pom.xml#L340-L366). I dati sono ricavati dai contatori complessivi del [report JaCoCo](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/artifacts/16978503975).
+
+| Ambito | Coperti | Totale | Percentuale | Soglia | Esito |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Webapp Java · Righe | 17352 | 18134 | 95,69% | 95% | Superata |
+| Webapp Java · Rami | 6217 | 7354 | 84,54% | 83% | Superata |
+
+I report dei due servizi e delle righe JavaScript hanno perimetri distinti. Le soglie della webapp Java si applicano solo al progetto principale. Per JavaScript il [workflow](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/87a3a481fa452ff97599b0fa0d29822a19039b58/.github/workflows/ci.yml#L332-L358) esclude le librerie esterne. Ogni coppia di file e numero di riga viene contata una volta, come coperta se almeno un record LCOV riporta un’esecuzione.
+
+| Componente e strumento | Righe coperte | Rami coperti |
 | --- | --- | --- |
-| 50 · Unitari | Regole o componenti esercitati in isolamento, con eventuali sostituti delle dipendenze. | [FasciaSettimanaleTest](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/bfc68143f8f83b60ca103ffdc65c38766078c390/src/test/java/it/unina/picus/catalogo/api/FasciaSettimanaleTest.java) ha il tag `unit`. Verificare anche i casi privi di tag, come [PseudonimiTest](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/bfc68143f8f83b60ca103ffdc65c38766078c390/src/test/java/it/unina/picus/agenti/interno/applicazione/strumenti/PseudonimiTest.java). |
-| 51 · Integrazione | Interazioni tra moduli, API, persistenza o servizi reali. | [RichiesteControllerTest](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/bfc68143f8f83b60ca103ffdc65c38766078c390/src/test/java/it/unina/picus/richieste/web/RichiesteControllerTest.java) usa [Spring, MockMvc e PostgreSQL 17 in Docker](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/bfc68143f8f83b60ca103ffdc65c38766078c390/src/test/java/it/unina/picus/shared/IntegrazionePostgresql.java). L’esecuzione di una richiesta HTTP simulata nel processo rientra nell’integrazione. |
-| 52 · End-to-end | Scenari completi dal punto di ingresso dell’utente all’effetto osservabile sul sistema avviato. Specificare se manuali o automatici e se eseguiti da browser, app o API. | Conservare per ogni percorso ruolo, prerequisiti, risultato atteso e osservato, ambiente e verbale. La [PR #697](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/697) riporta uno smoke test isolato in lettura. Non estenderne l’esito ai flussi con scritture, al browser o al picco trimestrale. |
+| [Stato · JaCoCo](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/artifacts/16978133356) | 728/841 (86,56%) | 408/570 (71,58%) |
+| [Rendicontazione · JaCoCo](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/artifacts/16979651499) | 2352/2551 (92,20%) | 746/988 (75,51%) |
+| [Webapp JavaScript · LCOV](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/artifacts/16978992191) | 25382/26852 (94,53%) | Non rilevati in questo prospetto |
+| [Stato JavaScript · LCOV](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/artifacts/16978992191) | 731/736 (99,32%) | Non rilevati in questo prospetto |
 
-Classificare per prova effettiva. Un tag `task-*` indica il collegamento al backlog. Le prove strutturali o di altro tipo possono essere registrate a parte. Assegnare ogni invocazione a una sola categoria. Per i casi parametrizzati contare le invocazioni registrate dal report, evitando di dedurre il totale dal numero di metodi Java. Per l’end-to-end contare una volta il percorso completo, senza sommare i singoli clic o le richieste di rete.
+Gli archivi della pipeline hanno una conservazione limitata. Le tabelle riportano i valori del 16 dicembre per mantenere leggibili i risultati anche dopo la scadenza degli allegati.
 
-**Eseguiti = superati + falliti per asserzione + errori di esecuzione.** Gli ignorati e i disabilitati restano separati. Un’assenza di prove documentate lascia il dato da verificare. Scrivere «non eseguiti» quando si è accertato che quella categoria non è stata eseguita. Un job verde può comprendere test saltati.
+## D54–55 · Difetti e verifiche residue
 
-| Domanda | Perimetro, SHA e data | Superati | Eseguiti | Falliti | Errori | Saltati | Link al report o alla CI |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| 50 · Unitari | | | | | | | |
-| 51 · Integrazione | | | | | | | |
-| 52 · End-to-end | | | | | | | |
+**Alle 10:11 del 16 dicembre, ora italiana, risultano aperti zero difetti bloccanti.** Il [bug #731](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/731) ha impatto medio. A 320 × 700 e 360 × 740 px, quando arrivano le fasce orarie, i comandi del calendario possono coprire l’ora raggiunta con le frecce. La bozza resta invariata. Dopo la correzione occorre verificare la visibilità del focus in entrambi i temi.
 
-### Come ottenere un conteggio verificabile
+I sei casi di integrazione esclusi dal denominatore della webapp sono i seguenti.
 
-1. Dal [workflow Java](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/bfc68143f8f83b60ca103ffdc65c38766078c390/.github/workflows/ci.yml) individuare una singola esecuzione completa sullo SHA scelto. Conservare il riepilogo del job finale e scaricare gli archivi Surefire delle [parte 1](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49642416832/artifacts/16926234785), [parte 2](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49642416832/artifacts/16928103845) e [parte 3](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49642416832/artifacts/16927663466), oltre a [copertura-java](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49642416832/artifacts/16928129562). Il workflow conserva i report delle parti per 30 giorni. Archiviare un riepilogo privo di dati sensibili prima della scadenza.
-2. Estrarre ogni parte in una propria cartella. Escludere copie degli stessi XML contenute in `build-sonar`. Verificare corrispondenza tra parti attese, classi del piano di suddivisione e report disponibili. Controllare le eventuali ripetizioni dei job. Un’esecuzione interrotta può produrre XML parziali.
-3. Classificare le classi e i singoli casi misti con riferimento ai sorgenti della revisione. Riconciliare la somma di tutte le categorie, compresi «altro» e i casi ancora da classificare, con il riepilogo aggregato. Conservare separatamente eventuali report di [JavaScript](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49642416981), [Python](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49642416814), servizio di stato, rendicontazione e collaudi manuali. Aggiungerli una sola volta se rientrano nel perimetro dichiarato.
-4. Per il verbale finale riportare il link alla CI e un riepilogo stabile con criteri, conteggi, prove escluse e motivo. Evitare di pubblicare XML integrali con log, proprietà di sistema o dati di sessione.
+- I [cinque casi con il servizio di oscuramento reale](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/87a3a481fa452ff97599b0fa0d29822a19039b58/src/test/java/it/unina/picus/richieste/interno/integrazioni/RiconoscimentoRizzoPiiContrattoTest.java) richiedono un indirizzo di prova assente nella run.
+- Il [confronto con il servizio separato di rendicontazione](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/87a3a481fa452ff97599b0fa0d29822a19039b58/src/test/java/it/unina/picus/parita/ParitaServizioTest.java) richiede l’immagine di prova. La [PR #710](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/710) documenta anche una verifica locale separata che non rientra nei totali della CI di main.
 
-### Verifica locale
+Il [test del registro](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/87a3a481fa452ff97599b0fa0d29822a19039b58/src/test/java/it/unina/picus/registro/interno/dominio/VoceRegistroTest.java) precedentemente associato alla [#676](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/676) è incluso fra i casi eseguiti. La relativa classe conta 60 invocazioni superate.
 
-La riconciliazione dei report della webapp parte dai metadati della run. Le impronte SHA-256 degli archivi Surefire e JaCoCo sono state confrontate con quelle pubblicate da GitHub. I nomi usati nei report, inclusi i gruppi annidati e i nomi descrittivi, sono stati associati alle classi sorgenti. I controlli delle dipendenze tra package restano separati dalle prove funzionali. I test che contattano il servizio reale di oscuramento sono di integrazione. Le classificazioni vanno ricontrollate se cambia la suite.
-
-Il [verbale di avvio e coordinamento](avvio-clone-pulito.md) distingue lo stato dei servizi dal percorso end-to-end con le API. Le prove con persone sullo smartphone richiedono il [protocollo dedicato](protocollo-usabilita.md).
-
-## Copertura · Domanda 53
-
-Il [profilo Maven coverage](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/bfc68143f8f83b60ca103ffdc65c38766078c390/pom.xml#L315-L366) fissa due soglie sul progetto Java principale. Il [workflow](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/bfc68143f8f83b60ca103ffdc65c38766078c390/.github/workflows/ci.yml#L300-L332) unisce le misure delle tre parti prima di applicare il controllo. Leggere i contatori diretti `LINE` e `BRANCH` alla radice di `copertura-java/jacoco.xml`. La percentuale è `100 × coperti / (coperti + mancanti)`. Confrontare il rapporto prima di arrotondare. Evitare di sommare anche i contatori dei package o di mediare le percentuali delle tre parti.
-
-| Tipo e perimetro | Valore misurato | Soglia configurata | Esito sulla revisione scelta | Report |
-| --- | ---: | ---: | --- | --- |
-| JaCoCo · righe Java, progetto Maven principale | | 95% | | |
-| JaCoCo · rami Java, progetto Maven principale | | 83% | | |
-
-Il controllo aggregato su `bfc6814` ha avuto esito positivo. Le percentuali storiche commentate nel POM descrivono una misurazione precedente al refactoring. Per la consegna usare i valori letti dal report relativo allo SHA scelto. Se il modulo accetta una sola metrica, dichiarare esplicitamente la copertura delle righe Java e riportare i rami nel documento di supporto. Perimetri diversi, come LCOV JavaScript e altri servizi, richiedono dati separati. Usare «non misurato» per una metrica effettivamente non rilevata e «non definita» per una soglia assente. Un artefatto scaduto può richiedere il recupero del report o una nuova misura.
-
-### Copertura JavaScript della webapp e di Stato
-
-La [misurazione Node](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/bfc68143f8f83b60ca103ffdc65c38766078c390/.github/workflows/ci.yml#L332-L358) produce un report LCOV per i sorgenti della webapp e del servizio Stato, escludendo le librerie `vendor`. Il job controlla la presenza dei sorgenti e non fissa una percentuale minima di righe per componente. L’esito dei test è disponibile nella [CI JavaScript](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49642416981).
-
-Per la revisione `bfc6814` il file `lcov.info` è stato recuperato dall’artefatto temporaneo `build-sonar` della [run Java](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49642416832), verificandone l’impronta. Alcuni sorgenti ricorrono in più record. Per il consuntivo una riga strumentata si identifica tramite percorso e numero e risulta coperta se è stata eseguita almeno una volta. Calcolare separatamente le percentuali per webapp e Stato. Questo perimetro comprende solo i file misurati da Node.
-
-## Difetti bloccanti · Domanda 54
-
-Alla data limite riesaminare le [issue aperte](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues?q=is%3Aissue%20is%3Aopen), comprese quelle prive di etichetta, e i fallimenti dei report. Concordare con il PO quali difetti impediscono di completare un flusso MVP o di consegnare la versione. Contare ogni difetto confermato ancora aperto una sola volta. Documentare un eventuale valore zero con data e ricerca utilizzata.
-
-Il [difetto #676](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/676) riguarda la validazione degli indirizzi IP nel registro. La scheda indica impatto *Low*. [Il caso di regressione è disabilitato](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/bfc68143f8f83b60ca103ffdc65c38766078c390/src/test/java/it/unina/picus/registro/interno/dominio/VoceRegistroTest.java#L125-L132) alla revisione esaminata. Annotarlo fra i rischi residui e ricontrollarne lo stato. La sola apertura del ticket non giustifica classificarlo come bloccante.
-
-| Data del controllo | Difetti bloccanti ancora aperti | Issue e motivazione dell’impatto sul flusso MVP |
-| --- | ---: | --- |
-| | | |
-
-## Flussi da verificare e rischi · Domanda 55
-
-Selezionare le sole voci pertinenti al perimetro MVP confermato e aggiornare lo stato sui report finali. Le issue sotto indicano dove cercare le prove. Il loro stato amministrativo da solo non dimostra l’esito.
-
-| Flusso | Rischio da verificare | Riscontri da allegare |
-| --- | --- | --- |
-| Accesso e revoca | Sessione persistente ancora valida dopo revoca o scadenza. | [#535](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/535) e [QS-01C](scenari-qualita.md), prima operazione dopo la revoca. |
-| Avvisi e aggiornamenti | Doppia navigazione, perdita di aggiornamenti o dati obsoleti al rientro. | [#442](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/442), [#683](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/683) e [#686](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/686), prove con più sessioni e telefoni reali. |
-| Accordi e carico degli erogatori | Fasce orarie o precedenze incoerenti dopo cambi di stato. | [#659](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/659) e [#665](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/665), controproposta, accordo manuale e ricalcolo tra sessioni. |
-| Anagrafica OPT e comunicazioni | Esportazione difforme dai dati aggiornati o resa diversa tra anteprima e lettura. | [#672](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/672) e [#584](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/584), confronto prima e dopo e prova sui destinatari. |
-| Annullamento e oscuramento | Dati personali visibili quando il servizio di oscuramento non risponde. | [#553](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/553) e [test subordinato all’ambiente](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/bfc68143f8f83b60ca103ffdc65c38766078c390/src/test/java/it/unina/picus/richieste/interno/integrazioni/RiconoscimentoRizzoPiiContrattoTest.java#L21). Controllare nei report se sia stato eseguito. |
-| Assistenti AI | Dati fuori ruolo, conferme duplicate e impatto del carico sul Banco. | [#607](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/607), [#611](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/611) e [prove di qualità](scenari-qualita.md). |
-| Usabilità | Percorso eseguibile tecnicamente ma non completato in autonomia nei tempi. | [Schede per i tre percorsi su smartphone](protocollo-usabilita.md) con risultati dei partecipanti. |
-
-Per ogni lacuna effettiva usare una riga del verbale seguente. Distinguere *fallito*, *errore di esecuzione*, *saltato*, *non eseguito* e *prova incompleta*. Aggiungere un link al caso, al verbale o all’issue.
-
-| Flusso MVP o test | Stato e motivo | Impatto per l’utente | Prova o issue | Verifica residua |
-| --- | --- | --- | --- | --- |
-| | | | | |
+I [riscontri sugli scenari P1](scenari-qualita.md) precisano le prove di accesso, riservatezza e usabilità che rimangono parziali o senza misurazione. La [#732](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/732) raccoglie nel backlog le verifiche manuali sul deploy di riferimento, sui client installati, sul dialogo di annullamento, con lettore di schermo e su telefoni fisici. È fuori dallo Sprint 4. Il suo stato non aumenta il numero di difetti bloccanti.

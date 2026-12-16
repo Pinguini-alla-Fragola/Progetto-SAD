@@ -1,42 +1,44 @@
-# PICUS GR01 · Evidenze GitHub per il questionario di fine corso
+# PICUS GR01 · Consuntivo GitHub
 
-Le risposte numeriche alle domande 56–59 restano in attesa della chiusura del lavoro e della conferma del Product Owner. La rilevazione del 15 dicembre 2026 serve a verificare le fonti. La domanda 60 ha già evidenze consultabili.
+Il gruppo ha completato **124 delle 125 issue dei piani iniziali**. Delle 310 pull request integrate, **292** hanno ricevuto almeno una review di un altro componente prima del merge. La rilevazione del 16 dicembre 2026, dalle 10:12 alle 10:13 ora italiana, comprende 392 issue e 310 PR integrate. Il ramo principale puntava a [`87a3a48`](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/commit/87a3a481fa452ff97599b0fa0d29822a19039b58) per l’intera lettura.
 
-## 56 e 58 · Piano iniziale e aggiunte
+## Risposte 56–59
 
-La fonte di partenza è il [Project del gruppo](https://github.com/orgs/Pinguini-alla-Fragola/projects/2), confrontato con le [milestone di PICUS](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/milestones?state=all) e la cronologia delle singole issue. Si considerano le issue del repository, aperte e chiuse, comprese quelle archiviate nel Project. Pull request e bozze sono escluse. Una storia e un suo task sono due issue distinte se entrambe rientrano nel piano.
+| Iterazione | Periodo 2026, estremi inclusi | Completate del piano iniziale | Issue aggiunte | PR con review sul totale integrato |
+| --- | --- | ---: | ---: | ---: |
+| S1 · Preparazione | 15 ottobre – 4 novembre | 10/10 | 0 | 16/17 |
+| S2 · Costruzione 1 | 5 – 18 novembre | 6/6 | 22 | 31/36 |
+| S3 · Costruzione 2 | 19 novembre – 2 dicembre | 59/59 | 1 | 52/57 |
+| S4 · Costruzione 3 e finalizzazione | 4 – 16 dicembre | 49/50 | 152 | 193/200 |
+| **Quattro iterazioni** | **Fino alla rilevazione** | **124/125** | **175** | **292/310** |
 
-| Iterazione | Giorni inclusi, ora italiana | Aggiunte per la domanda 58 |
-| --- | --- | --- |
-| S1 · Preparazione | 15 ottobre – 4 novembre 2026 | Da consolidare |
-| S2 · Costruzione 1 | 5 – 18 novembre 2026 | Da consolidare |
-| S3 · Costruzione 2 | 19 novembre – 2 dicembre 2026 | Da consolidare |
-| S4 · Costruzione 3 e finalizzazione | 4 – 16 dicembre 2026 | Da consolidare |
+Per la domanda 56 ogni issue pianificata conta una sola volta nel progetto. Per la 58 contiamo gli ingressi dopo il planning, una volta per issue e iterazione. Le domande 57 e 59 hanno lo stesso risultato. Tutte le PR integrate nel progetto rientrano nelle quattro finestre, senza merge il 3 dicembre, giorno tra S3 e S4.
 
-Per ricostruire il piano si confrontano la data di assegnazione del valore *Iteration* e gli eventi di inserimento e rimozione della milestone. Il criterio operativo proposto include nel piano il primo giorno di planning, in linea con il [criterio di progetto](../../.github/SETUP.md). Se esiste un verbale o una fotografia del backlog alla chiusura del planning, quella fonte prevale. Le assegnazioni successive, ma precedenti alla fine dell’iterazione, sono aggiunte. Un passaggio programmato e poi annullato prima dell’avvio va escluso da quello sprint.
+### Sprint 4 · Scheda della review
 
-Per la **56** il denominatore è l’unione degli ID delle issue presenti nei quattro piani iniziali. Il numeratore contiene le issue dello stesso insieme completate al momento del consuntivo. Una issue spostata tra sprint conta una volta sola. Una chiusura con motivo *not planned* non vale come completamento. Le aggiunte entrano nel denominatore solo se fanno anche parte di un piano iniziale.
+La [#264](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/264#issuecomment-7553314461) è entrata nel piano il 4 dicembre. Il 9 dicembre il gruppo ha ritirato la proposta di pubblicare le fasce di disponibilità delle OPT. Rimane tra le 50 pianificate. GitHub la indica come *not planned*, quindi le completate sono 49.
 
-Per la **58** si contano gli ID distinti aggiunti durante ciascuno sprint. Rimuovere e reinserire una issue nello stesso sprint non genera una seconda aggiunta. La presenza di una issue nel Project o la data della sua creazione, da sole, non provano quando sia entrata in un’iterazione.
+Delle 152 aggiunte, 146 risultano completate e sei ritirate (#361–365 e #367). La [decisione sui dati dell’operatore](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/361#issuecomment-7553315860) spiega il ridimensionamento del lavoro. Il totale di S4 è quindi di 202 issue, 195 completate e sette ritirate. Le 152 aggiunte comprendono cinque registrazioni retroattive (#274, #276, #278, #280 e #282) inserite il 6 dicembre, già chiuse il 2. Il conteggio descrive gli ingressi nel backlog dello sprint.
 
-### Casi da verificare prima del consuntivo
+Alla rilevazione le uniche issue aperte nel repository erano il [bug del calendario #731](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/731) e le [verifiche manuali #732](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/732). Entrambe sono prive di iterazione e milestone. La #732 resta nel backlog fuori S4 per decisione del PO.
 
-- Il [burndown](../../scripts/burndown.py) misura punti dei task e nello Sprint 4 consente di retrodatare l’ingresso tramite *Start date*. Per questo le date retrodatate non determinano le aggiunte.
-- Lo storico del valore *Iteration* può essere incompleto. La [#18](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/18) mostra uno spostamento tra milestone senza un’iterazione attuale. La [#33](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/33) mostra anche il vecchio nome della milestone S4. Occorre confrontare questi passaggi con la pianificazione effettiva.
-- Nel rilevamento preliminare il bug [#666](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/666) non ha né milestone né iterazione. L’eventuale inclusione tra le aggiunte richiede un riscontro sul piano. Il collegamento alla verifica della domanda 60 resta valido.
+## Come abbiamo ricostruito il piano
 
-Il [perimetro proposto il 4 novembre](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/7756c06f7b4e1a0e72ae4e6832832267d3d0009d/docs/requirements/proposta-mvp.md) compare nella [prima review](../reviews/review-iterazione-1.pptx) alla tavola 06/08 e torna come obiettivo nella [seconda review](../reviews/review-iterazione-2.pptx) alla slide 3. Le storie #25, #28 per la porzione del percorso, #48, #49, #51 e #52 risultano assegnate alla milestone S2 il 7 novembre. Le fonti documentano un perimetro già definito prima della registrazione su GitHub. Per distinguere la registrazione tardiva da un’aggiunta allo sprint occorre confrontare queste date con il planning.
+Abbiamo confrontato il [Project del gruppo](https://github.com/orgs/Pinguini-alla-Fragola/projects/2), comprese le voci archiviate, con le [milestone](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/milestones?state=all) e la cronologia delle assegnazioni. Una storia e un suo task sono issue distinte. Contiamo solo gli ID del repository, escludendo bozze e PR. Il [criterio di progetto](../../.github/SETUP.md) comprende il primo giorno di planning. Le evidenze del piano iniziale prevalgono sulla data di registrazione. Nello Sprint 4 le date di inizio sono state uniformate per il [burndown](../../scripts/burndown.py), quindi usiamo le date effettive di ingresso nell’iterazione.
 
-## 57 e 59 · Review di altri membri prima del merge
+- **S1.** Ricostruiamo il piano dai dieci task consecutivi [S1-01](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/2) – [S1-10](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/11), creati in sequenza il 16 ottobre dalle 00:01 alle 00:17 e assegnati subito alla milestone. Il gruppo ha registrato il campo *Iteration* il 18 ottobre. Le Epic e le storie prodotte con le attività #5–7 e #10 sono confluite nel backlog di prodotto.
+- **S2.** Le sei storie #25, #28 per il percorso MVP, #48, #49, #51 e #52 figurano nella [proposta del 4 novembre](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/7756c06f7b4e1a0e72ae4e6832832267d3d0009d/docs/requirements/proposta-mvp.md), nella [prima review](../reviews/review-iterazione-1.pptx) alla tavola 06/08 e nella [seconda review](../reviews/review-iterazione-2.pptx) alla slide 3. La registrazione del 7 novembre formalizza questo piano. La [PR #68](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/68) documenta l’accorpamento della #53 nella #52 prima dell’inizio di S2.
+- **S3.** Il piano comprende 15 storie e 44 task registrati il 19 novembre. Il [task #200](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/200), figlio della #24, risulta nella milestone dal 22 novembre. La [PR #250](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/250) documenta la sua integrazione. Lo contiamo tra le aggiunte anche se manca il campo *Iteration*.
+- **S4.** Abbiamo escluso le storie spostate su S2 e S3 prima del 4 dicembre. Le Epic #18, #19, #20, #22 e #23 erano nella milestone generale dal 4 novembre. Il gruppo le ha inserite nell’iterazione il 16 dicembre insieme alle Epic #293 e #599. Tutte e sette contano tra le aggiunte. Anche #532, #550 e #581 sono entrate nell’iterazione il 16 dicembre, senza milestone.
 
-La **57** comprende [tutte le pull request integrate nel repository](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pulls?q=is%3Apr+is%3Amerged), qualunque sia il ramo di destinazione. La **59** limita lo stesso insieme alle PR con data di merge nelle finestre della tabella. Il 3 dicembre cade tra due iterazioni e rientra solo nella 57. La data di creazione della PR non determina il periodo.
+Le 300 issue attribuite alle iterazioni si riconciliano con le 392 del repository. Restano 91 issue senza assegnazione a uno sprint e la #53 accorpata.
 
-Ogni PR compare una volta nel denominatore, anche se aperta da un bot. Entra nel numeratore se almeno un altro [membro del gruppo](../../README.md) ha inviato una review GitHub entro il merge. Si considerano approvazioni, richieste di modifica e review inviate con commenti. Una review successivamente revocata documenta comunque una revisione svolta. Restano esclusi bot come revisori, autore della PR, utenti esterni, richieste di review, bozze, semplici commenti nella conversazione e interventi successivi al merge.
+## Criterio di review
 
-Per entrambe le domande si riporta il rapporto fra PR con review e PR integrate. Se nessuna PR è stata integrata nelle finestre della 59, la risposta prevista è «nessuna pull request integrata».
+Per ogni [PR integrata](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pulls?q=is%3Apr+is%3Amerged) consideriamo il momento del merge in ora italiana, qualunque sia il ramo di destinazione. Il numeratore richiede una review formale inviata da almeno un altro [membro del gruppo](../../README.md) entro quel momento. Contano approvazioni, richieste di modifica e review inviate con commenti. Una review successivamente revocata documenta comunque il lavoro svolto, come nelle PR #68, #86 e #389. Escludiamo le autorevisioni, i bot come revisori, gli utenti esterni, le richieste di review, le bozze, i semplici commenti nella conversazione e le review successive al merge. Più review sulla stessa PR valgono una sola volta.
 
 ## 60 · Esempio verificabile, accesso con passkey
 
-Durante il [collaudo #318](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/318) è emerso il [difetto #666](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/666). Con una richiesta JSON priva di un oggetto credenziale valido, l’accesso restituiva HTTP 400. La [PR #691](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/691) ha allineato la risposta al contratto previsto, con HTTP 401 generico e nessuna sessione autenticata.
+Durante il [collaudo #318](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/318) è emerso il [difetto #666](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/666). Una richiesta JSON priva di un oggetto credenziale valido restituiva HTTP 400. La [PR #691](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/691) ha ripristinato HTTP 401 generico senza sessione autenticata.
 
-Il [test di regressione su PostgreSQL](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/05dc2f7b73c3cdd106234e02d61247ced1507c59/src/test/java/it/unina/picus/utenze/web/PasskeyAccessoPostgresTest.java#L334-L339) copre sei varianti della richiesta. Il [rapporto di collaudo](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/bfc68143f8f83b60ca103ffdc65c38766078c390/docs/collaudo-passkey.md), aggiornato con la [PR #673](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/673), documenta la ripetizione del 15 dicembre su [`7b0abb5`](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/commit/7b0abb5f97819bc84733842693870e1c37b9f21a) dopo la correzione. La verifica del codice HTTP si basa sul test automatico. La prova fisica precedente riguarda il flusso di accesso.
+Il [test di regressione su PostgreSQL](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/05dc2f7b73c3cdd106234e02d61247ced1507c59/src/test/java/it/unina/picus/utenze/web/PasskeyAccessoPostgresTest.java#L334-L339) copre sei varianti della richiesta. La [CI](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49382268929) e il [verbale di collaudo](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/bfc68143f8f83b60ca103ffdc65c38766078c390/docs/collaudo-passkey.md), aggiornato con la [PR #673](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/673), documentano la verifica. Il test automatico controlla il codice HTTP. La prova fisica riguarda il flusso di accesso.
