@@ -77,10 +77,11 @@ function pagina({ dashboard = true, ritorno = null, telefono = true } = {}) {
 
 const aperte = voci => voci.filter(voce => voce.getAttribute('aria-current') === 'page').map(voce => voce.hash);
 
-test('la soglia del telefono è la stessa del CSS che mostra la barra', () => {
+test('#684 la barra dell’app termina a 660 px inclusi, a 661 px torna il menu laterale', () => {
     // Su Windows il checkout può avere CRLF: si confrontano le righe, non le terminazioni.
     const css = readFileSync(new URL('../../main/resources/static/css/scrivania.css', import.meta.url), 'utf8')
         .replace(/\r\n/g, '\n');
+    assert.equal(SCHERMO_TELEFONO, '(max-width: 660px)', 'soglia inclusiva della barra');
     assert.ok(css.includes(`@media ${SCHERMO_TELEFONO} {\n    html:has(.barra-schede)`),
         'scrivania.css mostra la barra con la stessa media query di SCHERMO_TELEFONO');
 });

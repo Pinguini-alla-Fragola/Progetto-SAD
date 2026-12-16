@@ -18,10 +18,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.web.context.WebApplicationContext;
 
 import it.unina.picus.shared.BlackBoxPostgresTest;
+import it.unina.picus.shared.ComandiSimultanei;
 import it.unina.picus.shared.ScenarioAccessi.Account;
 
 /*
@@ -31,6 +33,7 @@ account, come Banco o con un codice non valido non conta. Dopo il clic si torna 
 si leggono dal riepilogo, filtrato con la parola univoca del titolo.
 */
 @Tag("US-262")
+@Tag("task-324")
 @DisplayName("US-262 · C2 · Il clic sul pulsante conta una volta e solo per il destinatario in sessione")
 @Import({PostaDiProvaAvvisi.Configurazione.class, OrologioDiProva.Configurazione.class})
 @TestPropertySource(properties = ClicEmailHttp.POSTA_US262)
@@ -56,6 +59,31 @@ class ClicEmailBlackBoxTest extends BlackBoxPostgresTest {
     @AfterEach
     void ripristina() {
         posta.ripristinaTutti();
+    }
+
+    @Test
+    @DisplayName("C2 · Due sessioni dello stesso destinatario aprono insieme il pulsante, il clic conta una sola volta")
+    void clicDaDueSessioni() throws Exception {
+        Account banco = scenario.banco();
+        Account destinatario = scenario.optRichiedente();
+        String titolo = ClicEmailHttp.titolo("C2");
+        UUID id = clic.invia(banco, titolo, List.of(destinatario));
+        clic.attendiEmail(List.of(destinatario), 1);
+        String codice = clic.codice(destinatario, id, 1);
+        var prima = clic.http().accedi(destinatario);
+        var seconda = clic.http().accedi(destinatario);
+
+        var risposte = ComandiSimultanei.esegui(() -> apri(prima, id, codice), () -> apri(seconda, id, codice));
+
+        assertThat(risposte).as("entrambi i ritorni alla comunicazione")
+                .allSatisfy(risposta -> ClicEmailHttp.assertRitornoSenzaCodice(risposta, id));
+        assertThat(clic.riga(banco, titolo, id)).as("un'apertura email, nessuna conferma di lettura")
+                .containsEntry("emailConsegnate", 1).containsEntry("emailAperte", 1).containsEntry("confermate", 0);
+    }
+
+    private MockHttpServletResponse apri(MockHttpSession sessione, UUID id, String codice) throws Exception {
+        return clic.http().esegui(get("/comunicazioni/{id}", id).session(sessione)
+                .param("da-email", codice).accept(MediaType.TEXT_HTML));
     }
 
     @Test

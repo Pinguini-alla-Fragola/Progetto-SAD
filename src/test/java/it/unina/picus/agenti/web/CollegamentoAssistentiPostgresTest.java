@@ -14,12 +14,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.net.URI;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import org.mockito.Mockito;
@@ -31,6 +35,7 @@ import it.unina.picus.utenze.api.AccessiAssistentiApi;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -64,6 +69,7 @@ import it.unina.picus.shared.SessioneDiProva;
  */
 @IntegrazionePostgresql
 @DisplayName("Assistenti AI: collegamento OAuth e chiamate a /mcp")
+@Tag("task-603")
 class CollegamentoAssistentiPostgresTest {
 
     private static final String DOMINIO = "assistente.example";
@@ -640,6 +646,77 @@ class CollegamentoAssistentiPostgresTest {
                         .header(HttpHeaders.ACCEPT, "application/json, text/event-stream")
                         .contentType(MediaType.APPLICATION_JSON).content(elenco).session(sessione))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    @Tag("task-607")
+    @DisplayName("QS-18 · Con venti letture MCP in corso la coda del Banco resta disponibile e la successiva riceve 429")
+    void codaConAssistentiAlLimite() throws Exception {
+        UUID richiesta = dati.richiesta(opt, dati.misura("M01"), "napoli", "IN_PROGRAMMAZIONE",
+                Instant.parse("2026-11-20T08:00:00Z"));
+        var token = dieciAssistentiInLettura();
+        var entrate = new CountDownLatch(20);
+        var riprendi = new CountDownLatch(1);
+        // Il filtro ha già ammesso la chiamata. La teniamo in corso senza occupare una connessione al database.
+        Mockito.doAnswer(chiamata -> {
+            entrate.countDown();
+            if (!riprendi.await(30, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("Le letture MCP non sono state liberate");
+            }
+            return chiamata.callRealMethod();
+        }).when(accessi).verifica(Mockito.any(UUID.class), Mockito.anyLong());
+
+        try (var esecutore = Executors.newVirtualThreadPerTaskExecutor()) {
+            var letture = new ArrayList<Future<String>>();
+            try {
+                for (String accessoMcp : token) {
+                    // Due chiamate per account, sotto il limite individuale di quattro.
+                    letture.add(esecutore.submit(() -> leggiIdentita(accessoMcp)));
+                    letture.add(esecutore.submit(() -> leggiIdentita(accessoMcp)));
+                }
+                assertThat(entrate.await(15, TimeUnit.SECONDS)).as("venti chiamate ammesse dal filtro").isTrue();
+                assistente.strumento(token.getFirst(), "chi_sono", "{}")
+                        .andExpect(status().isTooManyRequests())
+                        .andExpect(header().string(HttpHeaders.RETRY_AFTER, "1"))
+                        .andExpect(jsonPath("$.error").value("troppe_chiamate"));
+                banco.esegui(get("/banco/richieste/coda").accept(MediaType.APPLICATION_JSON))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.perStato.IN_PROGRAMMAZIONE").value(1))
+                        .andExpect(jsonPath("$.elementi[0].richiesta.id").value(richiesta.toString()));
+            } finally {
+                riprendi.countDown();
+            }
+            var ruoli = new ArrayList<String>();
+            for (var lettura : letture) {
+                ruoli.add(lettura.get(20, TimeUnit.SECONDS));
+            }
+            assertThat(ruoli).as("due letture per ciascuno dei dieci account").hasSize(20);
+            assertThat(Collections.frequency(ruoli, "BANCO")).as("letture del Banco").isEqualTo(2);
+            assertThat(Collections.frequency(ruoli, "OPT")).as("letture delle cinque OPT").isEqualTo(10);
+            assertThat(Collections.frequency(ruoli, "OPERATORE")).as("letture dei quattro operatori").isEqualTo(8);
+        }
+        assertThat(leggiIdentita(token.getFirst())).as("ritento dopo il rilascio dei posti").isEqualTo("BANCO");
+    }
+
+    private List<String> dieciAssistentiInLettura() throws Exception {
+        cambiaRuolo("BANCO", true);
+        cambiaRuolo("OPERATORE", true);
+        var token = new ArrayList<String>();
+        token.add(assistente.collega(banco, LETTURA).accesso());
+        token.add(assistente.collega(browserOpt, LETTURA).accesso());
+        for (int i = 1; i <= 4; i++) {
+            var ente = dati.accountDelRuolo("OPT", "Ente " + i);
+            var operatore = dati.accountDelRuolo("OPERATORE", "Operatore " + i);
+            token.add(assistente.collega(accesso.accedi(ente), LETTURA).accesso());
+            token.add(assistente.collega(accesso.accedi(operatore), LETTURA).accesso());
+        }
+        return token;
+    }
+
+    private String leggiIdentita(String token) throws Exception {
+        var risposta = assistente.strumento(token, "chi_sono", "{}").andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(risposta, "$.result.structuredContent.ruolo");
     }
 
     @Test

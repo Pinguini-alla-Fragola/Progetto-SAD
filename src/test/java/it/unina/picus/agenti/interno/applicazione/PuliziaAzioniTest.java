@@ -10,9 +10,12 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 @DisplayName("Assistenti AI: le azioni preparate da più di 30 giorni si cancellano a lotti")
+@Tag("unit")
+@Tag("task-611")
 class PuliziaAzioniTest {
 
     private static final Instant ADESSO = Instant.parse("2026-12-13T03:00:00Z");

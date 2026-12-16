@@ -13,6 +13,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import it.unina.picus.agenti.interno.applicazione.ArgomentiStrumento;
@@ -26,6 +27,8 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 
 @DisplayName("Assistenti AI: comunicazioni ricevute, in elenco e nel dettaglio")
+@Tag("unit")
+@Tag("task-607")
 class StrumentoComunicazioniRicevuteTest {
 
     private static final IdentitaAutenticata OPERATORE = new IdentitaAutenticata(UUID.randomUUID(),

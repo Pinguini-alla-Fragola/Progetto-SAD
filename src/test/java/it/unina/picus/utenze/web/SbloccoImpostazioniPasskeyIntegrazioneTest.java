@@ -14,6 +14,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -106,6 +107,35 @@ class SbloccoImpostazioniPasskeyIntegrazioneTest {
         esegui(banco.sessione(), get(CONFIGURAZIONE)).andExpect(status().isOk());
         assertThat(client.usoSalvato(banco.dispositivo())).as("il contatore e l'ultimo uso si aggiornano").isNotEqualTo(usoPrima);
         assertThat(esitiNelRegistro(banco.account())).isEqualTo(List.of("RIUSCITA"));
+    }
+
+    @Test
+    @Tag("task-535")
+    @Tag("US-532")
+    @Tag("blackbox")
+    @DisplayName("Alla riapertura il Banco ritrova l’account ma deve sbloccare di nuovo le impostazioni")
+    void ilRipristinoNonEstendeLoSblocco() throws Exception {
+        Account banco = client.nuovoAccount("BANCO");
+        var accesso = client.loginConPassword(banco.email(), ClientPasskey.PASSWORD, null);
+        var cookie = accesso.getResponse().getCookie(RestaConnessoFilter.COOKIE);
+        assertThat(cookie).as("dispositivo del Banco dopo il login").isNotNull();
+        MockHttpSession precedente = ClientPasskey.sessione(accesso);
+        sbloccaConPassword(precedente);
+        AutenticatoreVirtuale dispositivo = client.nuovoAutenticatore();
+        registra(precedente, dispositivo);
+
+        TestSecurityContextHolder.clearContext();
+        var riapertura = mvc.perform(get(SBLOCCO).cookie(cookie).accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sbloccate").value(false))
+                .andExpect(jsonPath("$.passkey").value(true)).andReturn();
+
+        MockHttpSession nuova = ClientPasskey.sessione(riapertura);
+        esegui(nuova, get(CONFIGURAZIONE).header(SbloccoImpostazioni.INTESTAZIONE, chiavi.get(precedente)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.codice").value("IMPOSTAZIONI_BLOCCATE"));
+        confermaRiuscita(nuova, dispositivo.firma(opzioni(nuova)));
+        esegui(nuova, get(CONFIGURAZIONE)).andExpect(status().isOk());
     }
 
     @Test

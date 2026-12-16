@@ -103,14 +103,23 @@ test('un tocco su Richieste mostra una sola sezione, con il suo titolo e una sol
     assert.deepEqual(d.registro.scrollTo, [], 'il pannello è già in vista: la pagina non si sposta');
 });
 
-test('un altro tocco sulla voce già aperta non aggiunge voci alla cronologia ma rilegge la sezione', t => {
-    const d = dashboard(t, '#richieste');
-    d.registro.mostrate.length = 0;
-    d.voci[1].tocca();
-    assert.deepEqual(d.registro.pushState, []);
-    assert.deepEqual(d.visibili(), ['richieste']);
-    assert.deepEqual(d.registro.mostrate, ['richieste'], 'la rilettura intenzionale della sezione resta');
-});
+for (const [sezione, titolo] of [['panoramica', 'Panoramica'], ['richieste', 'Richieste']]) {
+    test(`#684 ingresso con #${sezione}, un altro tocco aggiorna la sezione senza riscrivere la cronologia`, t => {
+        const hash = '#' + sezione;
+        const d = dashboard(t, hash);
+        d.registro.mostrate.length = 0;
+
+        d.voci.find(voce => voce.hash === hash).tocca();
+
+        assert.deepEqual(d.registro.pushState, [], 'nessuna voce in più');
+        assert.deepEqual(d.registro.replaceState, [], 'il frammento era già corretto');
+        assert.deepEqual(d.visibili(), [sezione], 'un solo pannello');
+        assert.deepEqual(d.corrente(), [hash], 'voce attiva');
+        assert.equal(d.doc.title, titolo + ' · PICUS', 'titolo della pagina');
+        assert.deepEqual(d.registro.focus.map(({ id }) => id), [sezione], 'focus sul pannello');
+        assert.deepEqual(d.registro.mostrate, [sezione], 'una sola rilettura intenzionale');
+    });
+}
 
 test('tocchi rapidi A → B → A: resta A, con focus, voce aperta e cronologia coerenti', t => {
     const d = dashboard(t);

@@ -54,6 +54,7 @@ import it.unina.picus.utenze.interno.persistenza.UserHandlePasskeyJpa;
 import it.unina.picus.utenze.interno.persistenza.UserHandlePasskeyRepository;
 
 @Tag("unit")
+@Tag("task-318")
 class ServiziPasskeyTest {
 
     private static final Instant ORA = Instant.parse("2026-12-05T10:00:00Z");
