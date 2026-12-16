@@ -1,10 +1,38 @@
 ---
 config:
-  themeCSS: ".messageText, .loopText tspan { paint-order: stroke; stroke: white !important; stroke-width: 4px; stroke-linejoin: round; }"
+  theme: base
+  look: classic
+  themeCSS: |
+    text, tspan { font: 16px Arial, sans-serif; }
+    .sequenceNumber { font-size: 12px; }
+    .messageText, .loopText tspan { paint-order: stroke; stroke: white !important; stroke-width: 4px; stroke-linejoin: round; }
+  themeVariables:
+    fontFamily: Arial, sans-serif
+    actorBkg: "#e8f0f7"
+    actorBorder: "#567791"
+    actorTextColor: "#152635"
+    actorLineColor: "#567791"
+    signalColor: "#152635"
+    signalTextColor: "#152635"
+    sequenceNumberColor: "#ffffff"
+    labelBoxBkgColor: "#e8f0f7"
+    labelBoxBorderColor: "#567791"
+    labelTextColor: "#152635"
+    loopTextColor: "#152635"
+    noteBkgColor: "#fff5ad"
+    noteBorderColor: "#e4db95"
+    noteTextColor: "#333333"
   sequence:
-    noteAlign: left
+    actorFontFamily: Arial, sans-serif
+    messageFontFamily: Arial, sans-serif
+    noteFontFamily: Arial, sans-serif
+    actorMargin: 32
+    wrapPadding: 8
+    diagramMarginX: 16
+    height: 52
+    noteAlign: center
 ---
-%% TOBE-02 v0.5 - 12/12/2026
+%% TOBE-02 v0.6 - 16/12/2026
 %% Scheda trimestrale del committente (#363–366, V71), finestre di rettifica (V79) e quadro del Banco (#472).
 sequenceDiagram
     autonumber
@@ -14,34 +42,36 @@ sequenceDiagram
     participant B as Banco
     participant M as Portale<br/>ministeriale
 
-    Note over R,B: Una scheda per account e trimestre concluso, indipendente dalle richieste gestite in PICUS.<br/>La compilano le OPT e gli operatori interni o esterni pagati dal Banco.<br/>Il primo invio riguarda l’ultimo trimestre concluso. Per recuperare un trimestre precedente<br/>occorre una finestra di rettifica aperta per il proprio tipo di scheda.
-    Note over R,S: I 13 conteggi obbligatori riguardano nuclei, destinatari, fasce d’età e voci «di cui».<br/>I conteggi sono aggregati e le voci «di cui» possono sovrapporsi.
-    alt Scheda personale dell’operatore
+    Note over R,B: Una scheda per account e trimestre concluso, indipendente dalle richieste gestite in PICUS<br/>La compilano le OPT e gli operatori interni o esterni pagati dal Banco<br/>Il primo invio riguarda l'ultimo trimestre concluso<br/>Per i trimestri precedenti serve una finestra di rettifica aperta per il proprio tipo di scheda
+    Note over R,S: I 13 conteggi obbligatori sono aggregati e riguardano nuclei,<br/>destinatari, fasce d'età e voci «di cui»<br/>Le voci «di cui» possono sovrapporsi
+    alt Scheda personale dell'operatore
         O->>S: Sceglie anno e trimestre
         S-->>O: Mostra i dati del profilo<br/>e il modulo da compilare
         O->>S: Invia dati di nascita, inquadramento,<br/>ore, costo orario e 13 conteggi
-        S-->>O: Indica gli errori sui campi<br/>o conferma il salvataggio
+        S-->>O: Mostra gli errori nei campi<br/>o conferma il salvataggio
         opt Ultima scheda operatore
             S-->>B: Avvisa che tutti gli operatori attivi<br/>hanno inviato la scheda
         end
-    else Scheda dell’organizzazione
-        R->>S: Sceglie anno e trimestre e invia i 13 conteggi della OPT
-        Note over R,S: Sono incluse le attività dei professionisti esterni dell’OPT.<br/>La scheda OPT contiene solo i conteggi.
-        S-->>R: Indica gli errori sui campi o conferma il salvataggio
+    else Scheda della OPT
+        R->>S: Sceglie anno e trimestre<br/>e invia i 13 conteggi della OPT
+        Note over R,S: La OPT invia solo i conteggi e include le attività<br/>dei propri professionisti esterni
+        S-->>R: Mostra gli errori nei campi<br/>o conferma il salvataggio
     end
+
     opt Rettifica di una scheda inviata
-        B->>S: Apre la finestra per OPT o operatori<br/>con eventuale scadenza
-        Note over R,B: Le due finestre sono indipendenti. Solo il titolare può correggere la propria scheda.
-        alt Rettifica dell’operatore
+        B->>S: Apre la finestra di rettifica per OPT<br/>o operatori con eventuale scadenza
+        Note over R,B: Le due finestre di rettifica sono indipendenti<br/>Solo il titolare può correggere la propria scheda
+        alt Rettifica dell'operatore
             O->>S: Invia la scheda corretta
-        else Rettifica dell’OPT
+        else Rettifica della OPT
             R->>S: Invia i conteggi corretti
         end
-        Note over R,B: PICUS controlla la finestra e la versione della scheda prima di salvare la rettifica.
+        Note over R,B: Prima di salvare la rettifica, PICUS verifica che la finestra sia aperta<br/>e controlla la versione della scheda
     end
+
     B->>S: Seleziona un trimestre concluso
-    S-->>B: Mostra invii e schede mancanti,<br/>totali per voce, ore e costi
-    Note over S,M: I totali usano solo l’ultima versione valida di ogni scheda.<br/>Le ore e i costi si riferiscono agli operatori.
+    S-->>B: Mostra le schede inviate e mancanti,<br/>i totali per voce, le ore e i costi
+    Note over S,M: Per i totali conta solo l'ultima versione valida di ogni scheda<br/>Le ore e i costi riguardano gli operatori
     B->>S: Richiede i file del trimestre
-    S-->>B: Scheda o totali in Excel,<br/>tutte le schede in ZIP
+    S-->>B: Fornisce la scheda o i totali in Excel<br/>e tutte le schede in ZIP
     B->>M: Inserisce manualmente<br/>i dati nel portale
