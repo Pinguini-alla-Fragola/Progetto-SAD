@@ -33,6 +33,7 @@ export function collegaPannelloTestata(pannello, finestra = window) {
         finestra[metodo]('resize', riposiziona);
     });
     pannello.addEventListener('click', evento => {
-        if (evento.target.closest?.('a[href]')) pannello.hidePopover();
+        // Durante la registrazione della lettura il link trattiene il clic, anche sul secondo tocco.
+        if (!evento.defaultPrevented && evento.target.closest?.('a[href]')) pannello.hidePopover();
     });
 }

@@ -285,7 +285,7 @@ class CentroNotifiche {
     /** Timer della prima scadenza tra le azioni in attesa mostrate. */
     timerScadenza = null;
 
-    /** Notifiche di cui si sta registrando la lettura prima di aprirne la pagina. */
+    /** Notifiche in lettura o in attesa che la pagina di destinazione sostituisca questa. */
     inApertura = new Set();
 
     constructor(pannello, doc, leggi, finestra, segui, adesso) {
@@ -622,8 +622,8 @@ class CentroNotifiche {
 
     /**
      * Prima si registra la lettura, poi si apre la pagina: la richiesta non si perde con la navigazione. Un altro tocco
-     * sulla stessa notifica mentre la lettura è in corso non la ripete e non apre una seconda pagina, anche se il
-     * pannello l'ha ridisegnata, già letta, nel frattempo.
+     * sulla stessa notifica viene trattenuto anche durante il caricamento del dettaglio, quando la riga
+     * può essere già stata ridisegnata come letta.
      */
     apri(notifica, collegamento, evento) {
         if (!clicSemplice(evento)) return;
@@ -633,13 +633,50 @@ class CentroNotifiche {
         }
         if (notifica.lettaIl) return;
         evento.preventDefault();
+        void this.apriDopoLettura(notifica, collegamento.href);
+    }
+
+    /**
+     * Il pannello protegge la lista fino a pagehide. Se il browser annulla il passaggio, solo il link
+     * interessato si sblocca. Un ritorno dalla cache non deve rilanciare una vecchia lettura.
+     */
+    async apriDopoLettura(notifica, indirizzo) {
+        const { finestra, pannello } = this;
+        const attesa = new AbortController();
+        const { signal } = attesa;
         this.inApertura.add(notifica.id);
-        void this.segnaLetta(notifica)
-            .catch(causa => registraErrore('Lettura della notifica non registrata', causa))
-            .finally(() => {
-                this.inApertura.delete(notifica.id);
-                this.finestra.location.assign(collegamento.href);
-            });
+        const libera = () => {
+            attesa.abort();
+            this.inApertura.delete(notifica.id);
+        };
+        const esci = () => {
+            libera();
+            pannello.hidePopover?.();
+        };
+        finestra.addEventListener('pagehide', esci, { signal });
+        finestra.addEventListener('pageshow', evento => { if (evento.persisted) esci(); }, { signal });
+        try {
+            await this.segnaLetta(notifica);
+        } catch (causa) {
+            registraErrore('Lettura della notifica non registrata', causa);
+        }
+        if (signal.aborted) return;
+
+        // Anche la navigazione interna alla dashboard e la chiusura esplicita lasciano vivo il documento.
+        finestra.addEventListener('hashchange', esci, { signal });
+        pannello.addEventListener('beforetoggle', evento => {
+            if (evento.newState === 'closed') libera();
+        }, { signal });
+        finestra.navigation?.addEventListener('navigate', evento => {
+            evento.signal.addEventListener('abort', libera, { signal });
+        }, { once: true, signal });
+        finestra.navigation?.addEventListener('navigatesuccess', esci, { signal });
+        try {
+            finestra.location.assign(indirizzo);
+        } catch (causa) {
+            libera();
+            registraErrore('Impossibile aprire la notifica', causa);
+        }
     }
 
     /** aria-disabled e non disabled: un pulsante disabilitato perderebbe il focus durante la lettura. */

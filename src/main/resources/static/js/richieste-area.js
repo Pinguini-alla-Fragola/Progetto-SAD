@@ -2,6 +2,7 @@ import { formattaDataOra } from './formato-data.js';
 import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { ElencoPaginato } from './elenco-paginato.js';
+import { preparaRitorno } from './ritorno-richiesta.js';
 import { confermaPresaInCarico } from './conferma.js';
 import { el as elemento } from './dom.js';
 import { ETICHETTE_STATO, STATI_CODA, STATI_RICHIESTA } from './stati-richiesta.js';
@@ -120,8 +121,13 @@ export async function caricaRichieste(area, { primaDiMostrare = null, rilancia =
     if (!elenco) {
         const utente = document.body?.dataset?.utente;
         const leggiInRete = letturaInRete();
+        const chiaveStato = utente ? 'picus.lista.' + utente + '.' + box.id : null;
+        const ritorno = preparaRitorno(box, chiaveStato);
         elenco = new ElencoPaginato(box, {
-            primaDiMostrare,
+            primaDiMostrare(pagina, opzioni) {
+                primaDiMostrare?.(pagina, opzioni);
+                ritorno?.(pagina.righe);
+            },
             leggi: async (parametri, opzioniLettura = {}) => {
                 const dati = await leggiInRete((banco ? '/banco/richieste/coda?' : '/api/richieste/mie?') + parametri,
                     opzioniLettura);
@@ -144,7 +150,7 @@ export async function caricaRichieste(area, { primaDiMostrare = null, rilancia =
             nomi: ['richiesta', 'richieste'],
             vuoto: banco ? 'La coda è vuota. Le nuove richieste delle OPT compariranno qui.'
                 : 'Non hai ancora inviato richieste. Seleziona «Nuova richiesta» per iniziare.',
-            chiaveStato: utente ? 'picus.lista.' + utente + '.' + box.id : null
+            chiaveStato
         });
         elenchiRichieste.set(box, elenco);
     }
