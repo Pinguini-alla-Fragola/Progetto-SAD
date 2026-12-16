@@ -4,7 +4,7 @@
 
 **Priorità proposta** · P2
 
-**Motivazione.** Durante il picco trimestrale, il Banco deve poter continuare a consultare le richieste entro i tempi previsti da [QS-02A](QS-03-performance.md), anche quando più assistenti AI sono attivi.
+**Motivazione.** Durante il picco trimestrale, il Banco deve poter continuare a consultare le richieste entro i tempi previsti da [QS-02A](QS-02A-picco-trimestrale.md), anche quando più assistenti AI sono attivi.
 
 ## Scenario
 

@@ -1,6 +1,6 @@
 # Ripristino del database PICUS da backup
 
-Il **7 dicembre 2026**, una OPT ha effettuato un nuovo accesso, consultato due pratiche recuperate e ricevuto conferma per un nuovo invio **12,07 secondi** dopo l’inizio del fermo simulato. La rilettura della nuova pratica e il controllo diretto sul database si sono conclusi a **12,30 secondi**. Entrambe le pratiche presenti al momento della copia e le loro tre transizioni sono state recuperate integralmente. [Scenario QS-05A](QS-05B-ripristino-da-backup.md)
+Il **7 dicembre 2026**, una OPT ha effettuato un nuovo accesso, consultato due pratiche recuperate e ricevuto conferma per un nuovo invio **12,07 secondi** dopo l’inizio del fermo simulato. La rilettura della nuova pratica e il controllo diretto sul database si sono conclusi a **12,30 secondi**. Entrambe le pratiche presenti al momento della copia e le loro tre transizioni sono state recuperate integralmente. [Scenario QS-05A](QS-05A-ripristino-da-backup.md)
 
 ## Condizioni di prova
 

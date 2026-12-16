@@ -25,7 +25,7 @@ Rendicontazione ha un database proprio, `rendicontazione`, nello stesso
 PostgreSQL: i due si salvano e si ripristinano insieme. Lo storico del
 servizio di stato (90 giorni di barre, incidenti e manutenzioni) sta invece nel
 volume `storico-stato` del container `picus-stato`. Lo scenario
-[QS-05A](quality-scenarios/QS-05B-ripristino-da-backup.md) chiede di perdere al
+[QS-05A](quality-scenarios/QS-05A-ripristino-da-backup.md) chiede di perdere al
 massimo 24 ore di dati e di riprendere il servizio entro 8 ore.
 
 **Backup.** Con lo stack avviato, dalla radice del repository e con lo stesso

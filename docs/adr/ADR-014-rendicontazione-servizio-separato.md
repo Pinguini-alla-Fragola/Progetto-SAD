@@ -128,7 +128,7 @@ previsto su una sola VPS il team ha preferito RabbitMQ a Kafka.
 I [test di parità](../../src/test/java/it/unina/picus/parita/) confrontano
 risposte e file scaricati fra i due percorsi. A parte le differenze esplicite
 indicate sopra, i risultati per Banco, OPT e operatori devono coincidere.
-[QS-02A](../quality-scenarios/QS-03-performance.md) richiede tempi entro 2 secondi
+[QS-02A](../quality-scenarios/QS-02A-picco-trimestrale.md) richiede tempi entro 2 secondi
 per almeno il 95% delle aperture della coda ed entro 3 secondi per almeno il 95%
 degli invii di ciascun tipo, errori entro l’1% e zero invii confermati persi
 o duplicati.

@@ -20,7 +20,7 @@ controlla il percorso attivo su `/actuator/rendicontazione`.
 ## Ipotesi del 7 dicembre
 
 Il Banco doveva continuare a coordinare le richieste durante il
-[picco trimestrale](../quality-scenarios/QS-03-performance.md). In quella versione la [rotta del Banco](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/f97c624da9c50d6e9b0407c3e548533b11657f32/src/main/java/it/unina/picus/monitoraggio/web/SchedeOperatoreController.java)
+[picco trimestrale](../quality-scenarios/QS-02A-picco-trimestrale.md). In quella versione la [rotta del Banco](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/f97c624da9c50d6e9b0407c3e548533b11657f32/src/main/java/it/unina/picus/monitoraggio/web/SchedeOperatoreController.java)
 chiamava un servizio Java locale e la sonda della Rendicontazione leggeva
 lo stesso endpoint di salute della webapp.
 

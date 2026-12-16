@@ -281,8 +281,8 @@ e verificare gli endpoint pubblici `/oauth2/**` e `/.well-known/**`.
 
 | Aspetto da verificare | Scenario |
 | --- | --- |
-| Dati restituiti al fornitore esterno | [QS-01F](../quality-scenarios/QS-8A-privacy-assistenti.md) |
-| Conferma ed esecuzione singola | [QS-01G](../quality-scenarios/QS-8B-azioni-assistenti.md) |
-| Isolamento tra account e validità del collegamento | [QS-01H](../quality-scenarios/QS-8C-isolamento-assistenti.md) |
-| Tempi della coda durante il picco trimestrale | [QS-02B](../quality-scenarios/QS-8D-carico-assistenti.md) e [QS-02A](../quality-scenarios/QS-03-performance.md) |
-| Disattivazione per ruolo o per assistente | [QS-04B](../quality-scenarios/QS-8E-spegnimento-assistenti.md) |
+| Dati restituiti al fornitore esterno | [QS-01F](../quality-scenarios/QS-01F-privacy-assistenti.md) |
+| Conferma ed esecuzione singola | [QS-01G](../quality-scenarios/QS-01G-azioni-assistenti.md) |
+| Isolamento tra account e validità del collegamento | [QS-01H](../quality-scenarios/QS-01H-isolamento-assistenti.md) |
+| Tempi della coda durante il picco trimestrale | [QS-02B](../quality-scenarios/QS-02B-carico-assistenti.md) e [QS-02A](../quality-scenarios/QS-02A-picco-trimestrale.md) |
+| Disattivazione per ruolo o per assistente | [QS-04B](../quality-scenarios/QS-04B-spegnimento-assistenti.md) |

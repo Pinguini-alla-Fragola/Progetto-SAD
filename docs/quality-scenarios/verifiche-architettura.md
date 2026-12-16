@@ -10,10 +10,10 @@ Per entrambi ha usato Java 25, PostgreSQL 17 e Chrome sulla stessa macchina.
 
 | Prova | Senza assistenti | Con assistenti |
 | --- | --- | --- |
-| [QS-02A](QS-03-performance.md) · Operazioni web riuscite | 200 su 200 | 200 su 200 |
+| [QS-02A](QS-02A-picco-trimestrale.md) · Operazioni web riuscite | 200 su 200 | 200 su 200 |
 | Aperture della coda del Banco entro 2 secondi | 60 su 60 | 60 su 60 |
 | Invii ritrovati una sola volta nel database | 80 su 80 | 80 su 80 |
-| [QS-02B](QS-8D-carico-assistenti.md) · Letture MCP | Nessuna | 4.500 servite e 4.500 limitate |
+| [QS-02B](QS-02B-carico-assistenti.md) · Letture MCP | Nessuna | 4.500 servite e 4.500 limitate |
 
 Tra le letture servite, il 95% ha ricevuto risposta entro 28,22 ms.
 Le altre hanno ricevuto HTTP 429 con `Retry-After: 1`. Nessun errore 5xx o
@@ -42,7 +42,7 @@ e zero errori. I casi seguenti risultano tutti eseguiti.
 | Scritture concorrenti | 2 casi per [invio e disattivazione misura](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/f97c624da9c50d6e9b0407c3e548533b11657f32/src/test/java/it/unina/picus/richieste/web/InvioRichiestaCatalogoConcorrenzaTest.java) e 1 per [rettifiche concorrenti](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/f97c624da9c50d6e9b0407c3e548533b11657f32/src/test/java/it/unina/picus/monitoraggio/web/RettificheSchedeConcorrenzaTest.java). |
 | Passkey | 40 casi per l'accesso e 21 per registrazione e rimozione con autenticatore virtuale. La [prova su dispositivo fisico](../collaudo-passkey.md#prova-reale-su-dispositivo) del 13 dicembre documenta separatamente accesso e annullamento per i tre ruoli su Windows 11 e Chrome. Il caso di revoca è coperto dai test automatici. |
 | Schema PostgreSQL | Dopo le 57 migrazioni fino a V65 sono stati confrontati schema e diagrammi: 37 tabelle, 255 colonne e 46 chiavi esterne. [Matrice al 7 dicembre](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/7f6aa3551e62d72bb11fdce99fe7aede9042abe1/docs/architecture/proprieta-dati.md) |
-| Picco trimestrale del monolite | 50 sessioni browser, 200 operazioni riuscite su 200. Il p95 per la coda Banco è 240 ms, con 270 ms nei picchi. Per gli invii è 107 ms per le richieste, 61 ms per le schede e 49 ms per i conteggi. Tutte le 80 scritture confermate nella misura sono state riconciliate con PostgreSQL. [Verbale QS-02A](esito-qs-03-baseline.md) |
+| Picco trimestrale del monolite | 50 sessioni browser, 200 operazioni riuscite su 200. Il p95 per la coda Banco è 240 ms, con 270 ms nei picchi. Per gli invii è 107 ms per le richieste, 61 ms per le schede e 49 ms per i conteggi. Tutte le 80 scritture confermate nella misura sono state riconciliate con PostgreSQL. [Verbale QS-02A](esito-qs-02a-baseline.md) |
 | Ripristino della baseline | Da un backup di PostgreSQL, due pratiche e le relative transizioni sono state ripristinate e consultate con una nuova sessione OPT. Il primo nuovo invio è stato confermato a 12,07 s dal fermo, su dati sintetici locali. [Verbale QS-05A](esito-ripristino-baseline.md) |
 
 Per il **servizio di stato** il [workflow dedicato del 6 dicembre](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/47688748095)
@@ -80,15 +80,15 @@ python docs/architecture/contratti/rendicontazione/v1/test_riepilogo.py
 | Autorizzazione | Senza identità valida la RPC restituisce `UNAUTHENTICATED`. Con identità OPT o Operatore restituisce `PERMISSION_DENIED` e zero dati. Verificare anche la prima operazione dopo revoca. |
 | Periodo | Verificare i limiti inclusivi 2000–2100 e 1–4, campi omessi e valori fuori intervallo. Il client web conserva l'esito di validazione HTTP 400. |
 | Guasto del servizio | Arrestare soltanto Rendicontazione. Verificare un errore temporaneo sul riepilogo, una sonda dedicata in guasto, accesso e coordinamento pratiche ancora disponibili. Dopo il riavvio controllare il recupero del servizio. |
-| Picco trimestrale | Ripetere [QS-02A](QS-03-performance.md) sul candidato con risorse, dati e distribuzione dei ruoli uguali alla [prova sul monolite](esito-qs-03-baseline.md). Confrontare tempi dal clic, errori per tipo e conferme rispetto ai dati salvati. |
+| Picco trimestrale | Ripetere [QS-02A](QS-02A-picco-trimestrale.md) sul candidato con risorse, dati e distribuzione dei ruoli uguali alla [prova sul monolite](esito-qs-02a-baseline.md). Confrontare tempi dal clic, errori per tipo e conferme rispetto ai dati salvati. |
 
 ## Ripristino e ritorno al percorso locale
 
 Per la demo corrente seguire il [runbook di backup e ripristino del VPS](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/ops/demo-vps/docs/deploy-demo/README.md#backup-postgresql).
 Il servizio Stato usa un volume distinto per giorni e incidenti, con una
 [procedura per la copia e il ripristino](../pagina-stato-servizi.md#copia-e-ripristino-dello-storico-e-degli-incidenti).
-Per le verifiche del monolite valgono [QS-04A](QS-05A-ripristino-applicazione.md)
-e [QS-05A](QS-05B-ripristino-da-backup.md).
+Per le verifiche del monolite valgono [QS-04A](QS-04A-ripristino-applicazione.md)
+e [QS-05A](QS-05A-ripristino-da-backup.md).
 
 Per la prova di lettura dell'[ADR-019](../adr/ADR-019-riepilogo-trimestrale-grpc.md):
 
