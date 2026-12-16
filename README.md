@@ -9,6 +9,8 @@
   <a href="https://sonarcloud.io/dashboard?id=Pinguini-alla-Fragola_Progetto-SAD"><img src="https://sonarcloud.io/api/project_badges/measure?project=Pinguini-alla-Fragola_Progetto-SAD&amp;metric=reliability_rating" alt="Reliability Rating"></a>
   <a href="https://sonarcloud.io/dashboard?id=Pinguini-alla-Fragola_Progetto-SAD"><img src="https://sonarcloud.io/api/project_badges/measure?project=Pinguini-alla-Fragola_Progetto-SAD&amp;metric=security_rating" alt="Security Rating"></a>
   <a href="https://sonarcloud.io/dashboard?id=Pinguini-alla-Fragola_Progetto-SAD"><img src="https://sonarcloud.io/api/project_badges/measure?project=Pinguini-alla-Fragola_Progetto-SAD&amp;metric=sqale_rating" alt="Maintainability Rating"></a>
+  <a href="https://sonarcloud.io/dashboard?id=Pinguini-alla-Fragola_Progetto-SAD"><img src="https://sonarcloud.io/api/project_badges/measure?project=Pinguini-alla-Fragola_Progetto-SAD&amp;metric=coverage" alt="Coverage"></a>
+  <a href="https://sonarcloud.io/dashboard?id=Pinguini-alla-Fragola_Progetto-SAD"><img src="https://sonarcloud.io/api/project_badges/measure?project=Pinguini-alla-Fragola_Progetto-SAD&amp;metric=ncloc" alt="Lines of Code"></a>
 </p>
 
 ---
