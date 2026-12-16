@@ -1,6 +1,5 @@
 import { CHIAVE_MENU, SCHERMO_STRETTO } from './navigazione.js';
 import { EVENTI, pubblica } from './eventi-area.js';
-import { collegaGestoIndietro } from './gesto-indietro.js';
 import { chiudiPassandoAllaBarra, collegaGestoMenu } from './gesto-menu.js';
 
 /** Menu laterale e schede delle viste; il titolo della sezione lo aggiorna la navigazione. */
@@ -35,7 +34,6 @@ export function setupWorkspace() {
     collegaGestoMenu(() => {
         if (toggle?.getAttribute('aria-expanded') === 'false') toggle.click();
     });
-    collegaGestoIndietro();
     document.addEventListener('keydown', event => {
         if (!narrow.matches || toggle?.getAttribute('aria-expanded') !== 'true') return;
         if (event.key === 'Escape') {
