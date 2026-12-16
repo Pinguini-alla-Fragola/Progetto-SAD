@@ -1,6 +1,6 @@
 # QS-05B Ripristino da backup dopo la perdita del database
 
-**Attributo di qualità** · Disponibilità
+**Attributo di qualità** · Affidabilità
 
 **Priorità proposta** · P2
 
