@@ -45,6 +45,12 @@ final class ClientSse {
         return this;
     }
 
+    HttpResponse<String> get(String percorso) throws IOException, InterruptedException {
+        var richiesta = HttpRequest.newBuilder(URI.create(base + percorso))
+                .header("Accept", "application/json").GET().build();
+        return client.send(richiesta, HttpResponse.BodyHandlers.ofString());
+    }
+
     HttpResponse<String> post(String percorso, String json) throws IOException, InterruptedException {
         var richiesta = HttpRequest.newBuilder(URI.create(base + percorso)).header(intestazioneCsrf, tokenCsrf)
                 .header("Content-Type", "application/json")
@@ -75,8 +81,7 @@ final class ClientSse {
     }
 
     private void leggiCsrf() throws IOException, InterruptedException {
-        var risposta = client.send(HttpRequest.newBuilder(URI.create(base + "/api/auth/csrf")).GET().build(),
-                HttpResponse.BodyHandlers.ofString());
+        var risposta = get("/api/auth/csrf");
         Matcher campo = CAMPO.matcher(risposta.body());
         while (campo.find()) {
             if ("headerName".equals(campo.group(1))) {
@@ -128,13 +133,17 @@ final class ClientSse {
             return evento == FINE ? null : evento;
         }
 
-        /** Il prossimo evento con questo nome, saltando i battiti; {@code null} se il flusso finisce prima. */
+        /** I battiti intermedi non devono prolungare l'attesa se il segnale non arriva mai. */
         Evento prossimo(String nome) throws InterruptedException {
-            Evento evento = prossimo();
-            while (evento != null && !nome.equals(evento.nome())) {
-                evento = prossimo();
+            long fine = System.nanoTime() + ATTESA.toNanos();
+            long resto;
+            while ((resto = fine - System.nanoTime()) > 0) {
+                Evento evento = eventi.poll(resto, TimeUnit.NANOSECONDS);
+                if (evento == null) break;
+                if (evento == FINE) return null;
+                if (nome.equals(evento.nome())) return evento;
             }
-            return evento;
+            throw new AssertionError("Nessun evento " + nome + " entro " + ATTESA);
         }
 
         /** Nomi degli eventi arrivati entro l'attesa indicata. */

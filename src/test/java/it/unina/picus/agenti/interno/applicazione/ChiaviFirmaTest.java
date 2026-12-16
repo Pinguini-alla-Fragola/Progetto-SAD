@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import it.unina.picus.agenti.interno.applicazione.ArchivioChiaviFirma.ChiaveSalvata;
@@ -20,6 +21,8 @@ token restano validi; senza chiave è nuova a ogni avvio. Tecniche: classi di eq
 (assente, corta, valida, un'altra valida) e sull'archivio (vuoto, con la chiave, con chiavi illeggibili).
 */
 @DisplayName("Assistenti AI: chiave di firma persistente e cifrata")
+@Tag("unit")
+@Tag("task-603")
 class ChiaviFirmaTest {
 
     private static final String CHIAVE = "una chiave sintetica di almeno 32 byte";

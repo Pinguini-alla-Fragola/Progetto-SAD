@@ -1,11 +1,13 @@
 package it.unina.picus.utenze.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.util.Locale;
 import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -20,6 +22,7 @@ import it.unina.picus.shared.DocumentoHtml;
 
 /** Pagina di accesso: una sola frase di consenso sotto i pulsanti, nessun avviso sulla durata dell'accesso. */
 @DisplayName("Pagina di accesso")
+@Tag("unit")
 class PaginaLoginTest {
     private static final SpringTemplateEngine MOTORE = motore();
 
@@ -46,11 +49,31 @@ class PaginaLoginTest {
     }
 
     @Test
+    @Tag("task-318")
+    @DisplayName("Il modulo offre accesso con password e recupero anche prima dell’avvio di WebAuthn")
+    void alternativeAllaPasskey() {
+        DocumentoHtml pagina = DocumentoHtml.di(rendi(false));
+
+        assertThat(pagina.tutti("form")).as("modulo di accesso").singleElement().satisfies(modulo -> {
+            assertThat(DocumentoHtml.dentro(modulo, "input")).as("campi per le credenziali")
+                    .extracting(campo -> campo.getAttributeValue("name")).contains("username", "password");
+            assertThat(DocumentoHtml.dentro(modulo, "button")).as("la passkey non invia il modulo")
+                    .extracting(p -> p.getAttributeValue("id"), p -> p.getAttributeValue("type"))
+                    .contains(tuple("btnLogin", "submit"), tuple("btnPasskey", "button"));
+            assertThat(DocumentoHtml.dentro(modulo, "a")).as("link per il recupero")
+                    .extracting(link -> link.getAttributeValue("href")).contains("/recupera");
+        });
+    }
+
+    @Test
+    @Tag("task-535")
     @DisplayName("La pagina non parla più della durata dell'accesso sul dispositivo")
     void senzaAvvisoDurata() {
         String html = rendi(true);
 
-        assertThat(html).doesNotContain("resta connesso").doesNotContain("avviso-accesso");
+        assertThat(DocumentoHtml.di(html).tutti("input")).as("nessuna casella di adesione")
+                .extracting(campo -> campo.getAttributeValue("type")).doesNotContain("checkbox");
+        assertThat(html).as("nessun avviso di durata").doesNotContain("resta connesso", "avviso-accesso");
     }
 
     private static String rendi(boolean informativeDisponibili) {

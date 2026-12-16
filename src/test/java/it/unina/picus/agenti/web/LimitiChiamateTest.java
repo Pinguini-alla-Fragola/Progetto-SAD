@@ -13,9 +13,12 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 @DisplayName("Assistenti AI: limiti delle chiamate per account")
+@Tag("unit")
+@Tag("task-603")
 class LimitiChiamateTest {
 
     private final OrologioMobile orologio = new OrologioMobile(Instant.parse("2026-12-13T09:00:00Z"));

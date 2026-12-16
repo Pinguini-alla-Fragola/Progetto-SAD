@@ -11,9 +11,12 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 @DisplayName("Assistenti AI: argomenti degli strumenti e loro schema")
+@Tag("unit")
+@Tag("task-607")
 class ArgomentiStrumentoTest {
 
     @Test

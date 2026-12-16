@@ -7,11 +7,14 @@ import java.net.URI;
 import java.util.Set;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @DisplayName("Assistenti AI: domini ammessi dal Banco")
+@Tag("unit")
+@Tag("task-603")
 class DominiAmmessiTest {
 
     private final DominiAmmessi ammessi = new DominiAmmessi(Set.of("assistente.example"));

@@ -11,6 +11,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -33,6 +34,7 @@ import it.unina.picus.shared.SessioneDiProva;
  */
 @IntegrazionePostgresql
 @DisplayName("Assistenti AI: decisioni e collegamenti visti dal Banco")
+@Tag("task-603")
 class AssistentiDelBancoPostgresTest {
 
     private static final String DOMINIO = "assistente.example";

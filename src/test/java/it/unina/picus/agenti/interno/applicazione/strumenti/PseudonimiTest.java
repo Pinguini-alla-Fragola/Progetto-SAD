@@ -7,9 +7,12 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 @DisplayName("Assistenti AI: pseudonimi degli operatori")
+@Tag("unit")
+@Tag("task-607")
 class PseudonimiTest {
 
     private static final String CHIAVE = "chiave-di-prova-lunga-almeno-trentadue-caratteri";

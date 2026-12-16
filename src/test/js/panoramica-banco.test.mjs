@@ -87,6 +87,18 @@ test('promemoria e titolo vuoto si riconoscono; senza email misurabili la misura
     assert.equal(nomeMese('2027-01'), 'Gennaio 2027');
 });
 
+test('#324 · con una consegna e nessun clic la riga distingue lo zero misurabile dalla lettura confermata', t => {
+    installaDocumento(t);
+    const riga = rigaLettura({ ...RIGA, destinatari: 1, confermate: 1, emailConsegnate: 1, emailAperte: 0 });
+
+    const lettura = riga.querySelector('[data-tipo="lettura"]');
+    const email = riga.querySelector('[data-tipo="email"]');
+    assert.equal(lettura.querySelector('strong').textContent, 'Lette 100%', 'conferma in PICUS');
+    assert.equal(email.querySelector('strong').textContent, 'Email 0%', 'zero misurabile');
+    assert.match(email.textContent, /0 su 1 email/, 'il denominatore è leggibile senza il grafico');
+    assert.equal(email.querySelector('.pan-traccia').getAttribute('aria-hidden'), 'true', 'barra solo decorativa');
+});
+
 test('il riquadro legge 50 righe per pagina con filtri e ordine, poi mostra mesi, numeri dei tipi e conteggio', async t => {
     const body = new NodoFinto('body');
     sostituisciGlobale(t, 'document', {

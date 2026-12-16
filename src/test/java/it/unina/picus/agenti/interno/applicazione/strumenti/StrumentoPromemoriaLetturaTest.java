@@ -11,6 +11,7 @@ import java.util.NoSuchElementException;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import it.unina.picus.agenti.interno.applicazione.AzioneRespintaException;
@@ -23,6 +24,8 @@ import it.unina.picus.comunicazioni.api.LettureComunicazioniApi;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 
+@Tag("unit")
+@Tag("task-611")
 class StrumentoPromemoriaLetturaTest {
 
     @Test
