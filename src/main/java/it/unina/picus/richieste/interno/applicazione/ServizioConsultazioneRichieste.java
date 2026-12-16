@@ -13,6 +13,7 @@ import it.unina.picus.richieste.interno.dominio.FiltroRichieste;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
 import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
+import it.unina.picus.shared.ControlloAccesso;
 import it.unina.picus.shared.Pagina;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.NomiAccountApi;
@@ -116,8 +117,9 @@ public class ServizioConsultazioneRichieste implements ConsultazioneRichiesteApi
             return proiezioni.dettaglio(attore, richiesta);
         }
         RegoleAccessoRichiesta.verificaErogatore(attore);
-        var dati = contatti.cercaRispondibile(richiestaId, attore.accountId())
-                .orElseThrow(() -> new SecurityException("Accesso negato alla richiesta"));
+        var contatto = contatti.cercaRispondibile(richiestaId, attore.accountId());
+        ControlloAccesso.richiedi(contatto.isPresent(), "Accesso negato alla richiesta");
+        var dati = contatto.orElseThrow();
         return new DettaglioPerDisponibilita(richiestaId, dati.misuraId(), dati.nomeMisura(),
                 dati.tipoDestinatario(), dati.comuneCodice());
     }
