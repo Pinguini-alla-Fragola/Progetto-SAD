@@ -4,25 +4,23 @@
 
 **Priorità proposta** · P1
 
-**Motivazione.** Le risposte degli strumenti arrivano al fornitore dell’assistente scelto dall’utente. PICUS limita i dati trasmessi a quelli necessari per capire lo stato del lavoro. I contenuti liberi e i dati identificativi delle persone restano in PICUS.
+**Motivazione.** Gli assistenti AI devono ricevere soltanto le informazioni necessarie per svolgere le operazioni richieste, evitando la divulgazione di dati personali e riservati.
 
 ## Scenario
 
 | Source | Stimulus | Environment | Artifact | Response | Response measure |
 | --- | --- | --- | --- | --- | --- |
-| L’assistente AI collegato al Banco, a una OPT o a un operatore. | L’assistente usa tutti gli strumenti di lettura del ruolo su richieste, proposte, accordi, annullamenti, comunicazioni e schede. | PICUS è operativo. Gli assistenti sono abilitati. I campi da proteggere contengono valori sintetici riconoscibili. | Gli strumenti di lettura del modulo `agenti` e i dati che restituiscono. | Il riepilogo indica misura, comune, persona o nucleo, stato e date. Per la descrizione indica solo se è presente. Per l’appuntamento riporta giorno, ora e modalità. | **Zero** nomi, cognomi, email, telefoni e codici fiscali degli utenti. Nessun totale di ore o costo degli operatori, anche con **3 o più schede**. |
+| Un assistente AI collegato al Banco, a una OPT o a un operatore. | L’assistente consulta richieste, appuntamenti, comunicazioni e schede trimestrali. | PICUS è operativo e contiene dati di prova riconoscibili. | Le informazioni accessibili agli assistenti AI. | PICUS restituisce le informazioni necessarie alle consultazioni ed esclude i dati riservati. | **Zero dati identificativi degli utenti**, testi riservati, totali delle ore e costi degli operatori nelle risposte agli assistenti. |
 
 ## Approccio di verifica
 
-Vengono costruite le pratiche con le API del sito, viene poi collegato un assistente per ruolo e viene chiamato ogni strumento.
+Collegare un assistente per ogni ruolo e confrontare le informazioni ricevute con quelle presenti in PICUS.
 
-| Dato da proteggere | Dove sta in PICUS | Esito atteso nelle risposte |
-| --- | --- | --- |
-| Titolo e testo delle comunicazioni. | Comunicazione inviata dal Banco, con marcatori nei due campi. | Assenti in elenco, dettaglio, invii e riepilogo. La pagina di PICUS resta raggiungibile. |
-| Nome, cognome, email, telefono e codice fiscale dell’operatore. | Account e profilo dell’operatore, anagrafica della scheda. | L’operatore è «Operatore» seguito da sei cifre esadecimali. Lo stesso operatore letto da due account diversi ha due pseudonimi diversi. |
-| Email dell’account, referente e sede della OPT. | Account e profilo della OPT. | Della OPT esce solo il nome dell’organizzazione. |
-| Descrizione della richiesta. | Richiesta. | `descrizionePresente` dice solo se c’è. |
-| Luogo, referente e telefono dell’accordo, luogo e preferenze della proposta. | Accordo e proposte di appuntamento. | Sono visibili solo giorno, ora e modalità. |
-| Motivo dell’annullamento. | Esito della richiesta. | Sono visibili stato ed esito. |
-| Descrizione, luogo, referente e preferenze della pratica su cui l’assistente prepara un’azione. | Richiesta, accordo e proposte di appuntamento. | Assenti anche nella richiesta di conferma nella chat (`input_required`). Restano misura, comune, persona o nucleo, giorno e ora. |
-| Luogo di nascita, inquadramento, ore e costo dell’operatore. | Scheda trimestrale. | Assenti anche confrontando più letture. Restano i numeri dell’attività. |
+| Caso | Esito atteso |
+| --- | --- |
+| L’assistente consulta i dati di una OPT o di un operatore. | Della OPT è visibile solo il nome dell’organizzazione. L’operatore è indicato con uno pseudonimo. |
+| L’assistente consulta una richiesta o un annullamento. | La descrizione della richiesta e il motivo dell’annullamento restano riservati. |
+| L’assistente consulta un appuntamento. | Sono visibili giorno, ora e modalità. Luogo, recapiti e preferenze restano riservati. |
+| L’assistente consulta una comunicazione. | Il titolo e il contenuto della comunicazione restano riservati. |
+| L’assistente consulta più schede trimestrali. | I dati personali, le ore complessive e i costi degli operatori restano riservati anche con tre o più schede. |
+| L’assistente prepara un’azione da confermare in chat. | Il riepilogo non contiene informazioni riservate. |

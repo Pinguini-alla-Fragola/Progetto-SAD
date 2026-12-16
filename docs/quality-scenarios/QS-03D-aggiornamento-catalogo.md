@@ -10,14 +10,14 @@
 
 | Source | Stimulus | Environment | Artifact | Response | Response measure |
 | --- | --- | --- | --- | --- | --- |
-| Un utente del Banco autorizzato a gestire il catalogo. | L’utente aggiunge una nuova misura al catalogo. | PICUS è in normale operatività e il catalogo contiene già diverse misure. | La schermata di gestione del catalogo. | PICUS permette all’utente di inserire i dati della misura, segnala eventuali errori e conferma il salvataggio. | L’utente completa l’operazione entro **2 minuti**, senza assistenza esterna e senza errori nei dati salvati. |
+| Un utente del Banco autorizzato a gestire il catalogo. | L’utente aggiunge una nuova misura al catalogo. | PICUS è in normale operatività e il catalogo contiene già diverse misure. | La schermata di gestione del catalogo. | PICUS permette all’utente di inserire i dati della misura, segnala eventuali errori e conferma il salvataggio. | Almeno **4 utenti su 5** aggiungono correttamente la misura, **senza aiuto ed entro 2 minuti**, dall’apertura della schermata di gestione del catalogo alla conferma del salvataggio. |
 
 ## Approccio di verifica
 
-Chiedere a un utente del Banco di aggiornare il catalogo senza fornire indicazioni sui passaggi da seguire. Misurare il tempo impiegato e osservare eventuali difficoltà.
+Coinvolgere cinque utenti del Banco e fornire loro i dati della misura da inserire, senza indicare i passaggi da seguire. Registrare il tempo impiegato, l’esito e le eventuali difficoltà.
 
 | Caso | Esito atteso |
 | --- | --- |
-| L’utente aggiunge una nuova misura. | Completa l’operazione entro 2 minuti, senza assistenza. |
+| L’utente aggiunge una nuova misura. | Completa correttamente l’operazione entro 2 minuti, senza assistenza. |
 | L’utente omette un campo obbligatorio. | PICUS indica chiaramente quale campo completare e conserva i dati già inseriti. |
 | L’utente modifica una misura esistente. | Individua la misura, apporta la modifica e riceve conferma del salvataggio. |

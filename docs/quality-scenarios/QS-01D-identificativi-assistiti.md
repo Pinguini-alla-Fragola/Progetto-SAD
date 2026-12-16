@@ -4,21 +4,21 @@
 
 **Priorità proposta** · P1
 
-**Motivazione.** Per chiedere una misura al Banco bastano la misura selezionata dal catalogo, l’indicazione *persona o nucleo* e il comune. La descrizione facoltativa `description` riguarda il bisogno in termini generali. Il modulo chiede di omettere gli identificativi degli assistiti.
+**Motivazione.** Per richiedere una misura al Banco non è necessario conoscere l’identità degli assistiti. La descrizione facoltativa deve riguardare esclusivamente il bisogno da soddisfare.
 
 ## Scenario
 
 | Source | Stimulus | Environment | Artifact | Response | Response measure |
 | --- | --- | --- | --- | --- | --- |
-| Un utente autenticato con l’account organizzativo di una OPT. | L’utente invia direttamente al server una richiesta altrimenti valida, aggiungendo il campo `codiceFiscale` con un valore sintetico. | PICUS è in normale operatività. La misura selezionata esiste nel catalogo gestito dal Banco. Anche il comune e l’indicazione *persona o nucleo* sono validi. | La funzione di invio della richiesta e la validazione dei campi accettati dal server. | Il server rileva il campo extra e respinge l’intero invio, senza creare la richiesta. | Con il campo extra vengono create **zero richieste**. Il valore sintetico compare **zero volte** nella risposta, nei dati salvati, nei log e nelle eventuali esportazioni. L’invio di controllo con i soli campi ammessi riesce. |
+| Un referente OPT autenticato. | Il referente tenta di inviare una richiesta aggiungendo campi contenenti dati identificativi dell’assistito. | PICUS è in normale operatività. | La funzione di invio delle richieste. | PICUS rifiuta l’invio senza conservare i dati identificativi ricevuti. | **Zero richieste** create con campi identificativi aggiuntivi e **zero dati identificativi** conservati a seguito del tentativo. |
 
 ## Approccio di verifica
 
-Inviare le richieste direttamente al server con dati sintetici. Esaminare il modello della richiesta per verificare che non preveda campi identificativi dell’assistito e controllare che i tracciati di monitoraggio rappresentino gli assistiti tramite conteggi aggregati.
+Utilizzare dati di prova e confrontare il comportamento di PICUS in presenza e in assenza di campi identificativi aggiuntivi.
 
 | Caso | Esito atteso |
 | --- | --- |
-| La OPT invia misura, comune e indicazione *persona o nucleo*. | Il server crea la richiesta. |
-| La OPT invia gli stessi campi con una `description` sintetica non identificativa. | Il server crea la richiesta. Il dettaglio riservato alla OPT titolare e al Banco autorizzato riporta la descrizione. |
-| La OPT aggiunge `codiceFiscale` come campo extra a un invio altrimenti valido. | Il server respinge l’intero invio e crea **zero richieste**. Il valore sintetico è assente dalla risposta di errore, dai dati salvati, dai log e dalle eventuali esportazioni. |
-| La OPT ripete la prova aggiungendo `nomeAssistito` come campo extra. | Il server respinge l’intero invio e crea **zero richieste**. Il valore sintetico è assente dalla risposta di errore, dai dati salvati, dai log e dalle eventuali esportazioni. |
+| La OPT compila il modulo di richiesta. | Il modulo non richiede dati identificativi e invita a ometterli nella descrizione. |
+| La OPT invia una richiesta con i soli dati previsti. | PICUS registra correttamente la richiesta. |
+| La OPT aggiunge una descrizione generica del bisogno. | PICUS accetta la richiesta. |
+| La OPT aggiunge un campo contenente il nome o il codice fiscale dell’assistito. | PICUS rifiuta la richiesta e non conserva il dato ricevuto. |
