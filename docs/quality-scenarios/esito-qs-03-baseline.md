@@ -1,6 +1,6 @@
-# QS-03 · Baseline locale prima dell’estrazione
+# QS-02A · Baseline locale prima dell’estrazione
 
-**7 dicembre 2026 · Webapp PICUS al commit `f97c624d`.** Le soglie proposte da QS-03 sono state raggiunte in questa esecuzione locale. Su 200 operazioni misurate si sono verificati 0 errori. Il p95 di apertura della coda Banco è stato di **240 ms**, di **270 ms** nelle aperture simultanee ai quattro invii. [Scenario e soglie proposte](QS-03-performance.md)
+**7 dicembre 2026 · Webapp PICUS al commit `f97c624d`.** Le soglie proposte da QS-02A sono state raggiunte in questa esecuzione locale. Su 200 operazioni misurate si sono verificati 0 errori. Il p95 di apertura della coda Banco è stato di **240 ms**, di **270 ms** nelle aperture simultanee ai quattro invii. [Scenario e soglie proposte](QS-03-performance.md)
 
 Il riscaldamento è iniziato alle 16:33:58 e la misura è durata dalle 16:35:58 alle 16:50:58, ora italiana.
 

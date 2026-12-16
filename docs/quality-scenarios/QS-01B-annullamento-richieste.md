@@ -1,4 +1,4 @@
-# QS-01B Annullamento non autorizzato di una richiesta confermata
+# QS-01B Annullamento non autorizzato di una richiesta
 
 **Attributo di qualità** · Sicurezza
 

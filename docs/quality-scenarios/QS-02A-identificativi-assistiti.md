@@ -1,6 +1,6 @@
-# QS-02A Esclusione degli identificativi degli assistiti dalle richieste
+# QS-01D Esclusione dei dati identificativi degli assistiti dalle richieste
 
-**Attributo di qualità** · Privacy
+**Attributo di qualità** · Sicurezza
 
 **Priorità proposta** · P1
 

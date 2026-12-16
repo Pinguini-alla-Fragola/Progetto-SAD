@@ -1,4 +1,4 @@
-# QS-05B Ripristino da backup dopo la perdita del database
+# QS-05A Recupero dei dati da backup dopo un guasto
 
 **Attributo di qualità** · Affidabilità
 

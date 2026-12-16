@@ -1,4 +1,4 @@
-# QS-05A Ripristino dopo il fermo dell’applicazione
+# QS-04A Ripristino del servizio dopo un guasto dell’applicazione
 
 **Attributo di qualità** · Disponibilità
 

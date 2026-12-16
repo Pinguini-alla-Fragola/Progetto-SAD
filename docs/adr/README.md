@@ -6,7 +6,7 @@ e prove, come nel caso della Rendicontazione.
 
 - **Struttura e accesso.** Le ADR 001–003 e 011 sono accettate. Le [viste tecniche](../architecture/README.md#diagrammi) mostrano come collaborano i moduli.
 - **Rendicontazione.** La [ADR-014](ADR-014-rendicontazione-servizio-separato.md) descrive i due percorsi disponibili. Il gateway usa HTTP e il servizio scambia eventi tramite RabbitMQ. La [ADR-019](ADR-019-riepilogo-trimestrale-grpc.md) conserva l’alternativa gRPC scartata, indicata come ADR-012 nella versione 0.13 del PDF.
-- **Assistenti AI.** La [ADR-022](ADR-022-assistenti-ai-mcp.md) tratta accessi, dati e conferme. Gli [scenari QS-8A–QS-8F](../quality-scenarios/README.md) indicano come verificarli.
+- **Assistenti AI.** La [ADR-022](ADR-022-assistenti-ai-mcp.md) tratta accessi, dati e conferme. Gli [scenari di qualità](../quality-scenarios/README.md) indicano come verificarli.
 
 Il [documento di progetto](../Documentazione_SAD_2026.pdf) riassume le decisioni in A8 e raccoglie le viste tecniche in D3.
 

@@ -1,4 +1,4 @@
-# QS-04A Inviare una richiesta da smartphone
+# QS-03A Invio di una richiesta da smartphone
 
 **Attributo di qualità** · Usabilità
 

@@ -1,4 +1,4 @@
-# QS-07 Ripetere un invio dopo un’interruzione della connessione
+# QS-05B Ripetizione di un invio senza duplicazione della richiesta
 
 **Attributo di qualità** · Affidabilità
 

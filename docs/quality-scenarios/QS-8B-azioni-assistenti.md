@@ -1,4 +1,4 @@
-# QS-8B Conferma delle azioni preparate dagli assistenti AI
+# QS-01G Conferma delle azioni proposte dagli assistenti AI
 
 **Attributo di qualità** · Sicurezza
 

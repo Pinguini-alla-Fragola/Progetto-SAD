@@ -25,7 +25,7 @@ Rendicontazione ha un database proprio, `rendicontazione`, nello stesso
 PostgreSQL: i due si salvano e si ripristinano insieme. Lo storico del
 servizio di stato (90 giorni di barre, incidenti e manutenzioni) sta invece nel
 volume `storico-stato` del container `picus-stato`. Lo scenario
-[QS-05B](quality-scenarios/QS-05B-ripristino-da-backup.md) chiede di perdere al
+[QS-05A](quality-scenarios/QS-05B-ripristino-da-backup.md) chiede di perdere al
 massimo 24 ore di dati e di riprendere il servizio entro 8 ore.
 
 **Backup.** Con lo stack avviato, dalla radice del repository e con lo stesso
@@ -142,7 +142,7 @@ e riavviarlo.
 **Prova di ripristino.** Almeno una volta al mese, e dopo ogni cambio della
 procedura, ripristinare l'ultimo backup su una copia separata (un altro
 progetto Compose, per esempio `docker compose -p picus-prova`) e seguire la
-verifica di QS-05B: un referente OPT accede, apre una richiesta recuperata e ne
+verifica di QS-05A: un referente OPT accede, apre una richiesta recuperata e ne
 invia una nuova. Annotare la data del backup e il tempo impiegato.
 
 ## Password di PostgreSQL in esercizio

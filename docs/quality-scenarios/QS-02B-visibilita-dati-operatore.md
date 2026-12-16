@@ -1,6 +1,6 @@
-# QS-02B Visibilità dei dati dell’operatore nel dettaglio della richiesta
+# QS-01E Visibilità dei dati dell’operatore nelle richieste
 
-**Attributo di qualità** · Privacy
+**Attributo di qualità** · Sicurezza
 
 **Priorità proposta** · P1
 

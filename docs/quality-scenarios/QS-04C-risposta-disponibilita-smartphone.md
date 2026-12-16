@@ -1,4 +1,4 @@
-# QS-04C Rispondere a una richiesta di disponibilità da smartphone
+# QS-03C Risposta a una richiesta di disponibilità da smartphone
 
 **Attributo di qualità** · Usabilità
 

@@ -1,4 +1,4 @@
-# QS-8E Disattivazione degli assistenti AI per ruolo o per singolo assistente
+# QS-04B Disattivazione selettiva degli assistenti AI
 
 **Attributo di qualità** · Disponibilità
 

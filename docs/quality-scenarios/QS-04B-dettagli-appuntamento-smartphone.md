@@ -1,4 +1,4 @@
-# QS-04B Ritrovare i dettagli di un appuntamento da smartphone
+# QS-03B Consultazione dei dettagli di un appuntamento da smartphone
 
 **Attributo di qualità** · Usabilità
 

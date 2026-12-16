@@ -1,6 +1,6 @@
 # Ripristino del database PICUS da backup
 
-Il **7 dicembre 2026**, una OPT ha effettuato un nuovo accesso, consultato due pratiche recuperate e ricevuto conferma per un nuovo invio **12,07 secondi** dopo l’inizio del fermo simulato. La rilettura della nuova pratica e il controllo diretto sul database si sono conclusi a **12,30 secondi**. Entrambe le pratiche presenti al momento della copia e le loro tre transizioni sono state recuperate integralmente. [Scenario QS-05B](QS-05B-ripristino-da-backup.md)
+Il **7 dicembre 2026**, una OPT ha effettuato un nuovo accesso, consultato due pratiche recuperate e ricevuto conferma per un nuovo invio **12,07 secondi** dopo l’inizio del fermo simulato. La rilettura della nuova pratica e il controllo diretto sul database si sono conclusi a **12,30 secondi**. Entrambe le pratiche presenti al momento della copia e le loro tre transizioni sono state recuperate integralmente. [Scenario QS-05A](QS-05B-ripristino-da-backup.md)
 
 ## Condizioni di prova
 
@@ -20,6 +20,6 @@ Il profilo demo ha creato gli account sintetici sul database sorgente. La OPT ha
 | Effettuare un nuovo login OPT e consultare entrambe le pratiche. | Login HTTP **204**, dettagli HTTP **200**. Le due risposte, comprensive degli identificativi e dei rispettivi stati, coincidevano integralmente con i dettagli acquisiti prima del backup. Controllo concluso a **11,97 s** dal fermo. |
 | Inviare una nuova richiesta e verificarne la lettura. | HTTP **201** a **12,07 s** dal fermo. La lettura HTTP e il controllo SQL hanno ritrovato il nuovo identificativo. Totale finale di tre pratiche, comprese le due ripristinate. |
 
-Il cronometro è partito all’invocazione dell’arresto del database sorgente alle **16:31:12,716 CET**. Per l’età del punto di ripristino si prende l’inizio del dump come limite prudente: precedeva il fermo di **0,53 s al massimo**, arrotondando per eccesso. Le misure rientrano nelle soglie proposte da QS-05B di otto ore per riprendere l’operatività e 24 ore per l’età della copia.
+Il cronometro è partito all’invocazione dell’arresto del database sorgente alle **16:31:12,716 CET**. Per l’età del punto di ripristino si prende l’inizio del dump come limite prudente: precedeva il fermo di **0,53 s al massimo**, arrotondando per eccesso. Le misure rientrano nelle soglie proposte da QS-05A di otto ore per riprendere l’operatività e 24 ore per l’età della copia.
 
 La misura riguarda il monolite, un solo database e un dataset sintetico locale. Il volume dei dati, il trasferimento della copia, il recupero su un host di esercizio e la frequenza effettiva dei backup incidono sui tempi operativi. Il collaudo ha esercitato le API HTTP con una nuova sessione e protezione CSRF. La verifica grafica nel browser e il ripristino coordinato di più archivi hanno un perimetro distinto.
