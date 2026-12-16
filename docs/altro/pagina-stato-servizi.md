@@ -82,7 +82,7 @@ file: le pubblica il team con le operazioni descritte in «Gestione delle manute
 
 Con `python scripts/demo_coordinamento.py` il monitor parte automaticamente sia in demo sia in esercizio.
 Il launcher controlla la porta 8090, attende la prima rilevazione del monitor e stampa
-<http://localhost:8090/stato/>. Il file [docker-compose.stato-locale.yml](../docker-compose.stato-locale.yml)
+<http://localhost:8090/stato/>. Il file [docker-compose.stato-locale.yml](../../docker-compose.stato-locale.yml)
 collega il login e la pagina di stato sulle rispettive porte e rispetta eventuali indirizzi configurati
 con `PICUS_STATO_URL` e `STATO_URL_ACCESSO`.
 

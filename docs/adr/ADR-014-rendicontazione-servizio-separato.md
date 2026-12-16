@@ -2,7 +2,7 @@
 
 - **Stato** Accettato
 - **Data di registrazione** 2026-12-12
-- **Riferimenti** [ADR-001](ADR-001-monolite-modulare-mvc.md) · [ADR-011](ADR-011-aggiornamenti-sse.md) · [Esercizio](../esercizio-e-privacy.md) · [ADR-019](ADR-019-riepilogo-trimestrale-grpc.md) · [Verifiche di architettura](../quality-scenarios/verifiche-architettura.md)
+- **Riferimenti** [ADR-001](ADR-001-monolite-modulare-mvc.md) · [ADR-011](ADR-011-aggiornamenti-sse.md) · [Esercizio](../altro/esercizio-e-privacy.md) · [ADR-019](ADR-019-riepilogo-trimestrale-grpc.md) · [Verifiche di architettura](../quality-scenarios/verifiche-architettura.md)
 
 ## Problema
 

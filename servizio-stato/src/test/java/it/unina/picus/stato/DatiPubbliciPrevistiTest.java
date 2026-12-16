@@ -25,7 +25,7 @@ import it.unina.picus.stato.interno.dominio.ComponenteMonitorato;
 
 /**
  * #300, secondo criterio: la risposta pubblica espone solo i dati previsti dal contratto di
- * {@code docs/pagina-stato-servizi.md}. Gli indirizzi interni dei servizi monitorati hanno un percorso riconoscibile
+ * {@code docs/altro/pagina-stato-servizi.md}. Gli indirizzi interni dei servizi monitorati hanno un percorso riconoscibile
  * ({@value #MARCATORE_INTERNO}), così si può controllare che non compaiano in nessuna risposta: dati, pagina, health
  * e pagine d'errore.
  */

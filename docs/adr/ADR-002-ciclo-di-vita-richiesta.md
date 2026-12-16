@@ -3,7 +3,7 @@
 - **Stato** Accettato
 - **Data** 2026-11-07, aggiornata il 2026-12-10
 - **Responsabile** @salvatoredc04
-- **Riferimenti** [#76](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/76) · [#29](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/29) · [#48](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/48) · [#49](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/49) · [#51](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/51) · [#52](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/52) · [#54](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/54) · [Regole per richiesta e accordo](../requirements/regole-funzionali.md#richiesta-e-accordo) · [Regole per annullare](../requirements/regole-funzionali.md#matrice-di-annullamento)
+- **Riferimenti** [#76](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/76) · [#29](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/29) · [#48](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/48) · [#49](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/49) · [#51](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/51) · [#52](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/52) · [#54](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/54) · [Regole per richiesta e accordo](../altro/regole-funzionali.md#richiesta-e-accordo) · [Regole per annullare](../altro/regole-funzionali.md#matrice-di-annullamento)
 
 ## Problema
 

@@ -2,7 +2,7 @@
 
 - **Stato** Accettato
 - **Data di registrazione** 2026-12-03
-- **Riferimenti** [Localizzazione delle sedi](../esercizio-e-privacy.md#localizzazione-delle-sedi-delle-opt) · [PR #250](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/250)
+- **Riferimenti** [Localizzazione delle sedi](../altro/esercizio-e-privacy.md#localizzazione-delle-sedi-delle-opt) · [PR #250](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/250)
 
 ## Problema
 

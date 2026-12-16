@@ -2,7 +2,7 @@
 
 - **Stato** Accettato
 - **Data di registrazione** 2026-12-09
-- **Riferimenti** [PR #346](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/346) · [PR #354](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/354) · [Esercizio e privacy](../esercizio-e-privacy.md)
+- **Riferimenti** [PR #346](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/346) · [PR #354](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/354) · [Esercizio e privacy](../altro/esercizio-e-privacy.md)
 
 ## Problema
 

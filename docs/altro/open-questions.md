@@ -34,7 +34,7 @@ La revoca blocca l'accesso. Il Banco può consultare lo storico per cinque anni
 dalla revoca. Alla scadenza il requisito prevede la cancellazione automatica.
 La guida operativa distingue i controlli già attivi sulla visibilità e sul
 profilo dalla cancellazione ancora da completare nei moduli.
-[Decisione #42](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/42#issuecomment-7039377919) · [Esercizio e trattamento dei dati](../esercizio-e-privacy.md)
+[Decisione #42](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/42#issuecomment-7039377919) · [Esercizio e trattamento dei dati](esercizio-e-privacy.md)
 
 ## Q-06 Scheda personale e controlli
 

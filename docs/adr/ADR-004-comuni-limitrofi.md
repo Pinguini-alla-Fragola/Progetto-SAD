@@ -2,7 +2,7 @@
 
 - **Stato** Accettato
 - **Data di registrazione** 2026-12-03
-- **Riferimenti** [Catalogo territoriale della Campania](../architecture/catalogo-territoriale-campania.md) · [Regole per la ricerca dell’erogatore](../requirements/regole-funzionali.md#richiesta-e-accordo)
+- **Riferimenti** [Catalogo territoriale della Campania](../altro/catalogo-territoriale-campania.md) · [Regole per la ricerca dell’erogatore](../altro/regole-funzionali.md#richiesta-e-accordo)
 
 ## Problema
 

@@ -9,7 +9,7 @@ name: App desktop e mobile
 #   «app-ultima», da cui le app installate controllano e scaricano gli aggiornamenti. Il canale si
 #   aggiorna una versione alla volta e mai all'indietro; ogni passo si può rieseguire sullo stesso tag.
 #   L'APK si firma con la chiave del team: secret ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
-#   ANDROID_KEY_ALIAS e ANDROID_KEY_PASSWORD (vedi docs/app-desktop-e-mobile.md).
+#   ANDROID_KEY_ALIAS e ANDROID_KEY_PASSWORD (vedi docs/altro/app-desktop-e-mobile.md).
 
 on:
   pull_request:
@@ -201,7 +201,7 @@ jobs:
         run: |
           if [[ -z "$GOOGLE_SERVICES" ]]; then
             if [[ "$RILASCIO" == 'true' ]]; then
-              echo "::error::Manca il secret PICUS_GOOGLE_SERVICES_JSON: vedi docs/app-desktop-e-mobile.md."
+              echo "::error::Manca il secret PICUS_GOOGLE_SERVICES_JSON: vedi docs/altro/app-desktop-e-mobile.md."
               exit 1
             fi
             echo "::warning::Senza PICUS_GOOGLE_SERVICES_JSON l'APK di prova non riceve notifiche push."
@@ -229,7 +229,7 @@ jobs:
           PICUS_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [[ -z "$ARCHIVIO_BASE64" || -z "$PICUS_ANDROID_KEY_ALIAS" ]]; then
-            echo "::error::Mancano i secret della chiave Android: vedi docs/app-desktop-e-mobile.md."
+            echo "::error::Mancano i secret della chiave Android: vedi docs/altro/app-desktop-e-mobile.md."
             exit 1
           fi
           export PICUS_ANDROID_KEYSTORE="$RUNNER_TEMP/picus-android.jks"
@@ -380,7 +380,7 @@ jobs:
           if (( trovate == 0 )); then
             gh release create "$TAG" ./* --verify-tag --latest=false \
               --title "App PICUS $VERSIONE" \
-              --notes "Installer delle app PICUS $VERSIONE. Istruzioni: docs/app-desktop-e-mobile.md."
+              --notes "Installer delle app PICUS $VERSIONE. Istruzioni: docs/altro/app-desktop-e-mobile.md."
           else
             gh release upload "$TAG" ./* --clobber
           fi

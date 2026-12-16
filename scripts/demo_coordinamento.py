@@ -37,7 +37,7 @@ def segnala_errore_webapp(configurazione):
     )
     if 'password authentication failed for user "picus"' in log.stdout + log.stderr:
         raise RuntimeError(
-            "PostgreSQL rifiuta PICUS_DB_PASSWORD. Verifica le credenziali e consulta docs/esercizio-e-privacy.md."
+            "PostgreSQL rifiuta PICUS_DB_PASSWORD. Verifica le credenziali e consulta docs/altro/esercizio-e-privacy.md."
         )
     migrazione = re.search(r"Migration checksum mismatch for migration version ([\d.]+)", log.stdout + log.stderr)
     if migrazione:

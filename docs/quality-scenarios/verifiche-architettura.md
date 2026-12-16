@@ -40,7 +40,7 @@ e zero errori. I casi seguenti risultano tutti eseguiti.
 | Riepilogo trimestrale del Banco | 24 casi in [RiepilogoSchedeBlackBoxTest](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/f97c624da9c50d6e9b0407c3e548533b11657f32/src/test/java/it/unina/picus/monitoraggio/web/RiepilogoSchedeBlackBoxTest.java) sulle rotte HTTP. Coprono periodo, aggregati, trimestre vuoto e permessi. |
 | Revoca e concorrenza | 8 casi in [RevocaEConcorrenzaOptPostgresTest](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/f97c624da9c50d6e9b0407c3e548533b11657f32/src/test/java/it/unina/picus/utenze/web/RevocaEConcorrenzaOptPostgresTest.java). Il collaudo di un eventuale servizio identità dovrà ripetere anche la gara fra revoca e conferma a processi separati. |
 | Scritture concorrenti | 2 casi per [invio e disattivazione misura](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/f97c624da9c50d6e9b0407c3e548533b11657f32/src/test/java/it/unina/picus/richieste/web/InvioRichiestaCatalogoConcorrenzaTest.java) e 1 per [rettifiche concorrenti](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/f97c624da9c50d6e9b0407c3e548533b11657f32/src/test/java/it/unina/picus/monitoraggio/web/RettificheSchedeConcorrenzaTest.java). |
-| Passkey | 40 casi per l'accesso e 21 per registrazione e rimozione con autenticatore virtuale. La [prova su dispositivo fisico](../collaudo-passkey.md#prova-reale-su-dispositivo) del 13 dicembre documenta separatamente accesso e annullamento per i tre ruoli su Windows 11 e Chrome. Il caso di revoca è coperto dai test automatici. |
+| Passkey | 40 casi per l'accesso e 21 per registrazione e rimozione con autenticatore virtuale. La [prova su dispositivo fisico](../altro/collaudo-passkey.md#prova-reale-su-dispositivo) del 13 dicembre documenta separatamente accesso e annullamento per i tre ruoli su Windows 11 e Chrome. Il caso di revoca è coperto dai test automatici. |
 | Schema PostgreSQL | Dopo le 57 migrazioni fino a V65 sono stati confrontati schema e diagrammi: 37 tabelle, 255 colonne e 46 chiavi esterne. [Matrice al 7 dicembre](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/7f6aa3551e62d72bb11fdce99fe7aede9042abe1/docs/architecture/proprieta-dati.md) |
 | Picco trimestrale del monolite | 50 sessioni browser, 200 operazioni riuscite su 200. Il p95 per la coda Banco è 240 ms, con 270 ms nei picchi. Per gli invii è 107 ms per le richieste, 61 ms per le schede e 49 ms per i conteggi. Tutte le 80 scritture confermate nella misura sono state riconciliate con PostgreSQL. [Verbale QS-02A](esito-qs-02a-baseline.md) |
 | Ripristino della baseline | Da un backup di PostgreSQL, due pratiche e le relative transizioni sono state ripristinate e consultate con una nuova sessione OPT. Il primo nuovo invio è stato confermato a 12,07 s dal fermo, su dati sintetici locali. [Verbale QS-05A](esito-ripristino-baseline.md) |
@@ -53,7 +53,7 @@ quella inclusa nella baseline del 7 dicembre. [Prove d'indipendenza da PICUS](..
 Il 7 dicembre è stata provata anche la copia dei due archivi di Stato. Dopo
 il ripristino sono risultati leggibili i giorni di tre componenti e un
 incidente con il suo aggiornamento. È stato possibile risolvere l’incidente
-dalla nuova istanza. [Procedura ed esito](../pagina-stato-servizi.md#copia-e-ripristino-dello-storico-e-degli-incidenti)
+dalla nuova istanza. [Procedura ed esito](../altro/pagina-stato-servizi.md#copia-e-ripristino-dello-storico-e-degli-incidenti)
 
 ## Verifica del contratto gRPC del 7 dicembre
 
@@ -86,7 +86,7 @@ python docs/architecture/contratti/rendicontazione/v1/test_riepilogo.py
 
 Per la demo corrente seguire il [runbook di backup e ripristino del VPS](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/ops/demo-vps/docs/deploy-demo/README.md#backup-postgresql).
 Il servizio Stato usa un volume distinto per giorni e incidenti, con una
-[procedura per la copia e il ripristino](../pagina-stato-servizi.md#copia-e-ripristino-dello-storico-e-degli-incidenti).
+[procedura per la copia e il ripristino](../altro/pagina-stato-servizi.md#copia-e-ripristino-dello-storico-e-degli-incidenti).
 Per le verifiche del monolite valgono [QS-04A](QS-04A-ripristino-applicazione.md)
 e [QS-05A](QS-05A-ripristino-da-backup.md).
 
@@ -99,4 +99,4 @@ Per la prova di lettura dell'[ADR-019](../adr/ADR-019-riepilogo-trimestrale-grpc
 
 Il confronto prima/dopo e la prova di guasto distribuito richiedono un
 servizio gRPC eseguibile. La valutazione delle soglie con il PO resta
-tracciata in [Q-07](../requirements/open-questions.md#q-07-qualità-e-dimensionamento).
+tracciata in [Q-07](../altro/open-questions.md#q-07-qualità-e-dimensionamento).

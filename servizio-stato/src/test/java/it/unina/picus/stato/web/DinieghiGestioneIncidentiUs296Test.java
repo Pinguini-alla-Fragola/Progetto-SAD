@@ -32,7 +32,7 @@ import org.junit.jupiter.params.provider.MethodSource;
  * #296 / #306, CA-03: chi non ha i permessi di gestione non pubblica né modifica incidenti, anche chiamando l'API
  * direttamente. Matrice operazione (apertura, aggiornamento, risoluzione) × credenziale (intestazione assente, token
  * errato della stessa lunghezza, schema diverso da Bearer, «Bearer» senza valore, gestione disattivata). Per ogni
- * cella: 401 come da {@code docs/pagina-stato-servizi.md}, corpo vuoto e nessuna intestazione {@code Location}
+ * cella: 401 come da {@code docs/altro/pagina-stato-servizi.md}, corpo vuoto e nessuna intestazione {@code Location}
  * (convenzione del team per i dinieghi non autenticati), nessun dato della risorsa nella risposta, incidente
  * pubblico (filtrato per id) e byte di {@code incidenti.json} identici prima e dopo, nessun incidente creato con il
  * titolo tentato. Subito dopo la stessa richiesta con il token del team deve riuscire: così un 401 causato da una

@@ -11,7 +11,7 @@
 # cartella condivisa con altri servizi resta com'è. Nessuna password passa da qui: pg_dump gira nel container.
 # PICUS_COMPOSE è il comando Compose dello stack (predefinito «docker compose»; sul VPS demo /opt/picus-demo/compose).
 # PICUS_BACKUP_GIORNI (predefinito 14) è per quanti giorni restano i backup nella cartella; 0 li conserva tutti.
-# Procedura di ripristino: docs/esercizio-e-privacy.md, «Backup e ripristino».
+# Procedura di ripristino: docs/altro/esercizio-e-privacy.md, «Backup e ripristino».
 set -eu
 
 compose=${PICUS_COMPOSE:-docker compose}

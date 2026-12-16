@@ -50,7 +50,7 @@ La presa visione di un’informativa non costituisce consenso.
 
 | Processo ed evidenza | Dati e destinatari | Valutazione da completare |
 | --- | --- | --- |
-| Account, inviti e rubrica · [esercizio](../esercizio-e-privacy.md) | Dati creati dal Banco, anche da CSV, anagrafica, codice fiscale, contatti, ruolo e stato. L’OPT può indicare terzi come referenti. | Art. 6.1.b solo per prestazioni oggettivamente necessarie al contratto con la persona fisica. Per chi rappresenta l’ente valutare l’interesse a coordinare la rete, art. 6.1.f. Limitare codice fiscale e contatti ai ruoli e ai momenti necessari. |
+| Account, inviti e rubrica · [esercizio](../altro/esercizio-e-privacy.md) | Dati creati dal Banco, anche da CSV, anagrafica, codice fiscale, contatti, ruolo e stato. L’OPT può indicare terzi come referenti. | Art. 6.1.b solo per prestazioni oggettivamente necessarie al contratto con la persona fisica. Per chi rappresenta l’ente valutare l’interesse a coordinare la rete, art. 6.1.f. Limitare codice fiscale e contatti ai ruoli e ai momenti necessari. |
 | Autenticazione e registro · [filtro operazioni](../../src/main/java/it/unina/picus/registro/web/FiltroRegistroOperazioni.java) | Impronte password e token, passkey pubbliche, dispositivi, tentativi e IP. Per i comandi tracciati, ruolo e account se noti, esito, tempo e possibile risorsa. Registro consultabile dal Banco. | Interesse a prevenire abusi e ricostruire incidenti, da bilanciare. L’art. 32 richiede misure adeguate e non prescrive sei mesi di log per ogni operazione. Distinguere limitatori temporanei, registro, log tecnici e metadati della posta. |
 | Richieste e appuntamenti · [dettaglio per ruolo](../../src/main/java/it/unina/picus/richieste/interno/applicazione/ProiezioniRichiesta.java) e [calendario](../../src/main/java/it/unina/picus/richieste/web/CalendarioAppuntamento.java) | Banco e OPT richiedente accedono nel dettaglio a descrizione, numero dei componenti e motivo di annullamento. All’erogatore servono misura, comune, tipo di destinatario e informazioni successive per l’incontro. Il file calendario può contenere referente, telefono, luogo e link. | Verificare necessità contrattuale o interesse specifico al coordinamento. Ridurre riconoscibilità indiretta, limitare accesso dopo la pratica e avvertire sui calendari sincronizzati. |
 | Comunicazioni · [consultazione](../../src/main/java/it/unina/picus/comunicazioni/interno/applicazione/ServizioConsultazioneComunicazioni.java) | Testi, nomi, metadati e contenuto degli allegati, destinatari, promemoria e primo riscontro. Il Banco può vedere account e istante della conferma in app. | Motivare separatamente consegna, prova di ricezione e sollecito. Verificare se serve la conferma automatica, distinguendola dalle metriche facoltative. Limitare il pubblico prima dell’invio e le informazioni nel nome dei file. |
@@ -83,7 +83,7 @@ sociale dell’iniziativa da sola non lo dimostra.
   a persone, richiedono anche una condizione dell’art. 9.2 e le garanzie
   nazionali pertinenti. La cittadinanza, da sola, non equivale all’origine
   etnica. In mancanza di presupposti, impedire il trattamento identificabile.
-- **Testo libero e file.** L’[oscuramento](../esercizio-e-privacy.md#oscuramento-dei-dati-personali-nelle-descrizioni)
+- **Testo libero e file.** L’[oscuramento](../altro/esercizio-e-privacy.md#oscuramento-dei-dati-personali-nelle-descrizioni)
   è configurabile. Il servizio riceve testo prima dell’oscuramento e può
   commettere errori. Riguarda descrizione, motivo di annullamento e preferenze
   della proposta. Restano fuori allegati, nomi di file e altre comunicazioni.
@@ -140,7 +140,7 @@ copia. Non dedurre la localizzazione dei dati dal nome del dominio.
 | Credenziali e dispositivi | Link validi 72 ore e 15 minuti. Una sfida passkey dura 5 minuti. Distinguere validità, invalidazione e rimozione materiale di impronte, identificativi e storico. Una finestra di invio push di un’ora non determina la durata dei dati presso il fornitore. |
 | Registro e log | [Pulizia del registro](../../src/main/java/it/unina/picus/registro/interno/applicazione/ConservazioneRegistro.java) giornaliera oltre 6 mesi configurabili. Motivare il termine su incidenti e rischi. Definire scadenze autonome per log tecnici, eventi in attesa di consegna e sistemi di posta. |
 | Messaggi, allegati e scelte | Approvare termini legati alla conclusione della finalità, agli obblighi applicabili e alla difesa di diritti specifici. Evitare una scadenza indefinita. La data del primo clic dall’email resta con l’avviso della comunicazione: stabilire se conservarla per un tempo più breve della comunicazione. |
-| Copie e ripristini | La [procedura standard](../esercizio-e-privacy.md#backup-e-ripristino) elimina a ogni esecuzione backup locali oltre 14 giorni, con valore 0 li mantiene. Verificare copie esterne, calendari, esportazioni, cancellazione e riapplicazione delle scadenze dopo un ripristino. |
+| Copie e ripristini | La [procedura standard](../altro/esercizio-e-privacy.md#backup-e-ripristino) elimina a ogni esecuzione backup locali oltre 14 giorni, con valore 0 li mantiene. Verificare copie esterne, calendari, esportazioni, cancellazione e riapplicazione delle scadenze dopo un ripristino. |
 
 ## Informare, rispondere e gestire gli incidenti
 

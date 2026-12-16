@@ -2,7 +2,7 @@
 
 - **Stato** Accettato
 - **Data di registrazione** 2026-12-09
-- **Riferimenti** [App desktop e mobile](../app-desktop-e-mobile.md)
+- **Riferimenti** [App desktop e mobile](../altro/app-desktop-e-mobile.md)
 
 ## Problema
 

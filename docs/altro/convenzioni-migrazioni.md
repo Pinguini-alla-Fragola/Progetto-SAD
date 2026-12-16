@@ -56,8 +56,8 @@ guarda solo i file nuovi: i nomi già presenti nello schema non vanno corretti.
 - Una migrazione che aggiunge un vincolo su dati esistenti ha un controllo
   preventivo o una procedura in [Aggiornamento del database](aggiornamento-database.md).
 - Per modifiche a tabelle, colonne e FK, confrontare con il database migrato lo
-  [schema ER e le viste dei moduli](architecture/README.md#diagrammi).
+  [schema ER e le viste dei moduli](../architecture/README.md#diagrammi).
   Se una FK attraversa due moduli, aggiornare anche la
-  [matrice dei proprietari](architecture/proprieta-dati.md).
+  [matrice dei proprietari](proprieta-dati.md).
 - Una migrazione con `drop table` o `drop column` aggiunge la sua riga in
   [Migrazioni che eliminano dati](aggiornamento-database.md#migrazioni-che-eliminano-dati).

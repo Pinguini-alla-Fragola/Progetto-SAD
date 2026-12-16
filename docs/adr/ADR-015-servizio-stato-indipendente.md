@@ -2,7 +2,7 @@
 
 - **Stato** Accettato
 - **Data di registrazione** 2026-12-09
-- **Riferimenti** [PR #351](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/351) · [PR #356](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/356) · [PR #393](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/393) · [Pagina di stato](../pagina-stato-servizi.md)
+- **Riferimenti** [PR #351](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/351) · [PR #356](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/356) · [PR #393](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/393) · [Pagina di stato](../altro/pagina-stato-servizi.md)
 
 ## Problema
 

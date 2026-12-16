@@ -5,4 +5,4 @@
 - `configurazione.json`: indirizzo di PICUS aperto dalle app e indirizzo degli aggiornamenti.
 - `non-raggiungibile/`: pagina mostrata quando PICUS non risponde, copiata nelle due app da `prepara-pagine.mjs`.
 
-Installazione, rilascio e chiave di firma: [docs/app-desktop-e-mobile.md](../docs/app-desktop-e-mobile.md).
+Installazione, rilascio e chiave di firma: [docs/altro/app-desktop-e-mobile.md](../docs/altro/app-desktop-e-mobile.md).

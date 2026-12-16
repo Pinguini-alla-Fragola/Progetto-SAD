@@ -2,7 +2,7 @@
 
 - **Stato** Accettato
 - **Data di registrazione** 2026-12-03, aggiornata il 2026-12-16
-- **Riferimenti** [PR #453](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/453) · [PR #511](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/511) · [Regole di monitoraggio](../requirements/regole-funzionali.md#comunicazioni-e-monitoraggio) · [ADR-006](ADR-006-figure-professionali.md)
+- **Riferimenti** [PR #453](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/453) · [PR #511](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/511) · [Regole di monitoraggio](../altro/regole-funzionali.md#comunicazioni-e-monitoraggio) · [ADR-006](ADR-006-figure-professionali.md)
 
 ## Problema
 

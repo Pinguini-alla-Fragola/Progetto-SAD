@@ -2,7 +2,7 @@
 
 - **Stato** Accettato
 - **Data di registrazione** 2026-12-03
-- **Riferimenti** [Scenario di revoca](../quality-scenarios/QS-01C-revoca-sessione.md) · [Gestione delle sessioni](../esercizio-e-privacy.md#sessioni-dopo-il-cambio-della-password)
+- **Riferimenti** [Scenario di revoca](../quality-scenarios/QS-01C-revoca-sessione.md) · [Gestione delle sessioni](../altro/esercizio-e-privacy.md#sessioni-dopo-il-cambio-della-password)
 
 ## Problema
 

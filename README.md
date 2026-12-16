@@ -143,6 +143,6 @@ di accesso e sessioni vivono nella memoria del processo (vedi i
 [vincoli di esercizio](docs/adr/ADR-001-monolite-modulare-mvc.md#vincoli-di-esercizio-una-sola-istanza)).
 
 Consulta la [guida alla demo](docs/reviews/demo-coordinamento.md) per gli account,
-le opzioni e l’arresto dei servizi, o la [guida al primo account Banco](docs/esercizio-e-privacy.md#primo-account-banco)
+le opzioni e l’arresto dei servizi, o la [guida al primo account Banco](docs/altro/esercizio-e-privacy.md#primo-account-banco)
 per configurare lo stack di esercizio.
 

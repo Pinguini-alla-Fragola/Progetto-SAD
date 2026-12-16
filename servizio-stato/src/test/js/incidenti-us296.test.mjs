@@ -15,7 +15,7 @@ import { attendiChe, sostituisciGlobali } from '../../../../src/test/js/supporto
 const MODULO = new URL('../../main/resources/static/stato/stato.js', import.meta.url);
 const INDEX = new URL('../../main/resources/pagina-stato/index.html', import.meta.url);
 
-/** stato.json sintetico, nella forma di docs/pagina-stato-servizi.md: un incidente in corso e uno risolto. */
+/** stato.json sintetico, nella forma di docs/altro/pagina-stato-servizi.md: un incidente in corso e uno risolto. */
 function statoSintetico() {
     const adesso = Date.now();
     return {

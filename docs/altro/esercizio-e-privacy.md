@@ -7,7 +7,7 @@ l'[aggiornamento del database](aggiornamento-database.md).
 
 In `.env` configura la posta e `PICUS_APP_BASE_URL` con l’indirizzo pubblico
 di PICUS. Imposta `PICUS_BANCO_INIZIALE_EMAIL` con l’indirizzo del Banco e
-scegli **Esercizio** nel menu del [launcher](../README.md#avvio-locale).
+scegli **Esercizio** nel menu del [launcher](../../README.md#avvio-locale).
 Se il database è privo di account Banco, PICUS crea un account in attesa di
 attivazione e invia un link valido 72 ore. Apri quel link, scegli la password,
 accedi e rimuovi `PICUS_BANCO_INIZIALE_EMAIL` da `.env`.
@@ -25,7 +25,7 @@ Rendicontazione ha un database proprio, `rendicontazione`, nello stesso
 PostgreSQL: i due si salvano e si ripristinano insieme. Lo storico del
 servizio di stato (90 giorni di barre, incidenti e manutenzioni) sta invece nel
 volume `storico-stato` del container `picus-stato`. Lo scenario
-[QS-05A](quality-scenarios/QS-05A-ripristino-da-backup.md) chiede di perdere al
+[QS-05A](../quality-scenarios/QS-05A-ripristino-da-backup.md) chiede di perdere al
 massimo 24 ore di dati e di riprendere il servizio entro 8 ore.
 
 **Backup.** Con lo stack avviato, dalla radice del repository e con lo stesso
@@ -478,7 +478,7 @@ sul codice di stato e mostrare lo stesso messaggio nei due casi.
 ## Aggiornamenti automatici
 
 `GET /api/eventi` apre il flusso SSE degli aggiornamenti
-([ADR-011](adr/ADR-011-aggiornamenti-sse.md)). Il flusso comincia con il
+([ADR-011](../adr/ADR-011-aggiornamenti-sse.md)). Il flusso comincia con il
 commento `:flusso aperto`, che il browser ignora: con lui partono subito le
 intestazioni, dal thread della richiesta. Gli eventi sono:
 
@@ -555,7 +555,7 @@ aperta, invece, non elimina le passkey (regola confermata dal PO).
 
 Ogni accesso riuscito, con password o con passkey, tiene connesso il
 dispositivo senza un'opzione da scegliere
-(#532, [ADR-013](adr/ADR-013-resta-connesso-sul-dispositivo.md)): il cookie
+(#532, [ADR-013](../adr/ADR-013-resta-connesso-sul-dispositivo.md)): il cookie
 `PICUS_RESTA_CONNESSO` riapre la sua area senza ripetere l'accesso, fino a
 30 giorni dall'ultimo utilizzo (`PICUS_UTENZE_RESTA_CONNESSO_DURATA`, formato
 ISO-8601, per esempio `P30D`). Il cookie è `Secure` come quello della sessione
@@ -650,7 +650,7 @@ password da una sessione aperta non le elimina (regole confermate dal PO).
 
 ## App desktop e mobile
 
-Le app di [app/](../app/README.md) caricano questo sito: non hanno dati propri e seguono
+Le app di [app/](../../app/README.md) caricano questo sito: non hanno dati propri e seguono
 le stesse regole di accesso. Per collegare l'app Android al sito, così che
 possa usare le passkey, imposta `PICUS_APP_ANDROID_IMPRONTE` con l'impronta
 SHA-256 del certificato che firma l'APK (più impronte separate da virgole; il
@@ -672,7 +672,7 @@ monitoraggio e impostazioni. Ogni voce riporta codice
 dell'operazione, esito, data e ora, account e ruolo, indirizzo IP del client e,
 dove serve, l'identificativo della risorsa coinvolta (migrazione V55). Le normali consultazioni dalle pagine di PICUS restano fuori dal registro.
 
-Ogni chiamata a uno [strumento MCP](adr/ADR-022-assistenti-ai-mcp.md) lascia
+Ogni chiamata a uno [strumento MCP](../adr/ADR-022-assistenti-ai-mcp.md) lascia
 invece una voce, anche quando l’assistente si limita a leggere dati.
 PICUS annota lo strumento e l’esito, senza salvare argomenti o risultati
 nel registro. Traccia anche i collegamenti, le conferme, gli annullamenti

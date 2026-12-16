@@ -5,7 +5,7 @@ sito di PICUS in una finestra propria: le pagine arrivano sempre dal server,
 quindi ogni aggiornamento di PICUS vale subito anche nelle app. Le app non
 sono negli store: si scaricano dalla release
 [app-ultima](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/releases/tag/app-ultima).
-La scelta è descritta in [ADR-012](adr/ADR-012-app-desktop-e-mobile.md).
+La scelta è descritta in [ADR-012](../adr/ADR-012-app-desktop-e-mobile.md).
 
 | Sistema | File | Aggiornamento dell’app |
 | --- | --- | --- |
@@ -158,7 +158,7 @@ nuovo.
 ## Restare connessi
 
 Le app restano connesse dopo l’accesso come il browser
-([ADR-013](adr/ADR-013-resta-connesso-sul-dispositivo.md)): il cookie del
+([ADR-013](../adr/ADR-013-resta-connesso-sul-dispositivo.md)): il cookie del
 dispositivo resta nel profilo dell’app anche dopo la chiusura completa. L’app
 desktop salva i cookie sul disco prima di uscire, l’app Android ogni volta che
 va in secondo piano; su iPhone li conserva la WebView di sistema. Disinstallare

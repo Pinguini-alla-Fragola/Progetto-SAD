@@ -9,7 +9,7 @@ le anomalie, correggerle e verificare l’aggiornamento su una copia del databas
 
 Prima dell'upgrade fare un backup e provare il ripristino su una copia, con la
 procedura di [Backup e ripristino](esercizio-e-privacy.md#backup-e-ripristino). Eseguire
-il controllo in sola lettura [preflight-richieste.sql](../scripts/db/preflight-richieste.sql),
+il controllo in sola lettura [preflight-richieste.sql](../../scripts/db/preflight-richieste.sql),
 utilizzabile da V6 in poi, prima su quella copia e poi con le scritture applicative
 sospese. Lo script contiene metacomandi del client `psql` e va eseguito così:
 
@@ -35,7 +35,7 @@ la pratica Presa in carico e il contatto nello storico. Ripetere il preflight
 finché rimane al massimo un contatto aperto, poi sospendere le scritture e
 aggiornare. Non trasformare una mancata risposta in indisponibilità.
 Se i riscontri non sono ottenibili, rinviare l'upgrade e coinvolgere il PO
-per [Q-19](requirements/open-questions.md#q-19-erogatore-senza-risposta).
+per [Q-19](open-questions.md#q-19-erogatore-senza-risposta).
 Non chiudere d'ufficio i contatti per superare il controllo: il ritiro esiste
 solo da V37, come comando del Banco su una pratica Presa in carico.
 
@@ -72,7 +72,7 @@ coinvolti, non quali. Con lo schema precedente nessuno dei due account riesce
 ad accedere, perché il login trova due account per lo stesso indirizzo.
 
 Prima dell'upgrade eseguire il controllo in sola lettura
-[preflight-utenze.sql](../scripts/db/preflight-utenze.sql), utilizzabile da V1
+[preflight-utenze.sql](../../scripts/db/preflight-utenze.sql), utilizzabile da V1
 a V42, prima su una copia del database e poi con le scritture applicative
 sospese. Lo script non usa metacomandi di `psql` e funziona con qualsiasi
 client SQL:
@@ -92,7 +92,7 @@ account e non spostare righe da un account all'altro: ogni account conserva il
 proprio identificativo, il ruolo, lo stato e tutto ciò che lo richiama.
 All'altro account si assegna un indirizzo diverso, concordato con il suo
 titolare e verificato con lui, con lo script
-[cambia-email-account.sql](../scripts/db/cambia-email-account.sql), provato
+[cambia-email-account.sql](../../scripts/db/cambia-email-account.sql), provato
 prima sulla copia:
 
 ```powershell

@@ -2,7 +2,7 @@
 
 - **Stato** Accettato
 - **Data di registrazione** 2026-12-09
-- **Riferimenti** [PR #349](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/349) · [PR #430](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/430) · [PR #454](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/454) · [Collaudo passkey](../collaudo-passkey.md)
+- **Riferimenti** [PR #349](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/349) · [PR #430](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/430) · [PR #454](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/454) · [Collaudo passkey](../altro/collaudo-passkey.md)
 
 ## Problema
 
