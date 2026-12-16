@@ -349,6 +349,54 @@ test('#723 · l’ora a fuoco si sposta fra gli altri orari senza cambiare la bo
     assert.equal(originale.value, '2026-12-28T14:00');
 });
 
+test('#731 · le 14:30 e il contorno restano sopra i comandi quando arrivano le fasce', () => {
+    const { documento, originale, apri, pannello, eventi } = prepara({
+        type: 'datetime-local', valore: '2026-12-28T14:00'
+    });
+    apri.clic();
+    pannello.querySelector('.cal-ora[data-ora="14:00"]').focus();
+    documento.activeElement.tasto('ArrowRight');
+    impostaOrariCampo(originale, new OrariAppuntamento(FASCE, () => new Date('2026-12-27T09:00Z')));
+
+    const ora = documento.activeElement;
+    assert.equal(ora.dataset.ora, '14:30');
+    assert.deepEqual(pannello.querySelectorAll('.cal-ora[tabindex="0"]').map(n => n.dataset.ora), ['14:30']);
+    // Il DOM finto non impagina né propaga focusin. Riproduci la posizione dopo il ridisegno a 320 × 700.
+    const cal = pannello.querySelector('.cal');
+    cal.scrollTop = 18;
+    cal.getBoundingClientRect = () => ({ top: 136, bottom: 700 });
+    const piede = pannello.querySelector('.cal-piede');
+    piede.getBoundingClientRect = () => ({ top: 631, bottom: 700 });
+    ora.getBoundingClientRect = () => ({ top: 682 - cal.scrollTop, bottom: 718 - cal.scrollTop });
+    cal.dispatchEvent({ type: 'focusin', target: ora });
+    assert.ok(ora.getBoundingClientRect().bottom + 4 <= piede.getBoundingClientRect().top);
+    assert.ok(ora.getBoundingClientRect().top - 4 >= cal.getBoundingClientRect().top);
+    const scorrimento = cal.scrollTop;
+    cal.dispatchEvent({ type: 'focusin', target: ora });
+    assert.equal(cal.scrollTop, scorrimento, 'nessuno spostamento se l’ora è già visibile');
+    assert.equal(originale.value, '2026-12-28T14:00');
+    assert.deepEqual(eventi, []);
+});
+
+test('#731 · Tab mantiene visibili anche gli altri orari e i comandi fissi non spostano la griglia', () => {
+    const { pannello, ora } = appuntamento({ valore: '2026-12-28T14:00' });
+    const cal = pannello.querySelector('.cal');
+    const altri = pannello.querySelector('.cal-altri-orari');
+    cal.scrollTop = 0;
+    cal.getBoundingClientRect = () => ({ top: 100, bottom: 740 });
+    pannello.querySelector('.cal-piede').getBoundingClientRect = () => ({ top: 671, bottom: 740 });
+    altri.getBoundingClientRect = () => ({ top: 634 - cal.scrollTop, bottom: 670 - cal.scrollTop });
+    cal.dispatchEvent({ type: 'focusin', target: altri });
+    assert.ok(altri.getBoundingClientRect().bottom + 4 <= 671, 'il pulsante era visibile solo senza il contorno');
+    const scorrimento = cal.scrollTop;
+    cal.dispatchEvent({ type: 'focusin', target: pulsante(pannello, 'Annulla') });
+    assert.equal(cal.scrollTop, scorrimento);
+    const prima = ora('09:00');
+    prima.getBoundingClientRect = () => ({ top: 106 - cal.scrollTop, bottom: 142 - cal.scrollTop });
+    cal.dispatchEvent({ type: 'focusin', target: prima });
+    assert.ok(prima.getBoundingClientRect().top - 4 >= 100, 'anche il bordo superiore resta visibile');
+});
+
 test('#659 · le fasce arrivate dopo la freccia conservano l’ora a fuoco senza confermare la bozza', () => {
     const { documento, originale, apri, pannello, eventi } = prepara({
         type: 'datetime-local', valore: '2026-12-28T13:30'
