@@ -555,6 +555,11 @@ textarea.testo-messaggio { max-height: 24rem; }
 .editor-elenco { position: relative; }
 .editor-menu { position: absolute; top: calc(100% + .375rem); left: 0; z-index: 5; display: grid; min-width: 13rem; padding: .375rem; border: 1px solid var(--color-line); border-radius: .75rem; background: var(--color-raised); box-shadow: 0 8px 24px color-mix(in srgb, var(--color-shadow) 14%, transparent); }
 .editor-menu[hidden] { display: none; }
+@media (max-width: 24rem) {
+    .editor-barra { position: relative; }
+    .editor-elenco { position: static; }
+    .editor-menu { left: .375rem; min-width: min(13rem, 100% - .75rem); max-width: calc(100% - .75rem); }
+}
 .editor-menu button { justify-content: flex-start; gap: .625rem; width: 100%; height: auto; padding: .625rem .75rem; color: var(--color-deep); font: inherit; font-size: .9375rem; text-align: start; }
 .editor-area { min-height: 12rem; max-height: 32rem; padding: .875rem 1rem; overflow: auto; color: var(--color-deep); font-size: 1rem; line-height: 1.6; outline: none; overflow-wrap: anywhere; }
 .editor-area > :first-child { margin-top: 0; }
@@ -660,7 +665,7 @@ textarea.testo-messaggio { max-height: 24rem; }
 .campo-facoltativo { flex: none; color: var(--color-slate-600); font-size: .875rem; font-weight: 400; white-space: nowrap; }
 .campo-spunta { padding: 0 .875rem; border: 1px solid var(--color-slate-300); border-radius: var(--radius-sm); font-weight: 400; cursor: pointer; }
 /* «Esporta anagrafica» nella testata di Account: un pulsante e due voci che dicono che cosa c'è in ciascun file. */
-.esporta { position: relative; flex: none; }
+.esporta { position: relative; flex: none; margin-inline-start: auto; }
 .esporta-pulsante .freccia { width: .875rem; height: .875rem; margin-left: .125rem; rotate: 90deg; transition: rotate .2s cubic-bezier(.16, 1, .3, 1); }
 .esporta-pulsante[aria-expanded="true"] .freccia { rotate: -90deg; }
 .esporta-pulsante[aria-busy="true"] { cursor: progress; }
@@ -796,7 +801,10 @@ textarea.testo-messaggio { max-height: 24rem; }
 .pan-misura .pan-traccia { height: .375rem; }
 .pan-misura[data-tipo="email"] .pan-piena { background: var(--color-accent); }
 .pan-misura .pan-misura-senza { color: var(--color-slate-600); font-size: .8125rem; }
-.pan-misura-etichetta { display: none; }
+/* Con le intestazioni visibili l'etichetta rimane nel testo accessibile della singola percentuale. */
+@container (width > 38rem) {
+    .pan-misura-etichetta { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
 .pan-conteggio { margin: .5rem 0 0; padding-top: .5rem; border-top: 1px solid var(--color-line); color: var(--color-slate-600); font-size: .8125rem; font-variant-numeric: tabular-nums; }
 .pan-conteggio:empty { display: none; }
 /* Riquadro stretto o telefono: oggetto su tutta la riga, le due misure affiancate sotto con la loro etichetta. */

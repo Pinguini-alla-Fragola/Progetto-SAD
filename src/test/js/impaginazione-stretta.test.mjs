@@ -54,6 +54,22 @@ test('«Schede ricevute» diventa compatta prima che le sue colonne escano dall\
     assert.match(compatta.regole, /\.mon-invio \{ grid-template-columns: auto minmax\(0, 1fr\) 2\.5rem;/);
 });
 
+test('#725 · il menu di esportazione resta ancorato al bordo destro anche su una nuova riga', () => {
+    const css = foglio('scrivania.css');
+    assert.match(blocco(css, '.vista-testata'), /flex-wrap: wrap/);
+    assert.match(blocco(css, '.esporta'), /margin-inline-start: auto/);
+    const menu = blocco(css, '.esporta-voci');
+    assert.match(menu, /right: 0/);
+    assert.match(menu, /width: min\([^,]+, calc\(100vw - /);
+});
+
+test('#716 · in colonna le etichette delle percentuali restano nell’albero accessibile', () => {
+    const css = foglio('scrivania.css');
+    const etichetta = blocco(blocco(css, '@container (width > 38rem)'), '.pan-misura-etichetta');
+    assert.match(etichetta, /clip-path: inset\(50%\)/);
+    assert.doesNotMatch(css, /\.pan-misura-etichetta\s*\{[^}]*display:\s*none/);
+});
+
 test('il registro delle operazioni passa ai blocchi quando la sua colonna è stretta, anche fuori dal telefono', () => {
     const css = foglio('scrivania.css');
     assert.match(blocco(css, '.registro-contenitore'), /container-type: inline-size;/);
