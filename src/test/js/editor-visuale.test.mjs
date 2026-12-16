@@ -74,6 +74,45 @@ test('#717 · la bozza conserva indirizzi, trattini bassi e corsivo nelle righe 
     assert.equal(inMarkdown(e('div', paragrafo, elenco)), testo);
 });
 
+/** La bozza si deve poter modificare e salvare di nuovo senza accorciare l'indirizzo. */
+const URL_BOZZA = 'https://picus.test/dati_di_prova';
+for (const [caso, prima, dopo, stili] of [
+    ['Spazio', '', ' Testo dopo', []],
+    ['Invio', '', '\n\nTesto dopo', []],
+    ['Maiusc+Invio', '', '\\\nTesto dopo', []],
+    ['corsivo su tutta la frase', '_', ' Testo dopo_', ['EM']],
+    ['corsivo sul link', '_', '_', ['EM']],
+    ['punto esterno al link', '', '. Testo dopo', []],
+    ['grassetto e corsivo', '**_', '_**. Testo dopo', ['STRONG', 'EM']],
+    ['punto nel corsivo', '_', '._', ['EM']]
+]) {
+    test('#717 · ripristino di testo, href e Markdown con ' + caso, () => {
+        const testo = prima + URL_BOZZA + dopo;
+        const blocchi = daMarkdown(testo, documento);
+        let nodo = blocchi[0].childNodes[0];
+        for (const stile of stili) {
+            assert.equal(nodo.nodeName, stile);
+            nodo = nodo.childNodes[0];
+        }
+        assert.equal(nodo.nodeName, 'A');
+        assert.equal(nodo.textContent, URL_BOZZA);
+        assert.equal(nodo.href, URL_BOZZA);
+        assert.equal(inMarkdown(e('div', ...blocchi)), testo);
+        blocchi.at(-1).append(t('!'));
+        assert.equal(inMarkdown(e('div', ...blocchi)), testo + '!');
+    });
+}
+
+test('#717 · la punteggiatura dentro il link e il trattino basso finale restano parte del percorso', () => {
+    const url = URL_BOZZA + '?id=a,b&ref=c_';
+    const testo = 'Vedi ' + url + ', grazie.';
+    const [riga] = daMarkdown(testo, documento);
+    const link = riga.childNodes.find(n => n.nodeName === 'A');
+    assert.equal(link.href, url);
+    assert.equal(riga.textContent, testo);
+    assert.equal(inMarkdown(e('div', riga)), testo);
+});
+
 test('#718 · il menu accompagna il passaggio fra voci e si chiude uscendo in entrambe le direzioni', async () => {
     const contenitore = new NodoFinto('div');
     const area = new NodoFinto('div');

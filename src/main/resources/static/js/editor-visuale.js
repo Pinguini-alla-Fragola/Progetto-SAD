@@ -101,43 +101,66 @@ function collegamento(documento, indirizzo) {
     return link;
 }
 
-/** Un indirizzo intero precede i segni Markdown al suo interno, come i trattini bassi nel percorso. */
-function nodiInRiga(testo, documento) {
-    const nodi = [];
-    const regola = /\*\*(.+?)\*\*|_(.+?)_|\\\n|\\([\\*_`[\]<>#>+\-.)])|(?<!\S)(?:https?:\/\/|www\.)[^\s<>\\]+(?=\s|$)/gis;
-    let ultimo = 0;
-    let parziale = '';
-    const testoFin = () => {
-        if (parziale) nodi.push(documento.createTextNode(parziale));
-        parziale = '';
-    };
-    for (const trovato of testo.matchAll(regola)) {
-        parziale += testo.slice(ultimo, trovato.index);
-        ultimo = trovato.index + trovato[0].length;
-        if (trovato[3] !== undefined) {
-            parziale += trovato[3];
-            continue;
-        }
-        testoFin();
-        if (trovato[0] === '\\\n') {
-            nodi.push(documento.createElement('br'));
-            continue;
-        }
-        if (trovato[1] !== undefined || trovato[2] !== undefined) {
-            const stile = documento.createElement(trovato[1] !== undefined ? 'strong' : 'em');
-            stile.append(...nodiInRiga(trovato[1] ?? trovato[2], documento));
-            nodi.push(stile);
-        } else if (INDIRIZZO.test(trovato[0])) {
-            const link = collegamento(documento, trovato[0]);
-            link.append(documento.createTextNode(trovato[0]));
-            nodi.push(link);
-        } else {
-            parziale = trovato[0];
-        }
+/**
+ * L'indirizzo occupa la parola fino alla punteggiatura finale e alle chiusure degli stili aperti.
+ * Un trattino basso interno, o finale fuori dal corsivo, fa parte dell'indirizzo.
+ */
+function indirizzoInBozza(parola, livelli) {
+    let fine = parola.length;
+    // Leggendo da destra si incontra prima la chiusura dello stile più esterno.
+    for (const { segno } of livelli) {
+        if (segno && parola.endsWith(segno, fine)) fine -= segno.length;
+        while (fine > 0 && /[.,;:!?)»"']/.test(parola[fine - 1])) fine--;
     }
-    parziale += testo.slice(ultimo);
-    testoFin();
-    return nodi;
+    const indirizzo = parola.slice(0, fine);
+    return INDIRIZZO.test(indirizzo) ? indirizzo : null;
+}
+
+/** Un delimitatore chiude lo stile corrente oppure ne apre uno dentro di esso. */
+function cambiaStile(livelli, segno, documento) {
+    if (livelli.at(-1).segno !== segno) {
+        livelli.push({ segno, nodi: [] });
+        return;
+    }
+    const stile = documento.createElement(segno === '**' ? 'strong' : 'em');
+    stile.append(...livelli.pop().nodi);
+    livelli.at(-1).nodi.push(stile);
+}
+
+/** Legge la bozza da sinistra a destra, consumando un link intero prima dei segni Markdown al suo interno. */
+function nodiInRiga(testo, documento) {
+    const livelli = [{ nodi: [] }];
+    // La barra inversa di Maiusc+Invio resta per il passaggio successivo, come i delimitatori dopo il link.
+    const regola = /\\\n|\\([\\*_`[\]<>#+\-.)])|\*\*|_|(?<=^|[\s_*])(?:https?:\/\/|www\.)[^\s<>\\]+(?=\s|\\\n|$)/gi;
+    const scrivi = parte => {
+        if (parte) livelli.at(-1).nodi.push(documento.createTextNode(parte));
+    };
+    let ultimo = 0;
+    for (let trovato = regola.exec(testo); trovato; trovato = regola.exec(testo)) {
+        scrivi(testo.slice(ultimo, trovato.index));
+        const [parola, letterale] = trovato;
+        if (letterale) scrivi(letterale);
+        else if (parola === '\\\n') livelli.at(-1).nodi.push(documento.createElement('br'));
+        else if (parola === '_' || parola === '**') cambiaStile(livelli, parola, documento);
+        else {
+            const indirizzo = indirizzoInBozza(parola, livelli);
+            if (indirizzo) {
+                const link = collegamento(documento, indirizzo);
+                link.append(documento.createTextNode(indirizzo));
+                livelli.at(-1).nodi.push(link);
+                regola.lastIndex = trovato.index + indirizzo.length;
+            } else scrivi(parola);
+        }
+        ultimo = regola.lastIndex;
+    }
+    scrivi(testo.slice(ultimo));
+    // Un delimitatore senza chiusura resta testo, anche nelle bozze salvate da versioni precedenti.
+    while (livelli.length > 1) {
+        const { segno, nodi } = livelli.pop();
+        scrivi(segno);
+        livelli.at(-1).nodi.push(...nodi);
+    }
+    return livelli[0].nodi;
 }
 
 /** {@return i blocchi dell'editor per un testo scritto da {@link inMarkdown}}, per riprendere una bozza. */
