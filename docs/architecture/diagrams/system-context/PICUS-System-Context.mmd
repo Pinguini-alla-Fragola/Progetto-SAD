@@ -1,6 +1,8 @@
 ---
 title: "PICUS - System Context"
 config:
+  layout: elk
+  look: classic
   theme: base
   themeVariables:
     fontFamily: "Arial"
@@ -9,36 +11,48 @@ config:
     edgeLabelBackground: "#FFFFFF"
   flowchart:
     curve: linear
-    nodeSpacing: 36
+    nodeSpacing: 32
+    wrappingWidth: 350
+    subGraphTitleMargin: {top: 6, bottom: 18}
     rankSpacing: 37
 ---
 flowchart LR
     accTitle: PICUS - System Context
-    accDescr: OPT, Banco e Operatori accedono alla web app tramite HTTPS. La web app usa un unico database PostgreSQL per tutti i dati, inclusi file e metadati degli allegati. La consegna delle email è prevista con un servizio esterno da definire.
+    accDescr: Referenti OPT, Banco e operatori usano PICUS dal browser o dalle app. Il sistema offre la pagina pubblica di stato e può oscurare le descrizioni con RizzoPII. La rendicontazione è locale per impostazione iniziale oppure inoltrata al servizio separato. Sono esterni il server SMTP, Photon e Firebase Cloud Messaging.
 
-    OPT["<b>Referente OPT</b><br/>Richiedente o erogatrice<br/>Attore · Unico account organizzativo"]
-    BANCO["<b>Banco di coordinamento</b><br/>Attore · Account di coordinamento"]
-    OPERATORE["<b>Operatore del Banco</b><br/>Interno o esterno pagato dal Banco<br/>Attore · Account personale"]
+    OPT["<b>Referente OPT</b><br/>Richiedente o erogatrice<br/>Account organizzativo"]
+    BANCO["<b>Banco di coordinamento</b><br/>Account di coordinamento"]
+    OPERATORE["<b>Operatore del Banco</b><br/>Interno o esterno pagato dal Banco<br/>Account personale"]
 
     subgraph PICUS["Sistema PICUS"]
-        WEB["<b>Applicazione web PICUS</b><br/>Container applicativo · Java 25, Spring Boot MVC<br/>Monolite modulare<br/><br/>Accessi, catalogo e offerta<br/>Richieste e appuntamenti<br/>Comunicazioni, monitoraggio e rendicontazione"]
-        DB[("<b>Database PICUS</b><br/>Unico database PostgreSQL<br/>Dati di tutti i moduli<br/>File e metadati degli allegati")]
-        WEB -->|"Legge e scrive dati<br/>Protocollo PostgreSQL<br/>Driver pgJDBC"| DB
+        WEB["<b>Applicazione web PICUS</b><br/>Accesso da browser e app<br/>Aggiornamenti in tempo reale via SSE<br/><br/>Utenze, catalogo e registro<br/>Richieste e appuntamenti<br/>Comunicazioni e schede trimestrali"]
+        DB[("<b>Database picus</b><br/>PostgreSQL<br/>Dati e allegati della webapp")]
+        REM["<b>Rendicontazione</b><br/>Servizio con database proprio<br/>Inoltro remoto facoltativo"]
+        OSC["<b>RizzoPII</b><br/>Oscuramento locale facoltativo"]
+        STATO["<b>Stato dei servizi</b><br/>Pagina pubblica e sonde di salute"]
     end
 
-    EMAIL["<b>Servizio email</b><br/>Sistema esterno previsto<br/>Fornitore e protocollo da definire"]
+    EMAIL["<b>Servizio email</b><br/>Link e avvisi"]
+    GEO["<b>Photon</b><br/>Indirizzi su dati OpenStreetMap"]
+    FCM["<b>Firebase Cloud Messaging</b><br/>Notifiche Android se configurate"]
 
-    OPT -->|"Invia richieste, gestisce l’offerta<br/>e risponde sulla disponibilità<br/>HTTPS"| WEB
-    BANCO -->|"Amministra e coordina<br/>le richieste<br/>HTTPS"| WEB
-    OPERATORE -->|"Risponde alle richieste di disponibilità<br/>e invia schede<br/>HTTPS"| WEB
-    WEB -.->|"Richiede l’invio dei link<br/>di attivazione e recupero"| EMAIL
+    OPT -->|"Invia richieste e schede<br/>Gestisce l’offerta · HTTPS"| WEB
+    BANCO -->|"Amministra e coordina<br/>le richieste · HTTPS"| WEB
+    OPERATORE -->|"Comunica la disponibilità<br/>e invia schede · HTTPS"| WEB
+    WEB -->|"Legge e scrive dati<br/>JDBC"| DB
+    WEB <-->|"API interne via HTTP<br/>Eventi via RabbitMQ"| REM
+    WEB -->|"Descrizioni · HTTP"| OSC
+    WEB -.->|"Link dal login"| STATO
+    WEB -.->|"Invia email · SMTP"| EMAIL
+    WEB -.->|"Cerca la sede · HTTPS"| GEO
+    WEB -.->|"Invia avvisi · HTTPS"| FCM
 
     classDef attore fill:#F1F5F9,stroke:#94A3B8,color:#142B46,stroke-width:1.4px
     classDef app fill:#164E80,stroke:#123B61,color:#FFFFFF,stroke-width:1.8px
     classDef dati fill:#E9F7F5,stroke:#3D867D,color:#153D38,stroke-width:1.4px
     classDef esterno fill:#FFF8EA,stroke:#946728,color:#563C17,stroke-width:1.4px,stroke-dasharray:5 4
     class OPT,BANCO,OPERATORE attore
-    class WEB app
+    class WEB,REM,OSC,STATO app
     class DB dati
-    class EMAIL esterno
+    class EMAIL,GEO,FCM esterno
     style PICUS fill:#F7FAFE,stroke:#7C9BB9,stroke-width:1.4px,color:#183957

@@ -39,7 +39,7 @@ import org.junit.jupiter.params.provider.MethodSource;
  * #297 / #309, CA-03 in black box: chi non ha i permessi di gestione non pubblica, non aggiorna e non chiude
  * manutenzioni, anche chiamando l'API direttamente. Matrice operazione (pubblicazione, modifica, aggiornamento,
  * chiusura) per credenziale (intestazione assente, token errato della stessa lunghezza, schema diverso da Bearer,
- * «Bearer» senza valore, gestione disattivata). Per ogni cella: 401 come da docs/pagina-stato-servizi.md, nessun corpo
+ * «Bearer» senza valore, gestione disattivata). Per ogni cella: 401 come da docs/altro/pagina-stato-servizi.md, nessun corpo
  * né dato della risorsa nella risposta, nessun reindirizzamento, manutenzione pubblica (filtrata per id) e byte di
  * manutenzioni.json identici prima e dopo, nessuna manutenzione creata con il titolo tentato. Subito dopo la stessa
  * richiesta con il token del team deve riuscire: così un 401 dovuto a una richiesta malformata della prova non passa

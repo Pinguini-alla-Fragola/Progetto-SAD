@@ -1,4 +1,4 @@
-# QS-01B Annullamento non autorizzato di una richiesta confermata
+# QS-01B Annullamento non autorizzato di una richiesta
 
 **Attributo di qualità** · Sicurezza
 
@@ -21,9 +21,9 @@ Usare richieste sintetiche e inviare i comandi direttamente al server. Usare lo 
 | Un operatore esterno pagato dal Banco annulla una richiesta assegnata a lui. | La richiesta passa ad *Annullata*. |
 | Un operatore interno del Banco annulla una richiesta assegnata a lui. | La richiesta passa ad *Annullata*. |
 | La OPT erogatrice assegnata annulla la richiesta, anche se per il servizio si avvale di un professionista esterno. | La richiesta passa ad *Annullata* tramite l’account della OPT. |
-| Il Banco annulla una richiesta assegnata a una OPT. | La richiesta passa ad *Annullata*. |
-| La OPT richiedente annulla la propria richiesta *Creata* senza motivo. | La richiesta passa ad *Annullata*. Banco e OPT richiedente ricevono un avviso. |
-| La OPT richiedente annulla una propria richiesta *In programmazione* con motivo. | La richiesta passa ad *Annullata*. Banco, OPT richiedente ed erogatore ricevono un avviso. |
+| Il Banco annulla una richiesta assegnata a una OPT. | La richiesta passa ad *Annullata*. Ricevono l’avviso la OPT richiedente e quella assegnata. |
+| La OPT richiedente annulla la propria richiesta *Creata* senza motivo. | La richiesta passa ad *Annullata*. Solo il Banco riceve l’avviso. |
+| La OPT richiedente annulla una propria richiesta *In programmazione* con motivo. | La richiesta passa ad *Annullata*. Ricevono l’avviso il Banco e l’erogatore assegnato. La OPT che annulla lo vede nel dettaglio della pratica, senza ricevere un avviso. |
 | Un account autorizzato omette il motivo da *Presa in carico*. | Il comando è respinto e la richiesta resta *Presa in carico*. |
 | Un operatore tenta di annullare la richiesta assegnata a un collega. | `403`. La richiesta resta *Confermata*. |
 | Una OPT soltanto interpellata tenta di annullare la richiesta. | `403`. La richiesta resta *Confermata*. |

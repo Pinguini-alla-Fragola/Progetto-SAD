@@ -41,7 +41,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * #297 / #309, CA-01 e CA-02 in black box: il servizio è usato solo dall'esterno, come da
- * docs/pagina-stato-servizi.md. Un membro del team pubblica, modifica, aggiorna e chiude una manutenzione con il
+ * docs/altro/pagina-stato-servizi.md. Un membro del team pubblica, modifica, aggiorna e chiude una manutenzione con il
  * token e un visitatore anonimo legge l'esito in /stato/stato.json: servizi interessati, motivo, inizio e fine con il
  * fuso orario, stato calcolato dalla finestra, «In manutenzione» sui componenti interessati e, dopo la chiusura,
  * l'intervento nello storico. Le classi di equivalenza e i valori limite vengono dalle regole documentate (tolleranza

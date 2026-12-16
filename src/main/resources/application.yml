@@ -166,7 +166,7 @@ picus:
     url: "${PICUS_STATO_URL:}"
   oscuramento:
     # Servizio RizzoPII che sostituisce i dati personali nelle descrizioni delle richieste (container picus-oscuramento,
-    # vedi docs/esercizio-e-privacy.md). Docker Compose lo imposta sempre; vuoto il servizio risulta non disponibile.
+    # vedi docs/altro/esercizio-e-privacy.md). Docker Compose lo imposta sempre; vuoto il servizio risulta non disponibile.
     url: "${PICUS_OSCURAMENTO_URL:}"
     # Solo per sviluppo e test, senza indirizzo: true lascia i soli controlli sui formati degli identificativi.
     solo-formati: "${PICUS_OSCURAMENTO_SOLO_FORMATI:false}"

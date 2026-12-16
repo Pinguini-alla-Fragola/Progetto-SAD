@@ -14,7 +14,7 @@ import java.util.Set;
 import com.jayway.jsonpath.JsonPath;
 
 /**
- * Contratto dei dati pubblici di {@code /stato/stato.json}, come descritto in {@code docs/pagina-stato-servizi.md}:
+ * Contratto dei dati pubblici di {@code /stato/stato.json}, come descritto in {@code docs/altro/pagina-stato-servizi.md}:
  * ogni oggetto può avere solo i campi elencati e ogni stato solo i valori ammessi. Un campo in più, anche innocuo,
  * fa fallire il controllo: i dati pubblici si estendono aggiornando insieme la documentazione e questo elenco.
  * {@code componenti[].giorni} è facoltativo (storico di 90 giorni, #356): se manca il controllo non cambia, se c'è

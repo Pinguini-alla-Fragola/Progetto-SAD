@@ -36,7 +36,7 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * Impostazioni del Banco sugli assistenti AI: un interruttore per ruolo, spento finché il Banco non lo accende, gli
  * assistenti ammessi (un dominio con nome e levetta), i tentativi di collegamento da assistenti non ancora ammessi e dove
  * si confermano le azioni. Le chiamate degli assistenti le leggono a ogni richiesta da una copia che dura al più due
- * secondi: uno spegnimento vale entro due secondi (QS-19), subito su questo processo.
+ * secondi: uno spegnimento vale entro due secondi (QS-8E), subito su questo processo.
  */
 @Service
 public class ServizioImpostazioniAssistenti {

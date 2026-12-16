@@ -1,18 +1,20 @@
-# ADR-003: Chi può vedere una richiesta e quali dati può inviare
+# ADR-003 · Controllo degli accessi e dei dati delle richieste
 
-- **Stato** Accettata
+- **Stato** Accettato
 - **Data** 2026-11-07
 - **Responsabile** @giallo04
-- **Riferimenti** [#76](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/76) · [#78](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/78) · [#25](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/25) · [#28](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/28) · [#48](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/48) · [#49](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/49) · [#51](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/51) · [#52](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/52) · [#54](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/54) · [Accesso alle richieste](../quality-scenarios/QS-01A-consultazione-richieste.md) · [Dati degli assistiti](../quality-scenarios/QS-02A-identificativi-assistiti.md)
+- **Riferimenti** [#76](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/76) · [#78](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/78) · [#25](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/25) · [#28](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/28) · [#48](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/48) · [#49](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/49) · [#51](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/51) · [#52](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/52) · [#54](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/54) · [Accesso alle richieste](../quality-scenarios/QS-01A-consultazione-richieste.md) · [Dati degli assistiti](../quality-scenarios/QS-01D-identificativi-assistiti.md)
 
 ## Problema
 
-Due OPT possono avere lo stesso ruolo e permessi diversi sulla stessa pratica. Serve anche evitare che il modulo raccolga dati come il nome o il codice fiscale dell’assistito.
+Utenti con lo stesso ruolo possono avere responsabilità diverse sulle singole richieste. Inoltre, PICUS deve limitare la raccolta e la diffusione di dati personali.
 
 ## Decisione
 
-Il server controlla per ogni richiesta il ruolo e il legame con la pratica. La OPT titolare, il Banco autorizzato e gli erogatori coinvolti vedono solo i dati che servono al loro compito. Il modulo accetta misura, tipo di destinatario, comune e una descrizione facoltativa. Un campo extra fa respingere l’intero invio.
+Il server verifica il ruolo dell’utente e il suo coinvolgimento nella pratica prima di consentire ogni operazione.
+
+PICUS accetta soltanto i campi previsti per la richiesta e restituisce a ciascun utente le informazioni necessarie per svolgere il proprio lavoro.
 
 ## Conseguenze
 
-I permessi dipendono dalla sessione e dai dati salvati. Risposte e log omettono i valori respinti. La descrizione va compilata senza dati identificativi. La gestione di eventuali identificativi nel testo libero resta da definire.
+Le pratiche rimangono accessibili esclusivamente agli utenti autorizzati. Ogni nuova funzionalità deve rispettare le stesse regole di accesso e visibilità.

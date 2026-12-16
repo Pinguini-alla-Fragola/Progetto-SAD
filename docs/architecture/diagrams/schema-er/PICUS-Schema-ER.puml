@@ -1,11 +1,11 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V49; il monitoraggio fino a V89.
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V96.
 skinparam linetype ortho
 skinparam roundCorner 0
-skinparam nodesep 70
-skinparam ranksep 60
+skinparam nodesep 25
+skinparam ranksep 48
 skinparam shadowing false
-skinparam dpi 140
+skinparam dpi 115
 skinparam defaultFontName Arial
 skinparam defaultFontColor #172B3A
 skinparam classFontStyle bold
@@ -13,6 +13,8 @@ skinparam classAttributeIconSize 0
 skinparam ArrowColor #465D71
 
 skinparam class {
+  BackgroundColor<<Agenti>> #E3EFFC
+  BorderColor<<Agenti>> #346387
   BorderColor #60768A
   BackgroundColor #F6FAFD
   BackgroundColor<<Catalogo>> #EAF3FC
@@ -23,6 +25,10 @@ skinparam class {
   BorderColor<<Richieste>> #B07848
   BackgroundColor<<Comunicazioni>> #F4EEFA
   BorderColor<<Comunicazioni>> #7E63A3
+  BackgroundColor<<Registro>> #E4F2F4
+  BorderColor<<Registro>> #46838D
+  BackgroundColor<<Eventi>> #F1F5F9
+  BorderColor<<Eventi>> #64748B
   BackgroundColor<<Monitoraggio>> #FBF6E1
   BorderColor<<Monitoraggio>> #9A8240
 }
@@ -32,78 +38,278 @@ hide stereotype
 hide empty members
 
 left to right direction
-title <size:20><b>PICUS · Schema ER PostgreSQL · tabelle per modulo</b></size>
+title <size:20><b>PICUS · Schema ER PostgreSQL · Database picus · V96</b></size>
 
 package "Catalogo" <<Rectangle>> {
-  entity catalogo_adiacenze <<Catalogo>>
-  entity catalogo_comuni <<Catalogo>>
-  entity catalogo_misure <<Catalogo>>
-  entity catalogo_offerte_opt <<Catalogo>>
+  entity catalogo_adiacenze <<Catalogo>> {
+    id [PK]
+  }
+  entity catalogo_comuni <<Catalogo>> {
+    codice [PK]
+  }
+  entity catalogo_misure <<Catalogo>> {
+    id [PK]
+  }
+  entity catalogo_offerte_opt <<Catalogo>> {
+    opt_id, misura_id [PK]
+  }
+  entity "utenze_profili_opt" as rif_catalogo_utenze_profili_opt <<Utenze>> {
+    account_id [PK]
+  }
+  catalogo_comuni ||..o{ catalogo_adiacenze
+  catalogo_comuni ||..o{ catalogo_adiacenze
+  catalogo_misure ||..o{ catalogo_offerte_opt
+  rif_catalogo_utenze_profili_opt ||..o{ catalogo_offerte_opt
+  entity catalogo_orari_settimanali <<Catalogo>> {
+    opt_id [PK]
+    misura_id [PK]
+    giorno [PK]
+    inizio [PK]
+    fine [PK]
+  }
+  catalogo_offerte_opt ||..o{ catalogo_orari_settimanali
 }
 
 package "Utenze" <<Rectangle>> {
-  entity utenze_account <<Utenze>>
-  entity utenze_foto_opt <<Utenze>>
-  entity utenze_inviti_importazione_opt <<Utenze>>
-  entity utenze_operatori_misure <<Utenze>>
-  entity utenze_profili_operatore <<Utenze>>
-  entity utenze_profili_opt <<Utenze>>
-  entity utenze_token_attivazione <<Utenze>>
-  entity utenze_token_recupero_password <<Utenze>>
+  entity utenze_accessi_persistenti <<Utenze>> {
+    id [PK]
+  }
+  entity utenze_account <<Utenze>> {
+    id [PK]
+  }
+  entity utenze_foto_opt <<Utenze>> {
+    account_id [PK]
+  }
+  entity utenze_inviti_importazione_opt <<Utenze>> {
+    account_id [PK]
+  }
+  entity utenze_operatori_comuni <<Utenze>> {
+    account_id, comune_codice [PK]
+  }
+  entity utenze_operatori_misure <<Utenze>> {
+    account_id, misura_id [PK]
+  }
+  entity utenze_passkey <<Utenze>> {
+    id [PK]
+  }
+  entity utenze_passkey_utente <<Utenze>> {
+    account_id [PK]
+  }
+  entity utenze_profili_operatore <<Utenze>> {
+    account_id [PK]
+  }
+  entity utenze_profili_opt <<Utenze>> {
+    account_id [PK]
+  }
+  entity utenze_token_attivazione <<Utenze>> {
+    id [PK]
+  }
+  entity utenze_token_notifiche <<Utenze>> {
+    dispositivo_id [PK]
+  }
+  entity utenze_token_recupero_password <<Utenze>> {
+    id [PK]
+  }
+  entity "catalogo_comuni" as rif_utenze_catalogo_comuni <<Catalogo>> {
+    codice [PK]
+  }
+  entity "catalogo_misure" as rif_utenze_catalogo_misure <<Catalogo>> {
+    id [PK]
+  }
+  utenze_account ||..o{ utenze_accessi_persistenti
+  utenze_account |o..o{ utenze_account
+  utenze_profili_opt ||..o| utenze_foto_opt
+  utenze_inviti_importazione_opt |o..|| utenze_account
+  rif_utenze_catalogo_comuni ||..o{ utenze_operatori_comuni
+  utenze_profili_operatore ||..o{ utenze_operatori_comuni
+  rif_utenze_catalogo_misure ||..o{ utenze_operatori_misure
+  utenze_profili_operatore ||..o{ utenze_operatori_misure
+  utenze_passkey }o..|| utenze_account
+  utenze_passkey_utente |o..|| utenze_account
+  rif_utenze_catalogo_comuni ||..o{ utenze_profili_operatore
+  utenze_account ||..o| utenze_profili_operatore
+  rif_utenze_catalogo_comuni ||..o{ utenze_profili_opt
+  utenze_account ||..o| utenze_profili_opt
+  utenze_token_attivazione }o..|| utenze_account
+  utenze_accessi_persistenti ||..o| utenze_token_notifiche
+  utenze_token_recupero_password }o..|| utenze_account
+  entity utenze_consensi <<Utenze>> {
+    id [PK]
+  }
+  utenze_account ||..o{ utenze_consensi
 }
 
 package "Richieste" <<Rectangle>> {
-  entity richieste <<Richieste>>
-  entity richieste_annullamenti_revoca <<Richieste>>
-  entity richieste_contatti_disponibilita <<Richieste>>
-  entity richieste_transizioni <<Richieste>>
+  entity richieste <<Richieste>> {
+    id [PK]
+  }
+  entity richieste_annullamenti_revoca <<Richieste>> {
+    erogatore_id [PK]
+  }
+  entity richieste_aperture_coda <<Richieste>> {
+    account_id [PK]
+  }
+  entity richieste_contatti_disponibilita <<Richieste>> {
+    id [PK]
+  }
+  entity richieste_impostazioni_privacy <<Richieste>> {
+    id [PK]
+  }
+  entity richieste_invii_rifiutati <<Richieste>> {
+    titolare_id, riferimento_invio [PK]
+  }
+  entity richieste_proposte <<Richieste>> {
+    id [PK]
+  }
+  entity richieste_transizioni <<Richieste>> {
+    id [PK]
+  }
+  entity "catalogo_comuni" as rif_richieste_catalogo_comuni <<Catalogo>> {
+    codice [PK]
+  }
+  entity "catalogo_misure" as rif_richieste_catalogo_misure <<Catalogo>> {
+    id [PK]
+  }
+  entity "utenze_account" as rif_richieste_utenze_account <<Utenze>> {
+    id [PK]
+  }
+  entity "utenze_profili_opt" as rif_richieste_utenze_profili_opt <<Utenze>> {
+    account_id [PK]
+  }
+  rif_richieste_catalogo_comuni ||..o{ richieste
+  rif_richieste_catalogo_misure ||..o{ richieste
+  rif_richieste_utenze_account |o..o{ richieste
+  rif_richieste_utenze_profili_opt ||..o{ richieste
+  rif_richieste_utenze_account ||..o| richieste_aperture_coda
+  richieste ||..o{ richieste_contatti_disponibilita
+  richieste_contatti_disponibilita }o..|| rif_richieste_utenze_account
+  rif_richieste_utenze_account |o..o{ richieste_impostazioni_privacy
+  rif_richieste_utenze_profili_opt ||..o{ richieste_invii_rifiutati
+  richieste ||..o{ richieste_proposte
+  richieste_proposte }o..o| rif_richieste_utenze_account
+  richieste_proposte }o..|| rif_richieste_utenze_account
+  richieste ||..o{ richieste_transizioni
+  richieste_transizioni }o..o| rif_richieste_utenze_account
 }
 
 package "Comunicazioni" <<Rectangle>> {
-  entity comunicazioni <<Comunicazioni>>
-  entity comunicazioni_allegati <<Comunicazioni>>
-  entity comunicazioni_avvisi_operativi <<Comunicazioni>>
-  entity comunicazioni_destinatari <<Comunicazioni>>
+  entity comunicazioni <<Comunicazioni>> {
+    id [PK]
+  }
+  entity comunicazioni_allegati <<Comunicazioni>> {
+    id [PK]
+  }
+  entity comunicazioni_avvisi_email <<Comunicazioni>> {
+    comunicazione_id, destinatario_id [PK]
+  }
+  entity comunicazioni_avvisi_operativi <<Comunicazioni>> {
+    id [PK]
+  }
+  entity comunicazioni_destinatari <<Comunicazioni>> {
+    comunicazione_id, destinatario_id [PK]
+  }
+  entity comunicazioni_impostazione_lettura <<Comunicazioni>> {
+    id [PK]
+  }
+  entity "utenze_account" as rif_comunicazioni_utenze_account <<Utenze>> {
+    id [PK]
+  }
+  entity "richieste" as rif_comunicazioni_richieste <<Richieste>> {
+    id [PK]
+  }
+  entity "richieste_contatti_disponibilita" as rif_comunicazioni_richieste_contatti_disponibilita <<Richieste>> {
+    id [PK]
+  }
+  rif_comunicazioni_utenze_account ||..o{ comunicazioni
+  comunicazioni ||..o{ comunicazioni_allegati
+  comunicazioni_destinatari ||..o| comunicazioni_avvisi_email
+  comunicazioni |o..o{ comunicazioni_avvisi_operativi
+  rif_comunicazioni_richieste |o..o{ comunicazioni_avvisi_operativi
+  rif_comunicazioni_richieste_contatti_disponibilita |o..o{ comunicazioni_avvisi_operativi
+  rif_comunicazioni_utenze_account ||..o{ comunicazioni_avvisi_operativi
+  comunicazioni ||..o{ comunicazioni_destinatari
+  rif_comunicazioni_utenze_account ||..o{ comunicazioni_destinatari
+  comunicazioni_impostazione_lettura }o..o| rif_comunicazioni_utenze_account
 }
 
-package "Monitoraggio" <<Rectangle>> {
-  entity monitoraggio_elenco_figure <<Monitoraggio>>
-  entity monitoraggio_figure <<Monitoraggio>>
-  entity monitoraggio_finestre_rettifica <<Monitoraggio>>
-  entity monitoraggio_schede <<Monitoraggio>>
-  entity monitoraggio_schede_figure <<Monitoraggio>>
+package "Monitoraggio locale" <<Rectangle>> {
+  entity monitoraggio_elenco_figure <<Monitoraggio>> {
+    id [PK]
+  }
+  entity monitoraggio_figure <<Monitoraggio>> {
+    id [PK]
+  }
+  entity monitoraggio_finestre_rettifica <<Monitoraggio>> {
+    tipo [PK]
+  }
+  entity monitoraggio_schede <<Monitoraggio>> {
+    id [PK]
+  }
+  entity monitoraggio_schede_figure <<Monitoraggio>> {
+    scheda_id, figura_id [PK]
+  }
+  entity "utenze_account" as rif_monitoraggio_utenze_account <<Utenze>> {
+    id [PK]
+  }
+  rif_monitoraggio_utenze_account ||..o{ monitoraggio_schede
+  monitoraggio_schede ||..o{ monitoraggio_schede_figure
+  monitoraggio_figure ||..o{ monitoraggio_schede_figure
 }
 
-catalogo_comuni ||..o{ catalogo_adiacenze : comune_a
-catalogo_comuni ||..o{ catalogo_adiacenze : comune_b
-catalogo_misure ||..o{ catalogo_offerte_opt : misura_id
-utenze_profili_opt ||..o{ catalogo_offerte_opt : opt_id
-utenze_account ||..o{ comunicazioni : mittente_id
-comunicazioni ||..o{ comunicazioni_allegati : comunicazione_id
-richieste ||..o{ comunicazioni_avvisi_operativi : richiesta_id
-richieste_contatti_disponibilita |o..o{ comunicazioni_avvisi_operativi : contatto_id, richiesta_id, destinatario_id
-utenze_account ||..o{ comunicazioni_avvisi_operativi : destinatario_id
-comunicazioni ||..o{ comunicazioni_destinatari : comunicazione_id
-utenze_account ||..o{ comunicazioni_destinatari : destinatario_id
-utenze_account ||..o{ monitoraggio_schede : autore_id
-monitoraggio_schede ||..o{ monitoraggio_schede_figure : scheda_id
-monitoraggio_figure ||..o{ monitoraggio_schede_figure : figura_id
-catalogo_comuni ||..o{ richieste : comune_codice
-catalogo_misure ||..o{ richieste : misura_id
-utenze_account |o..o{ richieste : erogatore_id
-utenze_profili_opt ||..o{ richieste : titolare_id
-richieste ||..o{ richieste_contatti_disponibilita : richiesta_id
-utenze_account ||..o{ richieste_contatti_disponibilita : erogatore_id
-richieste ||..o{ richieste_transizioni : richiesta_id
-utenze_account |o..o{ richieste_transizioni : attore_id
-utenze_profili_opt ||..o| utenze_foto_opt : account_id
-utenze_account ||..o| utenze_inviti_importazione_opt : account_id
-catalogo_misure ||..o{ utenze_operatori_misure : misura_id
-utenze_profili_operatore ||..o{ utenze_operatori_misure : account_id
-catalogo_comuni ||..o{ utenze_profili_operatore : comune_codice
-utenze_account ||..o| utenze_profili_operatore : account_id
-catalogo_comuni ||..o{ utenze_profili_opt : comune_codice
-utenze_account ||..o| utenze_profili_opt : account_id
-utenze_account ||..o{ utenze_token_attivazione : account_id
-utenze_account ||..o{ utenze_token_recupero_password : account_id
+package "Assistenti AI" <<Rectangle>> {
+  entity agenti_azioni <<Agenti>> {
+    id [PK]
+  }
+  entity agenti_chiavi <<Agenti>> {
+    id [PK]
+  }
+  entity agenti_client_ammessi <<Agenti>> {
+    host [PK]
+  }
+  entity agenti_collegamenti <<Agenti>> {
+    id [PK]
+  }
+  entity agenti_impostazioni <<Agenti>> {
+    id [PK]
+  }
+  entity agenti_ruoli <<Agenti>> {
+    ruolo [PK]
+  }
+  entity agenti_tentativi <<Agenti>> {
+    id [PK]
+  }
+  entity "utenze_account" as rif_agenti_utenze_account <<Utenze>> {
+    id [PK]
+  }
+  agenti_collegamenti ||..o{ agenti_azioni
+  rif_agenti_utenze_account ||..o{ agenti_azioni
+  rif_agenti_utenze_account |o..o{ agenti_client_ammessi
+  rif_agenti_utenze_account ||..o{ agenti_collegamenti
+  rif_agenti_utenze_account |o..o{ agenti_impostazioni
+  rif_agenti_utenze_account |o..o{ agenti_ruoli
+  rif_agenti_utenze_account ||..o{ agenti_tentativi
+}
+
+package "Registro" <<Rectangle>> {
+  entity registro_operazioni <<Registro>> {
+    id [PK]
+  }
+}
+
+package "Eventi" <<Rectangle>> {
+  entity outbox_eventi <<Eventi>> {
+    id [PK]
+  }
+  entity rendicontazione_messaggi_ricevuti <<Eventi>> {
+    id [PK]
+  }
+}
+
+' I collegamenti invisibili allineano i riquadri senza aggiungere relazioni.
+registro_operazioni -[hidden]-> outbox_eventi
+outbox_eventi -[hidden]-> rif_monitoraggio_utenze_account
+
+monitoraggio_schede -[hidden]-> catalogo_comuni
+agenti_chiavi -[hidden]-> rif_agenti_utenze_account
+caption Le tabelle di altri moduli sono ripetute con il colore del proprietario.
 @enduml

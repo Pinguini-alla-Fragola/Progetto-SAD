@@ -27,7 +27,7 @@ begin
     end if;
     -- Solo ASCII: così minuscole e lunghezza coincidono con FormatoEmail.chiave dell'applicazione.
     if v_digitato ~ '[^\x01-\x7F]' then
-        raise exception 'Il nuovo indirizzo contiene caratteri non ASCII: lo script accetta solo indirizzi ASCII (docs/aggiornamento-database.md).';
+        raise exception 'Il nuovo indirizzo contiene caratteri non ASCII: lo script accetta solo indirizzi ASCII (docs/altro/aggiornamento-database.md).';
     end if;
     v_email := lower(v_digitato);
     -- Stessa forma di base di FormatoEmail.haFormatoBase, che recupero password e reinvio del link richiedono:

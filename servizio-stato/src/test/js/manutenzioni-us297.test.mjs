@@ -1,6 +1,6 @@
 /**
  * #297 / #309 · Pagina pubblica delle manutenzioni (CA-01, CA-02), task #309. La pagina viene disegnata da stato.js
- * a partire da uno stato.json sintetico nella forma di docs/pagina-stato-servizi.md; le verifiche riguardano solo il
+ * a partire da uno stato.json sintetico nella forma di docs/altro/pagina-stato-servizi.md; le verifiche riguardano solo il
  * markup prodotto: servizi interessati con il nome pubblico, motivo, finestra con data, ora e fuso orario, stato della
  * manutenzione, «In manutenzione» sui componenti interessati durante l'intervento e, dopo la chiusura, l'intervento
  * nello storico. Orari attesi in ora italiana (dicembre: UTC+1).

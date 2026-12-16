@@ -35,7 +35,7 @@ import it.unina.picus.stato.web.ComponenteFinto.Comportamento;
  * #295, CA-1, CA-2 e CA-3 sulla risposta pubblica {@code /stato/stato.json}. Tabella di decisione: per ogni
  * combinazione di comportamenti dei tre servizi simulati (PICUS, Rendicontazione, oscuratore RizzoPII) si attende uno
  * stato del riepilogo e uno stato per ciascun componente. Le regole attese sono quelle di
- * {@code docs/pagina-stato-servizi.md}: 2xx operativo, 429 o risposta di almeno due secondi degradato, altro codice o
+ * {@code docs/altro/pagina-stato-servizi.md}: 2xx operativo, 429 o risposta di almeno due secondi degradato, altro codice o
  * connessione rifiutata non disponibile; guasto di PICUS (essenziale) interruzione, guasto di un servizio accessorio
  * guasto parziale. Ogni caso avvia un'istanza propria del servizio e legge il primo ciclo di rilevazione.
  */

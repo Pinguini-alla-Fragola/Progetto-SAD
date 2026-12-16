@@ -1,4 +1,4 @@
-# QS-01C Revoca di un account con sessione già aperta
+# QS-01C Revoca di un account con sessione attiva
 
 **Attributo di qualità** · Sicurezza
 

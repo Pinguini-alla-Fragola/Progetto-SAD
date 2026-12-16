@@ -68,7 +68,7 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
  * Banco); collauda #363-#366.
  *
  * <h2>Fonti</h2>
- * <p>Gli esiti attesi vengono da {@code docs/requirements/regole-funzionali.md}, sezione «Comunicazioni e
+ * <p>Gli esiti attesi vengono da {@code docs/altro/regole-funzionali.md}, sezione «Comunicazioni e
  * monitoraggio», e dai criteri C1-C4 del task. Da {@code src/main} si leggono solo rotte, nomi dei campi e formati:
  * {@code /api/monitoraggio/schede} (modulo, invio, {@code mie}, dettaglio, rettifica, Excel),
  * {@code /api/monitoraggio/trimestri} (anni, quadro, invii, totali.xlsx, schede.zip),

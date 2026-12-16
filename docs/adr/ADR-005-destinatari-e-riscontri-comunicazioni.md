@@ -1,17 +1,19 @@
-# ADR-005: Salvare i destinatari quando parte una comunicazione
+# ADR-005 · Gestione dei destinatari e delle conferme di lettura
 
-- **Stato** Proposta
+- **Stato** Accettato
 - **Data di registrazione** 2026-12-03
 - **Riferimenti** [#55](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/55) · [#143](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/143) · [#144](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/144)
 
 ## Problema
 
-Il Banco deve poter sapere chi ha ricevuto un avviso e chi deve ancora confermarlo, anche se nel frattempo cambia la composizione del gruppo.
+I destinatari di una comunicazione possono cambiare nel tempo. Il Banco deve poter ricostruire a chi è stato inviato un messaggio e chi ne ha confermato la lettura.
 
 ## Decisione
 
-PICUS salva la comunicazione con l’elenco degli account destinatari al momento dell’invio. Per ciascun account conserva data e ora della prima conferma di lettura: per impostazione quando l’account apre la comunicazione o, se il Banco sceglie la conferma esplicita, con il pulsante «Confermo la lettura». Conserva anche come è arrivata ogni conferma, secondo il gesto del destinatario: la pagina aperta conferma solo se il Banco chiede ancora la conferma all’apertura quando la conferma viene registrata, altrimenti il riscontro resta da dare e la pagina mostra il pulsante; il pulsante premuto vale con entrambe le scelte e resta una conferma con il pulsante. Un cambio di scelta successivo non cambia le conferme già date.
+PICUS salva l’elenco dei destinatari al momento dell’invio della comunicazione.
+
+Il Banco può scegliere se registrare la conferma all’apertura del messaggio oppure richiedere una conferma esplicita tramite un pulsante.
 
 ## Conseguenze
 
-Il Banco può ricostruire l’invio originale e individuare chi sollecitare.
+Le modifiche successive agli account o alle impostazioni lasciano invariati i destinatari e le conferme già registrate. Il Banco può consultare lo storico delle comunicazioni e dei riscontri.

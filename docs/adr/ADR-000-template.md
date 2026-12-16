@@ -1,4 +1,4 @@
-# ADR-000: Titolo della decisione
+# ADR-000 · Titolo della decisione
 
 - **Stato** Proposta
 - **Data** AAAA-MM-GG
@@ -7,12 +7,12 @@
 
 ## Problema
 
-Il problema da risolvere, i vincoli e gli scenari di qualità coinvolti.
+Chi incontra il problema? In quale situazione? Indicare i vincoli e gli scenari di qualità coinvolti.
 
 ## Decisione
 
-La scelta fatta e il motivo, con le alternative scartate.
+Descrivere la scelta in una frase. Spiegare perché risolve il problema e quali alternative sono state valutate.
 
 ## Conseguenze
 
-Gli effetti positivi e negativi, i rischi e il lavoro che resta da fare.
+Indicare che cosa cambia per utenti e sviluppatori, quali rischi restano e come verificare il risultato. Collegare eventuali decisioni successive.

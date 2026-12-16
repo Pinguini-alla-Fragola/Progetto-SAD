@@ -29,10 +29,15 @@ neppure su un volume preparato da una versione precedente dello script: in quel
 caso il primo avvio registra la fixture e conserva i valori scelti durante le prove,
 anche se nel frattempo il Banco ha cambiato il codice di `M01` o `M04`.
 
-Quando compare **Demo pronta**, apri <http://localhost:8080>. Premi Invio nel
-terminale del launcher a fine prova. Il comando arresta i servizi del progetto,
-inclusi Mailpit e il servizio di oscuramento, e conserva i volumi. Lo stesso vale
-per la modalità **Esercizio**.
+Quando compare **Demo pronta**, apri <http://localhost:8080>. Il launcher
+avvia anche il [monitor dei servizi](../altro/pagina-stato-servizi.md) e attende la
+prima rilevazione. Puoi consultarla dal collegamento nella pagina di accesso
+o su <http://localhost:8090/stato/>. Se un servizio accessorio è
+indisponibile, il monitor segnala il problema e la demo resta accessibile.
+
+Premi Invio nel terminale del launcher a fine prova. Il comando arresta i
+servizi del progetto, inclusi il monitor, Mailpit e il servizio di oscuramento,
+e conserva i volumi. Lo stesso vale per la modalità **Esercizio**.
 
 Per avviare la demo in background con la modalità esplicita, usa
 `python scripts/demo_coordinamento.py --demo --detach`. Senza terminale,
@@ -41,11 +46,11 @@ se ometti la modalità e le opzioni della demo. Per arrestare la demo in
 background:
 
 ```console
-docker compose -f docker-compose.yml -f docker-compose.demo.yml -f docker-compose.mailpit.yml --profile "*" -p picus-demo-coordinamento down --timeout 45
+docker compose -f docker-compose.yml -f docker-compose.demo.yml -f docker-compose.mailpit.yml -f docker-compose.stato.yml --profile "*" -p picus-demo-coordinamento down --timeout 45
 ```
 
 Per arrestare lo stack di esercizio usa
-`docker compose -f docker-compose.yml --profile "*" down --timeout 45`.
+`docker compose -f docker-compose.yml -f docker-compose.stato.yml --profile "*" down --timeout 45`.
 
 ### Provare le email con Mailpit
 
@@ -64,7 +69,7 @@ delle opzioni è disponibile con `--help`. Se il comando Python sul tuo
 sistema è `python3`, usalo al posto di `python`.
 
 I servizi opzionali definiti da `COMPOSE_PROFILES` in `.env` si avviano anche
-con Mailpit. Vedi la [guida al trattamento dei dati](../esercizio-e-privacy.md#oscuramento-dei-dati-personali-nelle-descrizioni)
+con Mailpit. Vedi la [guida al trattamento dei dati](../altro/esercizio-e-privacy.md#oscuramento-dei-dati-personali-nelle-descrizioni)
 per configurare l’oscuramento delle descrizioni.
 
 ### Simulare un anno di utilizzo
@@ -164,13 +169,13 @@ Rendicontazione e conserva i dati. Su un volume creato prima del servizio crea
 anche il suo ruolo e il suo database, quindi non serve nessun passo a mano.
 Usa una password su una sola riga. `docker compose restart` riavvia i
 container con le variabili già caricate. La
-[rotazione in esercizio](../esercizio-e-privacy.md#password-di-postgresql-in-esercizio) è manuale.
+[rotazione in esercizio](../altro/esercizio-e-privacy.md#password-di-postgresql-in-esercizio) è manuale.
 
 Se Flyway segnala una differenza nel checksum di una migrazione, il volume
 contiene una versione diversa di quel file. Per riusare i dati, fai una
 copia del volume e confronta la migrazione applicata con quella del ramo
 prima di riallineare lo schema. Vedi la
-[guida all’aggiornamento del database](../aggiornamento-database.md).
+[guida all’aggiornamento del database](../altro/aggiornamento-database.md).
 
 ## Riprodurre il percorso
 

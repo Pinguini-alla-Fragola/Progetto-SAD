@@ -19,7 +19,7 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
 /**
- * Reverse proxy di un solo host, con la regola di {@code docs/pagina-stato-servizi.md}: {@code /stato} e
+ * Reverse proxy di un solo host, con la regola di {@code docs/altro/pagina-stato-servizi.md}: {@code /stato} e
  * {@code /stato/...} vanno al servizio di stato, tutto il resto a PICUS. Serve a seguire su HTTP vero il link
  * predefinito {@code /stato/} della pagina di accesso, che senza proxy resterebbe su PICUS. Solo GET, senza cookie.
  */

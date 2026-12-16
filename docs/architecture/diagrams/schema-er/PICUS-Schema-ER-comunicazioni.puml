@@ -1,9 +1,9 @@
 @startuml
-' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V34.
+' Schema PostgreSQL risultante dalle migrazioni Flyway fino a V96.
 skinparam linetype ortho
 skinparam roundCorner 0
-skinparam nodesep 70
-skinparam ranksep 60
+skinparam nodesep 88
+skinparam ranksep 95
 skinparam shadowing false
 skinparam dpi 140
 skinparam defaultFontName Arial
@@ -15,23 +15,19 @@ skinparam ArrowColor #465D71
 skinparam class {
   BorderColor #60768A
   BackgroundColor #F6FAFD
-  BackgroundColor<<Catalogo>> #EAF3FC
-  BorderColor<<Catalogo>> #5F85AB
   BackgroundColor<<Utenze>> #EAF5F0
   BorderColor<<Utenze>> #508873
   BackgroundColor<<Richieste>> #FFF2E3
   BorderColor<<Richieste>> #B07848
   BackgroundColor<<Comunicazioni>> #F4EEFA
   BorderColor<<Comunicazioni>> #7E63A3
-  BackgroundColor<<Monitoraggio>> #FBF6E1
-  BorderColor<<Monitoraggio>> #9A8240
 }
 
 hide circle
 hide stereotype
 hide empty members
 
-title <size:20><b>PICUS · Schema ER · Comunicazioni</b></size>
+title <size:20><b>PICUS · Schema ER · Comunicazioni · V96</b></size>
 
 entity comunicazioni <<Comunicazioni>> {
   id : uuid [PK]
@@ -42,6 +38,7 @@ entity comunicazioni <<Comunicazioni>> {
   tipo_destinatari : varchar(30)
   inviata_il : timestamptz
   genere : varchar(20)
+  formato_testo : varchar(10)
 }
 
 entity comunicazioni_allegati <<Comunicazioni>> {
@@ -54,16 +51,50 @@ entity comunicazioni_allegati <<Comunicazioni>> {
   contenuto : bytea
 }
 
+entity comunicazioni_avvisi_email <<Comunicazioni>> {
+  comunicazione_id : uuid [PK, FK]
+  destinatario_id : uuid [PK, FK]
+  --
+  stato : varchar(30)
+  tentativi : int
+  disponibile_dal : timestamptz [facoltativo]
+  prenotazione_id : uuid [facoltativo]
+  aggiornato_il : timestamptz
+  motivo : varchar(20)
+  codice_link : varchar(64) [UK]
+  prima_consegna_il : timestamptz [facoltativo]
+  primo_clic_il : timestamptz [facoltativo]
+  link_consegnato : boolean
+}
+
 entity comunicazioni_avvisi_operativi <<Comunicazioni>> {
   id : uuid [PK]
   --
-  richiesta_id : uuid [FK]
+  richiesta_id : uuid [FK, facoltativo]
   contatto_id : uuid [FK, facoltativo]
   destinatario_id : uuid [FK]
   tipo : varchar(40)
   registrato_il : timestamptz
   nome_misura : varchar(255) [facoltativo]
   comune_codice : varchar(50) [facoltativo]
+  letta_il : timestamptz [facoltativo]
+  comunicazione_id : uuid [FK, facoltativo]
+  anno : smallint [facoltativo]
+  trimestre : smallint [facoltativo]
+  tipo_destinatario : varchar(10) [facoltativo]
+  inviata_il : timestamptz [facoltativo]
+  titolare_id : uuid [facoltativo]
+  appuntamento_il : timestamptz [facoltativo]
+  da_inviare : boolean
+  progressivo : int
+  azione_id : uuid [facoltativo]
+  azione_tipo : varchar(40) [facoltativo]
+  azione_etichetta : varchar(80) [facoltativo]
+  azione_completa : boolean [facoltativo]
+  azione_riepilogo : varchar(300) [facoltativo]
+  azione_assistente : varchar(120) [facoltativo]
+  azione_scade_il : timestamptz [facoltativo]
+  azione_esito : varchar(20) [facoltativo]
 }
 
 entity comunicazioni_destinatari <<Comunicazioni>> {
@@ -71,6 +102,16 @@ entity comunicazioni_destinatari <<Comunicazioni>> {
   destinatario_id : uuid [PK, FK]
   --
   confermata_il : timestamptz [facoltativo]
+  confermata_all_apertura : boolean
+}
+
+entity comunicazioni_impostazione_lettura <<Comunicazioni>> {
+  id : smallint [PK]
+  --
+  conferma_all_apertura : boolean
+  versione_record : bigint
+  aggiornata_il : timestamptz [facoltativo]
+  aggiornata_da : uuid [FK, facoltativo]
 }
 
 entity richieste <<Richieste>>
@@ -79,11 +120,15 @@ entity richieste_contatti_disponibilita <<Richieste>>
 
 entity utenze_account <<Utenze>>
 
-utenze_account ||..o{ comunicazioni : mittente_id
-comunicazioni ||..o{ comunicazioni_allegati : comunicazione_id
-richieste ||..o{ comunicazioni_avvisi_operativi : richiesta_id
-richieste_contatti_disponibilita |o..o{ comunicazioni_avvisi_operativi : contatto_id, richiesta_id, destinatario_id
-utenze_account ||..o{ comunicazioni_avvisi_operativi : destinatario_id
-comunicazioni ||..o{ comunicazioni_destinatari : comunicazione_id
-utenze_account ||..o{ comunicazioni_destinatari : destinatario_id
+utenze_account ||..o{ comunicazioni : <back:white>mittente_id</back>
+comunicazioni ||..o{ comunicazioni_allegati : <back:white>comunicazione_id</back>
+comunicazioni_destinatari ||..o| comunicazioni_avvisi_email : <back:white>comunicazione_id, destinatario_id</back>
+comunicazioni |o..o{ comunicazioni_avvisi_operativi : <back:white>comunicazione_id</back>
+richieste |o..o{ comunicazioni_avvisi_operativi : <back:white>richiesta_id</back>
+richieste_contatti_disponibilita |o..o{ comunicazioni_avvisi_operativi : <back:white>contatto_id, richiesta_id, destinatario_id</back>
+utenze_account ||..o{ comunicazioni_avvisi_operativi : <back:white>destinatario_id</back>
+comunicazioni ||..o{ comunicazioni_destinatari : <back:white>comunicazione_id</back>
+utenze_account ||..o{ comunicazioni_destinatari : <back:white>destinatario_id</back>
+utenze_account |o..o{ comunicazioni_impostazione_lettura : <back:white>aggiornata_da</back>
+
 @enduml

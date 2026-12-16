@@ -64,7 +64,7 @@ import tools.jackson.databind.json.JsonMapper;
  * Le azioni preparate dagli assistenti, dalla chiamata dello strumento alla conferma nella pagina di PICUS: l'azione
  * non parte senza la conferma dell'account che l'ha chiesta, parte una volta sola, entro dieci minuti, con l'assistente
  * ancora collegato e il ruolo acceso, e lascia la riga nel registro. Luoghi e preferenze li scrive l'utente in PICUS e
- * non tornano mai all'assistente (QS-16).
+ * non tornano mai all'assistente (QS-8B).
  *
  * I test di collaudo della #611 aggiungono il percorso completo della OPT, le conferme simultanee della stessa azione
  * da due sessioni dello stesso account e il caso in cui la richiesta cambia in PICUS tra la preparazione e la
@@ -72,7 +72,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @IntegrazionePostgresql
 @Tag("task-611")
-@DisplayName("Assistenti AI: azioni preparate dall'assistente e confermate in PICUS (QS-16)")
+@DisplayName("Assistenti AI: azioni preparate dall'assistente e confermate in PICUS (QS-8B)")
 class AzioniAssistentiPostgresTest {
 
     private static final String DOMINIO = "assistente.example";

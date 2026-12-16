@@ -1,6 +1,8 @@
 ---
 title: "PICUS - Flusso dell'architettura MVC"
 config:
+  layout: elk
+  look: classic
   theme: base
   themeVariables:
     fontFamily: "Arial"
@@ -9,58 +11,60 @@ config:
     edgeLabelBackground: "#FFFFFF"
   flowchart:
     curve: linear
-    nodeSpacing: 22
+    nodeSpacing: 30
+    wrappingWidth: 330
+    subGraphTitleMargin: {top: 6, bottom: 18}
     rankSpacing: 34
 ---
 flowchart TB
     accTitle: PICUS - Flusso dell'architettura MVC
-    accDescr: Il browser invia una richiesta. Spring Security verifica l’accesso e il DispatcherServlet individua il controller. Il controller chiama il servizio Java del modulo pertinente, riceve il risultato e consegna a Spring MVC nome della vista e dati. La vista genera la pagina HTML. I moduli accedono ai dati tramite repository e adattatori.
+    accDescr: Il browser o l’app invia una richiesta. I filtri della webapp controllano l'accesso e registrano l’esito dei comandi tracciati. Il DispatcherServlet seleziona il controller oppure, per le chiamate MCP degli assistenti AI, il gestore ServerMcp del modulo Agenti, che esegue gli strumenti con i servizi dei moduli. I servizi locali applicano le regole del dominio. Quando è attivo l'inoltro, il gateway invia le API di monitoraggio alla Rendicontazione. I controller restituiscono pagine Thymeleaf, dati o file; ServerMcp restituisce il risultato JSON dello strumento.
 
-    BROWSER["<b>Browser</b><br/>OPT · Banco · Operatori"]
+    BROWSER["<b>Browser o app PICUS</b><br/>OPT · Banco · Operatori"]
+    ASSIST["<b>Assistente AI</b><br/>Client MCP esterno"]
 
-    subgraph PICUS["Applicazione web PICUS · Monolite modulare · Java 25 e Spring Boot"]
-        SEC["<b>Spring Security</b><br/>Riconosce la sessione dell’utente<br/>e verifica l’accesso alla funzione"]
-        DISPATCHER["<b>DispatcherServlet</b><br/>Abbina metodo HTTP e percorso<br/>al metodo del controller"]
-        CONTROLLER["<b>Controller MVC selezionato</b><br/>I controller sono organizzati per area<br/>Valida l’input e prepara i dati della pagina"]
+    subgraph PICUS["Webapp PICUS · Spring Boot#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;#nbsp;"]
+        SEC["<b>Filtri della webapp</b><br/>Spring Security · sessione, CSRF e ruolo<br/>token Bearer per /mcp<br/>Registro · esito dei comandi tracciati"]
+        DISPATCHER["<b>DispatcherServlet</b><br/>Seleziona il controller<br/>per metodo e percorso HTTP"]
+        CONTROLLER["<b>Controller MVC</b><br/>Valida i dati in ingresso"]
+        GATEWAY["<b>InoltroController</b><br/>Rendicontazione remota · M6<br/>inoltra /api/monitoraggio/** se attiva"]
+        MCP["<b>ServerMcp</b><br/>Agenti · M9 · gestore di /mcp<br/>Esegue gli strumenti richiesti"]
+        SEC -->|2. Accesso consentito| DISPATCHER
+        DISPATCHER -->|3. Percorso locale| CONTROLLER
+        DISPATCHER -->|3. Monitoraggio remoto| GATEWAY
+        DISPATCHER -->|3. Endpoint MCP| MCP
 
-        SEC -->|2. Se l’accesso è consentito| DISPATCHER
-        DISPATCHER -->|3. Inoltra al metodo selezionato| CONTROLLER
-
-        subgraph MODELLO["MODELLO · Servizi applicativi e regole di dominio"]
-            subgraph MODULI["Moduli del monolite"]
-                direction LR
-                M1["<b>M1 · Account, profili<br/>e autorizzazioni</b><br/>Attivazione e revoca"]
-                M2["<b>M2 · Catalogo misure<br/>e offerta territoriale</b><br/>Misure, comuni e offerta"]
-                M3["<b>M3 · Richieste e<br/>coordinamento appuntamenti</b><br/>Stati e assegnazioni"]
-                M4["<b>M4 · Comunicazioni<br/>e notifiche</b><br/>Invii, allegati e riscontri"]
-                M5["<b>M5 · Monitoraggio<br/>e schede trimestrali</b><br/>Conteggi e riepiloghi"]
-            end
-
-            MAIL["<b>Adattatore email</b><br/>Interno a M1"]
-            DATI["<b>Repository dei moduli</b><br/>Spring Data JPA · Hibernate"]
-            M1 -->|Chiede di inviare i link| MAIL
-            MODULI -->|Ogni modulo usa i suoi repository| DATI
+        subgraph MODELLO["MODELLO · Regole di dominio"]
+            MODULI["<b>Servizi applicativi dei moduli</b><br/>M1 Utenze · M2 Catalogo · M3 Richieste<br/>M4 Comunicazioni · M5 Monitoraggio<br/>M7 Registro · M8 Aggiornamenti · M9 Agenti"]
+            DATI["<b>Repository dei moduli</b><br/>Spring Data JPA e JDBC"]
+            MODULI -->|Accede ai dati| DATI
         end
 
-        subgraph VISTA["VISTA · Presentazione lato server"]
+        subgraph VISTA["VISTA · Pagine lato server"]
             RISOLUZIONE["<b>ViewResolver</b><br/>Associa il nome alla vista"]
-            TEMPLATE["<b>Template HTML</b><br/>Genera la pagina con i dati<br/>forniti dal controller"]
+            TEMPLATE["<b>Template Thymeleaf</b><br/>Genera la pagina HTML"]
             RISOLUZIONE -->|Vista risolta| TEMPLATE
         end
+        API["<b>Risposta API</b><br/>Dati JSON, file o flusso SSE"]
 
-        CONTROLLER -->|4. Invoca il servizio del modulo| MODELLO
-        MODELLO -->|5. Restituisce il risultato| CONTROLLER
-        CONTROLLER -->|"6. Restituisce a Spring MVC<br/>nome della vista e dati da mostrare"| VISTA
+        CONTROLLER <-->|"4. Servizio"| MODELLO
+        CONTROLLER -->|"5. Nome della vista e dati"| VISTA
+        CONTROLLER -->|"5. Risposta diretta"| API
+        MCP <-->|"4. Strumenti"| MODELLO
     end
 
-    POSTA["<b>Servizio email</b><br/>Fornitore e protocollo da definire"]
-    PG[("<b>PostgreSQL</b><br/>Unico database per tutti i moduli<br/>File e metadati degli allegati")]
-    RISPOSTA["<b>Pagina nel browser</b><br/>L’utente vede il risultato"]
+    REM["<b>picus-rendicontazione</b><br/>Schede trimestrali ed export"]
+    PG[("<b>PostgreSQL</b><br/>Database picus")]
+    RISPOSTA["<b>Browser, app o assistente AI</b><br/>Pagina, dati, download<br/>o risultato dello strumento"]
 
-    BROWSER -->|"1. Invia una richiesta HTTPS<br/>Metodo HTTP e percorso"| PICUS
-    MAIL -.->|"Link di attivazione<br/>e recupero"| POSTA
-    DATI -->|Legge e scrive via pgJDBC| PG
-    TEMPLATE -->|7. Pagina HTML via HTTPS| RISPOSTA
+    BROWSER -->|"1. Richiesta HTTPS"| SEC
+    ASSIST -->|"1. Chiamata MCP · HTTPS"| SEC
+    DATI -->|JDBC| PG
+    GATEWAY <-->|"4. HTTP"| REM
+    GATEWAY -->|"5. Risposta remota"| RISPOSTA
+    TEMPLATE -->|6. HTML| RISPOSTA
+    API -->|6. Dati o file| RISPOSTA
+    MCP -->|"5. Risultato JSON"| RISPOSTA
 
     classDef browser fill:#F1F5F9,stroke:#94A3B8,color:#142B46,stroke-width:1.4px
     classDef web fill:#E9F2FC,stroke:#5480B0,color:#143C65,stroke-width:1.5px
@@ -68,13 +72,12 @@ flowchart TB
     classDef vista fill:#F2EEFC,stroke:#8069AE,color:#423069,stroke-width:1.5px
     classDef dati fill:#E9F7F5,stroke:#3D867D,color:#153D38,stroke-width:1.4px
     classDef esterno fill:#FFF8EA,stroke:#946728,color:#563C17,stroke-width:1.4px,stroke-dasharray:5 4
-    class BROWSER,RISPOSTA browser
-    class SEC,DISPATCHER,CONTROLLER web
-    class M1,M2,M3,M4,M5,MAIL,DATI modello
-    class RISOLUZIONE,TEMPLATE vista
+    class BROWSER,ASSIST,RISPOSTA browser
+    class SEC,DISPATCHER,CONTROLLER,GATEWAY,MCP web
+    class MODULI,DATI modello
+    class RISOLUZIONE,TEMPLATE,API vista
     class PG dati
-    class POSTA esterno
+    class REM esterno
     style PICUS fill:#F7FAFE,stroke:#7C9BB9,stroke-width:1.4px,color:#183957
     style MODELLO fill:#F3F9F5,stroke:#91B6A5,stroke-width:1.4px,color:#1A4A3C
-    style MODULI fill:#FFFFFF,stroke:#B7CEC3,stroke-width:1.1px,color:#1A4A3C
     style VISTA fill:#FBF9FF,stroke:#BFB0D9,stroke-width:1.4px,color:#423069

@@ -34,7 +34,7 @@ import it.unina.picus.utenze.interno.dominio.FormatoEmail;
  * Aggiornamento a V43 di un database già in uso: con due account che hanno lo stesso indirizzo scritto con
  * maiuscole diverse la migrazione si ferma senza toccare gli account, il controllo preliminare
  * {@code scripts/db/preflight-utenze.sql} li individua con i loro riferimenti, e dopo il cambio di indirizzo con
- * {@code scripts/db/cambia-email-account.sql}, descritto in {@code docs/aggiornamento-database.md}, l'aggiornamento
+ * {@code scripts/db/cambia-email-account.sql}, descritto in {@code docs/altro/aggiornamento-database.md}, l'aggiornamento
  * riesce.
  *
  * <p>Ogni test parte da una copia nuova di un database già portato a V42 con le stesse location di
