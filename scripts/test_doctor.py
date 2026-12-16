@@ -130,6 +130,15 @@ class ControlliEsercizio(unittest.TestCase):
     def test_la_demo_non_controlla_le_variabili_di_esercizio(self):
         self.assertEqual(self.esiti(demo=True), {})
 
+    def test_in_demo_la_password_delle_impostazioni_si_controlla_solo_se_impostata(self):
+        nome = "PICUS_IMPOSTAZIONI_PASSWORD"
+        for valore in (None, ""):
+            self.assertEqual(self.esiti(demo=True, **{nome: valore}), {})
+        for valore, valido in (("x" * 11, False), (" " * 12, False), ("x" * 12, True),
+                               ("è" * 36, True), ("è" * 37, False)):
+            with self.subTest(valore=valore):
+                self.assertEqual(self.esiti(demo=True, **{nome: valore}), {nome: valido})
+
     def test_in_demo_la_chiave_puo_mancare_ma_non_essere_corta(self):
         nome = "PICUS_AGENTI_CHIAVE_PSEUDONIMI"
         for valore in (None, "", "  "):
