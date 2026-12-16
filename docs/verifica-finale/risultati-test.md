@@ -66,6 +66,21 @@ I sei casi di integrazione esclusi dal denominatore della webapp sono i seguenti
 
 Il [test del registro](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/87a3a481fa452ff97599b0fa0d29822a19039b58/src/test/java/it/unina/picus/registro/interno/dominio/VoceRegistroTest.java) precedentemente associato alla [#676](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/676) è incluso fra i casi eseguiti. La relativa classe conta 60 invocazioni superate.
 
-I [collaudi aggiuntivi degli scenari P1](scenari-qualita.md) hanno rilevato tre scostamenti dal catalogo su QS-01A, QS-02B e QS-8C. La [prova locale degli assistenti](qs-17.md) ha superato 56 casi su 57, con un confronto fallito sui messaggi di errore. Questi controlli sono esterni ai 5.471 della CI Java. Il [verbale della campagna su smartphone](qs-04.md) riporta i risultati del gruppo con ruoli simulati.
+### Verifiche sulla correzione degli scenari prioritari
+
+Sul [commit af531d1 della PR #733](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/commit/af531d126ce364dd7e85202e4d657174d3a9d6ba) la selezione locale Maven con Java 25 ha superato **701 test su 701 in 18 classi**, senza errori o casi saltati. I test su PostgreSQL hanno usato Testcontainers. I [test JavaScript della disponibilità](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/af531d126ce364dd7e85202e4d657174d3a9d6ba/src/test/js/disponibilita.test.mjs) hanno superato 21 casi su 21 con Node. Lo script k6 aggiornato ha superato il controllo sintattico. Non è stata eseguita una prova di carico.
+
+- [QS-01A](qs-01a.md) e [QS-02B](qs-02b.md) sono stati ripetuti anche via HTTP su un’installazione Docker isolata della correzione.
+- [QS-8C](qs-17.md) è passato da 56/57 a 57/57 nel collaudo aggiuntivo. La ripetizione mirata sui quattro controlli principali ha dato 4/4.
+- I tre risultati di [usabilità su smartphone](qs-04.md) provengono dalla campagna del gruppo con ruoli simulati.
+
+Le selezioni locali si sovrappongono alla suite di progetto. I 5.471 controlli e i valori di copertura riportati sopra si riferiscono alla CI su 87a3a48. La [CI della correzione](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49772365922) è una rilevazione distinta.
+
+Per ripetere la selezione Java con il Maven Wrapper, dalla radice di af531d1 eseguire il comando seguente con Docker attivo.
+
+```powershell
+.\mvnw.cmd clean test '-Dtest=ContattiDisponibilitaAccessiTest,ServizioInvioRichiesteTest,RichiesteControllerTest,ConfermaAccordoORifiutoIntegrazioneTest,ConteggioPersoneNucleoIntegrazioneTest,AnnullamentoRichiestaIntegrazioneTest,ConsultazioneInBloccoTest,CoordinamentoRichiesteControllerTest,RispostaDisponibilitaIntegrazioneTest,StrumentiAssistentiTest,StrumentiLetturaPostgresTest,CollegamentoAssistentiPostgresTest,Architettura*Test,AnnullamentoAccessiTest,AnnullamentoDettaglioVistaTest,AzioniAssistentiPostgresTest,StrumentoQuadroTrimestreTest'
+```
+
 
 La [#732](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/732) raccoglie nel backlog le verifiche manuali sul deploy di riferimento, sui client installati, sul dialogo di annullamento, con lettore di schermo e su telefoni fisici. È fuori dallo Sprint 4. Il suo stato non aumenta il numero di difetti bloccanti.

@@ -1,24 +1,24 @@
 # Scenari di qualità per la review del 17 dicembre
 
-**GR01 · 16 dicembre 2026 · [PICUS 87a3a48](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/tree/87a3a481fa452ff97599b0fa0d29822a19039b58)**
+**GR01 · 16 dicembre 2026 · [Versione iniziale 87a3a48](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/tree/87a3a481fa452ff97599b0fa0d29822a19039b58) · [Correzioni af531d1](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/tree/af531d126ce364dd7e85202e4d657174d3a9d6ba)**
 
 ## Risultati delle verifiche prioritarie
 
 | D28 · Scenari P1 | D29 · Superati | D30 · Falliti | D31 · Da verificare |
 | ---: | ---: | ---: | ---: |
-| 11 | 8 | 3 | 0 |
+| 11 | 11 | 0 | 0 |
 
 Il [catalogo di PICUS](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/eb46cb58bd9f8ab99201c027d6ba514002805c32/docs/quality-scenarios/README.md) contiene undici scenari prioritari, inclusi quelli degli assistenti. L’[elaborato 0.16](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/eb46cb58bd9f8ab99201c027d6ba514002805c32/docs/Documentazione_SAD_2026.pdf#page=36) identifica gli scenari degli assistenti come QS-8A, QS-8B e QS-8C. Nei report del software 87a3a48 le sigle corrispondenti sono QS-15, QS-16 e QS-17. Ogni sottocaso con lettera ha una propria soglia e conta una volta. I P2 e lo [scenario di fluidità mobile #682](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/682) restano fuori da questo conteggio. Le misure di fluidità e i tempi di completamento di un compito da parte di una persona rispondono a domande diverse.
 
-**Cinque scenari tecnici e tre prove di usabilità in simulazione interna hanno raggiunto la soglia.** I quattro scenari già documentati dalla CI sono QS-01C, QS-02A, QS-8A e QS-8B. I collaudi aggiuntivi confermano QS-01B e individuano tre scostamenti rispetto alle schede vigenti. I dati della campagna su smartphone provengono dal PO e riguardano il gruppo di progetto nei ruoli simulati.
+**Tutti gli 11 scenari prioritari hanno raggiunto la soglia nella verifica di GR01.** Otto riguardano sicurezza e privacy. Tre riguardano l’usabilità nella simulazione interna su smartphone. Gli esiti delle tre correzioni presuppongono che la versione presentata includa il codice della [PR #733](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/733).
 
-Per ogni scenario abbiamo confrontato la misura e i relativi esiti attesi con i risultati osservati. Un criterio disatteso è sufficiente per classificare lo scenario come fallito. Per QS-8C il diverso messaggio d’errore consente di distinguere una pratica esistente da una inesistente. Per QS-01A il problema è la differenza tra la scheda e i permessi previsti per la fase di disponibilità.
+Il primo collaudo aveva dato esito positivo per otto scenari. La replica su af531d1 ha verificato l’accesso limitato alla pratica per la OPT interpellata, l’esclusione dell’ID del referente e l’uniformità degli errori degli assistenti. Le soglie del catalogo sono rimaste invariate.
 
 ## D32 · Soglie ed evidenze
 
 La [Java CI del 16 dicembre](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215) usa Java 25 su Ubuntu. Le verifiche di integrazione usano [Spring e PostgreSQL 17 in Docker](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/87a3a481fa452ff97599b0fa0d29822a19039b58/src/test/java/it/unina/picus/shared/IntegrazionePostgresql.java), con account e pratiche sintetici. Per le API, Spring MockMvc esegue le richieste nel contesto dell’applicazione. Le prove sul contratto dei moduli osservano direttamente stato e permessi. I riscontri della CI provengono dai risultati Surefire delle [parti 1](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/artifacts/16977818881), [2](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/artifacts/16979081249) e [3](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/artifacts/16979570545). I collegamenti ai sorgenti precisano quali condizioni sono state controllate.
 
-### Cinque scenari tecnici superati
+### Cinque scenari tecnici già superati sulla versione iniziale
 
 | Scenario e ambiente | Soglia | Risultato osservato |
 | --- | --- | --- |
@@ -32,13 +32,13 @@ La [Java CI del 16 dicembre](https://github.com/Pinguini-alla-Fragola/Progetto-S
 
 Per QS-8B, la [durata di dieci minuti](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/87a3a481fa452ff97599b0fa0d29822a19039b58/src/main/java/it/unina/picus/agenti/interno/dominio/AzionePreparata.java#L29-L43) vale dalla [preparazione dell’azione](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/87a3a481fa452ff97599b0fa0d29822a19039b58/src/main/java/it/unina/picus/agenti/interno/applicazione/PreparazioneAzioni.java#L87-L92). Il test usa [un orologio fissato e la stessa durata del dominio](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/87a3a481fa452ff97599b0fa0d29822a19039b58/src/test/java/it/unina/picus/agenti/interno/applicazione/ConfermaAzioniTest.java#L58-L66). L’azione è [in attesa un millisecondo prima della scadenza e scaduta all’istante esatto](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/87a3a481fa452ff97599b0fa0d29822a19039b58/src/test/java/it/unina/picus/agenti/interno/applicazione/ConfermaAzioniTest.java#L169-L176). In integrazione, la [conferma dopo la scadenza](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/87a3a481fa452ff97599b0fa0d29822a19039b58/src/test/java/it/unina/picus/agenti/web/AzioniAssistentiPostgresTest.java#L322-L336) restituisce 409.
 
-### Tre scenari con soglia non raggiunta
+### Tre scenari superati dopo le correzioni della PR #733
 
 | Scenario e ambiente | Criterio | Risultato osservato |
 | --- | --- | --- |
-| [QS-01A · Consultazione](../quality-scenarios/QS-01A-consultazione-richieste.md) · Due OPT e due pratiche | L’OPT interpellata per R1 ne legge il dettaglio. Per R2 riceve 403 senza dati. | La [prova HTTP](qs-01a.md) conferma il diniego su R2 e il 401 a sessione scaduta. Su R1 sono disponibili i dati del contatto. Il dettaglio completo riceve 403 fino all’assegnazione, poi 200. |
-| [QS-02B · Dati del referente](../quality-scenarios/QS-02B-visibilita-dati-operatore.md) · OPT titolare, appuntamento in presenza | Oltre alle informazioni sull’appuntamento, del referente sono ammessi solo nome, cognome e telefono. | Il [confronto dell’intera risposta](qs-02b.md) mostra anche l’ID dell’account dell’operatore. La scheda trimestrale resta protetta e i dati contrattuali ed economici restano esclusi. |
-| [QS-8C · Isolamento](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/eb46cb58bd9f8ab99201c027d6ba514002805c32/docs/quality-scenarios/QS-8C-isolamento-assistenti.md) · Assistente MCP e due OPT | Nessuna informazione sull’altra OPT e stesso errore per pratica altrui o inesistente. HTTP 401 per altra risorsa, cambio password o revoca. | I [controlli locali](qs-17.md) confermano i tre 401 e l’assenza di dettagli della pratica. Il testo dell’errore distingue i due casi in entrambe le esecuzioni. |
+| [QS-01A · Consultazione](../quality-scenarios/QS-01A-consultazione-richieste.md) · Due OPT e due pratiche | L’OPT interpellata per R1 ne legge il dettaglio. Per R2 riceve 403 senza dati. | La [replica HTTP](qs-01a.md) conferma 200 per R1 con i soli cinque campi previsti per la disponibilità, 403 senza dati per R2, 200 per la titolare di R2 e 401 senza dati a sessione scaduta. |
+| [QS-02B · Dati del referente](../quality-scenarios/QS-02B-visibilita-dati-operatore.md) · OPT titolare, appuntamento in presenza | Oltre alle informazioni sull’appuntamento, del referente sono ammessi solo nome, cognome e telefono. | La [replica su scheda compilata](qs-02b.md) conferma i tre recapiti ammessi e l’assenza dell’ID dell’operatore nelle letture singole e multiple. La OPT non accede alla scheda. Banco e operatore vi accedono. |
+| [QS-8C · Isolamento](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/eb46cb58bd9f8ab99201c027d6ba514002805c32/docs/quality-scenarios/QS-8C-isolamento-assistenti.md) · Assistente MCP e due OPT | Nessuna informazione sull’altra OPT e stesso errore per pratica altrui o inesistente. HTTP 401 per altra risorsa, cambio password o revoca. | Il [confronto dei risultati](qs-17.md) conferma un errore identico senza dati della pratica e i tre 401 previsti. Superati 57/57 casi locali, inclusi i 4/4 ripetuti separatamente. |
 
 ### Tre scenari di usabilità superati in simulazione interna
 

@@ -1,24 +1,31 @@
-# QS-01A · Quali dettagli può consultare una OPT interpellata
+# QS-01A · Accesso alla singola richiesta durante l’interpello
 
-**Soglia non raggiunta.** La [scheda QS-01A](../quality-scenarios/QS-01A-consultazione-richieste.md) richiede che la OPT interpellata possa leggere il dettaglio di R1. PICUS le mostra le informazioni necessarie per rispondere alla proposta di disponibilità. Il dettaglio completo diventa visibile con l’assegnazione. Le verifiche di riservatezza su R2 sono riuscite.
+**Soglia raggiunta sul [commit af531d1](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/commit/af531d126ce364dd7e85202e4d657174d3a9d6ba) della [PR #733](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/733).** Con la stessa sessione la OPT interpellata per R1 ha letto il dettaglio necessario per decidere sulla disponibilità e ha ricevuto un diniego senza dati su R2. La OPT titolare ha letto R2. Dopo la scadenza della sessione il tentativo su R1 ha restituito 401 senza dati.
 
-## Prova del 16 dicembre 2026
+## Dati visibili prima dell’assegnazione
 
-Due esecuzioni su database temporanei con dati sintetici, [PICUS 87a3a48](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/87a3a481fa452ff97599b0fa0d29822a19039b58/docker-compose.demo.yml), profilo demo, Docker Compose 5.6.1, PostgreSQL 17 e migrazioni V96 e V3. Il client ha usato HTTP locale e sessioni distinte per ciascun ruolo. Nella seconda esecuzione, dalle 10:48 alle 10:49 italiane, abbiamo verificato anche la scadenza isolando la sessione dal riconoscimento del dispositivo.
+Nella [prima verifica su 87a3a48](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/411e2d6f149ca6483b63bd9e3ee358ae7cf08457/docs/verifica-finale/qs-01a.md) la lettura del contatto riusciva, ma aprire R1 per identificativo dava 403. La [scheda QS-01A](../quality-scenarios/QS-01A-consultazione-richieste.md) richiede che l’interpellato possa consultare R1. Le [regole funzionali](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/af531d126ce364dd7e85202e4d657174d3a9d6ba/docs/requirements/regole-funzionali.md#L34) circoscrivono questa consultazione ai dati minimi. La [nuova vista](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/af531d126ce364dd7e85202e4d657174d3a9d6ba/src/main/java/it/unina/picus/richieste/interno/applicazione/ServizioConsultazioneRichieste.java#L112-L135) espone solo cinque campi per un contatto a cui l’account può ancora rispondere.
 
-La OPT titolare ha creato due richieste per la misura M01 a Napoli, entrambe per una persona. Il Banco le ha prese in carico e ha interpellato l’altra OPT solo per R1. Abbiamo confrontato i risultati con la stessa sessione di questa OPT, prima e dopo l’assegnazione.
+| Dato | Campo |
+| --- | --- |
+| Riferimento della pratica | `richiestaId` |
+| Misura proposta | `misuraId` e `nomeMisura` |
+| Persona o nucleo | `tipoDestinatario` |
+| Comune | `comuneCodice` |
 
-| Azione | Risultato osservato | Rispetto alla scheda |
-| --- | --- | --- |
-| La OPT interpellata legge il contatto per R1 | HTTP 200 con i dati necessari per rispondere | Controllo del contatto riuscito |
-| La stessa OPT apre il dettaglio di R1 prima dell’assegnazione | HTTP 403, corpo vuoto | La scheda richiede il dettaglio già in questa fase |
-| La stessa OPT apre R2 | HTTP 403, corpo vuoto | Nessun dato di R2 restituito |
-| La OPT titolare apre R2 | HTTP 200, pratica presa in carico | Lettura autorizzata riuscita |
-| Dopo la disponibilità e l’assegnazione, la OPT interpellata ripete entrambe le letture | R1 restituisce HTTP 200, stato In programmazione. R2 restituisce ancora 403 senza dati | Accesso circoscritto alla pratica assegnata |
-| A sessione scaduta, la OPT prova a riaprire R1 | HTTP 401, corpo vuoto | Nessun dato di R1 restituito |
+La descrizione, l’identità della OPT titolare e i dati di appuntamento restano esclusi. La funzione interna per leggere la pratica completa e i permessi di annullamento conservano le regole precedenti.
 
-Per la prova di scadenza il timeout locale era di un minuto. Con il riconoscimento del dispositivo attivo, l’inattività da sola aveva consentito una nuova lettura. Nella ripetizione il client ha mantenuto la sola sessione, senza riconoscimento persistente. La lettura autorizzata ha restituito 200 prima dell’attesa e 401 dopo 69 secondi di inattività.
+## Replica del 16 dicembre 2026, ore 11:13–11:14 italiane
 
-## Decisione da prendere
+Profilo demo locale, Docker Compose 5.6.1, PostgreSQL 17, migrazioni V96 e V3, dati sintetici e volumi nuovi. La OPT titolare ha inviato due richieste M01 per una persona a Napoli. Il Banco ha preso in carico entrambe e ha interpellato l’altra OPT solo per R1. Abbiamo usato la stessa funzione HTTP di lettura per entrambe le pratiche.
 
-Il [contratto del contatto](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/87a3a481fa452ff97599b0fa0d29822a19039b58/src/test/java/it/unina/picus/richieste/api/ContattiDisponibilitaAccessiTest.java#L37-L47) e le [regole di accesso](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/87a3a481fa452ff97599b0fa0d29822a19039b58/src/main/java/it/unina/picus/richieste/interno/dominio/RegoleAccessoRichiesta.java#L152-L171) distinguono la disponibilità dall’assegnazione. Va chiarito con il PO quale insieme di dati serva prima dell’assegnazione. Il conteggio della review applica il testo vigente della scheda e mantiene invariati i permessi.
+| Controllo | Esito |
+| --- | --- |
+| L’interpellata apre R1 | HTTP 200. I cinque campi corrispondono alla pratica e al contatto. |
+| La stessa sessione apre R2 | HTTP 403, corpo di zero byte. |
+| L’interpellata richiede entrambe in blocco prima dell’assegnazione | Elenco vuoto. Il contatto consente solo la consultazione singola limitata. |
+| La titolare legge R2 | HTTP 200. Identificativo e stato Presa in carico corretti. |
+| Dopo la disponibilità e l’assegnazione di R1 | R1 restituisce HTTP 200 con la vista dell’assegnataria e stato In programmazione. R2 restituisce ancora 403 senza dati. |
+| A sessione scaduta, l’assegnataria riapre R1 | HTTP 401, corpo di zero byte. |
+
+Il timeout locale era di un minuto. Il client di prova ha mantenuto la sola sessione, senza riconoscimento persistente del dispositivo. L’ultima lettura autorizzata ha restituito 200 prima dell’attesa di 69 secondi. I [test di regressione](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/af531d126ce364dd7e85202e4d657174d3a9d6ba/src/test/java/it/unina/picus/richieste/api/ContattiDisponibilitaAccessiTest.java#L58-L105) controllano anche la revoca della vista minima dopo il ritiro del contatto o il rifiuto della proposta.

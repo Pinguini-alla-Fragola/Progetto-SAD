@@ -21,7 +21,7 @@ Il 16 dicembre abbiamo verificato sul clone pulito i due esiti del primo MVP e c
 | Domande | Scheda | Contenuto |
 | --- | --- | --- |
 | 8–27 | [Completezza funzionale](verifica-finale/completezza-funzionale.md) | Percorso MVP, aree, storie, PR, prove e limiti. |
-| 28–32 | [Scenari di qualità](verifica-finale/scenari-qualita.md) | 8 su 11 superati, di cui 3 nella [simulazione su smartphone](verifica-finale/qs-04.md). Scostamenti su [QS-01A](verifica-finale/qs-01a.md), [QS-02B](verifica-finale/qs-02b.md) e [QS-8C](verifica-finale/qs-17.md). |
+| 28–32 | [Scenari di qualità](verifica-finale/scenari-qualita.md) | 11/11 superati, inclusi i 3 della [simulazione interna su smartphone](verifica-finale/qs-04.md). [QS-01A](verifica-finale/qs-01a.md), [QS-02B](verifica-finale/qs-02b.md) e [QS-8C](verifica-finale/qs-17.md) richiedono le correzioni della [PR #733](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/pull/733). |
 | 33–45 | [Architettura](verifica-finale/verifica-architettura.md) | Confronto tra le viste e il software, diagrammi di supporto e decisioni. |
 | 46–49 | [Avvio da clone pulito](verifica-finale/avvio-clone-pulito.md) | Ambiente, configurazione, controlli sui servizi e prova del percorso. |
 | 50–55 | [Test e copertura](verifica-finale/risultati-test.md) | Perimetro dei test Java e JavaScript, CI, prove end-to-end, difetti e rischi. |
