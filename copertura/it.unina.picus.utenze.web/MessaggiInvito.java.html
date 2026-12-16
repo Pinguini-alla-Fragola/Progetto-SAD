@@ -16,19 +16,17 @@ final class MessaggiInvito {
      */
     static String allaCreazione(Esito esito, String registrazione) {
 <span class="fc bfc" id="L18" title="All 3 branches covered.">        return switch (esito) {</span>
-<span class="fc" id="L19">            case INVIATO -&gt; registrazione + &quot;. Email di attivazione inviata.&quot;;</span>
-<span class="fc" id="L20">            case SIMULATO -&gt; registrazione</span>
-                    + &quot; (modalità demo/simulata: nessun server SMTP configurato, email non inviata).&quot;;
-<span class="fc" id="L22">            case NON_RIUSCITO -&gt; registrazione + &quot; in attesa di attivazione, ma l'invio dell'email è fallito. &quot;</span>
-                    + &quot;Puoi reinviare l'invito dall'elenco Account.&quot;;
+<span class="fc" id="L19">            case INVIATO -&gt; registrazione + &quot;: link di attivazione inviato.&quot;;</span>
+<span class="fc" id="L20">            case SIMULATO -&gt; registrazione + &quot;. Email non inviata: in questa demo la posta è spenta.&quot;;</span>
+<span class="fc" id="L21">            case NON_RIUSCITO -&gt; registrazione + &quot;, ma l'email non è partita: reinvia il link dall'elenco Account.&quot;;</span>
         };
     }
 
     /** Testo dopo il reinvio riuscito di un link; il fallimento ha una risposta d'errore a parte. */
     static String alReinvio(Esito esito) {
-<span class="fc bfc" id="L29" title="All 2 branches covered.">        return esito == Esito.SIMULATO</span>
-<span class="fc" id="L30">                ? &quot;Nuovo link di attivazione generato in modalità simulata.&quot;</span>
-<span class="fc" id="L31">                : &quot;Nuovo link di attivazione inviato via email.&quot;;</span>
+<span class="fc bfc" id="L27" title="All 2 branches covered.">        return esito == Esito.SIMULATO</span>
+<span class="fc" id="L28">                ? &quot;Link creato. Email non inviata: in questa demo la posta è spenta.&quot;</span>
+<span class="fc" id="L29">                : &quot;Nuovo link di attivazione inviato.&quot;;</span>
     }
 
     /**
@@ -38,14 +36,13 @@ final class MessaggiInvito {
      * @return frase che inizia con uno spazio, oppure vuota
      */
     static String nuovoLink(Esito esito) {
-<span class="pc bpc" id="L41" title="1 of 2 branches missed.">        if (esito == null) {</span>
-<span class="nc" id="L42">            return &quot;&quot;;</span>
+<span class="pc bpc" id="L39" title="1 of 2 branches missed.">        if (esito == null) {</span>
+<span class="nc" id="L40">            return &quot;&quot;;</span>
         }
-<span class="pc bpc" id="L44" title="2 of 3 branches missed.">        return switch (esito) {</span>
-<span class="nc" id="L45">            case INVIATO -&gt; &quot; Nuovo link di attivazione inviato via email.&quot;;</span>
-<span class="fc" id="L46">            case SIMULATO -&gt; &quot; Nuovo link di attivazione generato in modalità simulata.&quot;;</span>
-<span class="nc" id="L47">            case NON_RIUSCITO -&gt; &quot; L'invio del nuovo link di attivazione però è fallito: &quot;</span>
-                    + &quot;puoi reinviare l'invito dall'elenco Account.&quot;;
+<span class="pc bpc" id="L42" title="2 of 3 branches missed.">        return switch (esito) {</span>
+<span class="nc" id="L43">            case INVIATO -&gt; &quot; Nuovo link di attivazione inviato.&quot;;</span>
+<span class="fc" id="L44">            case SIMULATO -&gt; &quot; Nuovo link di attivazione creato, ma in questa demo la posta è spenta.&quot;;</span>
+<span class="nc" id="L45">            case NON_RIUSCITO -&gt; &quot; Il nuovo link però non è partito: reinvialo dall'elenco Account.&quot;;</span>
         };
     }
 

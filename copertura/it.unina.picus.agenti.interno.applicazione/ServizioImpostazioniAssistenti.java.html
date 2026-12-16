@@ -344,7 +344,7 @@ public class ServizioImpostazioniAssistenti {
     private Copia copiaRecente() {
 <span class="fc" id="L345">        Instant adesso = clock.instant();</span>
 <span class="fc" id="L346">        Copia attuale = copia;</span>
-<span class="pc bpc" id="L347" title="1 of 4 branches missed.">        if (attuale == null || !adesso.isBefore(attuale.letta().plus(VALIDITA_COPIA))) {</span>
+<span class="fc bfc" id="L347" title="All 4 branches covered.">        if (attuale == null || !adesso.isBefore(attuale.letta().plus(VALIDITA_COPIA))) {</span>
 <span class="fc" id="L348">            Map&lt;RuoloUtente, Boolean&gt; attivi = new EnumMap&lt;&gt;(RuoloUtente.class);</span>
 <span class="fc" id="L349">            archivio.ruoli().forEach(r -&gt; attivi.put(r.ruolo(), r.attivi()));</span>
 <span class="fc" id="L350">            List&lt;DominioAmmesso&gt; ammessi = archivio.domini();</span>
