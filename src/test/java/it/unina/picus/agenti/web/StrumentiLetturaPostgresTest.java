@@ -347,22 +347,29 @@ class StrumentiLetturaPostgresTest {
     }
 
     @Test
-    @DisplayName("Una richiesta di un altro o inesistente torna come errore per il modello, senza dettagli")
+    @DisplayName("Una richiesta di un'altra OPT e una inesistente restituiscono lo stesso errore senza dati")
     void richiestaNonConsultabile() throws Exception {
         UUID altraOpt = dati.opt("OPT Borea", "napoli");
         String token = collega(altraOpt);
+        assistente.strumento(token, "chi_sono", "{}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.structuredContent.ruolo").value("OPT"));
 
+        List<Object> risultati = new ArrayList<>();
         for (UUID richiesta : List.of(confermata, UUID.randomUUID())) {
             String corpo = assistente.strumento(token, "dettaglio_richiesta",
                             json(Map.of("richiesta", richiesta.toString())))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.result.isError").value(true))
+                    .andExpect(jsonPath("$.result.structuredContent").doesNotExist())
                     .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-            assertThat(corpo).doesNotContain("Exception").doesNotContain("OPT Aurora");
+            assertThat(corpo).doesNotContain("Exception", "OPT Aurora", richiesta.toString());
+            risultati.add(JsonPath.read(corpo, "$.result"));
         }
+        assertThat(risultati.get(0)).isEqualTo(risultati.get(1));
         assertThat(jdbc.queryForList("""
                 select esito from registro_operazioni
-                where account_id = ? and operazione = 'ASSISTENTE_STRUMENTO' order by id
+                where account_id = ? and operazione = 'ASSISTENTE_STRUMENTO' and risorsa = 'dettaglio_richiesta'
                 """, String.class, altraOpt)).hasSize(2).doesNotContain("RIUSCITA");
     }
 

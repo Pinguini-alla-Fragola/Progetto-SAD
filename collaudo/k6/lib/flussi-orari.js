@@ -148,14 +148,19 @@ function risolviEmailErogatore(data, idErogatore) {
 }
 
 /**
- - QS-01A: una OPT estranea alla pratica non deve leggerne la trattativa. Recupera il dettaglio dal titolare
- - per conoscere l'erogatore assegnato, esclude tutte le identità coinvolte e segnala se il caso non è verificabile.
+ - QS-01A: una OPT estranea alla pratica non deve leggerne la trattativa. Solo la sessione del Banco
+ - recupera l'assegnatario per escluderlo dalla prova, perché la titolare non ne riceve l'ID (QS-02B).
  */
 export function verificaIsolamentoTrattativa(data, proprietaria, pratica) {
     const id = pratica && pratica.id;
     if (!id) return { verificato: false, motivo: 'id_assente' };
 
-    const resDettaglio = chiama(proprietaria, 'GET', `/api/richieste/${id}`,
+    const banco = data.sessioni && data.sessioni.banco && data.sessioni.banco[0];
+    if (!banco || banco.ruolo !== 'banco') {
+        segnalaErroreFlusso();
+        return { verificato: false, motivo: 'sessione_banco_assente' };
+    }
+    const resDettaglio = chiama(banco, 'GET', `/api/richieste/${id}`,
         { nome: 'GET /api/richieste/{id}', trend: T.consultazione });
     if (!resDettaglio || !resDettaglio.ok) {
         segnalaErroreFlusso();
@@ -188,7 +193,7 @@ export function verificaIsolamentoTrattativa(data, proprietaria, pratica) {
         esclusiId.add(String(assegnatoId));
         const emailAssegnata = risolviEmailErogatore(data, assegnatoId);
         if (!emailAssegnata) {
-            console.warn(`[verificaIsolamentoTrattativa] manca la corrispondenza per l'erogatore assegnato ${assegnatoId} sulla pratica ${id}: verifica non eseguita.`);
+            console.warn("[verificaIsolamentoTrattativa] manca la corrispondenza per l'erogatore assegnato: verifica non eseguita.");
             return { verificato: false, motivo: 'corrispondenza_assente' };
         }
         esclusiEmail.add(emailAssegnata);

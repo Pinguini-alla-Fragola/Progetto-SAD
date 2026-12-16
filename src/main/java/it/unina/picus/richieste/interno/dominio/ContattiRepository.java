@@ -34,6 +34,14 @@ public interface ContattiRepository {
     Optional<DettaglioContatto> cercaDettaglio(UUID contattoId);
 
     /**
+     * Cerca il contatto ancora aperto dello specifico destinatario sulla pratica.
+     * @param richiestaId pratica da consultare
+     * @param erogatoreId account autenticato dell'erogatore
+     * @return dettaglio minimo solo se la risposta è ancora ammessa
+     */
+    Optional<DettaglioContatto> cercaRispondibile(UUID richiestaId, UUID erogatoreId);
+
+    /**
      * Carica in una sola lettura i dettagli di più contatti.
      *
      * @param contattoIds identificativi dei contatti

@@ -56,6 +56,7 @@ import it.unina.picus.richieste.api.VersioneVista;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.ResultMatcher;
 
 import it.unina.picus.shared.AccessoDiProva;
 import it.unina.picus.shared.AttesaLock;
@@ -182,7 +183,7 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
         assertConfermataInPresenza(esito, erogatrice);
         assertAccordoInPresenzaPersistito(richiestaId, erogatrice);
         assertConfermataInPresenza(come(banco).get("/api/richieste/{id}", richiestaId), erogatrice);
-        assertConfermataInPresenza(come(titolare).get("/api/richieste/{id}", richiestaId), erogatrice);
+        assertConfermataInPresenza(come(titolare).get("/api/richieste/{id}", richiestaId), null);
         assertConfermataInPresenza(come(erogatrice).get("/api/richieste/{id}", richiestaId), erogatrice)
                 // all'erogatore non arrivano i dati riservati alla OPT titolare
                 .andExpect(jsonPath("$.titolareId").doesNotExist())
@@ -204,7 +205,7 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
 
         assertAccordoInPresenzaPersistito(richiestaId, operatore);
         assertConfermataInPresenza(come(operatore).get("/api/richieste/{id}", richiestaId), operatore);
-        assertConfermataInPresenza(come(titolare).get("/api/richieste/{id}", richiestaId), operatore);
+        assertConfermataInPresenza(come(titolare).get("/api/richieste/{id}", richiestaId), null);
     }
 
     @Test
@@ -217,7 +218,7 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
         assertConfermataADistanza(esito, scenario.centroPicus());
         assertAccordoADistanzaPersistito(scenario.richiestaId(), scenario.centroPicus());
         assertConfermataADistanza(come(banco).get("/api/richieste/{id}", scenario.richiestaId()), scenario.centroPicus());
-        assertConfermataADistanza(come(titolare).get("/api/richieste/{id}", scenario.richiestaId()), scenario.centroPicus());
+        assertConfermataADistanza(come(titolare).get("/api/richieste/{id}", scenario.richiestaId()), null);
         assertConfermataADistanza(
                 come(scenario.centroPicus()).get("/api/richieste/{id}", scenario.richiestaId()), scenario.centroPicus());
         for (UUID autorizzato : List.of(titolare, scenario.centroPicus())) {
@@ -633,7 +634,7 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
         assertConflitto(rifiuta(richiestaId, null));
 
         assertThat(rigaDellaRichiesta(richiestaId)).isEqualTo(salvato);
-        assertConfermataInPresenza(come(titolare).get("/api/richieste/{id}", richiestaId), erogatrice);
+        assertConfermataInPresenza(come(titolare).get("/api/richieste/{id}", richiestaId), null);
     }
 
     @ParameterizedTest(name = "#116 - richiesta {0}: conferma e rifiuto ricevono 409 e i dati restano invariati")
@@ -779,7 +780,7 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
         int vincitore = unicoAccettato(esiti);
         if (vincitore % 2 == 0) {
             assertAccordoInPresenzaPersistito(richiestaId, erogatrice);
-            assertConfermataInPresenza(come(titolare).get("/api/richieste/{id}", richiestaId), erogatrice);
+            assertConfermataInPresenza(come(titolare).get("/api/richieste/{id}", richiestaId), null);
         } else {
             assertRifiutataPerLaTitolare(richiestaId);
         }
@@ -1082,10 +1083,15 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
 
     // ------------------------------------------------------------------ verifiche ricorrenti
 
+    private static ResultMatcher idErogatoreVisibile(UUID atteso) {
+        var campo = jsonPath("$.erogatoreAssegnatoId");
+        return atteso == null ? campo.doesNotHaveJsonPath() : campo.value(atteso.toString());
+    }
+
     private ResultActions assertConfermataInPresenza(ResultActions risposta, UUID erogatoreAtteso) throws Exception {
         risposta.andExpect(status().isOk())
                 .andExpect(jsonPath("$.richiesta.stato").value("CONFERMATA"))
-                .andExpect(jsonPath("$.erogatoreAssegnatoId").value(erogatoreAtteso.toString()))
+                .andExpect(idErogatoreVisibile(erogatoreAtteso))
                 .andExpect(jsonPath("$.accordo.luogo").value(LUOGO))
                 .andExpect(jsonPath("$.accordo.nomeReferente").value(NOME))
                 .andExpect(jsonPath("$.accordo.cognomeReferente").value(COGNOME))
@@ -1098,7 +1104,7 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
     private void assertConfermataADistanza(ResultActions risposta, UUID erogatoreAtteso) throws Exception {
         risposta.andExpect(status().isOk())
                 .andExpect(jsonPath("$.richiesta.stato").value("CONFERMATA"))
-                .andExpect(jsonPath("$.erogatoreAssegnatoId").value(erogatoreAtteso.toString()))
+                .andExpect(idErogatoreVisibile(erogatoreAtteso))
                 .andExpect(jsonPath("$.accordo.link").value(LINK))
                 .andExpect(jsonPath("$.accordo.luogo").doesNotExist())
                 .andExpect(jsonPath("$.accordo.telefonoReferente").doesNotExist());
@@ -1195,7 +1201,7 @@ class ConfermaAccordoORifiutoIntegrazioneTest {
             come(account).get("/api/richieste/{id}", richiestaId)
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.richiesta.stato").value("IN_PROGRAMMAZIONE"))
-                    .andExpect(jsonPath("$.erogatoreAssegnatoId").value(erogatore.toString()))
+                    .andExpect(idErogatoreVisibile(account.equals(titolare) ? null : erogatore))
                     .andExpect(jsonPath("$.accordo").doesNotExist());
         }
     }

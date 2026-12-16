@@ -46,6 +46,13 @@ class ContattiRepositoryJpa implements ContattiRepository {
     }
 
     @Override
+    public Optional<DettaglioContatto> cercaRispondibile(UUID richiestaId, UUID erogatoreId) {
+        return contatti.findByRichiesta_IdAndErogatoreIdAndEsito(richiestaId, erogatoreId, EsitoContatto.IN_ATTESA.name())
+                .map(ContattiRepositoryJpa::dettaglio)
+                .filter(DettaglioContatto::rispondibile);
+    }
+
+    @Override
     public List<DettaglioContatto> cercaDettagli(Collection<UUID> ids) {
         if (ids.isEmpty()) {
             return List.of();

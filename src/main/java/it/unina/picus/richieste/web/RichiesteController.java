@@ -1,11 +1,17 @@
 package it.unina.picus.richieste.web;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import it.unina.picus.richieste.api.ConsultazioneRichiesteApi;
 import it.unina.picus.richieste.api.InvioRichiesteApi;
+import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
+import it.unina.picus.richieste.api.RichiesteApi.DettaglioPerDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
+import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.shared.Pagina;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.api.RuoloUtente;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -92,12 +99,37 @@ public class RichiesteController {
 
     /** Più pratiche in una sola richiesta: le pratiche non consultabili sono omesse. */
     @GetMapping(params = "ids")
-    public List<RichiestaDettaglio> consultaRichieste(IdentitaAutenticata attore, @RequestParam List<UUID> ids) {
-        return richieste.consultaRichieste(attore, ids);
+    public List<DettaglioJson> consultaRichieste(IdentitaAutenticata attore, @RequestParam List<UUID> ids) {
+        return richieste.consultaRichieste(attore, ids).stream()
+                .map(dettaglio -> DettaglioJson.per(attore, dettaglio))
+                .toList();
     }
 
     @GetMapping("/{id}")
-    public RichiestaDettaglio consultaRichiesta(IdentitaAutenticata attore, @PathVariable UUID id) {
-        return richieste.consultaRichiesta(attore, id);
+    public ResponseEntity<?> consultaRichiesta(IdentitaAutenticata attore, @PathVariable UUID id) {
+        return switch (richieste.consultaDettaglio(attore, id)) {
+            case DettaglioPerDisponibilita minimo -> ResponseEntity.ok(minimo);
+            case RichiestaDettaglio dettaglio -> ResponseEntity.ok(DettaglioJson.per(attore, dettaglio));
+        };
+    }
+
+    /**
+     * L'ID dell'erogatore serve al Banco e all'assegnatario che verifica la propria assegnazione.
+     * Alla OPT richiedente bastano i recapiti dell'accordo (QS-02B). La vista HTML e gli altri moduli
+     * continuano a poter risolvere i nomi internamente senza pubblicare l'ID nel JSON.
+     */
+    public record DettaglioJson(RichiestaSintesi richiesta, UUID titolareId, TipoDestinatario tipoDestinatario,
+            String comuneCodice, String description,
+            @JsonInclude(JsonInclude.Include.NON_NULL) UUID erogatoreAssegnatoId,
+            DettagliAccordo accordo, String motivoAnnullamento, StatoRichiesta statoPrimaAnnullamento,
+            Integer personeNucleo, Instant esitoIl) {
+        static DettaglioJson per(IdentitaAutenticata attore, RichiestaDettaglio dettaglio) {
+            UUID erogatore = dettaglio.erogatoreAssegnatoId();
+            boolean vedeId = attore.ruolo() == RuoloUtente.BANCO || attore.accountId().equals(erogatore);
+            return new DettaglioJson(dettaglio.richiesta(), dettaglio.titolareId(), dettaglio.tipoDestinatario(),
+                    dettaglio.comuneCodice(), dettaglio.description(), vedeId ? erogatore : null,
+                    dettaglio.accordo(), dettaglio.motivoAnnullamento(), dettaglio.statoPrimaAnnullamento(),
+                    dettaglio.personeNucleo(), dettaglio.esitoIl());
+        }
     }
 }

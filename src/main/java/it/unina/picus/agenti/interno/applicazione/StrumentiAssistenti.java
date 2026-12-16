@@ -130,14 +130,11 @@ public class StrumentiAssistenti {
         } catch (StrumentoNonEseguibileException e) {
             annota(chiamata, strumento.nome(), e.stato());
             return EsitoStrumento.fallito(e.getMessage());
-        } catch (SecurityException e) {
+        } catch (SecurityException | NoSuchElementException e) {
             diagnostica(strumento, e, Level.INFO);
-            annota(chiamata, strumento.nome(), 403);
+            // Il registro distingue le cause. L'assistente non deve sapere se il dato esiste.
+            annota(chiamata, strumento.nome(), e instanceof SecurityException ? 403 : 404);
             return EsitoStrumento.fallito(NON_CONSULTABILE);
-        } catch (NoSuchElementException e) {
-            diagnostica(strumento, e, Level.INFO);
-            annota(chiamata, strumento.nome(), 404);
-            return EsitoStrumento.fallito(NON_TROVATO);
         } catch (IllegalArgumentException e) {
             diagnostica(strumento, e, Level.INFO);
             annota(chiamata, strumento.nome(), 400);

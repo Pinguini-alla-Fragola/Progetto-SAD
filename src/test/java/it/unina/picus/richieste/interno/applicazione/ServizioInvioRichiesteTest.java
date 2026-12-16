@@ -45,6 +45,7 @@ import it.unina.picus.richieste.api.ConsultazioneRichiesteApi.RicercaRichieste;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
 import it.unina.picus.richieste.api.RichiesteApi.DatiInvio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
+import it.unina.picus.richieste.interno.dominio.ContattiRepository;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.ValidazioneInvio;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
@@ -91,8 +92,8 @@ class ServizioInvioRichiesteTest {
     void crea() {
         servizio = new ServizioInvioRichieste(repository, catalogo, selezioneMisure,
                 mock(SegnaliRichieste.class), Clock.fixed(ORA, ZoneOffset.UTC));
-        consultazione = new ServizioConsultazioneRichieste(repository, catalogo, nomiAccount,
-                Clock.fixed(ORA, ZoneOffset.UTC));
+        consultazione = new ServizioConsultazioneRichieste(repository, mock(ContattiRepository.class),
+                catalogo, nomiAccount, Clock.fixed(ORA, ZoneOffset.UTC));
     }
 
     /** Invio con la descrizione da salvare come scritta, con gli stessi controlli di {@link InvioConOscuramento}. */

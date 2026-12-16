@@ -1,6 +1,7 @@
 package it.unina.picus.richieste.api;
 
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
+import it.unina.picus.richieste.api.RichiesteApi.DettaglioConsultabile;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
@@ -116,6 +117,18 @@ public interface ConsultazioneRichiesteApi {
      */
     record VoceCodaBanco(RichiestaSintesi richiesta, UUID titolareId, String comuneCodice,
             Set<AzioneRichiesta> azioni) {}
+
+    /**
+     * Apre una singola richiesta, anche per chi deve ancora rispondere a un contatto.
+     * Le operazioni che richiedono l'assegnazione usano invece {@link #consultaRichiesta}.
+     *
+     * @param attore identità verificata del richiedente
+     * @param richiestaId identificativo della pratica
+     * @return vista ordinaria o soli dati per la disponibilità se il contatto è ancora aperto
+     * @throws SecurityException se l'attore non ha accesso a nessuna delle due viste
+     * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
+     */
+    DettaglioConsultabile consultaDettaglio(IdentitaAutenticata attore, UUID richiestaId);
 
     /**
      * Consulta la pratica con i soli dati visibili al Banco, alla OPT titolare o all'erogatore

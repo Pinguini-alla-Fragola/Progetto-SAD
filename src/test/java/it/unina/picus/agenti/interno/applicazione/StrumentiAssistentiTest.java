@@ -158,7 +158,7 @@ class StrumentiAssistentiTest {
 
         assertThat(errori).allSatisfy(errore -> assertThat(errore).isNotBlank().doesNotContain("Mario"));
         assertThat(errori.get(0)).contains("non è consultabile");
-        assertThat(errori.get(1)).contains("Non c'è niente");
+        assertThat(errori.get(1)).isEqualTo(errori.get(0));
         assertThat(errori.get(2)).contains("controlla gli argomenti");
         assertThat(voci).containsExactly("ASSISTENTE_STRUMENTO 403 OPT negato 203.0.113.7",
                 "ASSISTENTE_STRUMENTO 404 OPT assente 203.0.113.7",

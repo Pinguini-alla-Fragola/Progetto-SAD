@@ -43,6 +43,11 @@ interface ContattoDisponibilitaRepository extends JpaRepository<ContattoDisponib
     @EntityGraph(attributePaths = "richiesta")
     Optional<ContattoDisponibilitaJpa> findOneById(UUID id);
 
+    /** La pratica può avere un solo contatto in attesa. Gli interpelli passati non danno accesso. */
+    @EntityGraph(attributePaths = "richiesta")
+    Optional<ContattoDisponibilitaJpa> findByRichiesta_IdAndErogatoreIdAndEsito(
+            UUID richiestaId, UUID erogatoreId, String esito);
+
     /**
      * Carica più contatti insieme alle rispettive richieste in una sola query.
      *

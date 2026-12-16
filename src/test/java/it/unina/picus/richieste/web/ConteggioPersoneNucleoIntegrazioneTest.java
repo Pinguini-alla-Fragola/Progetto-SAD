@@ -192,11 +192,14 @@ class ConteggioPersoneNucleoIntegrazioneTest {
             assertThat(dati.ambitoAssegnato(id)).isEqualTo("STESSO_COMUNE");
             assertThat(personeSalvate(id)).as("nessuna transizione cambia il conteggio").isEqualTo(3);
 
-            for (var lettore : List.of(come(titolare, "OPT"), come(banco, "BANCO"))) {
+            for (UUID account : List.of(titolare, banco)) {
+                boolean delBanco = account.equals(banco);
+                var lettore = come(account, delBanco ? "BANCO" : "OPT");
                 mvc.perform(get("/api/richieste/{id}", id).with(lettore))
                         .andExpect(status().isOk())
                         .andExpect(jsonPath("$.richiesta.stato").value("IN_PROGRAMMAZIONE"))
-                        .andExpect(jsonPath("$.erogatoreAssegnatoId").value(erogatore.toString()))
+                        .andExpect(delBanco ? jsonPath("$.erogatoreAssegnatoId").value(erogatore.toString())
+                                : jsonPath("$.erogatoreAssegnatoId").doesNotHaveJsonPath())
                         .andExpect(jsonPath("$.personeNucleo").value(3));
                 assertThat(pagina(id, lettore)).contains("Nucleo familiare · 3 persone");
             }

@@ -88,6 +88,20 @@ public final class RichiesteApi {
         UUID id, Instant inviataIl, long misuraId, String nomeMisura, StatoRichiesta stato, String etichettaStato,
         boolean esito, Integer tappa) {}
 
+    /** La consultazione per ID distingue la pratica dalla sola richiesta di disponibilità. */
+    public sealed interface DettaglioConsultabile permits RichiestaDettaglio, DettaglioPerDisponibilita {}
+
+    /**
+     * Dati minimi per valutare la disponibilità prima dell'assegnazione (QS-01A).
+     * @param richiestaId pratica per cui è stato interpellato l'account
+     * @param misuraId identificativo della misura
+     * @param nomeMisura nome della misura al momento del contatto
+     * @param tipoDestinatario persona o nucleo
+     * @param comuneCodice codice del comune del bisogno
+     */
+    public record DettaglioPerDisponibilita(UUID richiestaId, long misuraId, String nomeMisura,
+            TipoDestinatario tipoDestinatario, String comuneCodice) implements DettaglioConsultabile {}
+
     /**
      * Dati della pratica visibili al Banco, alla OPT titolare o all'erogatore assegnato.
      *
@@ -118,7 +132,7 @@ public final class RichiesteApi {
         String motivoAnnullamento,
         StatoRichiesta statoPrimaAnnullamento,
         Integer personeNucleo,
-        Instant esitoIl) {
+        Instant esitoIl) implements DettaglioConsultabile {
         /**
          * Dettaglio di una pratica senza annullamento né conteggio del nucleo.
          *

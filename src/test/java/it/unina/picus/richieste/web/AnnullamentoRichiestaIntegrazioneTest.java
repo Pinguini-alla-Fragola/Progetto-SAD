@@ -674,7 +674,9 @@ class AnnullamentoRichiestaIntegrazioneTest {
                         .andExpect(status().isOk())
                         .andExpect(jsonPath("$.richiesta.id").value(id.toString()))
                         .andExpect(jsonPath("$.richiesta.stato").value("ANNULLATA"))
-                        .andExpect(jsonPath("$.erogatoreAssegnatoId").value(optErogatrice.toString()))
+                        .andExpect(lettore.id().equals(titolare)
+                                ? jsonPath("$.erogatoreAssegnatoId").doesNotHaveJsonPath()
+                                : jsonPath("$.erogatoreAssegnatoId").value(optErogatrice.toString()))
                         .andExpect(jsonPath("$.accordo").isMap());
             }
         }

@@ -41,9 +41,8 @@ import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
  * <p>Tecniche: classi di equivalenza sull'attore (interpellato, altro candidato della stessa richiesta,
  * estraneo, OPT richiedente, Banco) per ciascuna tipologia di erogatore, con un controllo positivo.</p>
  *
- * <p>Da confermare con il team: QS-01A dice che la OPT interpellata «apre R1», mentre il contratto
- * {@code consultaRichiesta} ammette solo Banco, titolare e assegnato e l'interpellato usa
- * {@code consultaContatto}. I test seguono il contratto.</p>
+ * <p>QS-01A: l'apertura per ID mostra al destinatario di un contatto in attesa il dettaglio
+ * minimo. Il contratto {@code consultaRichiesta} per la pratica completa resta riservato.</p>
  */
 @DisplayName("#28 CA-02 · Erogatore interpellato e contatto di disponibilità")
 class ContattiDisponibilitaAccessiTest extends AccessiBlackBoxTest {
@@ -53,6 +52,57 @@ class ContattiDisponibilitaAccessiTest extends AccessiBlackBoxTest {
 
     @Autowired
     private WebApplicationContext web;
+
+    private static final String CONSULTA_RICHIESTA = "/api/richieste/{id}";
+
+    @Test
+    @DisplayName("QS-01A · la stessa OPT vede solo i dati della richiesta per cui è interpellata")
+    void consultazioneLimitataAllaRichiestaDelContatto() throws Exception {
+        ClientHttp http = new ClientHttp(web);
+        Account titolare = scenario.optRichiedente();
+        Account destinatario = scenario.optRichiedente();
+        var prima = scenario.contattoInAttesa(titolare, destinatario);
+        UUID altra = scenario.richiestaPresaInCarico(titolare);
+        var sessione = http.accedi(destinatario);
+
+        var risposta = http.esegui(get(CONSULTA_RICHIESTA, prima.richiestaId()).session(sessione));
+        assertThat(risposta.getStatus()).isEqualTo(200);
+        Map<String, Object> dati = JsonPath.read(risposta.getContentAsString(), "$");
+        assertThat(dati).containsOnlyKeys("richiestaId", "misuraId", "nomeMisura", "tipoDestinatario", "comuneCodice")
+                .containsEntry("richiestaId", prima.richiestaId().toString())
+                .containsEntry("nomeMisura", prima.nomeMisura())
+                .containsEntry("tipoDestinatario", "PERSONA")
+                .containsEntry("comuneCodice", ScenarioAccessi.COMUNE_RICHIESTA);
+        assertThat(((Number) dati.get("misuraId")).longValue()).isEqualTo(prima.misuraId());
+
+        ClientHttp.assertDiniegoSenzaCorpo(http.esegui(get(CONSULTA_RICHIESTA, altra).session(sessione)));
+        var elenco = http.esegui(get("/api/richieste").param("ids", prima.richiestaId().toString(), altra.toString())
+                .session(sessione));
+        assertThat(elenco.getStatus()).isEqualTo(200);
+        assertThat(elenco.getContentAsString()).isEqualTo("[]");
+        var autorizzata = http.esegui(get(CONSULTA_RICHIESTA, altra).session(http.accedi(titolare)));
+        assertThat(autorizzata.getStatus()).isEqualTo(200);
+        assertThat(autorizzata.getContentAsString()).contains(altra.toString(), titolare.id().toString());
+        ClientHttp.assertNonAutenticatoSenzaDati(http.esegui(get(CONSULTA_RICHIESTA, prima.richiestaId())));
+
+        scenario.contratto(RitiroContattiApi.class).ritiraContatto(
+                scenario.banco().identita(), prima.richiestaId(), prima.contattoId());
+        ClientHttp.assertDiniegoSenzaCorpo(http.esegui(get(CONSULTA_RICHIESTA, prima.richiestaId()).session(sessione)));
+    }
+
+    @ParameterizedTest(name = "QS-01A · {0} perde il dettaglio minimo dopo il rifiuto")
+    @EnumSource(TipoErogatore.class)
+    void unContattoStoricoNonDaAccesso(TipoErogatore tipo) throws Exception {
+        ClientHttp http = new ClientHttp(web);
+        Account destinatario = scenario.erogatore(tipo);
+        var contatto = scenario.richiestaConContatto(scenario.optRichiedente(), destinatario);
+        var sessione = http.accedi(destinatario);
+        var risposta = http.esegui(get(CONSULTA_RICHIESTA, contatto.richiestaId()).session(sessione));
+        assertThat(risposta.getStatus()).isEqualTo(200);
+
+        scenario.contatti().rispondiDisponibilita(destinatario, contatto.id(), false);
+        ClientHttp.assertDiniegoSenzaCorpo(http.esegui(get(CONSULTA_RICHIESTA, contatto.richiestaId()).session(sessione)));
+    }
 
     @ParameterizedTest(name = "CA-02 · {0} interpellato consulta i dati minimi del contatto")
     @EnumSource(TipoErogatore.class)

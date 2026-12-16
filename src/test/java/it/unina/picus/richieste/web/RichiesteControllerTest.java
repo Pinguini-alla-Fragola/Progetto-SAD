@@ -586,21 +586,47 @@ class RichiesteControllerTest {
     class AccordoConfermato {
 
         @Test
-        @DisplayName("La titolare consulta i dettagli dell'accordo in presenza")
+        @DisplayName("QS-02B · La titolare vede l'accordo in presenza senza l'ID dell'operatore")
         void accordoInPresenza() throws Exception {
             Instant appuntamento = Instant.parse("2026-12-03T09:30:00Z");
             UUID id = dati.appuntamento(titolare, m01, operatore, appuntamento, "CONFERMATA");
 
-            mvc.perform(get("/api/richieste/{id}", id).with(come(titolare, OPT)))
+            String corpo = mvc.perform(get("/api/richieste/{id}", id).with(come(titolare, OPT)))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.richiesta.stato").value("CONFERMATA"))
-                    .andExpect(jsonPath("$.erogatoreAssegnatoId").value(operatore.toString()))
+                    .andExpect(jsonPath("$.erogatoreAssegnatoId").doesNotHaveJsonPath())
                     .andExpect(jsonPath("$.accordo.dataOra").value(appuntamento.toString()))
                     .andExpect(jsonPath("$.accordo.luogo").value("Sede di esempio"))
                     .andExpect(jsonPath("$.accordo.nomeReferente").value("Nome"))
                     .andExpect(jsonPath("$.accordo.cognomeReferente").value("Cognome"))
                     .andExpect(jsonPath("$.accordo.telefonoReferente").value("+39 000 0000000"))
-                    .andExpect(jsonPath("$.accordo.link").doesNotExist());
+                    .andExpect(jsonPath("$.accordo.link").doesNotExist())
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(corpo).doesNotContain(operatore.toString());
+        }
+
+        @Test
+        @DisplayName("QS-02B · Nel blocco la OPT vede solo il proprio ID di assegnazione, il Banco vede entrambi")
+        void visibilitaErogatorePerSingolaPraticaNelBlocco() throws Exception {
+            Instant ora = Instant.parse("2026-12-03T09:30:00Z");
+            UUID inviata = dati.appuntamento(titolare, m01, operatore, ora, "CONFERMATA");
+            UUID assegnata = dati.appuntamento(estranea, m01, titolare, ora, "CONFERMATA");
+            String ids = inviata + "," + assegnata;
+
+            String corpo = mvc.perform(get("/api/richieste").param("ids", ids).with(come(titolare, OPT)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$", hasSize(2)))
+                    .andExpect(jsonPath("$[0].richiesta.id").value(inviata.toString()))
+                    .andExpect(jsonPath("$[0].erogatoreAssegnatoId").doesNotHaveJsonPath())
+                    .andExpect(jsonPath("$[0].accordo.telefonoReferente").value("+39 000 0000000"))
+                    .andExpect(jsonPath("$[1].erogatoreAssegnatoId").value(titolare.toString()))
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(corpo).doesNotContain(operatore.toString());
+
+            mvc.perform(get("/api/richieste").param("ids", ids).with(come(banco, BANCO)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$[0].erogatoreAssegnatoId").value(operatore.toString()))
+                    .andExpect(jsonPath("$[1].erogatoreAssegnatoId").value(titolare.toString()));
         }
 
         @Test
@@ -619,6 +645,7 @@ class RichiesteControllerTest {
             mvc.perform(get("/api/richieste/{id}", id).with(come(titolare, OPT)))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.richiesta.stato").value("CONFERMATA"))
+                    .andExpect(jsonPath("$.erogatoreAssegnatoId").doesNotHaveJsonPath())
                     .andExpect(jsonPath("$.accordo.dataOra").value("2026-12-03T09:30:00Z"))
                     .andExpect(jsonPath("$.accordo.link").value("https://meet.example.org/accordo"))
                     .andExpect(jsonPath("$.accordo.luogo").doesNotExist());
@@ -632,6 +659,7 @@ class RichiesteControllerTest {
             mvc.perform(get("/api/richieste/{id}", id).with(come(titolare, OPT)))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.richiesta.stato").value("ANNULLATA"))
+                    .andExpect(jsonPath("$.erogatoreAssegnatoId").doesNotHaveJsonPath())
                     .andExpect(jsonPath("$.accordo.luogo").value("Sede di esempio"));
             mvc.perform(get("/api/richieste/{id}", id).with(come(estranea, OPT)))
                     .andExpect(status().isForbidden())

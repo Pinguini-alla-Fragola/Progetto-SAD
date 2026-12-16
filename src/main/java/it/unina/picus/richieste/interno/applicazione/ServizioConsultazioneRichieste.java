@@ -4,8 +4,11 @@ import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.richieste.api.ConsultazioneRichiesteApi;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
+import it.unina.picus.richieste.api.RichiesteApi.DettaglioConsultabile;
+import it.unina.picus.richieste.api.RichiesteApi.DettaglioPerDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
+import it.unina.picus.richieste.interno.dominio.ContattiRepository;
 import it.unina.picus.richieste.interno.dominio.FiltroRichieste;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
@@ -31,6 +34,7 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class ServizioConsultazioneRichieste implements ConsultazioneRichiesteApi {
     private final RichiestaRepository repository;
+    private final ContattiRepository contatti;
     private final ParoleCercate paroleCercate;
     private final ProiezioniRichiesta proiezioni;
     private final Clock clock;
@@ -39,13 +43,15 @@ public class ServizioConsultazioneRichieste implements ConsultazioneRichiesteApi
      * Crea le letture delle richieste.
      *
      * @param repository persistenza delle richieste
+     * @param contatti verifica dei contatti aperti per la disponibilità
      * @param catalogo nomi di misure e comuni, per la ricerca e le risposte
      * @param nomiAccount ricerca delle OPT per nome nella coda del Banco
      * @param clock istante dell'apertura della Coda
      */
-    public ServizioConsultazioneRichieste(RichiestaRepository repository, ConsultazioneCatalogoApi catalogo,
-            NomiAccountApi nomiAccount, Clock clock) {
+    public ServizioConsultazioneRichieste(RichiestaRepository repository, ContattiRepository contatti,
+            ConsultazioneCatalogoApi catalogo, NomiAccountApi nomiAccount, Clock clock) {
         this.repository = repository;
+        this.contatti = contatti;
         this.paroleCercate = new ParoleCercate(catalogo, nomiAccount);
         this.proiezioni = new ProiezioniRichiesta(catalogo);
         this.clock = clock;
@@ -104,15 +110,32 @@ public class ServizioConsultazioneRichieste implements ConsultazioneRichiesteApi
     }
 
     @Override
+    public DettaglioConsultabile consultaDettaglio(IdentitaAutenticata attore, UUID richiestaId) {
+        var richiesta = carica(attore, richiestaId);
+        if (RegoleAccessoRichiesta.puoConsultare(attore, richiesta.soggetti())) {
+            return proiezioni.dettaglio(attore, richiesta);
+        }
+        RegoleAccessoRichiesta.verificaErogatore(attore);
+        var dati = contatti.cercaRispondibile(richiestaId, attore.accountId())
+                .orElseThrow(() -> new SecurityException("Accesso negato alla richiesta"));
+        return new DettaglioPerDisponibilita(richiestaId, dati.misuraId(), dati.nomeMisura(),
+                dati.tipoDestinatario(), dati.comuneCodice());
+    }
+
+    @Override
     public RichiestaDettaglio consultaRichiesta(IdentitaAutenticata attore, UUID richiestaId) {
+        var richiesta = carica(attore, richiestaId);
+        RegoleAccessoRichiesta.verificaConsultazione(attore, richiesta.soggetti());
+        return proiezioni.dettaglio(attore, richiesta);
+    }
+
+    private RichiestaDiMisura carica(IdentitaAutenticata attore, UUID richiestaId) {
         RegoleAccessoRichiesta.verificaIdentita(attore);
         if (richiestaId == null) {
             throw new DatiRichiestaNonValidiException(Map.of("richiestaId", "Identificativo obbligatorio"));
         }
-        var richiesta = repository.cercaPerId(richiestaId)
+        return repository.cercaPerId(richiestaId)
                 .orElseThrow(() -> new RisorsaRichiesteNonTrovataException());
-        RegoleAccessoRichiesta.verificaConsultazione(attore, richiesta.soggetti());
-        return proiezioni.dettaglio(attore, richiesta);
     }
 
     @Override
