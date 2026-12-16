@@ -117,7 +117,7 @@ class OperatoriControllerTest {
                     .andExpect(jsonPath("$.stato").value("IN_ATTESA_DI_ATTIVAZIONE"))
                     .andExpect(jsonPath("$.invitoInviato").value(true))
                     .andExpect(jsonPath("$.erroreInvio").value(false))
-                    .andExpect(jsonPath("$.messaggio").value("Operatore creato. Email di attivazione inviata."))
+                    .andExpect(jsonPath("$.messaggio").value("Operatore creato: link di attivazione inviato."))
                     .andReturn().getResponse().getContentAsString();
             Instant dopo = Instant.now().plusMillis(1);
             UUID id = UUID.fromString(JsonPath.read(corpo, "$.id"));

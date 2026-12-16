@@ -95,7 +95,7 @@ export async function avviaCredenziali(form = document.getElementById('credenzia
         scriviEsito('');
         try {
             const risultato = await api(endpoint, { method: 'POST', body: corpo });
-            scriviEsito(risultato.messaggio || risultato.message || 'Operazione completata.');
+            scriviEsito(risultato.messaggio || risultato.message || 'Fatto.');
             form.reset();
             aggiornaRobustezza();
             aggiornaConferma();

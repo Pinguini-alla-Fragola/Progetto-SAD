@@ -9,7 +9,7 @@ import { formattaDataOra, formattaOra } from './formato-data.js';
 import { LetturaRecente } from './lettura-recente.js';
 import { collegaPannelloTestata } from './pannello-testata.js';
 import { registraErrore } from './registro-errori.js';
-import { messaggioErrore } from './esiti-form.js';
+import { messaggioErrore, mostraAttesa as attesaNelNodo, mostraEsito } from './esiti-form.js';
 
 /**
  * API del centro notifiche (#383): GET elenca dalla più recente (categoria, nonLette, pagina, dimensione),
@@ -544,7 +544,10 @@ class CentroNotifiche {
         this.vista = null;
         this.aggiornaSegnaTutte();
         parti.elenco.setAttribute('aria-busy', 'true');
-        if (!this.mostrate.length) parti.stato.textContent = 'Caricamento delle notifiche…';
+        if (!this.mostrate.length) {
+            parti.stato.classList.remove('picus-esito');
+            attesaNelNodo(parti.stato, 'Caricamento delle notifiche');
+        }
     }
 
     /**
@@ -574,6 +577,8 @@ class CentroNotifiche {
         parti.altre.hidden = (pagina + 1) * PER_PAGINA >= totale;
         parti.riprova.hidden = true;
         this.aggiornaSegnaTutte();
+        parti.stato.classList.remove('picus-esito');
+        mostraEsito(parti.stato, '');
         parti.stato.textContent = this.mostrate.length ? '' : testoVuoto(filtro);
         if (!this.mostrate.length) this.annuncia(parti.stato.textContent);
         this.programmaScadenza();
@@ -597,7 +602,8 @@ class CentroNotifiche {
         parti.elenco.removeAttribute('aria-busy');
         parti.altre.removeAttribute('aria-disabled');
         this.aggiornaSegnaTutte();
-        parti.stato.textContent = 'Non è stato possibile caricare le notifiche. ' + motivoErrore(causa);
+        parti.stato.classList.add('picus-esito');
+        mostraEsito(parti.stato, 'Notifiche non caricate. ' + motivoErrore(causa), { errore: true });
         parti.riprova.hidden = false;
         this.annuncia(parti.stato.textContent);
         if (focusNellElenco) parti.riprova.focus();

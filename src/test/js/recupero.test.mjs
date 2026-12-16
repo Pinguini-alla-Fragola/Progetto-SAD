@@ -8,7 +8,7 @@ import { prossimoGiro, rispostaInSospeso, sostituisciGlobale, sostituisciGlobali
 // cambio riuscito, link non più valido con invito a una nuova richiesta, password da correggere sul campo. Il DOM è
 // quello finto condiviso; fetch è sostituito per rispondere come il backend.
 
-const CONFERMA = 'Richiesta inviata con successo. Il link vale 15 minuti.';
+const CONFERMA = 'Se l’email è registrata, ti arriva un link valido 15 minuti.';
 const NON_INVIATA = 'Richiesta non inviata. Riprova tra qualche minuto.';
 const LINK_NON_VALIDO = 'Il link non è valido, è scaduto oppure è già stato utilizzato. Richiedine uno nuovo.';
 const PASSWORD_CAMBIATA = 'Password cambiata. Ora puoi accedere con la nuova password.';
@@ -101,7 +101,7 @@ function pagina(t) {
         p.richiesta, p.cambio]);
     // Una mappa per id, come getElementById: cercare ogni volta tra i discendenti rallenterebbe i test.
     const perId = new Map(corpo.discendenti().filter(elemento => elemento.id).map(elemento => [elemento.id, elemento]));
-    p.documento = { getElementById: id => perId.get(id) ?? null, activeElement: null };
+    p.documento = { getElementById: id => perId.get(id) ?? null, activeElement: null, createElement: tag => new NodoFinto(tag) };
     return p;
 }
 

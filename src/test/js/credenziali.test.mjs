@@ -199,13 +199,13 @@ test('dopo una richiesta non inviata, quella riuscita toglie il rosso', async t 
     formDataFinto(t, { email: 'operatore@picus.test' });
     const p = pagina(t);
     const risposte = [() => Response.json({}, { status: 503 }),
-        () => Response.json({ messaggio: 'Richiesta inviata con successo.' })];
+        () => Response.json({ messaggio: 'Se l’email è registrata, ti arriva un nuovo link.' })];
     await caricaPagina(t, p, () => risposte.shift()());
 
     await invia(p.form);
     await invia(p.form);
 
-    assert.equal(p.esito.textContent, 'Richiesta inviata con successo.');
+    assert.equal(p.esito.textContent, 'Se l’email è registrata, ti arriva un nuovo link.');
     assert.equal(p.esito.classList.contains('picus-errore'), false);
 });
 

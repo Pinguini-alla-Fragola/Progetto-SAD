@@ -2,7 +2,7 @@ import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { el } from './dom.js';
 import { ElencoPaginato } from './elenco-paginato.js';
-import { messaggioErrore, mostraEsito } from './esiti-form.js';
+import { messaggioErrore, mostraAttesa, mostraEsito } from './esiti-form.js';
 import { ascolta, EVENTI } from './eventi-area.js';
 import { linkScarica } from './monitoraggio-dom.js';
 import { PannelloLaterale } from './pannello-laterale.js';
@@ -522,7 +522,7 @@ class QuadroMonitoraggio {
         this.#nodo('[data-mon-mesi]').textContent = mesiTrimestre(trimestre);
         this.#nodo('[data-scarica-totali]').href = `${this.#indirizzo()}/totali.xlsx`;
         this.#nodo('[data-scarica-tutte]').href = `${this.#indirizzo()}/schede.zip`;
-        mostraEsito(this.#esito, 'Caricamento in corso…');
+        mostraAttesa(this.#esito);
         const invii = this.#elenco.vaiA(0);
         await this.#leggiRiepilogo();
         await invii;
@@ -534,7 +534,9 @@ class QuadroMonitoraggio {
         const scheda = `${SCHEDE}/${encodeURIComponent(invio.schedaId)}`;
         const voci = el('div', null, 'scheda-xl');
         voci.setAttribute('aria-live', 'polite');
-        voci.append(el('p', 'Caricamento in corso…', 'picus-meta'));
+        const attesa = el('p', null, 'picus-meta');
+        mostraAttesa(attesa);
+        voci.append(attesa);
         this.#pannello ??= this.#creaPannello();
         this.#pannello.apri({
             titolo: invio.nome, etichetta: `${TIPI[tipo].scheda} · ${nomeTrimestre(trimestre)}`, origine,
@@ -546,7 +548,7 @@ class QuadroMonitoraggio {
             if (lettura.attuale()) voci.replaceChildren(...descriviScheda(letta).map(bloccoScheda));
         } catch (causa) {
             if (!lettura.attuale() || annullata(causa)) return;
-            const problema = el('p', messaggioErrore(causa), 'picus-errore');
+            const problema = el('p', messaggioErrore(causa), 'picus-esito picus-errore');
             problema.setAttribute('role', 'alert');
             voci.replaceChildren(problema);
         }

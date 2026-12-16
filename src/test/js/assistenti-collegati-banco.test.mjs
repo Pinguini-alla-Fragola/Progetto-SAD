@@ -191,7 +191,7 @@ test('«Scollega» chiede una seconda conferma nella riga, poi scollega', async 
     assert.deepEqual(p.chiamate.at(-1), { url: `${BASE}/k1`, metodo: 'DELETE', sblocco: true });
     assert.equal(riga.dataset.scollegato, '');
     assert.equal(riga.querySelector('.comandi').textContent, 'Scollegato adesso');
-    assert.equal(p.byId('collegati-esito').textContent, 'Assistente Esempio di Organizzazione di Prova è scollegato.');
+    assert.equal(p.byId('collegati-esito').textContent, '', 'la riga dice già «Scollegato adesso»');
 });
 
 test('se la lettura non riesce compaiono il motivo e «Riprova»', async t => {
@@ -202,4 +202,19 @@ test('se la lettura non riesce compaiono il motivo e «Riprova»', async t => {
     assert.equal(problema.hidden, false);
     assert.match(problema.textContent, /Riprova a caricare gli assistenti collegati/);
     assert.ok(pulsanteDi(problema, 'Riprova'));
+});
+
+test('il riepilogo esce dall’attesa dopo la lettura, dopo un errore e dopo «Riprova», con testo semplice', async t => {
+    const errori = { [BASE]: new TypeError('Failed to fetch') };
+    const p = pagina(t, { collegamenti: [], errori });
+    const riepilogo = p.byId('collegati-riepilogo');
+    await p.avvio;
+    await p.mostra();
+    assert.equal(riepilogo.getAttribute('aria-busy'), null, 'dopo l’errore il riepilogo non è più occupato');
+
+    delete errori[BASE];
+    await p.clic(pulsanteDi(p.byId('collegati-problema'), 'Riprova'));
+    assert.equal(riepilogo.textContent, 'Nessun assistente collegato.');
+    assert.equal(riepilogo.getAttribute('aria-busy'), null, 'dopo la lettura il riepilogo non è più occupato');
+    assert.equal(riepilogo.classList.contains('picus-riuscito'), false, 'il conteggio non è una conferma');
 });

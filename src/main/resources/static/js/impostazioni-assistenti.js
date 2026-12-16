@@ -1,5 +1,6 @@
 import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
+import { mostraFatto } from './attesa-pulsante.js';
 import { collegaLevaImpostazione, leggiAOgniApertura, seguiImpostazioni } from './apertura-impostazioni.js';
 import { confermaOperazione } from './conferma.js';
 import { el, elSvg, pulsante } from './dom.js';
@@ -212,8 +213,8 @@ class SchedaAssistenti {
                 { method: 'POST', sblocco: true });
             if (mio === this.turno) this.disegna(riepilogo);
             mostraEsito(nodi.esitoTentativi, passo === 'ammissione'
-                ? `${nome} ora è tra gli assistenti ammessi. ${tentativo.account?.nome ?? 'Chi ci ha provato'} può riprovare a collegarlo.`
-                : `Ignorato. ${nome} resta fuori.`);
+                ? `${nome} è ammesso: ${tentativo.account?.nome ?? 'chi ci ha provato'} può collegarlo di nuovo.`
+                : `${nome} ignorato.`);
             nodi.esitoTentativi.focus?.();
         } catch (causa) {
             for (const pulsanteTentativo of pulsanti) pulsanteTentativo.disabled = false;
@@ -270,7 +271,8 @@ class SchedaAssistenti {
             Object.assign(ammesso, aggiornato);
             leva.setAttribute('aria-checked', String(Boolean(ammesso.attivo)));
             riga.querySelector('.picus-meta').textContent = descriviAmmesso(ammesso);
-            mostraEsito(nodi.esitoAmmessi, ammesso.attivo ? `${nome} è acceso.` : `${nome} è spento.`);
+            // La levetta e la riga dicono già se è acceso: nessun testo in più.
+            mostraEsito(nodi.esitoAmmessi, '');
         } catch (causa) {
             mostraEsito(nodi.esitoAmmessi, messaggioErrore(causa, { rete: 'Riprova.', preferisciServerSu409: true }),
                 { errore: true });
@@ -300,7 +302,7 @@ class SchedaAssistenti {
             const ammessi = await this.chiama(`${BASE}/domini`, { method: 'POST', sblocco: true, body: { dominio } });
             if (mio === this.turno) this.disegnaAmmessi(ammessi);
             modulo.reset();
-            mostraEsito(nodi.esitoAmmessi, `${dominio} è ammesso.`);
+            mostraFatto(invio, 'Ammesso');
         } catch (causa) {
             if (causa?.campi?.dominio) mostraErroriForm(modulo, causa.campi);
             else mostraEsito(nodi.esitoAmmessi, messaggioErrore(causa, { rete: 'Riprova.' }), { errore: true });
@@ -325,15 +327,13 @@ class SchedaAssistenti {
         try {
             const salvata = await this.chiama(`${BASE}/conferma`, { method: 'PUT', sblocco: true,
                 body: { modalita: scelto.value, versioneRecord: this.conferma.versioneRecord } });
+            // La scelta resta segnata: basta quella, senza un testo che la ripeta.
             this.mostraConferma(salvata);
-            mostraEsito(nodi.esitoConferma, salvata.modalita === 'PICUS'
-                ? 'Da ora ogni azione si conferma in PICUS.'
-                : 'Da ora le azioni si confermano nella chat, quando l’assistente può farlo.');
         } catch (causa) {
             if (causa?.stato === 409) {
                 await this.leggi();
-                mostraEsito(nodi.esitoConferma, 'Un altro account del Banco ha cambiato l’impostazione nel frattempo: '
-                    + 'ora vedi quella in vigore. Se serve, ripeti la scelta.');
+                mostraEsito(nodi.esitoConferma, 'Un altro account ha appena cambiato l’impostazione: ora vedi quella '
+                    + 'aggiornata. Se serve, ripeti la scelta.', { errore: true });
             } else {
                 this.mostraConferma(this.conferma);
                 mostraEsito(nodi.esitoConferma, messaggioErrore(causa, { rete: 'Riprova.' }), { errore: true });

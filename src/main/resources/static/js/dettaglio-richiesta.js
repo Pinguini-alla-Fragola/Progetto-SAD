@@ -1,7 +1,7 @@
 import { api, conStatoVisto } from './area-client.js';
 import { avviaCoordinamento } from './coordinamento-richiesta.js';
 import { avviaEsitoRichiesta } from './accordo.js';
-import { messaggioErrore } from './esiti-form.js';
+import { messaggioErrore, mostraAttesa, mostraEsito } from './esiti-form.js';
 
 const LIMITE_MOTIVO = 500;
 /** Codice del 503 di un motivo che il server non ha potuto controllare: la richiesta non è stata annullata. */
@@ -65,8 +65,7 @@ export function avviaAnnullamentoRichiesta(pagina) {
     const pulisciErrori = () => {
         textarea.removeAttribute('aria-invalid');
         if (erroreMotivo) erroreMotivo.textContent = '';
-        esito.classList.remove('picus-errore');
-        esito.replaceChildren();
+        mostraEsito(esito, '');
     };
 
     const segnalaMotivo = messaggio => {
@@ -116,7 +115,7 @@ export function avviaAnnullamentoRichiesta(pagina) {
 
         invioInCorso = true;
         impostaControlliDisabilitati(true);
-        esito.textContent = 'Annullamento in corso…';
+        mostraAttesa(esito, 'Annullamento');
 
         try {
             const opzioni = vuoto
@@ -132,16 +131,7 @@ export function avviaAnnullamentoRichiesta(pagina) {
 
             const testoErrore = messaggioErrore(causa,
                 { rete: 'Verifica lo stato corrente della pratica prima di riprovare.' });
-            esito.classList.add('picus-errore');
-            esito.replaceChildren(document.createTextNode(testoErrore));
-
-            if (causa?.stato === 401) {
-                const loginLink = document.createElement('a');
-                loginLink.className = 'btn btn-secondary btn-sm';
-                loginLink.href = '/login';
-                loginLink.textContent = 'Accedi di nuovo';
-                esito.append(' ', loginLink);
-            }
+            mostraEsito(esito, testoErrore, { errore: true, mostraLogin: causa?.stato === 401 });
 
             const messaggioCampo = causa?.campi?.motivo || causa?.campi?.comando
                 || (causa?.codice === MOTIVO_NON_REGISTRABILE && !motivoObbligatorio ? SENZA_MOTIVO : '');

@@ -72,7 +72,10 @@ function paginaRettifiche(t, server, { visibile = true } = {}) {
     const opt = riga('opt', 'config-correzioni-esito');
     const schede = riga('schede', 'config-correzioni-schede-esito');
     const perId = new Map([scheda, ...Object.values(opt), ...Object.values(schede)].filter(n => n.id).map(n => [n.id, n]));
-    const documento = conEventi({ getElementById: id => perId.get(id) ?? null, activeElement: null });
+    const documento = conEventi({
+        getElementById: id => perId.get(id) ?? null, activeElement: null,
+        createElement: tag => new NodoFinto(tag), createElementNS: (_, tag) => new NodoFinto(tag)
+    });
     sostituisciGlobali(t, {
         document: documento,
         fetch: async (url, opzioni = {}) => {
@@ -220,12 +223,14 @@ test('il giorno scelto vale fino a fine giornata a Roma; il campo vuoto toglie l
     assert.deepEqual(pagina.salvataggi().at(-1).corpo,
         { correzioniAbilitate: true, scadenzaCorrezioni: '2027-01-15T23:59:59', versioneRecord: 1 });
     assert.equal(pagina.opt.stato.textContent, 'Aperte fino al 15 gen 2027');
-    assert.equal(pagina.opt.esito.textContent, 'Salvato: aperte fino al 15 gen 2027.');
+    assert.equal(pagina.opt.esito.textContent, '', 'la riga dice già la regola: nessun testo sotto');
+    assert.equal(pagina.opt.salva.classList.contains('fatto'), true, 'la spunta sul pulsante conferma il salvataggio');
     assert.equal(pagina.opt.campo.value, '2027-01-15');
 
     await pagina.salvaGiorno(pagina.opt, '');
     assert.deepEqual(pagina.salvataggi().at(-1).corpo, { correzioniAbilitate: true, scadenzaCorrezioni: null, versioneRecord: 2 });
-    assert.equal(pagina.opt.esito.textContent, 'Salvato: aperte, senza scadenza.');
+    assert.equal(pagina.opt.stato.textContent, 'Aperte, senza scadenza');
+    assert.equal(pagina.opt.esito.textContent, '');
 });
 
 test('un giorno già passato resta un errore sul campo e non parte', async t => {
@@ -265,7 +270,7 @@ test('se un altro account ha cambiato la regola rilegge quella in vigore e lo di
     assert.deepEqual(pagina.chiamate.filter(({ url }) => url === OPT).map(({ metodo }) => metodo), ['GET', 'PUT', 'GET']);
     assert.equal(pagina.opt.leva.getAttribute('aria-checked'), 'true');
     assert.equal(pagina.opt.stato.textContent, 'Aperte, senza scadenza');
-    assert.match(pagina.opt.esito.textContent, /^Un altro account del Banco ha cambiato questa regola nel frattempo/);
+    assert.match(pagina.opt.esito.textContent, /^Un altro account ha appena cambiato questa regola/);
 
     await pagina.clic(pagina.opt.leva);
     assert.deepEqual(pagina.salvataggi().at(-1).corpo, { correzioniAbilitate: false, scadenzaCorrezioni: null, versioneRecord: 4 });

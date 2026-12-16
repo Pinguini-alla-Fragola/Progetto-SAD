@@ -2,6 +2,7 @@ import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { mostraContatoreVoce } from './contatori.js';
 import { el } from './dom.js';
+import { mostraAttesa } from './esiti-form.js';
 import { ElencoPaginato } from './elenco-paginato.js';
 import { formattaDataOra } from './formato-data.js';
 import {
@@ -143,7 +144,7 @@ function problemaRiepilogo(causa, riprova) {
     const definitivo = [403, 404, 409].includes(causa?.stato);
     const messaggio = el('p', definitivo
         ? 'Il dettaglio di questa richiesta non è più consultabile.'
-        : 'Dettaglio non disponibile in questo momento.', 'picus-errore');
+        : 'Dettaglio non disponibile. Riprova tra poco.', 'picus-esito picus-errore');
     messaggio.setAttribute('role', 'alert');
     if (definitivo) return [messaggio];
     const pulsante = el('button', 'Riprova', 'btn btn-secondary btn-sm');
@@ -299,8 +300,9 @@ export class AvvisiAnnullamento {
     }
 
     #attesa() {
-        const attesa = el('p', 'Caricamento del dettaglio…', 'picus-meta');
+        const attesa = el('p', null, 'picus-meta');
         attesa.setAttribute('role', 'status');
+        mostraAttesa(attesa, 'Caricamento del dettaglio');
         return attesa;
     }
 

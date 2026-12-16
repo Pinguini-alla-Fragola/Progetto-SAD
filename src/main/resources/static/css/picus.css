@@ -371,8 +371,18 @@ input[type="radio"], input[type="checkbox"] { flex: none; width: 1rem; height: 1
 .picus-esito.picus-errore:not(:empty)::before { flex: none; width: 1.125rem; height: 1.125rem; margin-top: .125rem; background: var(--color-danger); content: "";
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5m0 3.5v.01'/%3E%3C/svg%3E") center / contain no-repeat; }
 .form-submit .picus-esito.picus-errore:not(:empty) { flex-basis: 100%; }
+/* Esito riuscito che dice qualcosa che non si vede già: il gemello verde del riquadro d'errore, con la spunta. Le
+   conferme ovvie restano sul pulsante (attesa-pulsante.js). */
+.picus-esito.picus-riuscito:not(:empty) { display: flex; align-items: flex-start; gap: .625rem; padding: .75rem .875rem;
+    border: 1px solid color-mix(in srgb, var(--color-success) 35%, var(--color-line)); border-radius: var(--radius-sm);
+    background: var(--color-success-bg); color: var(--color-deep); font-size: .9375rem; font-weight: 500; line-height: 1.45; text-wrap: pretty; }
+.picus-esito.picus-riuscito:not(:empty)::before { flex: none; width: 1.125rem; height: 1.125rem; margin-top: .125rem; background: var(--color-success); content: "";
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m8.5 12.25 2.5 2.5 4.5-5'/%3E%3C/svg%3E") center / contain no-repeat; }
+.form-submit .picus-esito.picus-riuscito:not(:empty) { flex-basis: 100%; }
+/* Attesa nel punto dove arriverà il contenuto (mostraAttesa in esiti-form.js): solo i tre puntini, dopo 300 ms. */
+:not(.btn)[aria-busy="true"] > .puntini { opacity: 0; animation: attesa-mostra .15s .3s both; }
 @media (prefers-reduced-motion: no-preference) {
-    .picus-esito.picus-errore:not(:empty) { animation: esito-errore .2s ease-out; }
+    .picus-esito:is(.picus-errore, .picus-riuscito):not(:empty) { animation: esito-errore .2s ease-out; }
 }
 @keyframes esito-errore { from { opacity: 0; transform: translateY(-.25rem); } }
 /* Errore di un campo: una sola riga sotto il campo, con l'icona, il bordo rosso e un alone leggero sul campo. */
@@ -524,7 +534,7 @@ body[data-area] { background: var(--color-white); }
     .list-view[aria-busy="true"] > .list-items:empty::after { opacity: 1; }
     .btn[aria-busy="true"] { color: transparent; }
     .btn[aria-busy="true"] > :not(.puntini) { opacity: 0; }
-    .btn[aria-busy="true"] .puntini { opacity: 1; }
+    .btn[aria-busy="true"] .puntini, :not(.btn)[aria-busy="true"] > .puntini { opacity: 1; }
 }
 
 /* Risposta al tocco: niente riquadro grigio del sistema né attesa del doppio tocco, il tocco si vede sull'elemento. */
@@ -571,9 +581,6 @@ a, button, summary, label, [role="button"] { -webkit-tap-highlight-color: transp
 /* Esito di reinvio, revoca e riattivazione nel dettaglio dell'account. */
 .account-esito { grid-column: 1 / -1; justify-self: end; max-width: 100%; margin: 0; padding: .375rem .625rem; border-radius: var(--radius-sm); font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere; }
 .account-esito:empty { display: none; }
-.account-esito[data-esito="attesa"] { background: var(--color-slate-100); color: var(--color-slate-700); }
-.account-esito[data-esito="ok"] { background: var(--color-success-bg); color: var(--color-success); }
-.account-esito[data-esito="errore"] { background: var(--color-danger-bg); color: var(--color-danger); }
 .account-identity .picus-meta { margin-top: .125rem; font-size: .8125rem; }
 #offerta-opt .record-heading { align-items: center; }
 #offerta-opt .record-heading .picus-actions { margin: 0; }

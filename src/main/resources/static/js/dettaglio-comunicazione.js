@@ -11,6 +11,7 @@ import { avvisiEmail } from './avvisi-email.js';
 import { el } from './dom.js';
 import { DESTINATARI_PER_PAGINA, ElencoDestinatari, descriviDestinatario } from './elenco-destinatari.js';
 import { formattaDataOra, formattaDataOraEstesa } from './formato-data.js';
+import { mostraAttesa, mostraEsito } from './esiti-form.js';
 
 export { DESTINATARI_PER_PAGINA };
 
@@ -25,8 +26,7 @@ function percorso(id, parte = '') {
 }
 
 function mostraErrore(nodo, errore) {
-    nodo.textContent = errore.messaggioServer || errore.message;
-    nodo.classList.add('picus-errore');
+    mostraEsito(nodo, errore.messaggioServer || errore.message, { errore: true });
 }
 
 /** {@return esito del promemoria, detto con il numero di chi lo riceve} */
@@ -201,13 +201,12 @@ function avviaComunicazioneInviata(pagina, id, segui) {
         const tutti = !sollecitati.size && destinatari.length === riscontri.filter(voce => !voce.confermataIl).length;
         inInvio = true;
         sollecito.disabled = true;
-        esitoSollecito.classList.remove('picus-errore');
-        esitoSollecito.textContent = 'Invio del promemoria…';
+        mostraAttesa(esitoSollecito, 'Invio del promemoria');
         try {
             const risposta = await api(percorso(id, '/sollecito'), tutti ? { method: 'POST' }
                 : { method: 'POST', body: { destinatari: destinatari.map(voce => voce.destinatarioId) } });
             for (const voce of destinatari) sollecitati.add(voce.destinatarioId);
-            esitoSollecito.textContent = testoSollecito(risposta?.sollecitati);
+            mostraEsito(esitoSollecito, testoSollecito(risposta?.sollecitati));
             esitoSollecito.focus();
             await email.carica();
             mostraEmail();
@@ -262,8 +261,7 @@ function collegaConfermaLettura(pagina, id, ricarica) {
     async function conferma({ sposta = true } = {}) {
         pulsante.disabled = true;
         scheda.setAttribute('aria-busy', 'true');
-        esito.classList.remove('picus-errore');
-        esito.textContent = '';
+        mostraEsito(esito, '');
         try {
             const riscontro = await api(percorso(id, '/ricezione?origine=' + origine), { method: 'POST' });
             const { confermataIl, confermataAllApertura } = riscontro;
