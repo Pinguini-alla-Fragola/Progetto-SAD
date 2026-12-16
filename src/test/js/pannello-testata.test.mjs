@@ -99,6 +99,14 @@ test('scegliere un collegamento lo chiude, un clic su tema, aspetto o testo no',
     assert.equal(chiusure(), 1);
 });
 
+test('il pannello resta sopra la pagina mentre il collegamento trattiene il doppio tocco', () => {
+    const { pannello, chiusure } = pannelloAgganciato({ bottom: 60, right: 780 });
+    collegaPannelloTestata(pannello, finestraFinta(800));
+    const target = { closest: () => ({}) };
+    for (let i = 0; i < 2; i++) pannello.dispatchEvent({ type: 'click', target, defaultPrevented: true });
+    assert.equal(chiusure(), 0);
+});
+
 test('senza il pulsante che lo apre non si collega e non fallisce', () => {
     const pannello = new NodoFinto('div', { id: 'menu-account' });
     pannello.ownerDocument = { querySelector: () => null };
