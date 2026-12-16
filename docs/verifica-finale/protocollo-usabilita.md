@@ -1,77 +1,41 @@
-# Prove di usabilità da smartphone
+# Come ripetere le tre prove su smartphone
 
-Schede per [QS-04A](../quality-scenarios/QS-04A-invio-richiesta-smartphone.md), [QS-04B](../quality-scenarios/QS-04B-dettagli-appuntamento-smartphone.md) e [QS-04C](../quality-scenarios/QS-04C-risposta-disponibilita-smartphone.md). Compilare una copia per ogni versione provata. Le celle vuote indicano dati ancora da acquisire.
+Per ciascun compito servono cinque tentativi validi. La soglia è raggiunta quando **almeno quattro persone su cinque** completano il compito correttamente, senza aiuti ed entro il limite individuale. Il [resoconto della simulazione di GR01](qs-03.md) contiene i risultati disponibili. Questa scheda serve per nuove sessioni.
 
-## Prima della sessione
+## Preparare la sessione
 
-- Registrare data e ora, versione e SHA del frontend effettivamente servito, SHA del backend, ambiente, rete, tema e orientamento. Per ogni configurazione assegnare un codice dispositivo, ad esempio D1. Indicare modello, sistema, browser o WebView, versione dell’app se installata e area visibile in pixel CSS.
-- Predisporre account e pratiche sintetici. Verificare che il servizio e la rete funzionino. Annotare in anticipo gli esiti corretti su una scheda del facilitatore. Ripristinare le condizioni iniziali per ogni persona.
-- Coinvolgere cinque referenti OPT per ciascuna prova A e B e cinque operatori per C. Se gli stessi referenti partecipano ad A e B, registrare l’ordine e alternarlo per limitare l’effetto dell’apprendimento. I codici identificano i tentativi nel verbale. Omettere nomi, recapiti, account e dati personali.
-- Leggere la consegna senza indicare il percorso. Una spiegazione sul pulsante o sul passaggio da compiere vale come aiuto. In caso di rinuncia annotare «interrotto» e il tempo trascorso. Distinguere una difficoltà del partecipante da un guasto esterno che invalida la sessione. Conservare traccia di ogni ripetizione e della motivazione.
+Usare account e pratiche di prova. Registrare data, versione dell’applicazione e del server, ambiente, rete, dispositivo, sistema operativo, browser o app, tema, orientamento e dimensioni dell’area visibile. Assegnare un codice a ciascun partecipante, senza annotarne nome o recapiti.
 
-| Data e ora, fuso | SHA frontend e backend | Ambiente e rete | Dispositivo, sistema e versione | Browser o app e WebView | Pixel CSS, orientamento, tema |
-| --- | --- | --- | --- | --- | --- |
-| | | | D1 | | |
-| | | | D2 | | |
+Per le prime due prove coinvolgere cinque referenti OPT. Per la terza coinvolgere cinque operatori. Se si simulano i ruoli, dichiararlo nel verbale. Alternare l’ordine dei primi due compiti quando le persone sono le stesse. Prima di ogni tentativo ripristinare i dati iniziali e tenere la soluzione attesa fuori dalla vista del partecipante.
 
-## QS-04A · Inviare una richiesta
+## Consegne e tempi
 
-**Consegna al referente OPT** — «Accedi con l’utenza di prova e invia al Banco una richiesta per la misura [nome della misura], nel comune di [comune], per [una persona o un nucleo]. Dimmi quando l’invio è confermato».
+### [QS-03A](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/087c7a70512a317f2e7e6ff9578592922b244df7/docs/quality-scenarios/QS-03A-invio-richiesta-smartphone.md) · Inviare una richiesta
 
-Partire dalla schermata di accesso con credenziali valide e misura disponibile. Cronometrare dalla prima interazione con la schermata fino alla comparsa della conferma. Confrontare i tre dati salvati con la consegna. Per un successo occorrono invio corretto, conferma, nessun aiuto e **tempo ≤ 120 s**.
+«Accedi a PICUS e invia al Banco una richiesta per la misura, il comune e il destinatario indicati nella scheda. Avvisami quando ricevi la conferma.»
 
-| Tentativo | Dispositivo e ordine | Secondi | Misura, comune e tipo corretti? | Conferma? | Aiuto? | Successo? | Difficoltà o riferimento |
-| --- | --- | ---: | --- | --- | --- | --- | --- |
-| A1 | | | | | | | |
-| A2 | | | | | | | |
-| A3 | | | | | | | |
-| A4 | | | | | | | |
-| A5 | | | | | | | |
+Partire dalla schermata di accesso con credenziali valide e una misura disponibile. Cronometrare dal primo gesto sulla schermata alla comparsa della conferma. Controllare che misura, comune e tipo di destinatario coincidano con la consegna. **Limite di 120 secondi.**
 
-## QS-04B · Ritrovare un appuntamento
+### [QS-03B](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/087c7a70512a317f2e7e6ff9578592922b244df7/docs/quality-scenarios/QS-03B-dettagli-appuntamento-smartphone.md) · Trovare un appuntamento
 
-**Consegna al referente OPT** — «Per la pratica [riferimento], indicami quando e dove si terrà l’appuntamento».
+«Per la pratica indicata nella scheda, dimmi in quale giorno, a che ora e dove si terrà l’incontro.»
 
-Partire dalla pagina iniziale dopo l’accesso. Predisporre più pratiche della stessa OPT, fra cui quella *Confermata* con incontro in presenza. Conservare separatamente la soluzione attesa. Cronometrare dall’inizio della ricerca alla comunicazione di tutti e tre i dati. Per un successo occorrono pratica, data, ora e luogo corretti, nessun aiuto e **tempo ≤ 60 s**.
+Partire dalla pagina iniziale dopo l’accesso. Predisporre più pratiche, tra cui quella confermata in presenza. Cronometrare dall’inizio della ricerca alla comunicazione corretta dei tre dati per la pratica assegnata. **Limite di 60 secondi.**
 
-| Tentativo | Dispositivo e ordine | Secondi | Pratica giusta? | Data, ora e luogo corretti? | Aiuto? | Successo? | Difficoltà o riferimento |
-| --- | --- | ---: | --- | --- | --- | --- | --- |
-| B1 | | | | | | | |
-| B2 | | | | | | | |
-| B3 | | | | | | | |
-| B4 | | | | | | | |
-| B5 | | | | | | | |
+### [QS-03C](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/087c7a70512a317f2e7e6ff9578592922b244df7/docs/quality-scenarios/QS-03C-risposta-disponibilita-smartphone.md) · Rispondere al Banco
 
-## QS-04C · Rispondere a una richiesta di disponibilità
+«Leggi la notifica e comunica al Banco la disponibilità indicata nella scheda. Avvisami quando la risposta è registrata.»
 
-**Consegna all’operatore** — «Per la misura della notifica sei [disponibile o indisponibile]. Comunica al Banco la tua risposta e dimmi quando viene registrata».
+Usare il profilo di un operatore già autenticato e una richiesta presa in carico con notifica disponibile. Cronometrare dall’apertura della notifica alla conferma. Confrontare la risposta registrata con quella assegnata. **Limite di 60 secondi.**
 
-Usare un operatore interno o esterno pagato dal Banco, già autenticato. Preparare una pratica *Presa in carico* con notifica presente nell’app. Cronometrare dall’apertura della notifica alla conferma. Per un successo occorrono risposta prevista registrata, conferma, nessun aiuto e **tempo ≤ 60 s**.
+## Registrare ogni tentativo
 
-| Tentativo | Dispositivo | Secondi | Risposta attesa e registrata | Conferma? | Aiuto? | Successo? | Difficoltà o riferimento |
-| --- | --- | ---: | --- | --- | --- | --- | --- |
-| C1 | | | | | | | |
-| C2 | | | | | | | |
-| C3 | | | | | | | |
-| C4 | | | | | | | |
-| C5 | | | | | | | |
+Copiare la riga per ciascun tentativo. Un suggerimento su un pulsante o su un passaggio conta come aiuto. In caso di rinuncia annotare «interrotto» e il tempo trascorso. Se un guasto esterno invalida il tentativo, documentare la causa e l’eventuale ripetizione.
 
-## Controllo dell’interfaccia e decisione
+| Scenario e codice | Dispositivo e ordine | Secondi | Dati corretti e conferma, se prevista | Aiuto | Esito e difficoltà |
+| --- | --- | ---: | --- | --- | --- |
+|  |  |  |  |  |  |
 
-Verificare separatamente a **360 × 800 pixel CSS** che campi, etichette e comandi di ogni percorso siano raggiungibili senza scorrimento orizzontale. Specificare se questo controllo è svolto in emulazione. Le sessioni con le persone si svolgono su smartphone. Registrare eventuali ostacoli e collegare la relativa issue.
+Per ogni compito riportare il numero di successi su cinque, i tentativi con aiuto e quelli oltre il limite. Con meno di cinque tentativi validi l’esito resta da verificare. Una media bassa può nascondere un singolo superamento del limite.
 
-| Scenario | Schermate controllate | Dispositivo o emulazione | Tutto raggiungibile senza scorrimento orizzontale? | Evidenza o issue |
-| --- | --- | --- | --- | --- |
-| QS-04A | Accesso, modulo, conferma | | | |
-| QS-04B | Inizio, elenco, dettaglio | | | |
-| QS-04C | Notifica, risposta, conferma | | | |
-
-La soglia è **almeno 4 successi su 5 per ciascuno scenario**. Contare un solo tentativo valido per persona e per scenario. Un aiuto, un errore, una rinuncia o il superamento del limite di tempo escludono il successo. Con meno di cinque prove valide lo scenario resta da verificare. Riportare separatamente il controllo del layout ed eventuali difformità. Evitare medie fra gruppi o tempi che nascondano esiti individuali.
-
-| Scenario | Prove valide | Successi su 5 | Con aiuto | Oltre il limite | Esito rispetto alla soglia | Collegamento al verbale compilato |
-| --- | ---: | ---: | ---: | ---: | --- | --- |
-| QS-04A | | | | | | |
-| QS-04B | | | | | | |
-| QS-04C | | | | | | |
-
-Riportare i tre esiti nel [registro degli scenari](scenari-qualita.md). La [prova di fluidità #682](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/682) ha metriche tecniche e un campione di dispositivi propri. Tenerne separati i risultati.
+A **360 × 800 pixel CSS** controllare anche che etichette, campi e pulsanti siano raggiungibili senza scorrere in orizzontale. Registrare questo esito separatamente dai tempi dei partecipanti e dalla [prova di fluidità mobile](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/issues/682).

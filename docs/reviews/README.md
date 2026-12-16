@@ -1,9 +1,15 @@
 # Review delle iterazioni
 
-- [Review della prima iterazione (PowerPoint)](review-iterazione-1.pptx)
-- [Review della seconda iterazione (PowerPoint)](review-iterazione-2.pptx)
-- [Review della terza iterazione (PowerPoint)](review-iterazione-3.pptx)
-- [Review della quarta iterazione (PowerPoint)](review-iterazione-4.pptx)
-- [Scaletta della demo della quarta review](scaletta-demo-4.md)
-- [Materiali di consegna](../CONSEGNA.md)
-- [Istruzioni per la demo del coordinamento](demo-coordinamento.md)
+## Quarta review · 17 dicembre 2026
+
+- [Indice della consegna e risultati delle prove](../CONSEGNA.md)
+- [Scaletta della dimostrazione di otto minuti](scaletta-demo-4.md)
+- [Istruzioni per riprodurre il coordinamento di una richiesta](demo-coordinamento.md)
+
+I collegamenti alla presentazione definitiva e alla registrazione saranno disponibili dopo la pubblicazione dei due file.
+
+## Presentazioni precedenti
+
+- [Prima iterazione · PowerPoint](review-iterazione-1.pptx)
+- [Seconda iterazione · PowerPoint](review-iterazione-2.pptx)
+- [Terza iterazione · PowerPoint](review-iterazione-3.pptx)

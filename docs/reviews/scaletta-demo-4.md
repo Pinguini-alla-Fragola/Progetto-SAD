@@ -1,18 +1,22 @@
-# PICUS · Martedì, dalle quattro
+# Martedì, dalle quattro
 
-La OPT richiedente deve trovare una sede e un orario compatibili con le esigenze della famiglia. Seguiamo la stessa pratica attraverso le viste della OPT, del Banco e di chi può accogliere la famiglia. Il risultato da mostrare è un accordo consultabile dai soggetti autorizzati.
+«Possiamo venire martedì, dalle quattro in poi?» Una famiglia di Napoli chiede un primo colloquio per due persone. L’organizzazione partner territoriale (OPT) che la segue ha l’agenda piena. In otto minuti seguiamo la risposta del Banco, dalla ricerca di una sede alla telefonata di conferma.
 
-| Tempo | Chi agisce | Che cosa mostrare |
-| --- | --- | --- |
-| 00:00–00:52 | OPT richiedente, Banco | Inserire la richiesta e ritrovarla nella coda del Banco con lo stesso riferimento. |
-| 00:52–02:02 | Banco, Operatore, OPT erogatrice | Mostrare i gruppi territoriali, distinguere appuntamenti futuri e pratiche da fissare. Chiedere la disponibilità e assegnare dopo la risposta. |
-| 02:02–03:00 | Banco e OPT | Individuare giorni e fasce indicate dall’erogatore. Proporre le 16, leggere la controproposta delle 16:30 e confermare. Aprire l’accordo dalla OPT richiedente. |
-| 03:00–03:55 | Banco e OPT | Su una pratica di prova mostrare cosa succede quando cambia un accordo. Rileggere lo stato dopo la modifica. |
-| 03:55–05:07 | Banco, OPT, Operatore | Mostrare la gestione delle utenze, la sede e le disponibilità della misura. Verificare che il profilo aggiornato sia visibile nel ruolo corretto. |
-| 05:07–05:55 | Banco e destinatario | Preparare l’avviso con testo formattato, controllarne l’anteprima e leggerlo dal lato del destinatario. Tornare al riscontro del Banco. |
-| 05:55–07:06 | Banco, OPT e Operatore | Compilare i conteggi trimestrali, esaminare la rettifica e aprire il riepilogo. Spiegare perché la conferma di un appuntamento non attesta l’erogazione. |
-| 07:06–08:00 | Banco e OPT richiedente | Tornare alla domanda iniziale e leggere l’accordo finale. Mostrare l’assistente solo se il collegamento è attivo nella configurazione presentata. |
+## Percorso della dimostrazione
 
-## Prima della registrazione
+| Tempo | Cosa mostrare |
+| --- | --- |
+| 00:00–00:52 | La OPT seleziona «Accoglienza e ascolto», Napoli e due destinatari. Nelle note indica la disponibilità della famiglia senza inserire nomi. Al Banco compare la stessa pratica. |
+| 00:52–02:02 | Il Banco prende in carico la richiesta. Cerca prima a Napoli, poi nei comuni vicini. A parità di zona e categoria confronta gli appuntamenti confermati e vede a parte quelli da fissare. Un operatore declina dal telefono. La sede contattata subito dopo accetta. Il Banco le assegna la pratica. |
+| 02:02–03:00 | Il calendario evidenzia il martedì e avvisa se l’ora proposta cade fuori fascia. Il Banco propone le 16:00. La sede propone le 16:30. Il Banco accetta e conferma. La OPT richiedente vede ora, indirizzo e recapito del referente. |
+| 03:00–03:55 | Aprire altre pratiche per mostrare un incontro a distanza, un accordo già raggiunto per telefono, un rifiuto dopo l’ultimo diniego e un annullamento. Riaprire lo storico e controllare chi ha ricevuto l’avviso. |
+| 03:55–05:07 | Mostrare come il Banco invita una nuova organizzazione e confronta le modifiche a un elenco. Dal profilo della sede aggiornare recapiti, servizi e fasce settimanali. Verificare il risultato sulla mappa. |
+| 05:07–05:55 | Da martedì si entra dal cortile. Il Banco controlla l’anteprima dell’avviso e allega una piantina. Mostrare la conferma di lettura del destinatario e il promemoria riservato a chi deve ancora confermare. |
+| 05:55–07:06 | Il Banco individua le schede trimestrali mancanti. Una OPT corregge il totale per fasce d’età. Un operatore registra 24 e 16 ore in due ruoli. Mostrare la rettifica autorizzata, il riepilogo aggiornato e l’esportazione. Questi dati rendicontano l’attività svolta. La conferma in agenda attesta soltanto l’accordo. |
+| 07:06–08:00 | Se è collegato un assistente autorizzato, chiedere quale richiesta attende da più tempo. L’assistente prepara la presa in carico e il Banco decide se confermarla. In alternativa usare la coda del Banco. Tornare all’appuntamento di Napoli. |
 
-Usare la [guida di avvio](../../README.md#avvio-locale) e i [dati di coordinamento](demo-coordinamento.md). Preparare sessioni distinte per ruolo, un trimestre di prova e una pratica separata per le variazioni. Tenere fuori campo password, token, notifiche personali e dati reali. Annotare la revisione mostrata, controllare la leggibilità su telefono e verificare la riproduzione del video prima di pubblicare il collegamento.
+«Sì. Martedì alle quattro e mezza. Vi aspetto in cortile.»
+
+## Preparazione
+
+Seguire la [guida al coordinamento](demo-coordinamento.md). Preparare sessioni distinte per ruolo, un martedì libero alle 16:30, le pratiche secondarie e un trimestre con dati sintetici. Tenere fuori campo credenziali, notifiche personali e dati reali. Annotare la versione mostrata e controllare la leggibilità del video anche su telefono.
