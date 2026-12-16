@@ -7,6 +7,7 @@ Il [documento di progetto in PDF](Documentazione_SAD_2026.pdf),
 del **16 dicembre 2026** descrive l'intero lavoro svolto.
 
 Indice riepilogativo della documentazione:
+
 - [Requisiti e modelli di analisi](requirements/README.md)
 - [Scenari di qualità](quality-scenarios/README.md)
 - [Evidenze di collaudo e ripristino](quality-scenarios/verifiche-architettura.md)
