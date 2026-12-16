@@ -71,3 +71,8 @@ Il conteggio dei clic sul pulsante delle email è descritto nella
    Su Windows usare `.\mvnw.cmd`. Provare le pagine con e senza sessione,
    da tastiera e su schermo piccolo, compreso il ritorno alla dashboard.
    Controllare che il manuale anonimo rimandi al login.
+5. Aprire con la tastiera i dettagli tecnici in «Cosa resta sul dispositivo».
+   Verificare che scadenze, scelte e istruzioni per uscire siano leggibili
+   anche a sezione chiusa. Nel PDF di collaudo includere la sezione aperta,
+   controllare la durata impostata nella demo e riportare la stessa data
+   delle informative sulla scheda di validazione.
