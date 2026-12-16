@@ -4,12 +4,9 @@ Questa cartella raccoglie i materiali di analisi e progettazione di PICUS
 e la documentazione delle review delle iterazioni.
 
 Il [documento di progetto in PDF](Documentazione_SAD_2026.pdf),
-versione 0.16 del **16 dicembre 2026**, descrive la Rendicontazione locale
-e il servizio separato. L’appendice D3 raccoglie 19 [viste tecniche](architecture/README.md#diagrammi)
-con i collegamenti ai sorgenti. In A5, le schede QS-8A–QS-8F descrivono gli
-assistenti AI. A9 distingue le prove sul monolite del 7 dicembre dalle
-misure locali del 16 dicembre con e senza assistenti.
+del **16 dicembre 2026** descrive l'intero lavoro svolto.
 
+Indice riepilogativo della documentazione:
 - [Requisiti e modelli di analisi](requirements/README.md)
 - [Scenari di qualità](quality-scenarios/README.md)
 - [Evidenze di collaudo e ripristino](quality-scenarios/verifiche-architettura.md)
