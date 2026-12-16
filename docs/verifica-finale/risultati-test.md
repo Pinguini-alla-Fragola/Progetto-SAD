@@ -1,17 +1,17 @@
 # Test e copertura per la review del 17 dicembre
 
-**GR01 · 16 dicembre 2026 · [PICUS 87a3a48](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/tree/87a3a481fa452ff97599b0fa0d29822a19039b58)**
+**GR01 · 16 dicembre 2026 · [Java CI della PR #733](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49772365922) · [Versione di riferimento per copertura e percorsi API](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/tree/87a3a481fa452ff97599b0fa0d29822a19039b58)**
 
-La [Java CI](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215) della webapp ha eseguito 5471 verifiche con esito positivo. Sei casi condizionali sono stati saltati. Su clone pulito i due percorsi end-to-end via API hanno confermato sia l’accordo sia il rifiuto definitivo. Tra le issue aperte al momento del consuntivo del 16 dicembre non risultano difetti che impediscano i percorsi essenziali del primo MVP.
+La [CI della PR #733](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49772365922) ha superato **5.478 verifiche Java su 5.478 eseguite** nella webapp. Sei casi condizionali sono stati saltati. La PR integra nel collaudo le correzioni di QS-01A, QS-02B e QS-8C. Su 87a3a48 i due percorsi end-to-end via API hanno confermato sia l’accordo sia il rifiuto definitivo. Tra le issue aperte al momento del consuntivo del 16 dicembre non risultano difetti che impediscano i percorsi essenziali del primo MVP.
 
 ## D50–52 · Risultati
 
 | Categoria | Superati | Eseguiti | Falliti | Errori | Saltati |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| D50 · Unitari webapp Java | 2590 | 2590 | 0 | 0 | 0 |
-| D51 · Integrazione webapp Java | 2862 | 2862 | 0 | 0 | 6 |
+| D50 · Unitari webapp Java | 2592 | 2592 | 0 | 0 | 0 |
+| D51 · Integrazione webapp Java | 2867 | 2867 | 0 | 0 | 6 |
 | Controlli di architettura ArchUnit | 19 | 19 | 0 | 0 | 0 |
-| **Totale webapp Java** | **5471** | **5471** | **0** | **0** | **6** |
+| **Totale webapp Java** | **5478** | **5478** | **0** | **0** | **6** |
 | D52 · Percorsi end-to-end via API, separati dalla CI Java | 2 | 2 | 0 | 0 | 0 |
 
 La CI usa Java 25 su Ubuntu. I test unitari esercitano il singolo componente in isolamento, anche con dipendenze simulate. Ne sono esempi le [fasce settimanali](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/87a3a481fa452ff97599b0fa0d29822a19039b58/src/test/java/it/unina/picus/catalogo/api/FasciaSettimanaleTest.java) e gli [pseudonimi degli assistenti](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/87a3a481fa452ff97599b0fa0d29822a19039b58/src/test/java/it/unina/picus/agenti/interno/applicazione/strumenti/PseudonimiTest.java). Le integrazioni riguardano il comportamento tra componenti, i servizi reali, i contratti fra moduli e i test con [Spring, MockMvc e PostgreSQL 17 in Docker](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/87a3a481fa452ff97599b0fa0d29822a19039b58/src/test/java/it/unina/picus/shared/IntegrazionePostgresql.java). I controlli strutturali sui moduli sono riportati separatamente.
@@ -20,22 +20,24 @@ Nel [verbale di avvio e collaudo](avvio-clone-pulito.md), ogni percorso conta un
 
 ### Riconciliazione dei report
 
-Nel primo tentativo della [Java CI del 16 dicembre](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/attempts/1) i 417 XML Surefire delle tre parti contengono 5477 invocazioni. Ogni caso parametrizzato conta una volta per invocazione. Abbiamo verificato l’univocità di classe sorgente, gruppo e nome del caso, l’assenza di ritentativi e la corrispondenza delle impronte SHA-256 degli archivi con i metadati GitHub. I duplicati nel pacchetto di analisi Sonar sono esclusi.
+Nel primo tentativo della [Java CI del 16 dicembre](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49772365922/attempts/1) i 417 XML Surefire delle tre parti contengono 5484 invocazioni. Ogni caso parametrizzato conta una volta per invocazione. Abbiamo verificato l’univocità di classe sorgente, gruppo e nome del caso, l’assenza di ritentativi e la corrispondenza delle impronte SHA-256 degli archivi con i metadati GitHub. I duplicati nel pacchetto di analisi Sonar sono esclusi.
+
+La CI ha verificato il ramo af531d1 con base a6e455d. Rispetto alla [precedente esecuzione su 87a3a48](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215), i sette casi in più sono quattro in `ContattiDisponibilitaAccessiTest`, uno in `RichiesteControllerTest` e due in `PagineAiutoTest`. Questi ultimi riguardano le pagine di aiuto presenti nella base della PR. Il confronto dei messaggi per QS-8C rafforza un caso esistente. I sei casi saltati sono rimasti gli stessi.
 
 | Log Maven | XML Surefire | Invocazioni | Saltate | Eseguite e superate |
 | --- | --- | ---: | ---: | ---: |
-| [Parte 1](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/job/153276991045) | [Archivio 1](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/artifacts/16977818881) | 1901 | 0 | 1901 |
-| [Parte 2](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/job/153276991095) | [Archivio 2](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/artifacts/16979081249) | 1904 | 0 | 1904 |
-| [Parte 3](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/job/153276991086) | [Archivio 3](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/artifacts/16979570545) | 1672 | 6 | 1666 |
-| **Totale** | **417 XML** | **5477** | **6** | **5471** |
+| [Parte 1](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49772365922/job/153334304601) | [Archivio 1](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49772365922/artifacts/16984713825) | 1528 | 0 | 1528 |
+| [Parte 2](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49772365922/job/153334304504) | [Archivio 2](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49772365922/artifacts/16984059397) | 1968 | 5 | 1963 |
+| [Parte 3](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49772365922/job/153334304687) | [Archivio 3](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49772365922/artifacts/16986876514) | 1988 | 1 | 1987 |
+| **Totale** | **417 XML** | **5484** | **6** | **5478** |
 
-In sette XML il contatore di intestazione della suite è inferiore al numero degli elementi `testcase`. La somma delle intestazioni sarebbe 5460. La somma dei casi individuali coincide invece con i totali stampati da Maven in ciascuna delle tre parti. Per questo la classificazione usa gli elementi `testcase`. Le 17 invocazioni di differenza appartengono a `TestoComunicazioneTest` (+1), `RiprovaConclusioneReinvioTest` (+3), `ServizioGestioneCatalogoConcorrenzaTest` (+2), `DichiarazioneOrariJsonTest` (+1), `GestioneCatalogoIntegrazioneTest` (+1), `AnnotazioneComandoTest` (+1) e `DatiDellaCartaTest` (+8).
+In sette XML il contatore di intestazione della suite è inferiore al numero degli elementi `testcase`. La somma delle intestazioni sarebbe 5467. Il conteggio usa i singoli elementi `testcase`, che permettono di classificare anche le 17 invocazioni escluse dai totali di intestazione.
 
-### Suite separate
+### Suite separate su 87a3a48
 
 I [log della build](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/job/153280496214) riportano 284 casi superati su 284 eseguiti per Stato e 213 su 213 per Rendicontazione. In Stato è stato saltato un altro caso nella [suite sulla risposta pubblica dei servizi](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/87a3a481fa452ff97599b0fa0d29822a19039b58/servizio-stato/src/test/java/it/unina/picus/stato/web/StatoServiziUs295Test.java). La [CI JavaScript](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375239) riporta 1582 casi superati, zero falliti e [sei TODO del servizio Stato](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/87a3a481fa452ff97599b0fa0d29822a19039b58/servizio-stato/src/test/js/stato-servizi-us295.test.mjs#L294-L470). Questi esiti sono separati dai rapporti D50 e D51 della webapp Java.
 
-## D53 · Copertura
+## D53 · Copertura su 87a3a48
 
 La [verifica aggregata](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/job/153280496214) ha superato entrambe le [soglie del progetto Maven principale](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/blob/87a3a481fa452ff97599b0fa0d29822a19039b58/pom.xml#L340-L366). I dati sono ricavati dai contatori complessivi del [report JaCoCo](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49755375215/artifacts/16978503975).
 
@@ -74,7 +76,7 @@ Sul [commit af531d1 della PR #733](https://github.com/Pinguini-alla-Fragola/Prog
 - [QS-8C](qs-17.md) è passato da 56/57 a 57/57 nel collaudo aggiuntivo. La ripetizione mirata sui quattro controlli principali ha dato 4/4.
 - I tre risultati di [usabilità su smartphone](qs-04.md) provengono dalla campagna del gruppo con ruoli simulati.
 
-Le selezioni locali si sovrappongono alla suite di progetto. I 5.471 controlli e i valori di copertura riportati sopra si riferiscono alla CI su 87a3a48. La [CI della correzione](https://github.com/Pinguini-alla-Fragola/Progetto-SAD/actions/runs/49772365922) è una rilevazione distinta.
+La selezione da 701 casi e le prove aggiuntive si sovrappongono alla suite di progetto. Sono escluse dal totale della CI. La misura di copertura su 87a3a48 rimane distinta dai test della PR #733.
 
 Per ripetere la selezione Java con il Maven Wrapper, dalla radice di af531d1 eseguire il comando seguente con Docker attivo.
 
