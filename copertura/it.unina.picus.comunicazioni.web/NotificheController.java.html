@@ -54,8 +54,8 @@ public class NotificheController {
      * Pagina delle notifiche dalla più recente.
      *
      * @param attore account in sessione
-     * @param categoria {@code richieste}, {@code disponibilita}, {@code comunicazioni} o {@code monitoraggio};
-     *        assente per tutte
+     * @param categoria {@code richieste}, {@code disponibilita}, {@code comunicazioni}, {@code monitoraggio}
+     *        o {@code da_confermare}. Se assente, include tutte le categorie
      * @param nonLette {@code true} per le sole non lette
      * @param pagina numero della pagina, da zero
      * @param dimensione notifiche per pagina, al massimo {@value Paginazione#DIMENSIONE_MASSIMA}
