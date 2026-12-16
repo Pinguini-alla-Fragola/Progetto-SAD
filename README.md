@@ -1,10 +1,10 @@
-<h1 style="text-align: center;">PICUS</h1>
+<h1 align="center">PICUS</h1>
 
-<p style="text-align: center;">
+<p align="center">
   <img src="docs/assets/picus-logo.svg" alt="Logo di PICUS, un pinguino con una fragola" width="116" height="116">
 </p>
 
-<p style="text-align: center;">
+<p align="center">
   <a href="https://sonarcloud.io/dashboard?id=Pinguini-alla-Fragola_Progetto-SAD"><img src="https://sonarcloud.io/api/project_badges/measure?project=Pinguini-alla-Fragola_Progetto-SAD&amp;metric=alert_status" alt="Quality Gate Status"></a>
   <a href="https://sonarcloud.io/dashboard?id=Pinguini-alla-Fragola_Progetto-SAD"><img src="https://sonarcloud.io/api/project_badges/measure?project=Pinguini-alla-Fragola_Progetto-SAD&amp;metric=reliability_rating" alt="Reliability Rating"></a>
   <a href="https://sonarcloud.io/dashboard?id=Pinguini-alla-Fragola_Progetto-SAD"><img src="https://sonarcloud.io/api/project_badges/measure?project=Pinguini-alla-Fragola_Progetto-SAD&amp;metric=security_rating" alt="Security Rating"></a>
