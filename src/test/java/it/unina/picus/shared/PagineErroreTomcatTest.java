@@ -31,6 +31,8 @@ class PagineErroreTomcatTest {
 
     private static final String PASSWORD = "prova-" + UUID.randomUUID();
     private static final Pattern CSRF = Pattern.compile("\"(headerName|token)\"\\s*:\\s*\"([^\"]+)\"");
+    /** Il codice mostrato in grande nella pagina d'errore. */
+    private static final Pattern CODICE = Pattern.compile("class=\"error-code\"[^>]*>([^<]*)<");
 
     @LocalServerPort
     private int porta;
@@ -116,8 +118,16 @@ class PagineErroreTomcatTest {
 
         assertThat(risposta.statusCode()).isEqualTo(500);
         assertPaginaPicus(risposta);
-        assertThat(risposta.body()).contains("Qualcosa non ha funzionato", ">500<")
-                .doesNotContain("999", "data-tema=");
+        assertThat(risposta.body()).contains("Qualcosa non ha funzionato").doesNotContain("data-tema=");
+        // Il codice si legge solo nel suo elemento: l'impronta nel percorso dei fogli di stile può contenere qualsiasi
+        // cifra, anche 999.
+        assertThat(codiceMostrato(risposta.body())).isEqualTo("500");
+    }
+
+    private static String codiceMostrato(String html) {
+        Matcher codice = CODICE.matcher(html);
+        assertThat(codice.find()).as("la pagina mostra un codice d'errore").isTrue();
+        return codice.group(1).strip();
     }
 
     private static void assertPaginaPicus(HttpResponse<String> risposta) {

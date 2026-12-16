@@ -12,6 +12,7 @@
  * Con la sessione terminata (401) propone di accedere di nuovo.
  * Senza protezione configurata il pannello non c'è e questo modulo non fa nulla.
  */
+import { avviaAttesa } from './attesa-pulsante.js';
 import { api, ErroreHttp, INTESTAZIONE_SBLOCCO, numeroUltimaRichiesta, usaChiaveSblocco } from './area-client.js';
 import { collegaOcchio } from './campo-password.js';
 import { EVENTI, ascolta, pubblica } from './eventi-area.js';
@@ -22,8 +23,6 @@ import { messaggioSbloccoPasskey, offrePasskey, sbloccaConPasskey } from './sblo
 const URL_SBLOCCO = '/api/impostazioni/sblocco';
 const MESSAGGI = Object.freeze({
     vuota: 'Scrivi la password delle impostazioni.',
-    verifica: 'Verifica in corso…',
-    passkey: 'Conferma con il dispositivo…',
     richiuse: 'Le impostazioni si sono richiuse, per esempio perché le hai aperte in un’altra scheda. '
         + 'Quello che non hai salvato è ancora qui: conferma di nuovo che sei tu.'
 });
@@ -54,6 +53,8 @@ class SbloccoImpostazioni {
     // Chiave dell'apertura in corso; null con le impostazioni bloccate.
     #chiave = null;
     #occupato = false;
+    // Toglie i tre puntini dal pulsante che ha avviato la conferma in corso.
+    #fineAttesa = null;
     // Numero dell'apertura in corso: cresce a ogni uscita, così un tentativo partito prima non vale per la successiva.
     #apertura = 0;
     // Ultima richiesta partita prima dello sblocco attuale: un suo 403 riguarda un'apertura che non c'è più.
@@ -152,10 +153,20 @@ class SbloccoImpostazioni {
     }
 
     /** Durante una conferma, con la password o con la passkey, nessuna delle due può ripartire. */
-    #segnaOccupato(attivo) {
+    /**
+     * Durante una conferma il pulsante premuto mostra i tre puntini, come quello dell'accesso, e nessuno dei due
+     * riparte; restano attivi e con il loro colore, così il fuoco non si perde e non lampeggiano in grigio.
+     */
+    #segnaOccupato(attivo, pulsante = null) {
         this.#occupato = attivo;
-        this.conferma.disabled = attivo;
-        if (this.usaPasskey) this.usaPasskey.disabled = attivo;
+        this.#fineAttesa?.();
+        this.#fineAttesa = null;
+        for (const altro of [this.conferma, this.usaPasskey]) {
+            if (!altro) continue;
+            if (attivo) altro.setAttribute('aria-disabled', 'true');
+            else altro.removeAttribute('aria-disabled');
+        }
+        if (attivo && pulsante) this.#fineAttesa = avviaAttesa(pulsante);
         if (attivo) this.pannello.setAttribute('aria-busy', 'true');
         else this.pannello.removeAttribute('aria-busy');
     }
@@ -207,15 +218,15 @@ class SbloccoImpostazioni {
      * annulla e il pannello resta com'è, così le impostazioni non si aprono senza una conferma data in questa apertura.
      *
      * @param {() => Promise<{chiave: string}>} richiesta conferma da inviare, risolta con la chiave dell'apertura
-     * @param {string} attesa messaggio mentre si attende
+     * @param {HTMLElement} pulsante il pulsante premuto, che mostra i tre puntini mentre si attende
      * @param {(causa: unknown) => string} messaggio testo di una conferma non riuscita
      */
-    async sblocca(richiesta, attesa, messaggio) {
+    async sblocca(richiesta, pulsante, messaggio) {
         if (this.#occupato) return;
         const mia = this.#apertura;
         const superato = () => mia !== this.#apertura;
-        this.#segnaOccupato(true);
-        mostraEsito(this.esito, attesa);
+        this.#segnaOccupato(true, pulsante);
+        mostraEsito(this.esito, '');
         try {
             const { chiave: nuova } = await richiesta();
             if (superato() || this.sezione?.hidden) {
@@ -234,6 +245,8 @@ class SbloccoImpostazioni {
 
     #confermaPassword(event) {
         event.preventDefault();
+        // Durante un'attesa i pulsanti restano attivi (aria-disabled): un secondo tocco non valida né sposta il fuoco.
+        if (this.#occupato) return;
         const password = this.campo.value;
         if (!password.trim()) {
             this.segnaCampo(true);
@@ -242,15 +255,16 @@ class SbloccoImpostazioni {
             return;
         }
         const conPassword = () => api(`${URL_SBLOCCO}/password`, { method: 'POST', body: { password } });
-        void this.sblocca(conPassword, MESSAGGI.verifica, messaggioSblocco);
+        void this.sblocca(conPassword, this.conferma, messaggioSblocco);
     }
 
     collega() {
         this.form.addEventListener('submit', event => this.#confermaPassword(event));
         this.campo.addEventListener('input', () => this.segnaCampo(false));
         this.usaPasskey?.addEventListener('click', () => {
+            if (this.#occupato) return;
             this.segnaCampo(false);
-            void this.sblocca(sbloccaConPasskey, MESSAGGI.passkey, messaggioSbloccoPasskey);
+            void this.sblocca(sbloccaConPasskey, this.usaPasskey, messaggioSbloccoPasskey);
         });
         this.#ascoltaArea();
         // Campo e pulsanti nascono disattivati: senza questo script il modulo non può partire.
