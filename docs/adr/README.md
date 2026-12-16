@@ -1,13 +1,6 @@
-# Registro delle decisioni
+# Decisioni architetturali
 
-Ogni scheda spiega una scelta di progetto, il motivo e le conseguenze.
-Il registro comprende 21 ADR accettati e un’alternativa scartata.
-
-- **Struttura e accesso.** Gli ADR 001–003 e 011 descrivono i moduli, le richieste, i permessi e gli aggiornamenti. Le [viste tecniche](../architecture/README.md#diagrammi) mostrano come collaborano i moduli.
-- **Rendicontazione.** L’[ADR-014](ADR-014-rendicontazione-servizio-separato.md) descrive i due percorsi disponibili. Il gateway usa HTTP e il servizio scambia eventi tramite RabbitMQ. L’[ADR-019](ADR-019-riepilogo-trimestrale-grpc.md) conserva l’alternativa gRPC scartata, indicata come ADR-012 nella versione 0.13 del PDF.
-- **Assistenti AI.** L’[ADR-022](ADR-022-assistenti-ai-mcp.md) tratta accessi, dati e conferme. Gli [scenari di qualità](../quality-scenarios/README.md) indicano come verificarli.
-
-Il [documento di progetto](../Documentazione_SAD_2026.pdf) riassume le decisioni in A8 e raccoglie le viste tecniche in D3.
+Il registro raccoglie le decisioni architetturali di PICUS. Ogni scheda descrive il problema affrontato, la soluzione adottata e le relative conseguenze.
 
 | ADR | Decisione | Stato |
 | --- | --- | --- |
