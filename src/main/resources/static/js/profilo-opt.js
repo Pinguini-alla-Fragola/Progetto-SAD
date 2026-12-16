@@ -6,8 +6,9 @@
 import { iscrivi, rileggiAModuloFermo } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { el } from './dom.js';
+import { mostraFatto } from './attesa-pulsante.js';
 import {
-    mostraErroreSuControllo, mostraErroriForm, mostraEsito, mostraSchedaDelPrimoErrore, pulisciErroriForm
+    mostraAttesa, mostraErroreSuControllo, mostraErroriForm, mostraEsito, mostraSchedaDelPrimoErrore, pulisciErroriForm
 } from './esiti-form.js';
 import { urlFotoOpt } from './foto-opt.js';
 
@@ -254,7 +255,7 @@ export function collegaProfiloOpt(doc = document, { api: chiamata = api, attendi
         for (const pulsante of invii()) pulsante.disabled = true;
         sede.chiudi();
         blocca(modulo, campiModificabili, true);
-        mostraEsito(esito, 'Salvataggio del profilo…');
+        mostraAttesa(esito, 'Salvataggio del profilo');
         try {
             const salvato = await chiamata(URL_PROFILO, { method: 'PUT', body: corpo });
             campoIndirizzo.value = salvato?.sede ?? '';
@@ -262,14 +263,16 @@ export function collegaProfiloOpt(doc = document, { api: chiamata = api, attendi
             sede.ricomincia();
             for (const nome of CAMPI_PROFILO) modulo.elements.namedItem(nome).value = salvato?.[nome] ?? '';
             salvati = valori();
-            mostraEsito(esito, 'Profilo salvato.');
+            // Il profilo mostra già i dati salvati: basta la spunta sul pulsante premuto.
+            mostraEsito(esito, '');
+            mostraFatto(evento.submitter ?? invio, 'Salvato');
         } catch (causa) {
             if (Object.keys(causa?.campi ?? {}).length) {
                 mostraEsito(esito, '');
                 mostraErroriForm(modulo, causa.campi);
                 mostraSchedaDelPrimoErrore(modulo, doc);
             } else {
-                mostraEsito(esito, causa?.message || 'Impossibile salvare il profilo. Riprova.',
+                mostraEsito(esito, causa?.message || 'Profilo non salvato. Riprova.',
                     { errore: true, mostraLogin: causa?.stato === 401 });
             }
         } finally {
@@ -327,11 +330,11 @@ function collegaFotoOpt(doc, chiamata) {
             dati.append('foto', file);
             sceltaFoto.disabled = true;
             rimuovi.disabled = true;
-            mostraEsito(esitoFoto, 'Caricamento della foto…');
+            mostraAttesa(esitoFoto, 'Caricamento della foto');
             try {
                 const sede = await chiamata(URL_FOTO, { method: 'PUT', body: dati });
                 mostraFoto(sede.fotoVersione);
-                mostraEsito(esitoFoto, 'Foto aggiornata.');
+                mostraEsito(esitoFoto, '');
             } catch (causa) {
                 mostraEsito(esitoFoto, causa.campi?.foto || causa.message, { errore: true, mostraLogin: causa.stato === 401 });
             } finally {

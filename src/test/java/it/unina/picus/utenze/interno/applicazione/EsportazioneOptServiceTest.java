@@ -26,6 +26,7 @@ import it.unina.picus.utenze.interno.applicazione.ArchivioAnagraficaOpt.Anagrafi
 
 /** #669 · Andata e ritorno tra esportazione e lettore con lo stesso tracciato del modello. */
 @Tag("unit")
+@Tag("task-672")
 class EsportazioneOptServiceTest {
 
     private static final IdentitaAutenticata BANCO = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);

@@ -61,6 +61,20 @@ function pagina45(parametri) {
         pagina: numero, dimensione: 20, totale: 45 };
 }
 
+test('il filtro e Successiva superano il timer della ricerca già applicata', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { vista, richieste } = elenco(t, pagina45);
+    vista.ricerca.value = 'A';
+    await vista.ricerca.dispatch('input');
+    vista.filtri.get('stato').value = 'APERTA';
+    await vista.filtri.get('stato').dispatch('change');
+    await vista.successiva.dispatch('click');
+    t.mock.timers.tick(ATTESA_RICERCA_MS);
+    await prossimoGiro();
+    assert.deepEqual(richieste.map(p => p.pagina), ['0', '1']);
+    assert.equal(vista.pagina, 1);
+});
+
 test('pagina, testo, filtri e ordine diventano parametri della richiesta e la ricerca riparte dalla prima pagina', async t => {
     t.mock.timers.enable({ apis: ['setTimeout'] });
     const { vista, richieste, testi } = elenco(t, pagina45);

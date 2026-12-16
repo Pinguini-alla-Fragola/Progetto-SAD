@@ -20,6 +20,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -34,6 +35,7 @@ import it.unina.picus.shared.AccessoDiProva;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.shared.SessioneDiProva;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Pagina di una comunicazione ({@code GET /comunicazioni/{id}}) e promemoria a chi non ha letto ({@code POST
@@ -287,6 +289,59 @@ class PaginaComunicazioneIntegrazioneTest {
     // ------------------------------------------------------------------ testo formattato
 
     @Test
+    @Tag("task-584")
+    @DisplayName("Aprire una nuova anteprima lascia intatto l'elenco degli invii del Banco")
+    void anteprimaNonInvia() throws Exception {
+        UUID precedente = invia("COMUNICAZIONE", "Avviso precedente", "Orario ordinario", optA);
+
+        come(banco).post("/api/comunicazioni/anteprima", """
+                {"contenuto":"## Nuovo orario"}
+                """).andExpect(status().isOk())
+                .andExpect(jsonPath("$.html").value("<h3>Nuovo orario</h3>\n"));
+
+        come(banco).get("/api/comunicazioni/inviate").andExpect(status().isOk())
+                .andExpect(jsonPath("$.totale").value(1))
+                .andExpect(jsonPath("$.elementi[0].id").value(precedente.toString()));
+    }
+
+    @Test
+    @Tag("task-584")
+    @DisplayName("Banco, OPT e operatore leggono la stessa struttura dell'anteprima, esclusa la OPT estranea")
+    void anteprimaEInvioMisto() throws Exception {
+        String testo = """
+                ## Sportello
+
+                1. Leggere [gli orari](https://banco.example/orari)
+                2. Scrivere alla [segreteria](mailto:segreteria@example.org)
+
+                <b>Nota</b> e [riferimento](file:///bozza)
+                """;
+        JsonMapper json = JsonMapper.builder().build();
+        String risposta = come(banco).post("/api/comunicazioni/anteprima",
+                        json.writeValueAsString(Map.of("contenuto", testo)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.collegamentiNonValidi[0]").value("riferimento"))
+                .andReturn().getResponse().getContentAsString();
+        String anteprima = JsonPath.read(risposta, "$.html");
+        assertThat(anteprima).as("titolo, elenco ordinato e collegamenti leggibili")
+                .contains("<h3>Sportello</h3>", "<ol>", "<li>Leggere", "<li>Scrivere",
+                        "href=\"https://banco.example/orari\"", "href=\"mailto:segreteria@example.org\"",
+                        "&lt;b&gt;Nota&lt;/b&gt; e riferimento")
+                .doesNotContain("<b>Nota</b>", "file://");
+
+        String inviata = come(banco).post("/api/comunicazioni", json.writeValueAsString(Map.of(
+                        "titolo", "Variazione orari", "contenuto", testo,
+                        "destinatariTipo", "GRUPPO_OPT_E_OPERATORI", "gruppo", List.of(optA, operatore))))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        UUID id = UUID.fromString(JsonPath.read(inviata, "$.id"));
+
+        assertThat(pagina(banco, id)).as("copia del Banco").contains(anteprima);
+        assertThat(pagina(optA, id)).as("copia della OPT").contains(anteprima);
+        assertThat(pagina(operatore, id)).as("copia dell'operatore").contains(anteprima);
+        come(optEstranea).get(PAGINA, id).andExpect(status().isForbidden());
+    }
+
+    @Test
     @DisplayName("Il testo scritto con la barra di formattazione si legge formattato, con l'HTML del Banco"
             + " neutralizzato, sia dal Banco sia da chi lo riceve")
     void testoFormattato() throws Exception {
@@ -369,6 +424,7 @@ class PaginaComunicazioneIntegrazioneTest {
     @Test
     @DisplayName("Una comunicazione inviata prima della barra resta testo semplice: numeri e definizioni come scritti,"
             + " nella pagina e nell'anteprima degli elenchi; la stessa inviata dalla barra è Markdown")
+    @Tag("task-584")
     void testoStoricoESuccessivo() throws Exception {
         String testo = "1. Napoli\n3. Portici\n\n[Turno]: 15:00 <b>sabato</b>";
         UUID storica = invia("COMUNICAZIONE", "Turni", testo, optA);

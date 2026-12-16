@@ -17,6 +17,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { OsservatoreFinto } from './supporto/dom-finto.mjs';
+import { PRIMA_LETTURA_ENTRO } from '../../main/resources/static/js/aggiornamenti.js';
 import { attendiChe, attendiGiri, prossimoGiro, sostituisciGlobali } from './supporto/ambiente.mjs';
 import {
     FILTRO_DESTINATARI, aChiVa, destinatariDaInviare, pesoLeggibile, quantiPerTipo, siglaFile, stessoFile,
@@ -430,9 +431,13 @@ function simulaServer(t, {
 }
 
 /** Avvia il modulo sul DOM finto appena preparato, come fa la dashboard. */
-async function avvia() {
+async function avvia(t) {
     const { avviaComunicazioni } = await import(MODULO.href);
+    // La pagina di prova non apre EventSource. Esegui la prima lettura mentre il DOM del test è ancora attivo.
+    t.mock.timers.enable({ apis: ['setTimeout'] });
     avviaComunicazioni();
+    t.mock.timers.tick(PRIMA_LETTURA_ENTRO);
+    await prossimoGiro();
 }
 
 /** Attende il dialog di conferma, ne controlla la domanda e lo chiude con il pulsante scelto. */
@@ -470,7 +475,7 @@ async function verificaInvio(chiamate, post, attesi) {
 async function moduloPronto(t, server) {
     const { form, promemoria } = preparaPagina(t);
     const chiamate = simulaServer(t, server);
-    await avvia();
+    await avvia(t);
     await attendiChe(() => [form, promemoria].every(modulo => !modulo.querySelector('fieldset.campi-form').disabled
         && modulo.querySelectorAll('.riga-scelta').length), 'moduli attivati e destinatari caricati');
     return { form, promemoria, chiamate };
@@ -533,7 +538,7 @@ function selezionaTuttiIFiltrati(modulo) {
 
 /* ---------------------------------------------------------------- casi */
 
-const CARICAMENTO = 'Caricamento dei destinatari…';
+const CARICAMENTO = 'Caricamento dei destinatari';
 
 /** Scrive in un campo come il browser: gli eventi partono solo se il valore cambia, «change» solo per le scelte. */
 function scrivi(modulo, nome, valore) {
@@ -821,7 +826,7 @@ test('cambiando anno o trimestre conta solo l’ultima lettura: una risposta pi�
 test('se le schede ricevute sono lette solo in parte il promemoria lo dice e non sceglie nessuno', async t => {
     const { promemoria } = preparaPagina(t);
     simulaServer(t, { schedeRicevute: { elementi: [{ id: OPERATORE_C.id }], pagina: 0, dimensione: 100, totale: 2 } });
-    await avvia();
+    await avvia(t);
     await attendiChe(() => /elenco completo/.test(destinatari(promemoria).esito()), 'errore di lettura');
     assert.equal(destinatari(promemoria).righe().length, 0, 'nessuna scelta calcolata da dati incompleti');
 });
@@ -841,6 +846,25 @@ test('annullare la conferma non invia nulla e lascia la bozza intatta', async t 
     assert.deepEqual(destinatari(form).scelte(), [OPT_A.nome]);
     assert.equal(form.querySelector('fieldset.campi-form').disabled, false);
     assert.equal(document.body.querySelector('dialog'), null, 'il dialog chiuso esce dal DOM');
+});
+
+test('#584 · nel menu degli elenchi le frecce spostano il focus ed Esc lo restituisce al pulsante', async t => {
+    const { form, chiamate } = await moduloPronto(t);
+    const apri = form.querySelector('[data-editor-elenco]');
+    const menu = form.querySelector('[data-editor-menu]');
+    const [puntato, numerato] = menu.querySelectorAll('[role="menuitem"]');
+
+    apri.click();
+    assert.equal(apri.getAttribute('aria-expanded'), 'true', 'apertura annunciata');
+    assert.equal(document.activeElement, puntato, 'prima opzione');
+    menu.dispatchEvent({ type: 'keydown', key: 'ArrowUp', target: puntato, preventDefault() {} });
+    assert.equal(document.activeElement, numerato, 'dalla prima opzione all’ultima');
+    menu.dispatchEvent({ type: 'keydown', key: 'Escape', target: numerato, preventDefault() {} });
+
+    assert.equal(menu.hidden, true, 'menu chiuso');
+    assert.equal(apri.getAttribute('aria-expanded'), 'false', 'chiusura annunciata');
+    assert.equal(document.activeElement, apri, 'il focus torna al comando');
+    assert.ok(!chiamate.some(c => c.metodo === 'POST'), 'nessun invio dalla barra');
 });
 
 /** Allegati del modulo come li vede il Banco: i nomi in elenco, l'etichetta dell'area, l'errore e il pulsante «Rimuovi». */
@@ -922,6 +946,23 @@ test('se l’invio non riesce gli allegati scelti restano in elenco', async t =>
 
     assert.equal(chiamate.some(chiamata => chiamata.metodo === 'POST'), false);
     assert.deepEqual(scelta.nomi(), ['a.txt', 'b.txt']);
+});
+
+test('#584 · Rimuovi sulla seconda riga conserva il primo allegato anche a parità di nome, peso e data', async t => {
+    const { form, chiamate } = await moduloPronto(t);
+    const scelta = allegati(form);
+    const scheda = testo => new File([testo], 'scheda.txt', { type: 'text/plain', lastModified: 7 });
+    await scelta.scegli(scheda('uno!'), scheda('due!'));
+    const secondo = scelta.elenco.querySelectorAll('.allegato-scelto button')[1];
+    assert.equal(secondo.getAttribute('aria-label'), 'Rimuovi scheda.txt', 'nome accessibile del comando');
+    secondo.click();
+
+    form.elements.titolo.value = 'Scheda corretta';
+    form.elements.contenuto.value = 'Allego la prima versione';
+    spunta(form, OPT_A);
+    const post = await invia(form, chiamate, 'Inviare la comunicazione a 1 OPT?');
+    assert.deepEqual(await Promise.all(post.body.getAll('files').map(file => file.text())), ['uno!'],
+        'l’invio contiene solo il file rimasto');
 });
 
 test('file diversi con stesso nome, peso e data restano due, lo stesso file scelto di nuovo resta uno', async t => {

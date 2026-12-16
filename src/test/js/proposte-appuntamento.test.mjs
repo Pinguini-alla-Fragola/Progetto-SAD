@@ -279,7 +279,7 @@ test('il Banco senza proposte trova il modulo aperto; l’erogatore vede la prop
     assert.deepEqual(erogatore.chiamate, [{ url: URL_PROPOSTE, metodo: 'GET', corpo: undefined }]);
 });
 
-test('l’assenso va alla proposta corrente e il messaggio ricorda che la conferma spetta al Banco', async t => {
+test('l’assenso va alla proposta corrente e la sezione ricorda che la conferma spetta al Banco', async t => {
     const prima = trattativa('EROGATORE', [proposta(1, 'BANCO')], ['PROPONI', 'ASSENTI']);
     const dopo = trattativa('EROGATORE', [proposta(1, 'BANCO', 'ACCETTATA')], ['PROPONI']);
     const { scambio, nodi, chiamate, pulsanti, pulsante } = sezione(t, [prima, dopo]);
@@ -288,8 +288,9 @@ test('l’assenso va alla proposta corrente e il messaggio ricorda che la confer
     await pulsante('Dai l’assenso').dispatch('click');
 
     assert.deepEqual(chiamate.at(-1), { url: URL_PROPOSTE + '/1/assenso', metodo: 'POST', corpo: undefined });
-    assert.equal(nodi['esito-proposte'].textContent,
-        'Assenso inviato al Banco. L’appuntamento è fissato quando il Banco lo conferma.');
+    assert.equal(nodi['esito-proposte'].textContent, '', 'nessun testo di conferma: lo dice la sezione');
+    assert.equal(nodi['coordinamento-esito'].textContent,
+        'Assenso registrato: l’appuntamento è fissato quando il Banco lo conferma.');
     assert.doesNotMatch(nodi['esito-proposte'].textContent, /confermato/);
     assert.deepEqual(pulsanti(), [], 'niente secondo assenso');
     assert.equal(nodi['proposta-legenda'].textContent, 'Proponi un’altra data');
@@ -321,7 +322,7 @@ test('la controproposta parte dai valori correnti, segue la modalità dell’ass
         dataOra: '2030-03-15T11:00', luogo: 'Sede di via Roma 1', preferenze: 'Di mattina' } });
     assert.equal(nodi['form-proposta'].hidden, false, 'si può ancora cambiare data o luogo');
     assert.equal(nodi['proposta-legenda'].textContent, 'Cambia data o luogo');
-    assert.equal(nodi['esito-proposte'].textContent, 'Proposta inviata al Banco.');
+    assert.equal(nodi['esito-proposte'].textContent, '', 'la proposta inviata si vede già nella sezione');
     assert.match(nodi['proposta-corrente'].textContent, /La tua proposta · n\. 2/);
     assert.equal(campi.dataOra.nodo.value, '2030-03-15T11:00', 'il modulo riparte dalla nuova proposta');
     assert.equal(campi.preferenze.nodo.value, '');
@@ -366,7 +367,7 @@ test('dopo un conflitto lo scambio si rilegge: la proposta superata non resta ac
 
     assert.deepEqual(chiamate.map(({ url, metodo }) => metodo + ' ' + url),
         ['GET ' + URL_PROPOSTE, 'POST ' + URL_PROPOSTE + '/1/assenso', 'GET ' + URL_PROPOSTE]);
-    assert.match(nodi['esito-proposte'].textContent, /la proposta è cambiata/);
+    assert.match(nodi['esito-proposte'].textContent, /la proposta è appena cambiata/i);
     assert.ok(nodi['esito-proposte'].classList.contains('picus-errore'));
     assert.match(nodi['proposta-corrente'].textContent, /n\. 2/);
     assert.equal(pulsante('Dai l’assenso').disabled, false, 'si può rispondere alla proposta aggiornata');

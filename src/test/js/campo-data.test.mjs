@@ -331,6 +331,24 @@ test('#659 · i suggerimenti ordinano aperture, mezze ore e minuti fuori griglia
     ]);
 });
 
+test('#723 · l’ora a fuoco si sposta fra gli altri orari senza cambiare la bozza', () => {
+    const { documento, originale, apri, pannello } = prepara({
+        type: 'datetime-local', valore: '2026-12-28T14:00'
+    });
+    apri.clic();
+    pannello.querySelector('.cal-ora[data-ora="14:00"]').focus();
+    documento.activeElement.tasto('ArrowLeft');
+    impostaOrariCampo(originale, new OrariAppuntamento(FASCE, () => new Date('2026-12-28T07:00Z')));
+
+    const [ora] = pannello.querySelectorAll('.cal-ora[tabindex="0"]');
+    assert.ok(documento.activeElement === ora);
+    assert.equal(ora.dataset.ora, '13:30');
+    assert.equal(ora.parentElement.hidden, false);
+    assert.equal(pannello.querySelector('.cal-altri-orari').getAttribute('aria-expanded'), 'true');
+    assert.equal(ora.getAttribute('aria-pressed'), 'false');
+    assert.equal(originale.value, '2026-12-28T14:00');
+});
+
 test('#659 · le fasce arrivate dopo la freccia conservano l’ora a fuoco senza confermare la bozza', () => {
     const { documento, originale, apri, pannello, eventi } = prepara({
         type: 'datetime-local', valore: '2026-12-28T13:30'
@@ -429,6 +447,30 @@ test('#659 · digitazione, avviso identico, tastiera, annullamento e nuovo mese'
     apri.clic();
     assert.equal(ora('14:00').getAttribute('aria-pressed'), 'true');
 });
+
+for (const [orario, atteso] of [['13:59', AVVISO], ['14:00', ''], ['15:59', ''], ['16:00', AVVISO]]) {
+    test('#659 · alle ' + orario + ' calendario e digitazione comunicano lo stesso esito al minuto', () => {
+        const iso = '2026-12-28T' + orario;
+        const daCalendario = appuntamento({ valore: '2026-12-29T' + orario });
+        giorno(daCalendario.pannello, '2026-12-28').clic();
+        const avviso = daCalendario.pannello.querySelector('.cal-avviso');
+        assert.equal(avviso?.textContent ?? '', atteso, 'avviso nel calendario');
+        assert.equal(avviso?.getAttribute('role') ?? '', atteso && 'status', 'annuncio nel calendario');
+        pulsante(daCalendario.pannello, 'Conferma').clic();
+        assert.equal(daCalendario.originale.value, iso, 'scelta consentita anche fuori fascia');
+
+        const { pannello, originale, testo } = appuntamento();
+        pulsante(pannello, 'Annulla').clic();
+        testo.value = '28/12/2026 ' + orario;
+        testo.dispatchEvent({ type: 'input' });
+        testo.dispatchEvent({ type: 'change' });
+        const nota = originale.parentElement.querySelector('.data-orari');
+        assert.equal(originale.value, iso, 'ora digitata conservata');
+        assert.equal(nota.textContent, atteso, 'avviso sul campo');
+        assert.equal(nota.getAttribute('role'), 'status', 'annuncio sul campo');
+        assert.equal(nota.hidden, !atteso, 'avviso visibile solo fuori fascia');
+    });
+}
 
 test('#659 · limite al minuto, cambio d’ora di Roma e nessuna apertura residua', () => {
     const parziale = appuntamento({ min: '2026-12-28T10:42', max: '2026-12-28T10:49' });

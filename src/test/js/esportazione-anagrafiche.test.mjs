@@ -45,12 +45,43 @@ function prepara(t, risposte) {
     const crea = t.mock.method(URL, 'createObjectURL', () => 'blob:prova');
     const revoca = t.mock.method(URL, 'revokeObjectURL', () => {});
     collegaEsportazioneAnagrafiche();
-    return { pulsante, testo, elenco, voci, avviso, link, richiesta, crea, revoca };
+    return { radice, pulsante, testo, elenco, voci, avviso, link, richiesta, crea, revoca };
 }
 
-const csv = nome => new Response('﻿nome;cognome', { headers: {
+const csv = (nome, contenuto = '﻿nome;cognome') => new Response(contenuto, { headers: {
     'Content-Type': 'text/csv;charset=UTF-8', 'Content-Disposition': `attachment; filename="${nome}"`
 } });
+
+test('#672 · il menu porta il focus su OPT e con Esc torna al pulsante senza scaricare', async t => {
+    const ui = prepara(t, []);
+    await ui.pulsante.dispatch('click');
+    assert.equal(document.activeElement, ui.voci[0], 'la prima scelta è il CSV delle OPT');
+    await ui.radice.dispatch('keydown', { key: 'ArrowDown' });
+    assert.equal(document.activeElement, ui.voci[1], 'gli operatori hanno una voce distinta');
+
+    await ui.radice.dispatch('keydown', { key: 'Escape' });
+
+    assert.equal(ui.pulsante.getAttribute('aria-expanded'), 'false', 'menu chiuso');
+    assert.equal(document.activeElement, ui.pulsante, 'focus restituito al comando di apertura');
+    assert.equal(ui.richiesta.mock.callCount(), 0, 'la navigazione non avvia il download');
+});
+
+test('#672 · anche la sola intestazione dell’anagrafica OPT si scarica intatta, senza usare la cache', async t => {
+    const nome = 'PICUS_OPT_2026-12-15.csv';
+    const intestazione = new TextEncoder().encode('\uFEFFcodice_struttura;nome_opt;comune;email\r\n');
+    const ui = prepara(t, [csv(nome, intestazione)]);
+
+    await ui.pulsante.dispatch('click');
+    await ui.voci[0].dispatch('click');
+
+    const [url, opzioni] = ui.richiesta.mock.calls[0].arguments;
+    assert.equal(url, '/api/opt/anagrafica.csv', 'elenco completo, indipendente dalla pagina');
+    assert.equal(opzioni.cache, 'no-store', 'scarica le ultime correzioni del Banco');
+    const [file] = ui.crea.mock.calls[0].arguments;
+    assert.deepEqual(new Uint8Array(await file.arrayBuffer()), intestazione, 'UTF-8 con BOM e terminatore di riga');
+    assert.equal(ui.link.download, nome, 'nome datato restituito dal server');
+    assert.equal(ui.link.click.mock.callCount(), 1, 'download avviato una volta');
+});
 
 test('il menu si apre dal pulsante e la voce Operatori scarica il CSV degli operatori senza messaggi', async t => {
     const ui = prepara(t, [csv('PICUS_operatori_2026-12-14.csv')]);

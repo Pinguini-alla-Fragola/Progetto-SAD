@@ -183,7 +183,7 @@ class ReinvioAttivazioneOperatoreTest {
                     .andExpect(jsonPath("$.accountId").value(operatore.id().toString()))
                     .andExpect(jsonPath("$.invitoInviato").value(true))
                     .andExpect(jsonPath("$.erroreInvio").value(false))
-                    .andExpect(jsonPath("$.messaggio").value("Nuovo link di attivazione inviato via email."));
+                    .andExpect(jsonPath("$.messaggio").value("Nuovo link di attivazione inviato."));
 
             String nuovo = ultimoLink(posta, email, 2);
             assertThat(nuovo).isNotEqualTo(operatore.link());

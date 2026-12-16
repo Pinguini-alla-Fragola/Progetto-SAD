@@ -1,6 +1,7 @@
 import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { el } from './dom.js';
+import { mostraAttesa, mostraEsito } from './esiti-form.js';
 import { ElencoPaginato } from './elenco-paginato.js';
 import { aggiornaOptOfferteBanco } from './offerte-opt.js';
 import { confermaOperazione } from './conferma.js';
@@ -23,24 +24,25 @@ const AZIONI = {
     reinvio: {
         conferma: () => ({ titolo: 'Inviare un nuovo link di attivazione?', testo: 'Il link precedente smette di funzionare.',
             azione: 'Invia' }),
-        inCorso: 'Invio del nuovo link di attivazione in corso…',
+        inCorso: 'Invio del link di attivazione',
         riuscita: dati => `Link inviato a ${dati.email || dati.nome}.`,
-        errore: 'Impossibile inviare il link. Riprova.',
+        errore: 'Link non inviato. Riprova.',
         percorso: 'reinvia-invito'
     },
     revoca: {
         conferma: dati => ({ titolo: `Revocare l’accesso di ${dati.nome}?`,
             testo: 'Non potrà più entrare in PICUS. Puoi riattivarlo quando vuoi.', azione: 'Revoca', pericolo: true }),
-        inCorso: 'Revoca dell’accesso in corso…',
-        riuscita: () => 'Accesso revocato.',
-        errore: 'Impossibile completare la revoca. Riprova.',
+        inCorso: 'Revoca dell’accesso',
+        // Riga e dettaglio mostrano già l'accesso revocato: nessun testo in più.
+        riuscita: () => '',
+        errore: 'Revoca non riuscita. Riprova.',
         percorso: 'revoca'
     },
     riattivazione: {
         conferma: confermaRiattivazione,
-        inCorso: 'Riattivazione dell’accesso in corso…',
+        inCorso: 'Riattivazione dell’accesso',
         riuscita: () => 'Accesso riattivato.',
-        errore: 'Impossibile riattivare l’account. Riprova.',
+        errore: 'Riattivazione non riuscita. Riprova.',
         percorso: 'riattiva'
     }
 };
@@ -167,7 +169,7 @@ class VistaAccountBanco {
             ospite, etichetta: 'Account', chiudi: 'Chiudi il dettaglio', onChiusura: () => this.dopoChiusura()
         });
         // Nodi che restano gli stessi a ogni aggiornamento del dettaglio: lo stato annunciato e il modulo dell'email.
-        this.esitoDettaglio = el('p', null, 'account-esito');
+        this.esitoDettaglio = el('p', null, 'picus-esito account-esito');
         this.esitoDettaglio.setAttribute('role', 'status');
         this.sezioneEmail = sezioneModificaEmail();
         this.sezioneAnagrafica = sezioneModificaAnagrafica(utenti.ownerDocument?.getElementById('nuova-opt-comune'));
@@ -278,10 +280,15 @@ class VistaAccountBanco {
         (this.pulsanteDi(id) ?? this.controlloStabile())?.focus();
     }
 
+    /** Scrive l'esito dell'account nel riquadro del dettaglio, solo se è cambiato: un ridisegno non lo ripete. */
     scriviEsito(nodo, id) {
         const esito = this.esitiAccount.get(id);
+        const firma = esito ? `${esito.tipo}:${esito.testo}` : '';
+        if (nodo.firmaEsito === firma) return;
+        nodo.firmaEsito = firma;
         nodo.dataset.esito = esito?.tipo ?? '';
-        nodo.textContent = esito?.testo ?? '';
+        if (esito?.tipo === 'attesa') mostraAttesa(nodo, esito.testo);
+        else mostraEsito(nodo, esito?.testo ?? '', { errore: esito?.tipo === 'errore' });
     }
 
     contenutoDettaglio(dati) {
@@ -388,7 +395,7 @@ class VistaAccountBanco {
             const esito = await api(`/api/${risorsa(dati)}/${encodeURIComponent(id)}/${azione.percorso}`, { method: 'POST' });
             this.azioniInCorso.delete(id);
             const tono = this.registraRiuscita(id, tipo, esito);
-            this.impostaEsito(id, tono, esito?.messaggio || azione.riuscita(dati));
+            this.impostaEsito(id, tono, tipo === 'revoca' && tono === 'ok' ? '' : esito?.messaggio || azione.riuscita(dati));
             void this.aggiornaAccountBanco();
         } catch (causa) {
             this.azioniInCorso.delete(id);
@@ -413,7 +420,8 @@ class VistaAccountBanco {
     dopoCambioAnagrafica(id, esito) {
         const dati = this.datiAttuali(id);
         if (dati && esito?.nome) Object.assign(dati, { nome: esito.nome, comune: esito.comune, comuneCodice: esito.comuneCodice });
-        this.impostaEsito(id, 'ok', esito?.messaggio || 'Denominazione e comune aggiornati.');
+        // Il pannello mostra già i nuovi dati: il testo serve solo se la sede dell'organizzazione non vale più.
+        this.impostaEsito(id, 'ok', esito?.sedeCancellata ? esito.messaggio : '');
         void this.aggiornaAccountBanco();
     }
 

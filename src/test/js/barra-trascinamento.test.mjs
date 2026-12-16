@@ -5,8 +5,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SOGLIA_TRASCINAMENTO, collegaTrascinamento } from '../../main/resources/static/js/barra-schede.js';
-import { collegaGestoIndietro } from '../../main/resources/static/js/gesto-indietro.js';
+import { ATTESA_CLIC_MS, RAGGIUNGI_DITO_MS, SOGLIA_TRASCINAMENTO, collegaTrascinamento } from '../../main/resources/static/js/barra-schede.js';
 
 /** Elenco di classi come classList, per leggere le classi nei controlli. */
 function classi() {
@@ -14,7 +13,7 @@ function classi() {
     return {
         insieme,
         add: nome => insieme.add(nome),
-        remove: nome => insieme.delete(nome),
+        remove: (...nomi) => nomi.forEach(nome => insieme.delete(nome)),
         contains: nome => insieme.has(nome)
     };
 }
@@ -47,6 +46,7 @@ function barraFinta() {
         voci.push({
             nome: ['panoramica', 'richieste', 'notifiche'][i], aperta: i === 0, clic: 0, classList: classi(),
             pastiglia: { getBoundingClientRect: () => ({ left: i * 100 + 22, width: 56, top: 8 }) },
+            querySelector(selettore) { return selettore === '.pastiglia' ? this.pastiglia : null; },
             click() {
                 this.clic++;
                 for (const voce of voci) voce.aperta = voce === this;
@@ -64,7 +64,7 @@ function barraFinta() {
     };
     const sottoDito = () => voci.filter(v => v.classList.contains('sotto-dito')).map(v => v.nome);
     const collegata = collegaTrascinamento(barra);
-    return { barra, doc, voci, dito, clicDelSistema, sottoDito, collegata, ritardati };
+    return { barra, voci, dito, clicDelSistema, sottoDito, collegata, ritardati };
 }
 
 test('la pastiglia nasce sulla voce aperta, senza scivolare, e da lì in poi scivola', () => {
@@ -150,7 +150,7 @@ test('rilasciando fuori dalle voci la pastiglia torna sulla voce aperta senza ap
     assert.equal(barra.cursore.style.translate, '22px 8px');
 });
 
-test('ogni nuova voce sotto il dito vibra una volta, nell\u2019app con il plugin', t => {
+test('ogni nuova voce raggiunta trascinando vibra una volta, nell\u2019app con il plugin', t => {
     const vibrazioni = [];
     const capacitor = {
         isPluginAvailable: nome => nome === 'Haptics',
@@ -165,7 +165,7 @@ test('ogni nuova voce sotto il dito vibra una volta, nell\u2019app con il plugin
     dito('pointermove', 150);
     dito('pointermove', 160);
     dito('pointerup', 160);
-    assert.deepEqual(vibrazioni, ['LIGHT', 'LIGHT'], 'Panoramica e Richieste; il rilascio non vibra di nuovo');
+    assert.deepEqual(vibrazioni, ['LIGHT'], 'solo Richieste: Panoramica è accesa dal tocco iniziale e il rilascio non vibra');
 });
 
 test('passando su una voce e uscendo dalla barra, di lato o verso l\u2019alto, al rilascio non si apre nulla', () => {
@@ -182,55 +182,65 @@ test('passando su una voce e uscendo dalla barra, di lato o verso l\u2019alto, a
     }
 });
 
-test('nell\u2019app per iPhone, con anche il gesto Indietro collegato, il trascinamento sulla barra apre la voce senza tornare indietro', () => {
-    const { barra, doc, voci, dito } = barraFinta();
-    const ascoltatori = {};
-    Object.assign(doc, {
-        addEventListener: (tipo, fn) => (ascoltatori[tipo] ??= []).push(fn),
-        querySelector: () => null,
-        body: { append() {} }
-    });
-    finestraDelGesto(doc);
-    let indietro = 0;
-    let ms = 0;
-    collegaGestoIndietro(() => { indietro++; }, {
-        radice: doc, agente: 'Mozilla/5.0 (iPhone) PICUS-App/1.0.3 (iOS)', barraInBasso: () => true, adesso: () => ms
-    });
-    // Lo stesso dito arriva al documento come tocco e alla barra come puntatore, dall'icona di Panoramica.
-    const icona = { parentElement: null, scrollLeft: 0, scrollWidth: 0, clientWidth: 0,
-        closest: selettore => (selettore.includes('.barra-schede') ? barra : null) };
-    const tocco = (tipo, x) => {
-        for (const fn of ascoltatori[tipo] ?? []) fn({ touches: tipo === 'touchend' ? [] : [{ clientX: x, clientY: 32 }], target: icona });
-    };
-    tocco('touchstart', 50);
+test('all\u2019inizio del trascinamento la pastiglia raggiunge il dito, poi lo segue senza ritardo fino al rilascio', t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { barra, dito } = barraFinta();
     dito('pointerdown', 50);
-    for (const x of [90, 150, 210, 250]) {
-        ms += 16;
-        tocco('touchmove', x);
-        dito('pointermove', x);
-    }
-    dito('pointerup', 250);
-    tocco('touchend', 250);
-    assert.equal(voci[2].clic, 1, 'si apre la voce sotto il dito');
-    assert.equal(indietro, 0, 'e la pagina non torna subito alla sezione di prima');
+    dito('pointermove', 70);
+    assert.ok(barra.classList.contains('trascinando'));
+    assert.ok(!barra.classList.contains('segue-dito'), 'prima la raggiunge con un breve scivolamento');
+    t.mock.timers.tick(RAGGIUNGI_DITO_MS);
+    assert.ok(barra.classList.contains('segue-dito'));
+    dito('pointerup', 150);
+    assert.ok(!barra.classList.contains('trascinando') && !barra.classList.contains('segue-dito'));
 
-    // Sul contenuto lo stesso scorrimento continua a tornare indietro.
-    const contenuto = { parentElement: null, scrollLeft: 0, scrollWidth: 0, clientWidth: 0, closest: () => null };
-    const scorri = (tipo, x) => { for (const fn of ascoltatori[tipo] ?? []) fn({ touches: tipo === 'touchend' ? [] : [{ clientX: x, clientY: 400 }], target: contenuto }); };
-    scorri('touchstart', 50);
-    for (const x of [90, 150, 210, 250]) { ms += 16; scorri('touchmove', x); }
-    scorri('touchend', 250);
-    assert.equal(indietro, 1);
+    // Un trascinamento brevissimo non lascia il segno al successivo.
+    dito('pointerdown', 50);
+    dito('pointermove', 70);
+    dito('pointercancel', 70);
+    t.mock.timers.tick(RAGGIUNGI_DITO_MS);
+    assert.ok(!barra.classList.contains('segue-dito'));
 });
 
-/** Quanto serve al gesto Indietro della finestra finta: stili calcolati e supporto dei selettori. */
-function finestraDelGesto(doc) {
-    Object.assign(doc.defaultView, {
-        getComputedStyle: () => ({ overflowX: 'visible' }),
-        CSS: { supports: () => false }
-    });
-    doc.createElement = (creaPrima => tag => (tag === 'div'
-        ? { className: '', style: { setProperty() {} }, setAttribute() {}, toggleAttribute() {}, append() {} }
-        : creaPrima(tag)))(doc.createElement);
-    doc.createElementNS = () => ({ setAttribute() {}, append() {} });
-}
+test('toccando una voce la pastiglia ci va sotto ingrandita e ci resta mentre la voce si apre', t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { barra, voci, dito } = barraFinta();
+    dito('pointerdown', 150);
+    assert.ok(barra.classList.contains('premuta'), 'il dito sulla voce la ingrandisce');
+    assert.equal(barra.cursore.style.translate, '122px 8px');
+    dito('pointerup', 150);
+    assert.ok(!barra.classList.contains('premuta'), 'al rilascio torna alla sua misura');
+    assert.equal(barra.cursore.style.translate, '122px 8px', 'e aspetta il clic invece di tornare indietro');
+    voci[1].click();
+    t.mock.timers.tick(ATTESA_CLIC_MS);
+    assert.equal(barra.cursore.style.translate, '122px 8px', 'la voce toccata ora è aperta');
+});
+
+test('se dopo il tocco il clic non arriva, la pastiglia torna sulla voce aperta', t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { barra, voci, dito } = barraFinta();
+    dito('pointerdown', 250);
+    dito('pointerup', 250);
+    t.mock.timers.tick(ATTESA_CLIC_MS);
+    assert.equal(barra.cursore.style.translate, '22px 8px');
+    assert.deepEqual(voci.map(v => v.clic), [0, 0, 0]);
+
+    // Fuori dalle voci il dito non ingrandisce nulla.
+    dito('pointerdown', 150, { y: -20 });
+    assert.ok(!barra.classList.contains('premuta'));
+});
+
+test('un nuovo tocco entro l’attesa del clic annulla il ritorno della pastiglia del tocco precedente', t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { barra, dito } = barraFinta();
+    dito('pointerdown', 250);
+    dito('pointerup', 250);
+    t.mock.timers.tick(ATTESA_CLIC_MS / 2);
+    dito('pointerdown', 150);
+    t.mock.timers.tick(ATTESA_CLIC_MS);
+    assert.ok(barra.classList.contains('premuta'));
+    assert.equal(barra.cursore.style.translate, '122px 8px', 'resta sotto il dito ancora giù');
+    dito('pointerup', 150);
+    t.mock.timers.tick(ATTESA_CLIC_MS);
+    assert.equal(barra.cursore.style.translate, '22px 8px', 'senza clic torna comunque sulla voce aperta');
+});

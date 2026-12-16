@@ -1,7 +1,7 @@
 import { api, ErroreHttp } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { el } from './dom.js';
-import { messaggioRete, mostraEsito, pulisciErroriForm } from './esiti-form.js';
+import { messaggioRete, mostraAttesa, mostraEsito, pulisciErroriForm } from './esiti-form.js';
 import { LetturaRecente } from './lettura-recente.js';
 import { registraErrore, ripiega } from './registro-errori.js';
 
@@ -250,7 +250,7 @@ class ImportazioneCsv {
         this.nascondiRapporto();
         this.scriviPasso(TESTO_PASSO_CONTROLLO);
         this.aggiornaStatoFile();
-        mostraEsito(this.esito, 'Controllo annullato. Nessuna modifica salvata.');
+        mostraEsito(this.esito, '');
         this.campoFile.focus();
     }
 
@@ -303,7 +303,7 @@ class ImportazioneCsv {
             return;
         }
         mostraEsito(this.esito, causa instanceof ErroreHttp ? causa.message
-            : 'Connessione non disponibile: il file non è stato controllato. Riprova.', { errore: true });
+            : messaggioRete('Riprova a controllare il file.'), { errore: true });
     }
 
     /** Importa il file controllato; un file diverso da quello controllato non parte. */
@@ -320,7 +320,7 @@ class ImportazioneCsv {
             return;
         }
         this.occupa(true);
-        mostraEsito(this.esito, 'Importazione in corso…');
+        mostraAttesa(this.esito, 'Importazione');
         let risultato;
         try {
             risultato = await api(this.rotta,
@@ -386,7 +386,7 @@ class ImportazioneCsv {
         } catch (causa) {
             registraErrore(ACCOUNT_NON_AGGIORNATI, causa);
             mostraEsito(this.esito,
-                `${riepilogoConteggi(righe)} Elenco Account non aggiornato automaticamente: ricarica la pagina se necessario.`);
+                `${riepilogoConteggi(righe)} Ricarica la pagina per vedere l’elenco Account aggiornato.`);
         }
     }
 

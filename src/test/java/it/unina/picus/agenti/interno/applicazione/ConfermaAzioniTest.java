@@ -22,6 +22,7 @@ import java.util.function.Supplier;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.support.TransactionOperations;
 
@@ -38,6 +39,8 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 
 @DisplayName("Assistenti AI: conferma delle azioni, rifiuti dei moduli tradotti in frasi fisse")
+@Tag("unit")
+@Tag("task-611")
 class ConfermaAzioniTest {
 
     private static final Instant ADESSO = Instant.parse("2026-12-13T09:00:00Z");

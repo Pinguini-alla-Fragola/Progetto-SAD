@@ -78,6 +78,18 @@ export function collegaBarraSchede(doc = document) {
 export const SOGLIA_TRASCINAMENTO = 8;
 
 /**
+ * Millisecondi in cui, all'inizio del trascinamento, la pastiglia raggiunge il dito (scrivania.css); poi lo segue
+ * senza ritardo.
+ */
+export const RAGGIUNGI_DITO_MS = 140;
+
+/**
+ * Dopo un tocco la voce si apre con il clic che il sistema manda subito dopo il rilascio, e la pastiglia resta dove
+ * il dito l'ha portata. Se il clic non arriva entro questo tempo, in millisecondi, torna sulla voce aperta.
+ */
+export const ATTESA_CLIC_MS = 300;
+
+/**
  * La pastiglia unica della barra (.cursore): la crea e la sposta al centro orizzontale dato, all'altezza delle
  * pastiglie delle voci. Le misure si leggono a ogni spostamento: la barra può essere nascosta, per esempio mentre si
  * scrive, e allora non si sposta nulla.
@@ -130,6 +142,9 @@ export function collegaTrascinamento(barra) {
     let sotto = null;
     let trascinando = false;
     let ignoraClic = false;
+    let raggiunto = null;
+    // Ritorno della pastiglia atteso dopo un tocco: un nuovo tocco lo annulla, così non la sposta mentre il dito è giù.
+    let riaggancio = null;
 
     /** {@return la voce sotto il dito; fuori dalla barra, di lato o sopra, nessuna} */
     const voceA = (x, y) => {
@@ -148,7 +163,8 @@ export function collegaTrascinamento(barra) {
         vibraLeggero();
     };
     const fine = () => {
-        barra.classList.remove('trascinando');
+        clearTimeout(raggiunto);
+        barra.classList.remove('premuta', 'trascinando', 'segue-dito');
         sotto?.classList.remove('sotto-dito');
         inizio = null;
         sotto = null;
@@ -157,7 +173,16 @@ export function collegaTrascinamento(barra) {
 
     barra.addEventListener('pointerdown', evento => {
         if (evento.pointerType === 'mouse' || !evento.isPrimary) return;
+        clearTimeout(riaggancio);
         inizio = { x: evento.clientX, id: evento.pointerId };
+        // Appena il dito tocca una voce la pastiglia ci va sotto e si ingrandisce un poco, come una lente.
+        const premuta = voceA(evento.clientX, evento.clientY);
+        if (!premuta) return;
+        const { left, width } = (premuta.querySelector?.('.pastiglia') ?? premuta).getBoundingClientRect();
+        cursore.segui(left + width / 2);
+        barra.classList.add('premuta');
+        sotto = premuta;
+        premuta.classList.add('sotto-dito');
     });
     barra.addEventListener('pointermove', evento => {
         if (!inizio || evento.pointerId !== inizio.id) return;
@@ -166,6 +191,7 @@ export function collegaTrascinamento(barra) {
             trascinando = true;
             barra.setPointerCapture?.(evento.pointerId);
             barra.classList.add('trascinando');
+            raggiunto = setTimeout(() => barra.classList.add('segue-dito'), RAGGIUNGI_DITO_MS);
         }
         cursore.segui(evento.clientX);
         accendi(voceA(evento.clientX, evento.clientY));
@@ -182,7 +208,8 @@ export function collegaTrascinamento(barra) {
             setTimeout(() => { ignoraClic = false; });
         }
         if (scelta) scelta.click();
-        cursore.aggancia();
+        if (trascinato) cursore.aggancia();
+        else riaggancio = setTimeout(cursore.aggancia, ATTESA_CLIC_MS);
     });
     barra.addEventListener('pointercancel', () => {
         fine();

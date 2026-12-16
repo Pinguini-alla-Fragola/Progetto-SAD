@@ -16,7 +16,7 @@ const SENZA_CIVICO = { indirizzo: 'Via Toledo', dettaglio: '80134 Napoli', scelt
 
 function documento(t) {
     sostituisciGlobale(t, 'document',
-        { activeElement: null, createElement: tag => new NodoFinto(tag), createTextNode: testo => String(testo) });
+        { activeElement: null, createElement: tag => new NodoFinto(tag), createElementNS: (_, tag) => new NodoFinto(tag), createTextNode: testo => String(testo) });
 }
 
 /** Campo dell'indirizzo con il riquadro dei suggerimenti, e un orologio che decide quando scade la pausa. */
@@ -304,7 +304,7 @@ test('salvataggio: senza nuova scelta la sede resta e il referente va nello stes
     assert.deepEqual(chiamate, [['/api/opt/profilo', { method: 'PUT', body: { sede: null, nome: 'Anna', cognome: 'Russo',
         telefono: '081 555 0123' } }]]);
     assert.equal(p.campi.nome.value, 'Anna');
-    assert.equal(p.esito.textContent, 'Profilo salvato.');
+    assert.equal(p.esito.textContent, '', 'il profilo salvato si vede già: resta la spunta sul pulsante');
     assert.equal(p.invio.disabled, false);
 });
 
@@ -382,7 +382,7 @@ test('durante il salvataggio i campi non si modificano; dopo un errore restano i
 
     assert.deepEqual(corpi.map(corpo => [corpo.sede, corpo.telefono]),
         [['firma-156', '081 555 9999'], ['firma-156', '081 555 9999']], 'il secondo invio riusa la scelta firmata');
-    assert.equal(p.esito.textContent, 'Profilo salvato.');
+    assert.equal(p.esito.textContent, '', 'il profilo salvato si vede già: resta la spunta sul pulsante');
     assert.deepEqual(tutti().map(campo => campo.readOnly), tutti().map(() => false));
 });
 

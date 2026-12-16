@@ -384,7 +384,7 @@ class MenuAccountBlackBoxTest {
         sessione.get(API_TEMA).andExpect(status().isUnauthorized());
         sessione.put(API_TEMA, coppia("BANCO_ALIMENTARE", "SCURO")).andExpect(status().isUnauthorized());
         mvc.perform(get("/login").param("logout", "").accept(MediaType.TEXT_HTML)).andExpect(status().isOk())
-            .andExpect(content().string(containsString("Disconnessione completata.")));
+            .andExpect(content().string(not(containsString("Disconnessione completata."))));
         accesso.accedi(account).get(API_TEMA).andExpect(jsonPath("$.tema").value("PINGUINI_ALLA_FRAGOLA"))
             .andExpect(jsonPath("$.aspetto").value("CHIARO"));
     }

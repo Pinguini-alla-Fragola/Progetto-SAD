@@ -6,6 +6,7 @@
  */
 import { collegaCampoComune } from './campo-comune.js';
 import { el, pulsante } from './dom.js';
+import { mostraAttesa, mostraEsito } from './esiti-form.js';
 
 export const DESTINATARI_PER_PAGINA = 10;
 
@@ -111,7 +112,7 @@ export class ElencoDestinatari {
         this.contenitore.append(this.strumenti, ...(barra ? [barra] : []), this.righe, this.esito, this.pagine);
         collegaCampoComune(this.comune, { segnaposto: 'Tutti', segnapostoRicerca: 'Digita il comune' });
         this.mostraVuoto();
-        this.esito.textContent = 'Caricamento dei destinatari…';
+        mostraAttesa(this.esito, 'Caricamento dei destinatari');
     }
 
     /** Sostituisce le pillole, con «Tutti» per prima; quella premuta resta se c'è ancora. */
@@ -219,8 +220,7 @@ export class ElencoDestinatari {
     mostraCaricamento() {
         this.voci = [];
         this.mostraVuoto();
-        this.esito.classList.remove('picus-errore');
-        this.esito.textContent = 'Caricamento dei destinatari…';
+        mostraAttesa(this.esito, 'Caricamento dei destinatari');
         this.alDisegno();
     }
 
@@ -228,8 +228,7 @@ export class ElencoDestinatari {
     mostraProblema(testo) {
         this.voci = [];
         this.mostraVuoto();
-        this.esito.textContent = testo;
-        this.esito.classList.add('picus-errore');
+        mostraEsito(this.esito, testo, { errore: true });
         this.alDisegno();
     }
 
@@ -250,7 +249,8 @@ export class ElencoDestinatari {
         this.strumenti.hidden = !this.voci.length;
         this.azzera.hidden = !this.filtrato;
         this.righe.hidden = !visibili.length;
-        this.esito.classList.remove('picus-errore');
+        // Un elenco vuoto non è un esito: il testo resta semplice, senza riquadro.
+        mostraEsito(this.esito, '');
         this.esito.textContent = !this.voci.length ? this.testoVuoto
             : filtrate.length ? '' : 'Nessun destinatario con questi filtri.';
         this.testoPagine.textContent = filtrate.length ? `${primo + 1}–${primo + visibili.length} di ${filtrate.length}` : '';

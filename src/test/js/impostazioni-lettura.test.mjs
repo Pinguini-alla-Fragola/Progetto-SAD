@@ -144,8 +144,8 @@ test('se un altro account l’ha cambiata nel frattempo rilegge e mostra l’imp
 
     await pagina.clic(pagina.leva);
     assert.equal(pagina.leva.getAttribute('aria-checked'), 'true', 'resta la scelta dell’altro account');
-    assert.equal(pagina.esito.textContent, 'Un altro account del Banco ha cambiato l’impostazione nel frattempo: '
-        + 'ora vedi quella in vigore. Se serve, ripeti la scelta.');
+    assert.equal(pagina.esito.textContent, 'Un altro account ha appena cambiato l’impostazione: ora vedi quella aggiornata. '
+        + 'Se serve, ripeti la scelta.');
 
     await pagina.clic(pagina.leva);
     assert.deepEqual(pagina.chiamate.at(-1).corpo, { confermaAllApertura: false, versioneRecord: 5 });

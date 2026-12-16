@@ -65,8 +65,8 @@ function prepara(t, risposte) {
     });
     const mutazioni = [];
     initImportazioneOpt({ onMutazioneConfermata: async () => mutazioni.push('account') });
-    const scegli = async nome => {
-        file.files = nome ? [{ name: nome, size: 120 }] : [];
+    const scegli = async (nome, dimensione = 120) => {
+        file.files = nome ? [{ name: nome, size: dimensione }] : [];
         await file.dispatch('change');
         await attendiGiri();
     };
@@ -131,6 +131,59 @@ const PREVISTE = {
         { numeroRiga: 3, esito: 'SCARTATA', motivi: ['Il comune indicato non esiste nel catalogo'] }
     ]
 };
+
+const UN_MIB = 1024 * 1024;
+
+test('#672 · un CSV da 1 MiB arriva al controllo del Banco', async t => {
+    const ui = prepara(t, { '/api/opt/importazioni/verifica': Response.json(PREVISTE) });
+
+    await ui.scegli('al-limite.csv', UN_MIB);
+
+    assert.deepEqual(ui.chiamate.map(c => c.url), ['/api/opt/importazioni/verifica'], 'solo il controllo');
+    assert.equal(ui.invio.disabled, false, 'la riga valida si può importare');
+});
+
+test('#672 · un byte in più ferma il file nel browser e indica il limite sul campo', async t => {
+    const ui = prepara(t, {});
+
+    await ui.scegli('eccessivo.csv', UN_MIB + 1);
+
+    assert.equal(ui.file.getAttribute('aria-invalid'), 'true', 'campo segnalato come non valido');
+    assert.match(ui.file.parentElement.textContent, /1 MB/, 'limite visibile');
+    assert.equal(ui.invio.disabled, true, 'conferma indisponibile');
+    assert.deepEqual(ui.chiamate, [], 'nessun invio al server');
+});
+
+test('#672 · sostituire il CSV verificato con uno omonimo richiede il nuovo confronto prima di confermare', async t => {
+    const seconda = rispostaInSospeso();
+    const risposte = [
+        Response.json({ righe: [{ numeroRiga: 2, esito: 'AGGIORNATA' }], confronti: { 2: CONFRONTO } }),
+        seconda.risposta
+    ];
+    const ui = prepara(t, {
+        '/api/opt/importazioni/verifica': () => risposte.shift(),
+        '/api/opt/importazioni': Response.json(PREVISTE)
+    });
+    await ui.scegli('opt.csv');
+    assert.equal(ui.invio.disabled, false, 'il primo file è confermabile');
+
+    await ui.scegli('opt.csv');
+    await ui.form.dispatch('submit');
+
+    assert.equal(ui.rapporto.hidden, true, 'il confronto precedente scompare');
+    assert.equal(ui.invio.disabled, true, 'in attesa del secondo confronto');
+    assert.deepEqual(ui.chiamate.map(c => c.url), ['/api/opt/importazioni/verifica', '/api/opt/importazioni/verifica'],
+        'neanche il submit diretto conferma il file in attesa');
+    seconda.consegna(Response.json(PREVISTE));
+    await attendiGiri();
+    await ui.form.dispatch('submit');
+
+    const [prima, nuova, conferma] = ui.chiamate;
+    assert.notEqual(nuova.controllo, prima.controllo, 'verifiche distinte');
+    assert.equal(conferma.url, '/api/opt/importazioni', 'conferma dell’importazione');
+    assert.equal(conferma.file, nuova.file, 'esattamente il secondo file');
+    assert.equal(conferma.controllo, nuova.controllo, 'identificativo del secondo controllo');
+});
 
 test('scelto il file, il controllo mostra l’esito previsto di ogni riga e abilita l’importazione', async t => {
     const ui = prepara(t, { '/api/opt/importazioni/verifica': Response.json(PREVISTE) });

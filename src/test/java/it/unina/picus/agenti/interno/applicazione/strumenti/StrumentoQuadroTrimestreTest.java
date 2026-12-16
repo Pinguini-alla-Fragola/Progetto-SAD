@@ -13,7 +13,10 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 import it.unina.picus.agenti.interno.applicazione.ArgomentiStrumento;
 import it.unina.picus.agenti.interno.applicazione.ChiamataAssistente;
@@ -25,8 +28,11 @@ import it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.Periodo;
 import it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.QuadroTrimestre;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
+import tools.jackson.databind.json.JsonMapper;
 
 @DisplayName("Assistenti AI: quadro del trimestre per il Banco")
+@Tag("unit")
+@Tag("task-607")
 class StrumentoQuadroTrimestreTest {
 
     private static final IdentitaAutenticata BANCO = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
@@ -52,6 +58,23 @@ class StrumentoQuadroTrimestreTest {
             assertThat(quadro.oreECosto()).isNull();
             assertThat(quadro.nota()).contains("rettifiche");
         }
+    }
+
+    @ParameterizedTest(name = "{0} schede ricevute")
+    @CsvSource({"1, 81.5, 1630.40", "2, 160.0, 3200.00", "3, 380.5, 7001.20", "4, 460.5, 8601.20"})
+    @DisplayName("#607 · I totali rettificabili restano esclusi anche dalla risposta serializzata")
+    void sottoESopraLaSoglia(long schede, String ore, String costo) {
+        when(monitoraggio.quadro(BANCO, 2026, 4)).thenReturn(totali(schede, ore, costo));
+        var chiamata = new ChiamataAssistente(BANCO, "c1", "https://assistente.example/client.json",
+                Set.of(Ambito.LETTURA), "203.0.113.7");
+        var json = JsonMapper.builder().build();
+
+        var quadro = (StrumentoQuadroTrimestre.Quadro) strumento.esegui(chiamata, new ArgomentiStrumento(Map.of()));
+
+        assertThat(quadro.operatori().ricevute()).as("numero di schede comunicabile").isEqualTo(schede);
+        assertThat(quadro.oreECosto()).as("totali rettificabili").isNull();
+        assertThat(json.writeValueAsString(quadro)).as("dati visibili al client")
+                .doesNotContain(ore, costo, "\"ore\"", "\"costo\"");
     }
 
     private static QuadroTrimestre totali(long schede, String ore, String costo) {

@@ -41,7 +41,7 @@ import jakarta.servlet.http.HttpServletResponse;
 @RestController
 class RecuperoPasswordController {
 
-    static final String MESSAGGIO_CONFERMA = "Richiesta inviata con successo. Il link vale "
+    static final String MESSAGGIO_CONFERMA = "Se l'email è registrata, ti arriva un link valido "
             + ModelloEmailLink.inParole(RecuperoPasswordService.DURATA_VALIDITA) + ".";
     static final String MESSAGGIO_TROPPE_RICHIESTE =
             "Hai fatto troppe richieste per questo indirizzo. Riprova tra qualche minuto.";
