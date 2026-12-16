@@ -358,6 +358,11 @@ class CampoData {
     ridisegnaConFocus() {
         const attivo = this.documento.activeElement;
         const dati = this.cal.contains(attivo) ? attivo.dataset : null;
+        // L'ora raggiunta con le frecce può finire fra gli altri orari anche se la bozza resta in fascia.
+        if (dati?.ora && this.scelto && this.conFasce() && this.oraAmmessa(dati.ora)
+                && !this.orari.inFascia(isoGiorno(this.scelto), dati.ora)) {
+            this.altriAperti = true;
+        }
         this.disegna();
         if (!dati) return;
 
@@ -446,21 +451,53 @@ class CampoData {
         this.cal.querySelector('.cal-ora[tabindex="0"]')?.scrollIntoView?.({ block: 'nearest', inline: 'center' });
     }
 
+    /** {@return se il calendario mostra le fasce dell'erogatore accanto al mese, in due colonne} */
+    conFasce() {
+        return Boolean(this.conOra && this.vista === 'giorni' && this.orari && !this.orari.stato);
+    }
+
     disegna() {
-        const { cal } = this;
+        const { cal, documento } = this;
         const scorrimento = this.orari ? undefined : cal.querySelector('.cal-ore-scelte')?.scrollLeft;
         const parti = [this.disegnaTesta(), this.vista === 'anni' ? this.disegnaAnni() : this.disegnaGiorni()];
-        if (this.orari && !this.orari.stato && this.vista === 'giorni') {
-            const legenda = this.documento.createElement('span');
+        const dueColonne = this.conFasce();
+        cal.classList.toggle('cal-con-fasce', dueColonne);
+        if (dueColonne) {
+            const legenda = documento.createElement('span');
             legenda.className = 'cal-legenda';
             legenda.textContent = this.orari.legenda;
-            parti.push(legenda);
+            const mese = documento.createElement('div');
+            mese.className = 'cal-colonna-mese';
+            mese.append(...parti, legenda);
+            const giorno = documento.createElement('div');
+            giorno.className = 'cal-colonna-giorno';
+            giorno.append(...this.disegnaGiornoScelto(), this.disegnaOre());
+            cal.replaceChildren(mese, giorno, this.disegnaPiede());
+        } else {
+            if (this.conOra && this.vista === 'giorni') parti.push(this.disegnaOre());
+            parti.push(this.disegnaPiede());
+            cal.replaceChildren(...parti.filter(Boolean));
         }
-        if (this.conOra && this.vista === 'giorni') parti.push(this.disegnaOre());
-        parti.push(this.disegnaPiede());
-        cal.replaceChildren(...parti.filter(Boolean));
         this.mostraOrari(scorrimento);
         this.riposiziona?.();
+    }
+
+    /** Titolo e fasce del giorno scelto, sopra i suoi orari. */
+    disegnaGiornoScelto() {
+        const { documento } = this;
+        const titolo = documento.createElement('p');
+        titolo.className = 'cal-giorno-titolo';
+        const riceve = documento.createElement('p');
+        riceve.className = 'cal-giorno-riceve';
+        if (!this.scelto) {
+            titolo.textContent = 'Scegli un giorno';
+            return [titolo];
+        }
+        const { anno, mese, giorno } = this.scelto;
+        const nome = GIORNI[(new Date(Date.UTC(anno, mese - 1, giorno)).getUTCDay() + 6) % 7];
+        titolo.textContent = `${nome[0].toUpperCase()}${nome.slice(1)} ${giorno} ${MESI[mese - 1]}`;
+        riceve.textContent = this.orari.riceve(isoGiorno(this.scelto));
+        return [titolo, riceve];
     }
 
     /**
@@ -611,13 +648,14 @@ class CampoData {
         scelte.setAttribute('aria-labelledby', nome.id);
         // Col mouse la rotella scorre la riga in orizzontale: senza, gli orari dopo le 9 si raggiungono solo trascinando
         // la barra di scorrimento.
-        scelte.addEventListener('wheel', evento => scorriConRotella(scelte, evento), { passive: false });
+        if (!this.conFasce()) scelte.addEventListener('wheel', evento => scorriConRotella(scelte, evento), { passive: false });
         const data = this.scelto ? isoGiorno(this.scelto) : null;
         const prima = data && this.orari?.primaUtile(data, this.originale.min, this.originale.max);
         const griglia = orariProposti(this.oraScelta);
         const orari = this.orari?.suggerimenti(data, griglia, prima) ?? griglia;
         const abilitati = new Set(orari.filter(ora => this.oraAmmessa(ora)));
         const attivo = abilitati.has(this.oraScelta) ? this.oraScelta : prima ?? abilitati.values().next().value;
+        const gruppi = this.conFasce() ? this.gruppiOre(ore, nome, scelte, data, orari) : null;
         for (const ora of orari) {
             const voce = documento.createElement('button');
             voce.type = 'button';
@@ -637,13 +675,78 @@ class CampoData {
                 this.cal.querySelector(`.cal-ora[data-ora="${ora}"]`)?.focus();
             });
             voce.addEventListener('keydown', evento => this.tastoOra(evento));
-            scelte.append(voce);
+            (gruppi ? (voce.classList.contains('in-fascia') ? gruppi.dentro : gruppi.fuori) : scelte).append(voce);
         }
-        const descrizione = this.orari?.descrizione(data);
-        if (descrizione) nome.textContent += ' · ' + descrizione;
-        ore.append(nome, scelte);
+        if (gruppi) {
+            gruppi.completa();
+        } else {
+            const descrizione = this.orari?.descrizione(data);
+            if (descrizione) nome.textContent += ' · ' + descrizione;
+            ore.append(nome, scelte);
+        }
         this.aggiungiAvviso(ore, data);
         return ore;
+    }
+
+    /**
+     * Con le fasce dell'erogatore gli orari si dividono in due griglie: prima quelli nelle fasce, poi gli altri, che
+     * restano chiusi finché servono. Si aprono da soli se il giorno non ha fasce o l'ora scelta ne è fuori.
+     */
+    gruppiOre(ore, nome, dentro, data, orari) {
+        const { documento } = this;
+        ore.classList.add('cal-ore-fasce');
+        nome.textContent = this.orari.gruppoInFascia;
+        dentro.classList.add('cal-ore-griglia');
+        const fuori = documento.createElement('div');
+        fuori.className = 'cal-ore-scelte cal-ore-griglia';
+        fuori.setAttribute('role', 'group');
+        const apri = documento.createElement('button');
+        apri.type = 'button';
+        apri.className = 'cal-altri-orari';
+        apri.dataset.comando = 'altri-orari';
+        apri.id = nuovoId('cal-altri');
+        const testo = documento.createElement('span');
+        testo.textContent = this.orari.altriOrari;
+        apri.append(icona(documento, 'chevron'), testo);
+        fuori.setAttribute('aria-labelledby', apri.id);
+        apri.setAttribute('aria-controls', fuori.id = nuovoId('cal-ore-altre'));
+        const sceltaFuori = Boolean(data && this.oraScelta && !this.orari.inFascia(data, this.oraScelta));
+        // Chiudendo «Altri orari» l'unica ora raggiungibile con Tab può finire nascosta: passa alla prima visibile.
+        const tabSuOraVisibile = () => {
+            const visibili = [...dentro.children, ...(fuori.hidden ? [] : fuori.children)].filter(voce => !voce.disabled);
+            if (!visibili.length || visibili.some(voce => voce.tabIndex === 0)) return;
+            for (const voce of fuori.children) voce.tabIndex = -1;
+            visibili[0].tabIndex = 0;
+        };
+        const imposta = aperto => {
+            fuori.hidden = !aperto;
+            apri.setAttribute('aria-expanded', String(aperto));
+            tabSuOraVisibile();
+        };
+        imposta(Boolean(this.altriAperti || sceltaFuori));
+        apri.addEventListener('click', () => {
+            this.altriAperti = fuori.hidden;
+            imposta(this.altriAperti);
+        });
+        ore.append(nome, dentro, apri, fuori);
+        return {
+            dentro, fuori,
+            /** Dopo l'inserimento delle ore: senza ore in fascia resta la sola griglia degli altri orari. */
+            completa() {
+                if (dentro.children.length) {
+                    tabSuOraVisibile();
+                    return;
+                }
+                nome.hidden = true;
+                dentro.hidden = true;
+                apri.hidden = true;
+                imposta(true);
+                fuori.setAttribute('aria-labelledby', nome.id);
+                nome.textContent = 'Ora';
+                nome.hidden = false;
+                ore.replaceChildren(nome, fuori);
+            }
+        };
     }
 
     aggiungiAvviso(ore, data) {
@@ -757,7 +860,10 @@ class CampoData {
         const passo = { ArrowLeft: -1, ArrowRight: 1, Home: -Infinity, End: Infinity }[evento.key];
         if (!passo) return;
         evento.preventDefault();
-        const voci = [...this.cal.querySelectorAll('.cal-ora')].filter(voce => !voce.disabled);
+        // In ordine di orario anche quando le fasce dividono le ore in due griglie; si salta la griglia chiusa.
+        const voci = [...this.cal.querySelectorAll('.cal-ora')]
+            .filter(voce => !voce.disabled && !voce.parentElement?.hidden)
+            .sort((a, b) => confronta(a.dataset.ora, b.dataset.ora));
         const attuale = voci.indexOf(evento.target);
         const indice = Number.isFinite(passo) ? Math.min(voci.length - 1, Math.max(0, attuale + passo)) : passo < 0 ? 0 : voci.length - 1;
         for (const voce of voci) voce.tabIndex = -1;

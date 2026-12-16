@@ -3,15 +3,14 @@ import { impostaOrariCampo } from './campo-data.js';
 import { el } from './dom.js';
 import { LetturaRecente } from './lettura-recente.js';
 import { OrariAppuntamento } from './orari-appuntamento.js';
-import { messaggioErrore, mostraErroriForm, mostraEsito, pulisciErroriForm } from './esiti-form.js';
+import { messaggioErrore, mostraAttesa, mostraErroriForm, mostraEsito, pulisciErroriForm } from './esiti-form.js';
 import { formattaDataOra } from './formato-data.js';
 import { daIsoAOraDiRoma } from './fuso-roma.js';
 import { icona } from './pannello-contenuti.js';
 
 const DI_PARTE = Object.freeze({ BANCO: 'del Banco', EROGATORE: 'dell’erogatore' });
-const ALL_ALTRA_PARTE = Object.freeze({ BANCO: 'all’erogatore', EROGATORE: 'al Banco' });
 const NON_DISPONIBILI = 'Proposte non disponibili. Ricarica la pagina per riprovare.';
-const RILETTA = 'Nel frattempo la proposta è cambiata: ecco quella aggiornata. Rivedila prima di rispondere.';
+const RILETTA = 'La proposta è appena cambiata: ecco quella aggiornata. Rivedila prima di rispondere.';
 /** Le preferenze non si possono oscurare adesso: la proposta senza preferenze invece parte. */
 const PREFERENZE_NON_REGISTRABILI = 'PREFERENZE_NON_REGISTRABILI';
 const SENZA_PREFERENZE = 'Puoi anche inviare la proposta senza preferenze: svuota il campo e riprova.';
@@ -474,24 +473,21 @@ export class ScambioProposte {
         const corpo = corpoProposta(this.trattativa,
             { dataOra: valore('dataOra'), luogo: valore('luogo'), preferenze: valore('preferenze') });
         pulisciErroriForm(this.nodi.form);
-        return this.esegui(() => this.leggi(this.url, { method: 'POST', body: corpo }),
-            'Proposta inviata ' + ALL_ALTRA_PARTE[this.trattativa.parte] + '.');
+        return this.esegui(() => this.leggi(this.url, { method: 'POST', body: corpo }));
     }
 
     assenti(numero) {
-        const conferma = this.trattativa.parte === 'BANCO'
-            ? 'Assenso registrato. Ora aggiungi il referente e conferma l’appuntamento.'
-            : 'Assenso inviato al Banco. L’appuntamento è fissato quando il Banco lo conferma.';
-        return this.esegui(() => this.leggi(this.url + '/' + numero + '/assenso', { method: 'POST' }), conferma);
+        return this.esegui(() => this.leggi(this.url + '/' + numero + '/assenso', { method: 'POST' }));
     }
 
-    async esegui(comando, riuscita) {
+    /** Invia il comando; riuscito, la sezione ridisegnata dice già il passo seguente e non serve un testo di conferma. */
+    async esegui(comando) {
         if (this.occupato) return;
         this.blocca(true);
-        mostraEsito(this.nodi.esito, 'Invio in corso…');
+        mostraAttesa(this.nodi.esito, 'Invio');
         try {
             this.mostra(await comando());
-            mostraEsito(this.nodi.esito, riuscita);
+            mostraEsito(this.nodi.esito, '');
         } catch (causa) {
             await this.errore(causa);
         } finally {

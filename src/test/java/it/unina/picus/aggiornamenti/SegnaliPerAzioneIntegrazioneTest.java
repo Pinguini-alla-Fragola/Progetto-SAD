@@ -16,6 +16,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -44,6 +45,7 @@ import tools.jackson.databind.json.JsonMapper;
  * eventi arrivati, compreso l'account estraneo che non riceve nulla. Un comando respinto non segnala niente.
  */
 @IntegrazionePostgresql
+@Tag("task-442")
 @DisplayName("#440 Segnali dopo il commit: destinatari per ogni azione")
 class SegnaliPerAzioneIntegrazioneTest {
 

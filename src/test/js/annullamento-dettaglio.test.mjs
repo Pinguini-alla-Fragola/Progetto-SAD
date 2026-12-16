@@ -334,7 +334,7 @@ test('Esc chiude il dialog, ma non mentre l\'annullamento è in volo', async t =
     await ui.dialogo.dispatch('cancel', inVolo);
     assert.equal(inVolo.preventDefault.mock.callCount(), 1, 'durante l\'invio Esc non chiude');
     assert.equal(ui.indietro.disabled, true, 'anche «Indietro» aspetta la risposta');
-    assert.equal(ui.esito.textContent, 'Annullamento in corso…');
+    assert.equal(ui.esito.getAttribute('aria-busy'), 'true', 'tre puntini mentre l’annullamento è in volo');
 
     comando.completa();
     await invio;
@@ -429,6 +429,26 @@ for (const motivoObbligatorio of [false, true]) {
         }
     });
 }
+
+test('#553 · dopo il 503 la OPT può cancellare il motivo facoltativo e inviare senza il testo precedente', async t => {
+    const ui = await preparaDettaglio(t, {
+        motivoObbligatorio: false,
+        risposta: () => Response.json({
+            codice: 'MOTIVO_NON_REGISTRABILE', messaggio: MOTIVO_NON_REGISTRABILE
+        }, { status: 503 })
+    });
+    await annulla(ui, MOTIVO);
+    assert.equal(ui.errore.textContent, SENZA_MOTIVO, 'il dialogo indica come proseguire');
+
+    ui.motivo.value = '';
+    await ui.motivo.dispatch('input');
+    ui.cambiaRisposta(() => Response.json({ id: 'req-171', stato: 'ANNULLATA' }));
+    await ui.invia();
+
+    assert.deepEqual(ui.invii.map(({ opzioni }) => opzioni.body), [JSON.stringify({ motivo: MOTIVO }), undefined],
+        'il testo compare solo nel primo tentativo');
+    assert.equal(ui.ricaricata(), true, 'dopo la conferma il dettaglio rilegge lo stato');
+});
 
 test('un 503 senza il codice del motivo non propone di annullare senza motivo', async t => {
     const ui = await preparaDettaglio(t, {

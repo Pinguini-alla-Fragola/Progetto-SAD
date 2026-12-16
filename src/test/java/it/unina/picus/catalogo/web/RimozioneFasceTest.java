@@ -18,6 +18,7 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -32,6 +33,7 @@ import it.unina.picus.shared.operazioni.OperazioniTracciate;
 /** Il calendario facoltativo di V49 resta rimosso. Gli orari settimanali seguono l'offerta (#652). */
 @IntegrazionePostgresql
 @DisplayName("Rimozione delle fasce di disponibilità delle OPT")
+@Tag("task-655")
 class RimozioneFasceTest {
 
     @Autowired
@@ -70,20 +72,20 @@ class RimozioneFasceTest {
     @DisplayName("#655 · Offerta storica leggibile, orari obbligatori alla prima modifica")
     void offertaStorica() throws Exception {
         mvc.perform(get("/api/catalogo/offerte-opt/{id}", opt).with(comeBanco))
-                .andExpect(status().isOk()).andExpect(jsonPath("$[0].fasce").isEmpty());
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].fasce").isEmpty());
         mvc.perform(put("/api/catalogo/offerte-opt/misure/{id}", misura).with(comeOpt).with(csrf())
-                .contentType(MediaType.APPLICATION_JSON).content("""
+            .contentType(MediaType.APPLICATION_JSON).content("""
                         {"tramiteProfessionista":true}
                         """)).andExpect(status().isBadRequest());
         mvc.perform(get("/api/catalogo/offerte-opt/{id}", opt).with(comeOpt))
-                .andExpect(status().isOk()).andExpect(jsonPath("$[0].tramiteProfessionista").value(false));
+            .andExpect(status().isOk()).andExpect(jsonPath("$[0].tramiteProfessionista").value(false));
     }
 
     @Test
     @DisplayName("Dopo le migrazioni la tabella delle fasce non c'è più")
     void tabellaEliminata() {
         assertThat(jdbc.queryForObject("select to_regclass('catalogo_fasce_offerta') is null", Boolean.class))
-                .isTrue();
+            .isTrue();
     }
 
     @Test
@@ -91,13 +93,13 @@ class RimozioneFasceTest {
     void indirizziDellaOptRimossi() throws Exception {
         String fasce = "/api/catalogo/offerte-opt/misure/{misuraId}/fasce";
         mvc.perform(get("/api/catalogo/offerte-opt/{optId}/fasce", opt).with(comeOpt))
-                .andExpect(status().isNotFound());
+            .andExpect(status().isNotFound());
         mvc.perform(get("/api/catalogo/offerte-opt/{optId}/occorrenze", opt).with(comeOpt))
-                .andExpect(status().isNotFound());
+            .andExpect(status().isNotFound());
         mvc.perform(post(fasce, misura).with(comeOpt).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content("{}")).andExpect(status().isNotFound());
+            .content("{}")).andExpect(status().isNotFound());
         mvc.perform(put(fasce + "/1", misura).with(comeOpt).with(csrf()).contentType(MediaType.APPLICATION_JSON)
-                .content("{}")).andExpect(status().isNotFound());
+            .content("{}")).andExpect(status().isNotFound());
         mvc.perform(delete(fasce + "/1", misura).with(comeOpt).with(csrf())).andExpect(status().isNotFound());
     }
 
@@ -105,18 +107,18 @@ class RimozioneFasceTest {
     @DisplayName("Gli indirizzi del vecchio calendario del Banco restano rimossi")
     void indirizziDelBancoRimossi() throws Exception {
         mvc.perform(get("/api/catalogo/offerte-opt/{optId}/occorrenze", opt).with(comeBanco))
-                .andExpect(status().isNotFound());
+            .andExpect(status().isNotFound());
         mvc.perform(get("/api/richieste/{id}/fasce-accordo", inProgrammazioneConOpt()).with(comeBanco))
-                .andExpect(status().isNotFound());
+            .andExpect(status().isNotFound());
     }
 
     @Test
     @DisplayName("Il registro delle operazioni non elenca più comandi sulle fasce")
     void registroSenzaFasce() {
         assertThat(operazioniTracciate.stream().flatMap(modulo -> modulo.operazioni().stream()))
-                .isNotEmpty()
-                .noneMatch(operazione -> operazione.codice().startsWith("FASCIA_"))
-                .noneMatch(operazione -> operazione.percorso().contains("/fasce"));
+            .isNotEmpty()
+            .noneMatch(operazione -> operazione.codice().startsWith("FASCIA_"))
+            .noneMatch(operazione -> operazione.percorso().contains("/fasce"));
     }
 
     @Test
@@ -125,7 +127,7 @@ class RimozioneFasceTest {
         String pagina = pagina("/opt/dashboard", comeOpt);
 
         assertThat(pagina).contains("id=\"offerta-opt\"", "id=\"dichiara-offerta\"")
-                .doesNotContain("offerta-opt-disponibilita", "modello-fasce-offerta", "/js/fasce");
+            .doesNotContain("offerta-opt-disponibilita", "modello-fasce-offerta", "/js/fasce");
     }
 
     @Test
@@ -134,7 +136,7 @@ class RimozioneFasceTest {
         String pagina = pagina("/richieste/" + inProgrammazioneConOpt(), comeBanco);
 
         assertThat(pagina).contains("id=\"form-accordo\"", "name=\"dataOra\"")
-                .doesNotContain("fasce-accordo", "istanteFascia", "/js/fasce");
+            .doesNotContain("fasce-accordo", "istanteFascia", "/js/fasce");
     }
 
     private UUID inProgrammazioneConOpt() {
@@ -149,6 +151,6 @@ class RimozioneFasceTest {
 
     private String pagina(String indirizzo, RequestPostProcessor account) throws Exception {
         return mvc.perform(get(indirizzo).with(account)).andExpect(status().isOk()).andReturn().getResponse()
-                .getContentAsString(StandardCharsets.UTF_8);
+            .getContentAsString(StandardCharsets.UTF_8);
     }
 }

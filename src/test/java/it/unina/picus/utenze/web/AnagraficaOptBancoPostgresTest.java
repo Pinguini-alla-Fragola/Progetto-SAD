@@ -1,6 +1,9 @@
 package it.unina.picus.utenze.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.is;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -11,10 +14,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -25,9 +33,13 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import com.jayway.jsonpath.JsonPath;
+
 import it.unina.picus.shared.DatiSintetici;
+import it.unina.picus.shared.DocumentoHtml;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.shared.OraDiRoma;
+import it.unina.picus.shared.PostaDiProva;
 
 /**
  * Il Banco cambia denominazione e comune di un'OPT dal dettaglio dell'account, con PostgreSQL e sicurezza reali: l'OPT
@@ -36,6 +48,10 @@ import it.unina.picus.shared.OraDiRoma;
 @IntegrazionePostgresql
 @DisplayName("Denominazione e comune di un'OPT cambiati dal Banco su PostgreSQL")
 class AnagraficaOptBancoPostgresTest {
+
+    private static final String INTESTAZIONE = "\uFEFFcodice_struttura;nome_opt;comune;email\r\n";
+    private static final String IMPORTA = "/api/opt/importazioni";
+    private static final String VERIFICA = IMPORTA + "/verifica";
 
     @Autowired
     private MockMvc mvc;
@@ -149,39 +165,176 @@ class AnagraficaOptBancoPostgresTest {
     }
 
     @Test
-    @DisplayName("#669 · Esportazione vuota, creazione manuale e CSV, dati aggiornati e reimportazione invariata")
-    void esportaAnagraficaCorrente() throws Exception {
-        String intestazione = "codice_struttura;nome_opt;comune;email\r\n";
-        assertThat(esporta()).isEqualTo(intestazione);
+    @Tag("task-672")
+    @Tag("blackbox")
+    @DisplayName("#669 CA-01 · Anche a elenco vuoto il Banco distingue esportazione, modello e importazione")
+    void comandiCsvDellaDashboard() throws Exception {
+        String html = mvc.perform(get("/banco/dashboard").session(banco))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        var pagina = DocumentoHtml.di(html);
+
+        assertThat(pagina.tutti("div")).as("menu nella scheda Account")
+                .filteredOn(nodo -> nodo.hasAttribute("data-esporta-anagrafiche"))
+                .singleElement().satisfies(menu -> {
+                    var comandi = DocumentoHtml.dentro(menu, "button");
+                    assertThat(comandi).as("apertura del menu").extracting(DocumentoHtml::testo)
+                            .contains("Esporta anagrafica");
+                    assertThat(comandi).as("scelta OPT").filteredOn(c -> "opt".equals(c.getAttributeValue("data-anagrafica")))
+                            .extracting(DocumentoHtml::testo).singleElement().asString().startsWith("OPT");
+                });
+        assertThat(pagina.tutti("form")).as("importazione OPT")
+                .filteredOn(nodo -> "csv".equals(nodo.getAttributeValue("id")))
+                .singleElement().satisfies(modulo -> {
+                    assertThat(DocumentoHtml.dentro(modulo, "a")).as("modello vuoto")
+                            .extracting(link -> link.getAttributeValue("href")).contains("/dati/modello-opt.csv");
+                    assertThat(DocumentoHtml.dentro(modulo, "button")).as("conferma dell'importazione")
+                            .extracting(DocumentoHtml::testo).contains("Importa organizzazioni");
+                });
+    }
+
+    @Test
+    @Tag("task-672")
+    @Tag("blackbox")
+    @DisplayName("#669 CA-04 · Se non ci sono OPT esportabili il CSV contiene solo l'intestazione")
+    void nessunaOptEsportabile() throws Exception {
         account.operatore(AccountConAccesso.email("operatore"));
         UUID revocata = account.opt(AccountConAccesso.email("revocata"));
         mvc.perform(post("/api/opt/" + revocata + "/revoca").session(banco).with(csrf())).andExpect(status().isOk());
-        UUID attiva = account.opt("iniziale@picus.test");
-        jdbc.update("update utenze_profili_opt set codice_struttura = 'A' where account_id = ?", attiva);
+
+        assertThat(esporta()).isEqualTo(INTESTAZIONE);
+    }
+
+    @Test
+    @Tag("task-672")
+    @Tag("blackbox")
+    @DisplayName("#669 CA-02 · Anche da una pagina filtrata si esportano tutte e sole le OPT attive e in attesa")
+    void esportazioneIndipendenteDallaPagina() throws Exception {
+        account.operatore(AccountConAccesso.email("operatore"));
+        optAttiva("A", "iniziale@picus.test");
         mvc.perform(post("/api/opt").session(banco).with(csrf()).contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"codiceStruttura":"B","nome":"Ente due","comune":"061005","email":"due@picus.test"}
                         """)).andExpect(status().isCreated());
-        var righe = new StringBuilder(intestazione);
-        for (int i = 100; i < 130; i++) {
-            righe.append("C").append(i).append(";Ente;063049;c").append(i).append("@picus.test\r\n");
-        }
-        caricaCsv("/api/opt/importazioni", righe.toString()).andExpect(jsonPath("$.righe.length()").value(30));
-        assertThat(esporta()).contains("iniziale@picus.test").doesNotContain("revocata@", "operatore@");
+        int numeroImportate = 30;
+        String importate = IntStream.range(0, numeroImportate)
+                .mapToObj(i -> String.format(Locale.ROOT, "C%1$02d;Ente;063049;c%1$02d@picus.test\r\n", i))
+                .collect(Collectors.joining());
+        caricaCsv(IMPORTA, INTESTAZIONE + importate + "R;Revocata;063059;revocata@picus.test\r\n")
+                .andExpect(jsonPath("$.righe.length()").value(numeroImportate + 1))
+                .andExpect(jsonPath("$.righe[*].esito").value(everyItem(is("CREATA"))));
+        DatiSintetici.attendiQuiete();
+        jdbc.update("update utenze_account set stato = 'ATTIVO' where email = 'c00@picus.test'");
+        jdbc.update("update utenze_account set stato = 'REVOCATO' where email = 'revocata@picus.test'");
+        mvc.perform(get("/api/utenze/account").session(banco).param("ruolo", "OPT").param("stato", "attivo")
+                        .param("pagina", "1").param("dimensione", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totale").value(2))
+                .andExpect(jsonPath("$.elementi.length()").value(1));
+
+        String scaricato = esporta();
+        assertThat(scaricato).isEqualTo(INTESTAZIONE
+                + "A;Account OPT;063049;iniziale@picus.test\r\n"
+                + "B;Ente due;061005;due@picus.test\r\n" + importate);
+        caricaCsv(VERIFICA, scaricato)
+                .andExpect(jsonPath("$.righe.length()").value(numeroImportate + 2))
+                .andExpect(jsonPath("$.righe[*].esito").value(everyItem(is("INVARIATA"))))
+                .andExpect(jsonPath("$.confronti").isEmpty());
+    }
+
+    @Test
+    @Tag("task-672")
+    @Tag("blackbox")
+    @DisplayName("#669 CA-03/04 · Il nuovo CSV riporta le correzioni del Banco e conserva accenti, virgolette e zeri")
+    void esportaAnagraficaCorrente() throws Exception {
+        UUID attiva = optAttiva("A", "iniziale@picus.test");
+        assertThat(esporta()).as("prima delle correzioni").contains("iniziale@picus.test");
         aggiorna(banco, attiva, """
                 {"nome":"Città; \\"Nuova\\"","comune":"portici"}
                 """).andExpect(status().isOk());
+        cambiaEmail(attiva);
+
+        String scaricato = esporta();
+        assertThat(scaricato).as("dopo le correzioni").isEqualTo(INTESTAZIONE
+                + "A;\"Città; \"\"Nuova\"\"\";063059;corretta@picus.test\r\n");
+        caricaCsv(VERIFICA, scaricato).andExpect(jsonPath("$.righe[*].esito").value(contains("INVARIATA")));
+    }
+
+    @Test
+    @Tag("task-672")
+    @Tag("blackbox")
+    @DisplayName("#669 CA-05 · Il download ricontrollato non modifica le utenze né genera inviti")
+    void verificaFileAppenaEsportato(@Autowired PostaDiProva posta) throws Exception {
+        optAttiva("A", "prima@picus.test");
+        optAttiva("B", "seconda@picus.test");
+        var prima = elencoOpt();
+
+        caricaCsv(VERIFICA, esporta())
+                .andExpect(jsonPath("$.righe[*].esito").value(contains("INVARIATA", "INVARIATA")))
+                .andExpect(jsonPath("$.confronti").isEmpty());
+
+        assertThat(elencoOpt()).as("utenze dopo il controllo").isEqualTo(prima);
+        DatiSintetici.attendiQuiete();
+        assertThat(jdbc.queryForObject("select count(*) from utenze_inviti_importazione_opt", Long.class))
+                .as("inviti in coda").isZero();
+        assertThat(posta.attivazioniTentate()).as("tentativi di invio").isEmpty();
+    }
+
+    @Test
+    @Tag("task-672")
+    @Tag("blackbox")
+    @DisplayName("#669 CA-06/07 · Il vecchio CSV distingue per riga la sede da rimuovere e l'email da conservare")
+    void reimportaVersionePrecedente() throws Exception {
+        UUID rinominata = optAttiva("A", "prima@picus.test");
+        UUID trasferita = optAttiva("B", "seconda@picus.test");
+        String precedente = esporta();
+        aggiorna(banco, rinominata, """
+                {"nome":"Ente rinominato","comune":"napoli"}
+                """).andExpect(status().isOk());
+        aggiorna(banco, trasferita, """
+                {"nome":"Account OPT","comune":"portici"}
+                """).andExpect(status().isOk());
+        cambiaEmail(trasferita);
+        jdbc.update("""
+                update utenze_profili_opt set sede_indirizzo = 'Via Prova 1', sede_latitudine = 40.85,
+                    sede_longitudine = 14.26 where account_id in (?, ?)
+                """, rinominata, trasferita);
+        String corrente = esporta();
+
+        caricaCsv(VERIFICA, precedente)
+                .andExpect(jsonPath("$.confronti['2'].nome.attuale").value("Ente rinominato"))
+                .andExpect(jsonPath("$.confronti['2'].nome.nelFile").value("Account OPT"))
+                .andExpect(jsonPath("$.confronti['2'].rimuoveSede").value(false))
+                .andExpect(jsonPath("$.confronti['3'].comune.attuale").value("portici"))
+                .andExpect(jsonPath("$.confronti['3'].comune.nelFile").value("napoli"))
+                .andExpect(jsonPath("$.confronti['3'].email.attuale").value("corretta@picus.test"))
+                .andExpect(jsonPath("$.confronti['3'].email.nelFile").value("seconda@picus.test"))
+                .andExpect(jsonPath("$.confronti['3'].rimuoveSede").value(true));
+        assertThat(esporta()).as("prima della conferma").isEqualTo(corrente);
+
+        caricaCsv(IMPORTA, precedente)
+                .andExpect(jsonPath("$.righe[*].esito").value(contains("AGGIORNATA", "AGGIORNATA")));
+        assertThat(esporta()).as("email corrente anche dopo la conferma")
+                .isEqualTo(precedente.replace("seconda@picus.test", "corretta@picus.test"));
+        assertThat(jdbc.queryForList("select account_id from utenze_profili_opt where sede_indirizzo is not null",
+                UUID.class)).as("solo l'OPT rimasta nello stesso comune conserva la sede").containsExactly(rinominata);
+    }
+
+    private UUID optAttiva(String codice, String email) {
+        UUID opt = account.opt(email);
+        jdbc.update("update utenze_profili_opt set codice_struttura = ? where account_id = ?", codice, opt);
+        return opt;
+    }
+
+    private Map<String, Object> elencoOpt() throws Exception {
+        String risposta = mvc.perform(get("/api/utenze/account").session(banco).param("ruolo", "OPT"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        return JsonPath.read(risposta, "$");
+    }
+
+    private void cambiaEmail(UUID attiva) throws Exception {
         mvc.perform(put("/api/opt/" + attiva + "/email").session(banco).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"corretta@picus.test\"}"))
                 .andExpect(status().isOk());
-        String scaricato = esporta();
-        assertThat(scaricato).isEqualTo(intestazione
-                + "A;\"Città; \"\"Nuova\"\"\";063059;corretta@picus.test\r\n"
-                + "B;Ente due;061005;due@picus.test\r\n" + righe.substring(intestazione.length()));
-        caricaCsv("/api/opt/importazioni/verifica", scaricato)
-                .andExpect(jsonPath("$.righe.length()").value(32))
-                .andExpect(jsonPath("$.righe[?(@.esito != 'INVARIATA')]").isEmpty())
-                .andExpect(jsonPath("$.confronti").isEmpty());
     }
 
     private String esporta() throws Exception {

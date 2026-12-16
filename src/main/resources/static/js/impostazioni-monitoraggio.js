@@ -1,5 +1,7 @@
 import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
+import { mostraFatto } from './attesa-pulsante.js';
+import { mostraEsito } from './esiti-form.js';
 import { leggiAOgniApertura, seguiImpostazioni } from './apertura-impostazioni.js';
 import { formattaDataOra } from './formato-data.js';
 import { daIsoAOraDiRoma } from './fuso-roma.js';
@@ -21,8 +23,7 @@ const FINE_DEL_GIORNO = 'T23:59:59';
 const FORMATO_GIORNO = new Intl.DateTimeFormat('it-IT', {
     day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Europe/Rome'
 });
-const CONFLITTO = 'Un altro account del Banco ha cambiato questa regola nel frattempo: ora vedi quella in vigore. '
-    + 'Se serve, ripeti la scelta.';
+const CONFLITTO = 'Un altro account ha appena cambiato questa regola: ora vedi quella aggiornata. Se serve, ripeti la scelta.';
 
 /** Il giorno di Roma di un istante, come lo scrive un campo data; vuoto se l'istante manca. */
 export function giornoDiRoma(iso) {
@@ -119,7 +120,7 @@ function collegaRegola({ suffisso, endpoint, esito: idEsito }) {
     const nonLetta = messaggio => {
         regola = null;
         stato.textContent = '';
-        esito.textContent = messaggio;
+        mostraEsito(esito, messaggio, { errore: true });
         leva.hidden = true;
         modulo.hidden = true;
         riprova.hidden = false;
@@ -141,7 +142,7 @@ function collegaRegola({ suffisso, endpoint, esito: idEsito }) {
         turno += 1;
         const attuale = turnoAttuale();
         occupa(true);
-        esito.textContent = '';
+        mostraEsito(esito, '');
         riprova.hidden = true;
         try {
             const letta = await api(endpoint, { condividi: false, sblocco: true });
@@ -160,9 +161,9 @@ function collegaRegola({ suffisso, endpoint, esito: idEsito }) {
             const letta = await api(endpoint, { condividi: false, sblocco: true });
             if (!attuale()) return;
             mostra(letta);
-            esito.textContent = CONFLITTO;
+            mostraEsito(esito, CONFLITTO, { errore: true });
         } catch (lettura) {
-            if (attuale()) nonLetta('La regola è cambiata nel frattempo e non si è potuta rileggere. ' + lettura.message);
+            if (attuale()) nonLetta('La regola è cambiata e non si è potuta rileggere. ' + lettura.message);
         }
     };
 
@@ -170,7 +171,7 @@ function collegaRegola({ suffisso, endpoint, esito: idEsito }) {
     const salvaRegola = async corpo => {
         const attuale = turnoAttuale();
         occupa(true);
-        esito.textContent = '';
+        mostraEsito(esito, '');
         try {
             const salvata = await api(endpoint, {
                 method: 'PUT',
@@ -183,7 +184,7 @@ function collegaRegola({ suffisso, endpoint, esito: idEsito }) {
         } catch (errore) {
             if (!attuale()) return false;
             if (errore.stato === 409) await rileggiDopoConflitto(attuale);
-            else esito.textContent = errore.message;
+            else mostraEsito(esito, errore.message, { errore: true });
             return false;
         } finally {
             if (attuale()) libera();
@@ -204,13 +205,14 @@ function collegaRegola({ suffisso, endpoint, esito: idEsito }) {
         const scelta = scadenzaDaInviare(campo.value, regola.scadenzaCorrezioni, oggiARoma());
         if ('errore' in scelta) {
             segnaCampo(true);
-            esito.textContent = scelta.errore;
+            mostraEsito(esito, scelta.errore, { errore: true });
             campo.focus();
             return;
         }
         segnaCampo(false);
         if (await salvaRegola({ correzioniAbilitate: true, scadenzaCorrezioni: scelta.scadenza })) {
-            esito.textContent = `Salvato: ${descriviRettifiche(regola).testo.toLowerCase()}.`;
+            // La riga sopra dice già la regola in vigore: basta la spunta sul pulsante.
+            mostraFatto(salva, 'Salvato');
         }
     });
     // Rilettura dopo un cambio di un altro account del Banco: non interrompe un salvataggio e tiene il giorno scritto.

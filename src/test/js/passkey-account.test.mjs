@@ -66,6 +66,9 @@ function pagina(t, { inLinea = false, passkey = [] } = {}) {
         const corpo = opzioni.body && JSON.parse(opzioni.body);
         chiamate.push({ metodo, url, corpo });
         if (metodo === 'GET' && url === ELENCO) return Response.json(elenco);
+        if (metodo === 'POST' && url === `${ELENCO}/registrazione/opzioni`) {
+            return Response.json({ publicKey: { challenge: 'AQ', user: { id: 'Bw', name: 'a', displayName: 'A' }, rp: { name: 'PICUS' } } });
+        }
         const rinomina = url.match(/^\/api\/utenze\/passkey\/([^/]+)\/etichetta$/);
         if (metodo === 'PUT' && rinomina) {
             elenco = elenco.map(p => (p.id === rinomina[1] ? { ...p, etichetta: corpo.etichetta } : p));
@@ -179,6 +182,26 @@ test('profilo: «Aggiungi passkey» chiede il nome nella finestra e non prosegue
     await p.dialogo.close();
     await invio;
     assert.equal(p.chiamate.filter(c => c.metodo !== 'GET').length, 0);
+});
+
+test('Aggiungi passkey annullata nel browser: testo semplice, senza riquadro verde né rosso', async t => {
+    const p = pagina(t, { inLinea: true });
+    const annullata = Object.assign(new Error('annullata'), { name: 'NotAllowedError' });
+    sostituisciGlobale(t, 'navigator', { credentials: { create: async () => { throw annullata; } } });
+    await collegaPasskeyAccount(p.sezione);
+    p.nomeInLinea.input.value = 'Telefono';
+
+    const invio = p.form.dispatch('submit');
+    await prossimoGiro();
+    p.campiDialogo.password.input.value = 'Password-1';
+    await p.confermaDialogo();
+    await invio;
+    await attendiGiri(10);
+
+    assert.equal(p.esito.textContent, 'Operazione annullata. Puoi riprovare o usare la password.');
+    assert.equal(p.esito.classList.contains('picus-riuscito'), false, 'un annullamento non è una conferma');
+    assert.equal(p.esito.classList.contains('picus-errore'), false, 'e nemmeno un errore');
+    assert.equal(p.chiamate.some(c => c.url.endsWith('/registrazione/conferma')), false);
 });
 
 test('Rinomina: la finestra parte dal nome attuale, salva senza password e rilegge l’elenco', async t => {

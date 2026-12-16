@@ -2,6 +2,7 @@ package it.unina.picus.agenti.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -23,11 +24,13 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,6 +52,7 @@ import it.unina.picus.agenti.interno.applicazione.ArchivioAzioni;
 import it.unina.picus.agenti.interno.applicazione.PreparazioneAzioni;
 import it.unina.picus.agenti.interno.dominio.DocumentoClient;
 import it.unina.picus.shared.AccessoDiProva;
+import it.unina.picus.shared.ComandiSimultanei;
 import it.unina.picus.shared.DatiSintetici;
 import it.unina.picus.shared.DocumentiClientDiProva;
 import it.unina.picus.shared.IntegrazionePostgresql;
@@ -61,8 +65,13 @@ import tools.jackson.databind.json.JsonMapper;
  * non parte senza la conferma dell'account che l'ha chiesta, parte una volta sola, entro dieci minuti, con l'assistente
  * ancora collegato e il ruolo acceso, e lascia la riga nel registro. Luoghi e preferenze li scrive l'utente in PICUS e
  * non tornano mai all'assistente (QS-16).
+ *
+ * I test di collaudo della #611 aggiungono il percorso completo della OPT, le conferme simultanee della stessa azione
+ * da due sessioni dello stesso account e il caso in cui la richiesta cambia in PICUS tra la preparazione e la
+ * conferma: in tutti l'effetto sul dominio avviene al massimo una volta e l'esito coincide con il registro.
  */
 @IntegrazionePostgresql
+@Tag("task-611")
 @DisplayName("Assistenti AI: azioni preparate dall'assistente e confermate in PICUS (QS-16)")
 class AzioniAssistentiPostgresTest {
 
@@ -137,9 +146,12 @@ class AzioniAssistentiPostgresTest {
         assertThat(JsonPath.<String>read(esito(token, azione), "$.result.structuredContent.stato"))
                 .isEqualTo("DA_CONFERMARE");
 
-        come(banco).get("/assistenti").andExpect(status().isOk())
-                .andExpect(content().string(containsString("id=\"titolo-attesa\"")))
-                .andExpect(content().string(containsString("/assistenti/azioni/" + azione)));
+        come(banco).get("/api/assistenti/account").andExpect(status().isOk())
+                .andExpect(jsonPath("$.daConfermare[0].id").value(azione.toString()))
+                .andExpect(jsonPath("$.daConfermare[0].etichetta").value("Presa in carico di una richiesta"))
+                .andExpect(jsonPath("$.daConfermare[0].completa").value(false))
+                .andExpect(jsonPath("$.daConfermare[0].pagina").value("/assistenti/azioni/" + azione));
+        assertThat(avvisoAzione(azione)).as("l'azione arriva anche nelle notifiche").isNull();
         pagina(banco, azione).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Prendere in carico la richiesta?")))
                 .andExpect(content().string(containsString("Assistente di prova")))
@@ -156,13 +168,124 @@ class AzioniAssistentiPostgresTest {
         assertThat(JsonPath.<Object>read(esito, "$.result.structuredContent.conferma")).isNull();
 
         conferma(banco, azione, Map.of()).andExpect(status().isConflict());
-        come(banco).get("/assistenti").andExpect(status().isOk())
-                .andExpect(content().string(not(containsString("id=\"titolo-attesa\""))));
+        come(banco).get("/api/assistenti/account").andExpect(status().isOk())
+                .andExpect(jsonPath("$.daConfermare.length()").value(0));
+        assertThat(avvisoAzione(azione)).as("la notifica si chiude con l'esito").isEqualTo("ESEGUITA");
 
         assertThat(jdbc.queryForList("""
                 select esito from registro_operazioni
                 where account_id = ? and operazione = 'ASSISTENTE_AZIONE_CONFERMATA' and risorsa = ? order by id
                 """, String.class, banco, azione.toString())).containsExactly("RIUSCITA", "CONFLITTO");
+    }
+
+    @Test
+    @DisplayName("Con un client che sa chiedere, la conferma arriva nella chat: sì esegue una volta, nessuna notifica")
+    void confermaNellaChat() throws Exception {
+        UUID richiesta = invia();
+        String token = collega(banco);
+        String argomenti = json(Map.of("richiesta", richiesta.toString()));
+
+        String domanda = domanda(token, "prendi_in_carico", argomenti, "");
+        assertThat(JsonPath.<String>read(domanda, "$.result.inputRequests.conferma.params.message"))
+                .startsWith("PICUS chiede conferma: Presa in carico di una richiesta.");
+        assertThat(stato(richiesta)).as("la domanda non cambia la richiesta").isEqualTo("CREATA");
+        assertThat(jdbc.queryForObject("select count(*) from comunicazioni_avvisi_operativi where azione_id is not null",
+                Integer.class)).as("nella chat non serve la notifica").isZero();
+
+        String stato = JsonPath.read(domanda, "$.result.requestState");
+        String risposta = risposta(token, "prendi_in_carico", argomenti, stato, true);
+        assertThat(JsonPath.<String>read(risposta, "$.result.structuredContent.stato")).isEqualTo("ESEGUITA");
+        assertThat(stato(richiesta)).isEqualTo("PRESA_IN_CARICO");
+
+        String ripetuta = risposta(token, "prendi_in_carico", argomenti, stato, true);
+        assertThat(JsonPath.<String>read(ripetuta, "$.result.structuredContent.stato")).isNotEqualTo("ESEGUITA");
+        assertThat(jdbc.queryForList("""
+                select esito from registro_operazioni
+                where account_id = ? and operazione = 'ASSISTENTE_AZIONE_CONFERMATA' order by id
+                """, String.class, banco)).first().isEqualTo("RIUSCITA");
+        assertNessunCanarino();
+    }
+
+    @Test
+    @DisplayName("Nella chat un no annulla; uno stato riusato con altri argomenti o da un altro collegamento è respinto")
+    void confermaNellaChatRespinta() throws Exception {
+        UUID richiesta = invia();
+        UUID altra = invia();
+        String token = collega(banco);
+        String argomenti = json(Map.of("richiesta", richiesta.toString()));
+        String stato = JsonPath.read(domanda(token, "prendi_in_carico", argomenti, ""), "$.result.requestState");
+
+        assistente.strumentoConDomande(token, "prendi_in_carico", json(Map.of("richiesta", altra.toString())),
+                        altri(stato, true))
+                .andExpect(jsonPath("$..isError", hasItem(true)));
+        // Un altro collegamento è un altro assistente: un nuovo consenso dello stesso prenderebbe il posto del primo.
+        String altroClient = "https://" + DOMINIO + "/picus/altro.json";
+        documenti.pubblica(new DocumentoClient(URI.create(altroClient), "Altro assistente", List.of(RITORNO)));
+        String altroToken = new AssistenteDiProva(mvc, altroClient, RITORNO).collega(come(banco), LETTURA, AZIONI)
+                .accesso();
+        assistente.strumentoConDomande(altroToken, "prendi_in_carico", argomenti, altri(stato, true))
+                .andExpect(jsonPath("$..isError", hasItem(true)));
+        assistente.strumentoConDomande(token, "prendi_in_carico", argomenti,
+                        altri(stato.substring(0, stato.length() - 2) + "xx", true))
+                .andExpect(jsonPath("$.result.structuredContent.stato").doesNotExist());
+        assertThat(stato(richiesta)).isEqualTo("CREATA");
+        assertThat(stato(altra)).isEqualTo("CREATA");
+
+        String no = risposta(token, "prendi_in_carico", argomenti, stato, false);
+        assertThat(JsonPath.<String>read(no, "$.result.structuredContent.stato")).isEqualTo("ANNULLATA");
+        assertThat(stato(richiesta)).isEqualTo("CREATA");
+        assertThat(jdbc.queryForList("""
+                select operazione from registro_operazioni
+                where account_id = ? and operazione like 'ASSISTENTE_AZIONE_%' order by id
+                """, String.class, banco)).containsExactly("ASSISTENTE_AZIONE_ANNULLATA");
+    }
+
+    @Test
+    @DisplayName("Se il Banco sceglie PICUS anche un client che sa chiedere riceve il link; si conferma dalla notifica")
+    void confermaInPicusScelta() throws Exception {
+        come(banco).put("/api/assistenti/impostazioni/conferma", "{\"modalita\": \"PICUS\", \"versioneRecord\": 0}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.modalita").value("PICUS"));
+        UUID richiesta = invia();
+        String token = collega(banco);
+
+        String corpo = assistente.strumentoConDomande(token, "prendi_in_carico",
+                        json(Map.of("richiesta", richiesta.toString())), "")
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(JsonPath.<String>read(corpo, "$.result.structuredContent.stato")).isEqualTo("IN_ATTESA");
+        UUID azione = UUID.fromString(JsonPath.read(corpo, "$.result.structuredContent.azione"));
+        come(banco).get("/api/notifiche").andExpect(status().isOk())
+                .andExpect(jsonPath("$..azione.id", hasItem(azione.toString())));
+
+        come(banco).post("/api/assistenti/azioni/{id}/conferma", null, azione)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.esito").value("ESEGUITA"));
+        assertThat(stato(richiesta)).isEqualTo("PRESA_IN_CARICO");
+        assertThat(avvisoAzione(azione)).isEqualTo("ESEGUITA");
+        come(banco).post("/api/assistenti/azioni/{id}/annullamento", null, azione)
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    @DisplayName("La proposta di appuntamento si conferma sempre in PICUS: dalla notifica va completata nella pagina")
+    void propostaSempreInPicus() throws Exception {
+        UUID richiesta = inProgrammazione();
+        String token = collega(banco);
+
+        String corpo = assistente.strumentoConDomande(token, "proponi_appuntamento",
+                        json(Map.of("richiesta", richiesta.toString(), "data_ora", "2030-04-10T09:30")), "")
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(JsonPath.<String>read(corpo, "$.result.structuredContent.stato")).isEqualTo("IN_ATTESA");
+        UUID proposta = UUID.fromString(JsonPath.read(corpo, "$.result.structuredContent.azione"));
+
+        come(banco).get("/api/assistenti/account").andExpect(jsonPath("$.daConfermare[0].completa").value(true));
+        come(banco).post("/api/assistenti/azioni/{id}/conferma", null, proposta)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.esito").value("NON_CONFERMABILE"));
+        come(banco).post("/api/assistenti/azioni/{id}/annullamento", null, proposta)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.esito").value("ANNULLATA"));
+        assertThat(avvisoAzione(proposta)).isEqualTo("ANNULLATA");
     }
 
     @Test
@@ -290,10 +413,15 @@ class AzioniAssistentiPostgresTest {
         assistente.strumento(token, "conferma_lettura", json(Map.of("comunicazione", comunicazione.toString())))
                 .andExpect(jsonPath("$.result.isError").value(true));
 
-        UUID notifiche = prepara(token, "segna_notifiche_lette", Map.of());
-        conferma(operatore, notifiche, Map.of()).andExpect(status().isSeeOther());
-        assertThat(JsonPath.<String>read(esito(token, notifiche), "$.result.structuredContent.esito"))
-                .contains("segnat");
+        // segnare le notifiche come lette non si conferma: parte subito e resta nel registro
+        String segnate = chiama(token, "segna_notifiche_lette", Map.of());
+        assertThat(JsonPath.<String>read(segnate, "$.result.structuredContent.stato")).isEqualTo("ESEGUITA");
+        assertThat(JsonPath.<String>read(segnate, "$.result.structuredContent.esito")).contains("segnat");
+        assertThat(jdbc.queryForObject("""
+                select count(*) from registro_operazioni
+                where account_id = ? and operazione = 'ASSISTENTE_AZIONE_CONFERMATA' and risorsa = ?
+                """, Integer.class, operatore, JsonPath.<String>read(segnate, "$.result.structuredContent.azione")))
+                .isEqualTo(1);
         assistente.strumento(token, "segna_notifiche_lette", json(Map.of()))
                 .andExpect(jsonPath("$.result.isError").value(true))
                 .andExpect(jsonPath("$.result.content[0].text").value("Non ci sono notifiche da leggere."));
@@ -486,6 +614,108 @@ class AzioniAssistentiPostgresTest {
         assertThat(stato(richiesta)).isEqualTo("CREATA");
     }
 
+    @Test
+    @DisplayName("#611 · La OPT prepara, annulla e conferma una lettura: il solo collegamento non cambia nulla, "
+            + "l'esito coincide con il registro")
+    void azioniDellaOpt() throws Exception {
+        UUID comunicazione = comunica();
+        String token = collega(opt);
+
+        assertThat(nomiStrumenti(token)).contains("conferma_lettura", "rispondi_disponibilita", "dai_assenso",
+                "proponi_appuntamento", "segna_notifiche_lette", "esito_azione")
+                .doesNotContain("prendi_in_carico", "promemoria_lettura");
+        assertThat(jdbc.queryForObject("select count(*) from agenti_azioni", Integer.class))
+                .as("collegarsi e leggere gli strumenti non prepara azioni").isZero();
+        assertThat(operazioniAzioni(opt)).isEmpty();
+        assertThat(confermataIl(comunicazione, opt)).isNull();
+
+        UUID annullata = prepara(token, "conferma_lettura", Map.of("comunicazione", comunicazione.toString()));
+        annulla(opt, annullata).andExpect(status().isSeeOther());
+        assertThat(JsonPath.<String>read(esito(token, annullata), "$.result.structuredContent.stato"))
+                .isEqualTo("ANNULLATA");
+        assertThat(confermataIl(comunicazione, opt)).as("l'annullamento non conferma la lettura").isNull();
+        conferma(opt, annullata, Map.of()).andExpect(status().isConflict());
+
+        UUID confermata = prepara(token, "conferma_lettura", Map.of("comunicazione", comunicazione.toString()));
+        assertThat(confermataIl(comunicazione, opt)).as("preparare non conferma la lettura").isNull();
+        conferma(opt, confermata, Map.of()).andExpect(status().isSeeOther());
+        assertThat(confermataIl(comunicazione, opt)).isNotNull();
+        assertThat(confermataIl(comunicazione, operatore)).as("l'altro destinatario non cambia").isNull();
+        assertThat(JsonPath.<String>read(esito(token, confermata), "$.result.structuredContent.stato"))
+                .isEqualTo("ESEGUITA");
+
+        assertThat(operazioniAzioni(opt)).containsExactly(
+                "ASSISTENTE_AZIONE_ANNULLATA:RIUSCITA:" + annullata,
+                "ASSISTENTE_AZIONE_CONFERMATA:CONFLITTO:" + annullata,
+                "ASSISTENTE_AZIONE_CONFERMATA:RIUSCITA:" + confermata);
+        assertNessunCanarino();
+    }
+
+    @Test
+    @DisplayName("#611 · Due conferme simultanee della stessa azione da due sessioni: una riesce, l'altra no, "
+            + "e la richiesta è presa in carico una volta sola")
+    void confermeSimultanee() throws Exception {
+        UUID richiesta = invia();
+        String token = collega(banco);
+        UUID azione = prepara(token, "prendi_in_carico", Map.of("richiesta", richiesta.toString()));
+        SessioneDiProva primaScheda = come(banco);
+        SessioneDiProva secondaScheda = accesso.accedi(banco);
+
+        // I due tentativi si incontrano dentro la conferma, subito prima del passaggio che acquisisce l'azione:
+        // nessuno dei due la avvia finché entrambi non sono arrivati lì.
+        CyclicBarrier allAvvio = new CyclicBarrier(2);
+        AtomicInteger arrivati = new AtomicInteger();
+        Mockito.doAnswer(chiamata -> {
+            arrivati.incrementAndGet();
+            allAvvio.await(10, TimeUnit.SECONDS);
+            return chiamata.callRealMethod();
+        }).when(archivio).avvia(Mockito.eq(azione), Mockito.eq(banco), Mockito.eq(RuoloUtente.BANCO), Mockito.any());
+
+        var stati = ComandiSimultanei.esegui(
+                () -> statoConferma(primaScheda, azione), () -> statoConferma(secondaScheda, azione));
+
+        assertThat(arrivati).as("entrambe le conferme raggiungono insieme l'avvio dell'azione").hasValue(2);
+        assertThat(allAvvio.isBroken()).as("la barriera all'avvio non è scaduta").isFalse();
+        assertThat(stati).as("una conferma accolta e un conflitto").containsExactlyInAnyOrder(200, 409);
+        assertThat(stato(richiesta)).as("stato dopo le due conferme").isEqualTo("PRESA_IN_CARICO");
+        assertThat(preseInCarico(richiesta)).as("l'effetto sul dominio avviene una volta").isOne();
+        assertThat(operazioniAzioni(banco)).as("entrambi i tentativi nel registro").containsExactlyInAnyOrder(
+                "ASSISTENTE_AZIONE_CONFERMATA:RIUSCITA:" + azione,
+                "ASSISTENTE_AZIONE_CONFERMATA:CONFLITTO:" + azione);
+        assertThat(JsonPath.<String>read(esito(token, azione), "$.result.structuredContent.stato"))
+                .as("esito dell'assistente").isEqualTo("ESEGUITA");
+        assertThat(avvisoAzione(azione)).as("esito nella notifica").isEqualTo("ESEGUITA");
+    }
+
+    private static int statoConferma(SessioneDiProva scheda, UUID azione) throws Exception {
+        return scheda.post("/api/assistenti/azioni/{id}/conferma", null, azione)
+                .andReturn().getResponse().getStatus();
+    }
+
+    @Test
+    @DisplayName("#611 · Se la richiesta è presa in carico in PICUS dopo la preparazione, la conferma non la ripete "
+            + "e l'esito lo dice")
+    void datiCambiatiDuranteLAttesa() throws Exception {
+        UUID richiesta = invia();
+        String token = collega(banco);
+        UUID azione = prepara(token, "prendi_in_carico", Map.of("richiesta", richiesta.toString()));
+
+        come(banco).post("/api/richieste/{id}/presa-in-carico", null, richiesta).andExpect(status().isOk());
+        conferma(banco, azione, Map.of()).andExpect(status().isConflict());
+
+        String conflitto = "ASSISTENTE_AZIONE_CONFERMATA:CONFLITTO:" + azione;
+        assertThat(operazioniAzioni(banco)).as("registro dopo la prima conferma").containsExactly(conflitto);
+        assertThat(stato(richiesta)).isEqualTo("PRESA_IN_CARICO");
+        assertThat(preseInCarico(richiesta)).isOne();
+        String esito = esito(token, azione);
+        assertThat(JsonPath.<String>read(esito, "$.result.structuredContent.stato")).isEqualTo("NON_RIUSCITA");
+        conferma(banco, azione, Map.of()).andExpect(status().isConflict());
+        assertThat(operazioniAzioni(banco)).as("registro dopo il nuovo tentativo")
+                .containsExactly(conflitto, conflitto);
+        assertThat(preseInCarico(richiesta)).as("il nuovo tentativo non ripete l'effetto").isOne();
+        assertNessunCanarino();
+    }
+
     // ------------------------------------------------------------------ assistente
 
     private String collega(UUID account) throws Exception {
@@ -496,6 +726,28 @@ class AzioniAssistentiPostgresTest {
         String corpo = assistente.strumenti(token).andExpect(status().isOk()).andReturn().getResponse()
                 .getContentAsString(StandardCharsets.UTF_8);
         return JsonPath.read(corpo, "$.result.tools[*].name");
+    }
+
+    /** Chiamata da un client che sa chiedere: PICUS risponde con la domanda di conferma. */
+    private String domanda(String token, String nome, String argomenti, String altri) throws Exception {
+        String corpo = assistente.strumentoConDomande(token, nome, argomenti, altri)
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(JsonPath.<String>read(corpo, "$.result.resultType")).as(corpo).isEqualTo("input_required");
+        risposte.add(corpo);
+        return corpo;
+    }
+
+    /** Seconda chiamata con la risposta dell'utente alla domanda e lo stato ricevuto. */
+    private String risposta(String token, String nome, String argomenti, String stato, boolean si) throws Exception {
+        String corpo = assistente.strumentoConDomande(token, nome, argomenti, altri(stato, si))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        risposte.add(corpo);
+        return corpo;
+    }
+
+    private static String altri(String stato, boolean si) {
+        return "\"inputResponses\":{\"conferma\":{\"action\":\"accept\",\"content\":{\"conferma\":" + si
+                + "}}},\"requestState\":\"" + stato + "\",";
     }
 
     /** Prepara un'azione e controlla la risposta: in attesa, con il link della pagina di conferma. */
@@ -520,6 +772,30 @@ class AzioniAssistentiPostgresTest {
                 .doesNotContain(true);
         risposte.add(corpo);
         return corpo;
+    }
+
+    /**
+     * @return {@code null} se la notifica dell'azione è ancora aperta, altrimenti il suo esito; la notifica deve
+     *         esistere
+     */
+    private String avvisoAzione(UUID azione) {
+        return jdbc.queryForObject("select azione_esito from comunicazioni_avvisi_operativi where azione_id = ?",
+                String.class, azione);
+    }
+
+    /** Passaggi della richiesta allo stato «presa in carico» registrati dal modulo richieste. */
+    private int preseInCarico(UUID richiesta) {
+        return jdbc.queryForObject("""
+                select count(*) from richieste_transizioni where richiesta_id = ? and stato_a = 'PRESA_IN_CARICO'
+                """, Integer.class, richiesta);
+    }
+
+    /** Voci del registro delle azioni dell'account come "operazione:esito:azione", nell'ordine di scrittura. */
+    private List<String> operazioniAzioni(UUID account) {
+        return jdbc.queryForList("""
+                select operazione || ':' || esito || ':' || coalesce(risorsa, '') from registro_operazioni
+                where account_id = ? and operazione like 'ASSISTENTE_AZIONE_%' order by id
+                """, String.class, account);
     }
 
     private void assertNessunCanarino() {

@@ -22,6 +22,7 @@ import java.util.function.UnaryOperator;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -60,6 +61,7 @@ valori, non letti dal codice di produzione.
 */
 @DisplayName("Passkey: registrazione, annullamento e rimozione su PostgreSQL (#318)")
 @IntegrazionePostgresql
+@Tag("task-318")
 class PasskeyRegistrazioneRimozionePostgresTest {
 
     @Autowired

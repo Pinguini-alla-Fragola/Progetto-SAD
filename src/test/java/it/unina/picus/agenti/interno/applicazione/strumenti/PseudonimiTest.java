@@ -7,9 +7,12 @@ import java.util.Set;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 @DisplayName("Assistenti AI: pseudonimi degli operatori")
+@Tag("unit")
+@Tag("task-607")
 class PseudonimiTest {
 
     private static final String CHIAVE = "chiave-di-prova-lunga-almeno-trentadue-caratteri";
@@ -53,5 +56,19 @@ class PseudonimiTest {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThat(new Pseudonimi("x".repeat(32)).codice(UUID.randomUUID())).hasSize(Pseudonimi.CIFRE);
         assertThat(new Pseudonimi("è".repeat(16)).codice(UUID.randomUUID())).hasSize(Pseudonimi.CIFRE);
+    }
+
+    @Test
+    @DisplayName("Lo pseudonimo dipende da chi legge: stabile per lo stesso account, diverso per un altro")
+    void perLettore() {
+        Pseudonimi pseudonimi = new Pseudonimi(CHIAVE);
+        UUID operatore = UUID.randomUUID();
+        UUID primo = UUID.randomUUID();
+        UUID secondo = UUID.randomUUID();
+
+        assertThat(pseudonimi.operatore(operatore, primo)).matches("Operatore [0-9A-F]{6}")
+                .isEqualTo(pseudonimi.operatore(operatore, primo))
+                .isNotEqualTo(pseudonimi.operatore(operatore, secondo))
+                .isNotEqualTo(pseudonimi.operatore(operatore));
     }
 }

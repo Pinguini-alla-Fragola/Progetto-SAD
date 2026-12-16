@@ -6,7 +6,7 @@ import { renderList, listRow } from './list-view.js';
 import { leggiRubrica, rubricaPerId } from './rubrica-banco.js';
 import { el } from './dom.js';
 import { riepilogoOrari } from './orari-offerta.js';
-import { mostraEsito, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
+import { mostraAttesa, mostraEsito, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { descrizioneModalita, risolviEtichettaMisura, risolviMisureSconosciute, URL_RUBRICA_OPT } from './offerte-comune.js';
 import { LetturaRecente } from './lettura-recente.js';
 import { ripiega } from './registro-errori.js';
@@ -50,16 +50,10 @@ function rigaOfferta(voce, catalogo) {
     const misura = el('div', null, 'offerta-misura');
     misura.append(el('span', info.codice, 'misura-codice'), el('strong', info.nome));
     const dettaglio = el('div', null, 'misura-identita');
-    dettaglio.append(misura, riepilogoOrari(voce.fasce));
+    dettaglio.append(misura, riepilogoOrari(voce.fasce, { vuoto: 'Orari da completare' }));
     nodo.append(dettaglio, cella('Modalità dichiarata', el('span', modalita)),
         cella('Stato in catalogo', el('span', stato, 'badge-stato ' + (info.attiva ? 'badge-confermata' : 'badge-annullata'))));
     return listRow(nodo, { text: `${info.titolo} ${modalita} ${stato}`, data: voce });
-}
-
-/** {@return esito della consultazione: quante misure ha dichiarato l'organizzazione} */
-function riepilogoOfferta(nome, quante) {
-    if (quante === 0) return `Nessuna misura dichiarata da ${nome}.`;
-    return `${nome}: ${quante} ${quante === 1 ? 'misura dichiarata' : 'misure dichiarate'}.`;
 }
 
 /**
@@ -155,7 +149,8 @@ class OffertaLatoBanco {
             columns: ['Misura', 'Erogazione', 'Stato'],
             empty: 'Nessuna misura attualmente dichiarata dall’organizzazione selezionata.'
         });
-        mostraEsito(this.esito, riepilogoOfferta(nome, elenco.length));
+        // L'elenco dice già le misure, o che non ce ne sono: nessun riepilogo sotto.
+        mostraEsito(this.esito, '');
     }
 
     async caricaOfferta(optId) {
@@ -168,13 +163,13 @@ class OffertaLatoBanco {
         }
         const nome = this.sceltaOpt.options[this.sceltaOpt.selectedIndex]?.textContent || optId;
         if (this.invio) this.invio.disabled = true;
-        mostraEsito(this.esito, `Caricamento offerta di ${nome}…`);
+        mostraAttesa(this.esito, `Caricamento dell’offerta di ${nome}`);
         try {
             const elenco = await this.leggiOfferta(optId, lettura);
             if (lettura.attuale()) this.mostraOfferta(elenco, nome);
         } catch (causa) {
             if (!lettura.attuale()) return;
-            mostraEsito(this.esito, causa?.message || 'Impossibile consultare l’offerta selezionata.', {
+            mostraEsito(this.esito, causa?.message || 'Offerta non caricata. Riprova.', {
                 errore: true,
                 mostraLogin: causa?.stato === 401
             });

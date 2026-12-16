@@ -1,5 +1,6 @@
 import { api } from './area-client.js';
 import { EVENTI, ascolta } from './eventi-area.js';
+import { mostraEsito } from './esiti-form.js';
 
 /**
  * Lettura di una scheda delle impostazioni del Banco: parte la prima volta che la scheda si vede e si ripete a ogni
@@ -93,7 +94,7 @@ export function collegaLevaImpostazione({
     const nonLetta = messaggio => {
         impostazione = null;
         nascondi();
-        esito.textContent = messaggio;
+        mostraEsito(esito, messaggio, { errore: true });
         leva.hidden = true;
         riprova.hidden = false;
     };
@@ -109,7 +110,7 @@ export function collegaLevaImpostazione({
         turno += 1;
         const attuale = turnoAttuale();
         occupa(true);
-        esito.textContent = '';
+        mostraEsito(esito, '');
         riprova.hidden = true;
         try {
             const letta = await leggiDalServer();
@@ -127,16 +128,16 @@ export function collegaLevaImpostazione({
             const letta = await leggiDalServer();
             if (!attuale()) return;
             disegna(letta);
-            esito.textContent = 'Un altro account del Banco ha cambiato l’impostazione nel frattempo: ora vedi quella '
-                + 'in vigore. Se serve, ripeti la scelta.';
+            mostraEsito(esito, 'Un altro account ha appena cambiato l’impostazione: ora vedi quella aggiornata. '
+                + 'Se serve, ripeti la scelta.', { errore: true });
         } catch (lettura) {
-            if (attuale()) nonLetta('L’impostazione è cambiata nel frattempo e non si è potuta rileggere. ' + lettura.message);
+            if (attuale()) nonLetta('L’impostazione è cambiata e non si è potuta rileggere. ' + lettura.message);
         }
     };
 
     const salva = async (accendere, attuale) => {
         occupa(true);
-        esito.textContent = '';
+        mostraEsito(esito, '');
         try {
             const salvata = await api(endpoint, {
                 method: 'PUT',
@@ -148,7 +149,7 @@ export function collegaLevaImpostazione({
         } catch (errore) {
             if (!attuale()) return;
             if (errore.stato === 409) await rileggiDopoConflitto(attuale);
-            else esito.textContent = errore.message;
+            else mostraEsito(esito, errore.message, { errore: true });
         } finally {
             if (attuale()) occupa(false);
         }

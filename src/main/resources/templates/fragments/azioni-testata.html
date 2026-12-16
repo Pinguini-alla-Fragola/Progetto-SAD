@@ -29,10 +29,6 @@
         <a class="menu-account-voce" th:href="${account.sezione.indirizzo}" data-sezione autofocus>
             <svg class="icon" aria-hidden="true"><use th:href="|/img/icons.svg#${account.sezione.icona}|"></use></svg><span th:text="${account.sezione.etichetta}">Impostazioni</span>
         </a>
-        <!--/* Assistenti AI collegati all'account e indirizzo da dare all'assistente: per ogni ruolo. */-->
-        <a class="menu-account-voce" href="/assistenti">
-            <svg class="icon" aria-hidden="true"><use href="/img/icons.svg#assistente"></use></svg><span>Assistenti AI</span>
-        </a>
         <!--/* Tema e aspetto si scelgono a parte e valgono insieme: ogni tema si vede chiaro, scuro o automatico. Ogni
             scelta è un gruppo di radio: le frecce cambiano voce, come in ogni gruppo di scelte esclusive. */-->
         <div class="menu-account-interfaccia" data-interfaccia>

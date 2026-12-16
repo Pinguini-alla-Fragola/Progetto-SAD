@@ -21,14 +21,18 @@ import it.unina.picus.agenti.interno.dominio.AzionePreparata;
 import it.unina.picus.agenti.interno.dominio.Collegamento;
 import it.unina.picus.agenti.interno.dominio.StatoAzione;
 import it.unina.picus.agenti.interno.dominio.TipoAzione;
+import it.unina.picus.comunicazioni.api.ComunicazioniApi.EsitoAzioneNotificata;
+import it.unina.picus.comunicazioni.api.NotificheAssistentiApi;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
- * Conferma e annullamento, nella sessione di PICUS, delle azioni preparate dagli assistenti. Un'azione si vede e si
+ * Conferma e annullamento delle azioni preparate dagli assistenti: nella sessione di PICUS (notifica «Da confermare» o
+ * pagina dell'azione) oppure nella chat, quando la persona risponde alla domanda di PICUS. Un'azione si vede e si
  * conferma solo dall'account e dal ruolo per cui è stata preparata, prima della scadenza, una volta sola, se
- * l'assistente è ancora collegato e il Banco non ha spento gli assistenti del ruolo.
+ * l'assistente è ancora collegato e il Banco non ha spento gli assistenti del ruolo. Dalla chat la conferma vale solo
+ * se arriva dallo stesso collegamento che ha preparato l'azione. Ogni esito aggiorna la notifica, se c'è.
  *
  * <p>La riserva della conferma, l'effetto del modulo e il suo esito
  * condividono una transazione. Se la scrittura dell'esito fallisce, anche l'effetto viene annullato prima di
@@ -50,6 +54,7 @@ public class ConfermaAzioni {
     private static final String SPENTI = "Il Banco ha spento gli assistenti AI per il tuo ruolo: l'azione non si può "
             + "confermare.";
     private static final String NON_CONSULTABILE = "I dati di questa azione non sono più consultabili dal tuo account.";
+    private static final String DA_COMPLETARE = "Questa azione va completata nella sua pagina prima di confermarla.";
 
     private final ArchivioAzioni archivio;
     private final ArchivioAssistenti assistenti;
@@ -57,10 +62,12 @@ public class ConfermaAzioni {
     private final Map<TipoAzione, EsecutoreAzione> esecutori = new EnumMap<>(TipoAzione.class);
     private final Clock clock;
     private final TransactionOperations transazioni;
+    private final NotificheAssistentiApi notifiche;
 
     ConfermaAzioni(ArchivioAzioni archivio, ArchivioAssistenti assistenti,
             ServizioImpostazioniAssistenti impostazioni, List<EsecutoreAzione> esecutori, Clock clock,
-            TransactionOperations transazioni) {
+            TransactionOperations transazioni, NotificheAssistentiApi notifiche) {
+        this.notifiche = notifiche;
         this.archivio = archivio;
         this.assistenti = assistenti;
         this.impostazioni = impostazioni;
@@ -121,6 +128,58 @@ public class ConfermaAzioni {
     }
 
     /**
+     * Conferma senza modulo, dalla notifica o dall'elenco «Da confermare». L'azione che va completata nella sua pagina
+     * non si conferma così.
+     *
+     * @param attore account della sessione
+     * @param id identificativo dell'azione
+     * @return esito della conferma
+     */
+    public EsitoConferma confermaSenzaModulo(IdentitaAutenticata attore, UUID id) {
+        Optional<AzionePreparata> trovata = propria(attore, id);
+        if (trovata.isEmpty()) {
+            return EsitoConferma.nonTrovata();
+        }
+        if (trovata.get().tipo().daCompletare()) {
+            return EsitoConferma.nonConfermabile(DA_COMPLETARE);
+        }
+        return conferma(attore, id, Map.of());
+    }
+
+    /**
+     * Conferma un'azione con la risposta data nella chat, o la esegue subito se il suo tipo non chiede conferma.
+     *
+     * @param chiamata chiamata dell'assistente che porta la risposta
+     * @param id identificativo dell'azione
+     * @return esito; non trovata se l'azione l'ha preparata un altro collegamento
+     */
+    public EsitoConferma confermaDallaChat(ChiamataAssistente chiamata, UUID id) {
+        if (!dalCollegamento(chiamata, id)) {
+            return EsitoConferma.nonTrovata();
+        }
+        return confermaSenzaModulo(chiamata.identita(), id);
+    }
+
+    /**
+     * Annulla un'azione con la risposta «no» data nella chat.
+     *
+     * @param chiamata chiamata dell'assistente che porta la risposta
+     * @param id identificativo dell'azione
+     * @return esito; non trovata se l'azione l'ha preparata un altro collegamento
+     */
+    public EsitoConferma annullaDallaChat(ChiamataAssistente chiamata, UUID id) {
+        if (!dalCollegamento(chiamata, id)) {
+            return EsitoConferma.nonTrovata();
+        }
+        return annulla(chiamata.identita(), id);
+    }
+
+    private boolean dalCollegamento(ChiamataAssistente chiamata, UUID id) {
+        return archivio.azione(id).map(azione -> azione.collegamentoId().equals(chiamata.collegamento()))
+                .orElse(false);
+    }
+
+    /**
      * Annulla un'azione in attesa.
      *
      * @param attore account della sessione
@@ -132,6 +191,7 @@ public class ConfermaAzioni {
             return EsitoConferma.nonTrovata();
         }
         if (archivio.annulla(id, attore.accountId(), ANNULLATA, clock.instant())) {
+            notifiche.concludiAzione(id, EsitoAzioneNotificata.ANNULLATA);
             return new EsitoConferma(EsitoConferma.Tipo.ANNULLATA, 200, ANNULLATA, null);
         }
         return EsitoConferma.nonConfermabile("L'azione non è più in attesa: non si può annullare.");
@@ -147,9 +207,13 @@ public class ConfermaAzioni {
         Map<String, String> nomi = new HashMap<>();
         return archivio.inAttesaDi(attore.accountId(), clock.instant()).stream()
                 .filter(azione -> azione.ruolo() == attore.ruolo())
-                .map(azione -> new AzioneInAttesa(azione.id(), azione.tipo().etichetta(),
-                        nomi.computeIfAbsent(azione.collegamentoId(), this::nomeAssistente), azione.creataIl(),
-                        azione.scadeIl()))
+                .map(azione -> {
+                    DescrizioneAzione descrizione = descrizione(attore, azione, StatoAzione.IN_ATTESA);
+                    return new AzioneInAttesa(azione.id(), azione.tipo(), azione.tipo().etichetta(),
+                            descrizione == null ? null : descrizione.titolo(),
+                            nomi.computeIfAbsent(azione.collegamentoId(), this::nomeAssistente), azione.creataIl(),
+                            azione.scadeIl());
+                })
                 .toList();
     }
 
@@ -180,14 +244,21 @@ public class ConfermaAzioni {
         var esito = esecutori.get(azione.tipo()).esegui(attore, azione, campi);
         var stato = esito.riuscita() ? StatoAzione.ESEGUITA : StatoAzione.NON_RIUSCITA;
         archivio.concludi(azione.id(), stato, esito.frase(), clock.instant());
+        notifiche.concludiAzione(azione.id(), esito.riuscita() ? EsitoAzioneNotificata.ESEGUITA
+                : EsitoAzioneNotificata.NON_RIUSCITA);
         var tipo = esito.riuscita() ? EsitoConferma.Tipo.ESEGUITA : EsitoConferma.Tipo.NON_RIUSCITA;
         return new EsitoConferma(tipo, esito.stato(), esito.frase(), null);
     }
 
     private EsitoConferma nonRiuscita(AzionePreparata azione, int stato, String frase) {
         try {
-            boolean registrata = Boolean.TRUE.equals(transazioni.execute(
-                    tx -> archivio.respingi(azione.id(), frase, clock.instant())));
+            boolean registrata = Boolean.TRUE.equals(transazioni.execute(tx -> {
+                boolean respinta = archivio.respingi(azione.id(), frase, clock.instant());
+                if (respinta) {
+                    notifiche.concludiAzione(azione.id(), EsitoAzioneNotificata.NON_RIUSCITA);
+                }
+                return respinta;
+            }));
             if (!registrata) {
                 return EsitoConferma.nonConfermabile("L’azione non è più in attesa.");
             }
@@ -272,13 +343,15 @@ public class ConfermaAzioni {
      * Azione in attesa, in elenco.
      *
      * @param id identificativo
+     * @param tipo azione
      * @param etichetta nome dell'azione
+     * @param riepilogo titolo della pagina dell'azione; {@code null} se i dati non sono più consultabili
      * @param assistente nome dell'assistente che l'ha preparata
      * @param preparataIl istante della preparazione
      * @param scadeIl scadenza della conferma
      */
-    public record AzioneInAttesa(UUID id, String etichetta, String assistente, Instant preparataIl,
-            Instant scadeIl) {
+    public record AzioneInAttesa(UUID id, TipoAzione tipo, String etichetta, String riepilogo, String assistente,
+            Instant preparataIl, Instant scadeIl) {
     }
 
     /**

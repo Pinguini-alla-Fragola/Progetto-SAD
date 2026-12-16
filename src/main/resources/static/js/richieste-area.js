@@ -2,10 +2,11 @@ import { formattaDataOra } from './formato-data.js';
 import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { ElencoPaginato } from './elenco-paginato.js';
+import { preparaRitorno } from './ritorno-richiesta.js';
 import { confermaPresaInCarico } from './conferma.js';
 import { el as elemento } from './dom.js';
 import { ETICHETTE_STATO, STATI_CODA, STATI_RICHIESTA } from './stati-richiesta.js';
-import { messaggioErrore } from './esiti-form.js';
+import { messaggioErrore, mostraAttesa, mostraEsito } from './esiti-form.js';
 
 export const etichette = Object.freeze({
     ...ETICHETTE_STATO,
@@ -40,12 +41,12 @@ export function pulsante(testo, azione, esito, conferma) {
         let annullata = false;
         try {
             if (conferma && !await conferma()) { annullata = true; return; }
-            esito.textContent = 'Operazione in corso…';
-            esito.classList.remove('picus-errore');
+            mostraAttesa(esito, 'Operazione in corso');
             await azione();
+            if (esito.getAttribute?.('aria-busy') === 'true') mostraEsito(esito, '');
         } catch (causa) {
-            esito.textContent = messaggioErrore(causa, { rete: 'Ricarica la pagina per verificare l’esito.' });
-            esito.classList.add('picus-errore');
+            mostraEsito(esito, messaggioErrore(causa, { rete: 'Ricarica la pagina per verificare l’esito.' }),
+                { errore: true });
         } finally {
             nodo.disabled = false;
             if (annullata) nodo.focus();
@@ -66,8 +67,9 @@ export async function caricaLista(id, carica, vuoto, filtri = [], opzioni = {}) 
     const box = document.getElementById(id);
     if (!box) return;
     box.setAttribute('aria-busy', 'true');
-    const caricamento = elemento('p', 'Caricamento in corso…', 'picus-meta');
+    const caricamento = elemento('p', null, 'picus-meta');
     caricamento.setAttribute('role', 'status');
+    mostraAttesa(caricamento);
     box.prepend(caricamento);
     try {
         renderList(box, await carica(), opzioniLista(id, vuoto, filtri, opzioni));
@@ -91,7 +93,7 @@ export function opzioniLista(id, vuoto, filtri = [], opzioni = {}) {
 }
 
 export function mostraErroreLista(box, causa, riprova) {
-    const messaggio = elemento('p', messaggioErrore(causa, { rete: 'Riprova a caricare l’elenco.' }), 'picus-errore');
+    const messaggio = elemento('p', messaggioErrore(causa, { rete: 'Riprova a caricare l’elenco.' }), 'picus-esito picus-errore');
     messaggio.setAttribute('role', 'alert');
     const retry = elemento('button', 'Riprova', 'btn btn-secondary btn-sm');
     retry.type = 'button';
@@ -118,11 +120,17 @@ export async function caricaRichieste(area, { primaDiMostrare = null, rilancia =
     let elenco = elenchiRichieste.get(box);
     if (!elenco) {
         const utente = document.body?.dataset?.utente;
+        const leggiInRete = letturaInRete();
+        const chiaveStato = utente ? 'picus.lista.' + utente + '.' + box.id : null;
+        const ritorno = preparaRitorno(box, chiaveStato);
         elenco = new ElencoPaginato(box, {
-            primaDiMostrare,
-            leggi: async (parametri, { automatica } = {}) => {
-                const dati = await api((banco ? '/banco/richieste/coda?' : '/api/richieste/mie?') + parametri,
-                    { automatica });
+            primaDiMostrare(pagina, opzioni) {
+                primaDiMostrare?.(pagina, opzioni);
+                ritorno?.(pagina.righe);
+            },
+            leggi: async (parametri, opzioniLettura = {}) => {
+                const dati = await leggiInRete((banco ? '/banco/richieste/coda?' : '/api/richieste/mie?') + parametri,
+                    opzioniLettura);
                 const richieste = banco
                     ? dati.elementi.map(r => ({
                         ...r.richiesta, optRichiedente: r.optRichiedente, comune: r.comune, azioni: r.azioni
@@ -142,7 +150,7 @@ export async function caricaRichieste(area, { primaDiMostrare = null, rilancia =
             nomi: ['richiesta', 'richieste'],
             vuoto: banco ? 'La coda è vuota. Le nuove richieste delle OPT compariranno qui.'
                 : 'Non hai ancora inviato richieste. Seleziona «Nuova richiesta» per iniziare.',
-            chiaveStato: utente ? 'picus.lista.' + utente + '.' + box.id : null
+            chiaveStato
         });
         elenchiRichieste.set(box, elenco);
     }
@@ -161,6 +169,51 @@ export function aggiornaRichieste(area, occasione) {
     return box ? elenchiRichieste.get(box)?.aggiorna(occasione) : undefined;
 }
 
+/**
+ * Letture dell'elenco in rete. L'elenco annulla la lettura superata subito prima di chiedere la nuova: se la nuova è
+ * una lettura manuale dello stesso indirizzo, riusa quella ancora in corso, come fa {@link api} con le GET uguali,
+ * invece di annullarla e ripeterla. La richiesta in rete si annulla solo quando nessuna lettura la aspetta più, e lo
+ * si decide dopo i microtask già in coda, quando la lettura che subentra ha avuto modo di unirsi. Una lettura
+ * automatica va sempre al server (#441) e si annulla con il suo segnale.
+ *
+ * @returns {(url: string, opzioni?: {automatica?: boolean, signal?: AbortSignal}) => Promise<any>}
+ */
+function letturaInRete() {
+    let inCorso = null;
+    function avvia(url) {
+        const controllo = new AbortController();
+        const lettura = { url, controllo, attese: 0, risposta: api(url, { signal: controllo.signal }) };
+        lettura.risposta.catch(() => {}).finally(() => { if (inCorso === lettura) inCorso = null; });
+        return lettura;
+    }
+    function rinuncia(lettura) {
+        if (--lettura.attese > 0) return;
+        queueMicrotask(() => { if (lettura.attese === 0) lettura.controllo.abort(); });
+    }
+    return (url, { automatica = false, signal } = {}) => {
+        if (automatica || !signal) return api(url, { automatica, signal });
+        if (inCorso?.url !== url || inCorso.controllo.signal.aborted) inCorso = avvia(url);
+        return attendi(inCorso, signal, rinuncia);
+    };
+}
+
+/** {@return la risposta della lettura condivisa, o l'annullamento di chi aspetta quando il suo segnale scatta} */
+function attendi(lettura, signal, rinuncia) {
+    signal.throwIfAborted();
+    lettura.attese++;
+    return new Promise((risolvi, rifiuta) => {
+        const annulla = () => {
+            rifiuta(signal.reason);
+            rinuncia(lettura);
+        };
+        signal.addEventListener('abort', annulla, { once: true });
+        lettura.risposta.then(risolvi, rifiuta).finally(() => {
+            signal.removeEventListener('abort', annulla);
+            if (!signal.aborted) lettura.attese--;
+        });
+    });
+}
+
 /** Le azioni della riga sono quelle che il server consente ora al Banco su quella richiesta. */
 function rigaElenco(r, area) {
     const azioni = [];
@@ -168,7 +221,7 @@ function rigaElenco(r, area) {
         azioni.push(pulsante('Prendi in carico', async () => {
             await api('/api/richieste/' + r.id + '/presa-in-carico', { method: 'POST' });
             await caricaRichieste(area);
-            document.getElementById('area-esito').textContent = 'Richiesta presa in carico.';
+            mostraEsito(document.getElementById('area-esito'), 'Richiesta presa in carico.');
         }, document.getElementById('area-esito'), () => confermaPresaInCarico(r.optRichiedente)));
     }
     return rigaRichiesta(r, azioni, area === 'banco', linkRichiesta(r.id, area === 'banco' ? 'coda' : 'mie'));

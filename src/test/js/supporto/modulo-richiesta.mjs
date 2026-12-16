@@ -55,7 +55,7 @@ export async function apriNuovaRichiesta(t, {
     form.reset = () => { form.elements.description.value = ''; };
     nodo('btnInvia').disabled = true;
     const getElementById = id => assenti.includes(id) ? null : nodo(id);
-    sostituisciGlobali(t, { document: { getElementById }, sessionStorage: storage, fetch, ...globali });
+    sostituisciGlobali(t, { document: { getElementById, createElement: tag => new NodoFinto(tag) }, sessionStorage: storage, fetch, ...globali });
     const { avviaNuovaRichiesta } = await import('../../../main/resources/static/js/nuova-richiesta.js?test=' + crypto.randomUUID());
     avviaNuovaRichiesta();
     return {

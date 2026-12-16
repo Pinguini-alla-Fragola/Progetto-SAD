@@ -13,9 +13,12 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 @DisplayName("Assistenti AI: limiti delle chiamate per account")
+@Tag("unit")
+@Tag("task-603")
 class LimitiChiamateTest {
 
     private final OrologioMobile orologio = new OrologioMobile(Instant.parse("2026-12-13T09:00:00Z"));
@@ -68,6 +71,24 @@ class LimitiChiamateTest {
             assertThat(limiti.prenota(account)).isPresent();
         }
         assertThat(limiti.attesaSecondi(UUID.randomUUID())).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Oltre le chiamate in corso in tutto PICUS anche un account nuovo aspetta; il rifiuto non consuma il "
+            + "minuto")
+    void inTotale() {
+        LimitiChiamate<UUID> piccoli = new LimitiChiamate<>(orologio, LimitiChiamate.PER_MINUTO, 3);
+        List<LimitiChiamate.Permesso> inCorso = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            inCorso.add(piccoli.prenota(UUID.randomUUID()).orElseThrow());
+        }
+
+        assertThat(piccoli.prenota(account)).isEmpty();
+        assertThat(piccoli.attesaSecondi(account)).as("Retry-After breve: il posto si libera presto").isEqualTo(1);
+
+        inCorso.removeFirst().rilascia();
+        assertThat(piccoli.prenota(account)).isPresent();
+        assertThat(LimitiChiamate.IN_TOTALE).isGreaterThan(LimitiChiamate.IN_PARALLELO);
     }
 
     private static final class OrologioMobile extends Clock {

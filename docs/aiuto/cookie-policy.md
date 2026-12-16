@@ -1,6 +1,6 @@
 # Cookie, memoria del dispositivo e link nelle email
 
-**Revisione del 14 dicembre 2026** sulla base `307a3e61a` di PICUS.
+**Informativa del 14 dicembre 2026**. Verifica del login del 16 dicembre 2026 su `87a3a481f`.
 [Testo mostrato nell’app](../../src/main/resources/templates/aiuto/cookie-policy.html)
 · [Trattamento dei dati personali](privacy-policy.md).
 
@@ -8,11 +8,11 @@
 
 La sessione e l’accesso persistente svolgono compiti diversi. La seconda
 funzione opera automaticamente dopo ogni login. È il punto prioritario da
-risolvere prima dell’esercizio. L’avviso al login rende il comportamento
-visibile senza cambiare la scelta di prodotto descritta in
-[ADR-013](../adr/ADR-013-resta-connesso-sul-dispositivo.md).
-L’avviso e l’uscita successiva non raccolgono un consenso preventivo.
-Login, manuale e informative mostrano la durata configurata in
+risolvere prima dell’esercizio (vedi [ADR-013](../adr/ADR-013-resta-connesso-sul-dispositivo.md)).
+In demo il [login](../../src/main/resources/templates/login.html) rimanda alle
+due informative senza indicare la durata dell’accesso. Il testo sotto i
+pulsanti non offre una scelta separata sull’accesso persistente.
+Il manuale e le due informative mostrano la durata configurata in
 `picus.utenze.resta-connesso.durata`, la stessa usata per il cookie.
 I 30 giorni riportati nell’analisi sono il valore predefinito.
 

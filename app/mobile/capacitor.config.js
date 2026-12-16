@@ -16,9 +16,12 @@ module.exports = {
   },
   ios: {
     appendUserAgent: `PICUS-App/${version} (iOS)`,
-    // Con l'Apple ID gratuito le notifiche push non sono permesse: l'app iOS non include il plugin.
-    includePlugins: [],
-    contentInset: 'automatic'
+    // Con l'Apple ID gratuito le notifiche push non sono permesse: l'app iOS non include quel plugin. La vibrazione
+    // leggera (Haptics) non chiede permessi e c'è anche su iOS.
+    includePlugins: ['@capacitor/haptics'],
+    // Nessun margine aggiunto allo scorrimento: la WebView parte già sotto la barra di stato e arriva fino al bordo
+    // basso (App.swift, CapacitorView.swift).
+    contentInset: 'never'
   },
   plugins: {
     // Gli avvisi di Firebase usano il canale «notifiche» creato da MainActivity.

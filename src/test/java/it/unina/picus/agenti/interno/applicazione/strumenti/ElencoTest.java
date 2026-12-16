@@ -6,11 +6,14 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import it.unina.picus.shared.Paginazione;
 
 @DisplayName("Assistenti AI: pagine degli elenchi numerate da 1")
+@Tag("unit")
+@Tag("task-607")
 class ElencoTest {
 
     private static final List<Integer> CINQUANTA = IntStream.rangeClosed(1, 50).boxed().toList();

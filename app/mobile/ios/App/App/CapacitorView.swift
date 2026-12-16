@@ -14,12 +14,13 @@ public struct CapacitorView: UIViewControllerRepresentable {
 /// Apre PICUS e aggiunge quello che il sito da solo non può fare in una WebView: il download di allegati e
 /// file .ics e il fondo sotto la barra di stato. Lo scorrimento dal bordo sinistro non torna indietro come in
 /// Safari: apre il menu laterale del sito.
+///
+/// La WebView parte sotto la barra di stato e arriva fino al bordo basso dello schermo (App.swift), dietro la
+/// barretta per tornare alla Home, come nelle app di sistema: la barra delle sezioni resta sospesa sopra la barretta
+/// (margine-app.js) e il contenuto le scorre sotto. Lo spazio in alto lo lascia la disposizione della vista, non un
+/// margine dello scorrimento: così una pagina che entra nello schermo è alta quanto la WebView e non scorre.
 final class PicusViewController: CAPBridgeViewController {
     private var scaricamenti: Scaricamenti?
-    /// Con contentInset automatico la pagina parte sotto la barra di stato e la testata fissa di PICUS resta lì,
-    /// ma il contenuto che scorre passa dietro l'ora e la batteria, sopra la testata. Questa striscia lo copre
-    /// con il colore di fondo della pagina, che segue il tema scelto.
-    private let fondoBarraDiStato = UIView()
     private var coloreDellaPagina: NSKeyValueObservation?
 
     override func capacitorDidLoad() {
@@ -31,30 +32,46 @@ final class PicusViewController: CAPBridgeViewController {
         let scaricamenti = Scaricamenti(originale: webView.navigationDelegate, controller: self)
         webView.navigationDelegate = scaricamenti
         self.scaricamenti = scaricamenti
-        copriBarraDiStato(webView)
-    }
-
-    private func copriBarraDiStato(_ webView: WKWebView) {
-        fondoBarraDiStato.isUserInteractionEnabled = false
-        fondoBarraDiStato.translatesAutoresizingMaskIntoConstraints = false
-        webView.addSubview(fondoBarraDiStato)
-        NSLayoutConstraint.activate([
-            fondoBarraDiStato.topAnchor.constraint(equalTo: webView.topAnchor),
-            fondoBarraDiStato.leadingAnchor.constraint(equalTo: webView.leadingAnchor),
-            fondoBarraDiStato.trailingAnchor.constraint(equalTo: webView.trailingAnchor),
-            fondoBarraDiStato.bottomAnchor.constraint(equalTo: webView.safeAreaLayoutGuide.topAnchor)
-        ])
-        // WebKit ricava il colore dallo sfondo di <html> e <body> della pagina aperta.
-        coloreDellaPagina = webView.observe(\.underPageBackgroundColor, options: [.initial, .new]) { [weak self] vista, _ in
-            self?.fondoBarraDiStato.backgroundColor = vista.underPageBackgroundColor
-        }
-        // Da iOS 26 il sistema sfuma in grigio il contenuto che scorre sotto la barra di stato: con la striscia
-        // piena non serve, e sopra di lei resterebbe una sfumatura grigia.
+        // Nessun margine aggiunto allo scorrimento, e una pagina che entra tutta nello schermo non rimbalza quando
+        // la si tira: si muove solo quella che ha davvero qualcosa da scorrere.
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
+        webView.scrollView.alwaysBounceVertical = false
+        webView.scrollView.alwaysBounceHorizontal = false
+        seguiColoreDellaPagina(webView)
+        // Da iOS 26 il sistema può sfumare in grigio il contenuto che arriva al bordo alto dello scorrimento: la
+        // testata di PICUS è piena e sotto di lei resterebbe solo la sfumatura.
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             webView.scrollView.topEdgeEffect.isHidden = true
         }
         #endif
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        coloraDietroLaWebView(webView?.underPageBackgroundColor)
+    }
+
+    private func seguiColoreDellaPagina(_ webView: WKWebView) {
+        // WebKit ricava il colore dallo sfondo di <html> e <body> della pagina aperta. Lo prendono anche la WebView e
+        // il suo scorrimento: Capacitor, senza un colore configurato, usa quello di sistema, nero con l'iPhone in
+        // modalità scura, che si vede sotto la pagina quando rimbalza.
+        coloreDellaPagina = webView.observe(\.underPageBackgroundColor, options: [.initial, .new]) { [weak self] vista, _ in
+            let colore = vista.underPageBackgroundColor
+            vista.backgroundColor = colore
+            vista.scrollView.backgroundColor = colore
+            self?.coloraDietroLaWebView(colore)
+        }
+    }
+
+    /// La barra di stato sta fuori dalla WebView, sopra la finestra: prende lo stesso colore della pagina, che segue
+    /// il tema scelto.
+    private func coloraDietroLaWebView(_ colore: UIColor?) {
+        guard let colore = colore, let finestra = view.window else {
+            return
+        }
+        finestra.backgroundColor = colore
+        finestra.rootViewController?.view.backgroundColor = colore
     }
 }
 

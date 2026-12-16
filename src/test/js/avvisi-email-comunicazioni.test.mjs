@@ -140,7 +140,7 @@ test('«Invia di nuovo»: una POST con CSRF, pulsante disabilitato finché rispo
     await attendiChe(() => comandi(parti).length === 1, 'POST di ripetizione partita');
 
     assert.equal(pulsante.disabled, true, 'pulsante disabilitato mentre la richiesta è in corso');
-    assert.equal(esitoRipeti(parti).textContent, 'Nuovo invio in corso…');
+    assert.equal(esitoRipeti(parti).getAttribute('aria-busy'), 'true', 'i puntini dell’attesa al posto del testo');
     attivaComeUtente(pulsante);
     await attendiGiri(20);
     assert.deepEqual(comandi(parti).map(({ metodo, url }) => `${metodo} ${url}`), [`POST ${RIPETIZIONE}`],

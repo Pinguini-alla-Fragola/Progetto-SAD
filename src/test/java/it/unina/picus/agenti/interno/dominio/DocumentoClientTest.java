@@ -9,11 +9,14 @@ import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @DisplayName("Assistenti AI: documento che descrive il client (CIMD)")
+@Tag("unit")
+@Tag("task-603")
 class DocumentoClientTest {
 
     private static final URI INDIRIZZO = URI.create("https://assistente.example/picus/client.json");
@@ -96,6 +99,17 @@ class DocumentoClientTest {
         assertThat(DocumentoClient.corrisponde(registrati, "http://localhost:4000/cb#f")).isFalse();
         assertThat(DocumentoClient.corrisponde(registrati, "http://127.0.0.1:4000/cb")).as("altro host").isFalse();
         assertThat(DocumentoClient.corrisponde(registrati, null)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Un documento letto dalla rete non dichiara origini di completamento")
+    void originiSoloCustodite() {
+        DocumentoClient letto = DocumentoClient.leggi(INDIRIZZO, documento(Map.of(
+                "origini_completamento", List.of("https://altro.example"))));
+
+        assertThat(letto.originiCompletamento()).isEmpty();
+        assertThat(letto.conOriginiCompletamento(List.of("https://Muse.Example:8443")).originiCompletamento())
+                .containsExactly("https://muse.example:8443");
     }
 
     private static Map<String, Object> documento(Map<String, Object> campi) {

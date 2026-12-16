@@ -39,7 +39,7 @@ class AvvisoDispositivoTest {
 
     @ParameterizedTest(name = "{0} ha un titolo e, senza dettagli, il testo generico")
     @EnumSource(value = TipoAvviso.class, mode = EnumSource.Mode.EXCLUDE,
-            names = {"RISPOSTA_TARDIVA", "SCHEDE_TRIMESTRE_RIAPERTO"})
+            names = {"RISPOSTA_TARDIVA", "SCHEDE_TRIMESTRE_RIAPERTO", "AZIONE_ASSISTENTE"})
     void ogniNotificaHaTitolo(TipoAvviso tipo) {
         AvvisoDispositivo avviso = AvvisoDispositivo.di(notifica(tipo, RICHIESTA, null, null, null, null),
                 RuoloUtente.OPT, VALIDITA, null);
@@ -47,6 +47,22 @@ class AvvisoDispositivoTest {
         assertThat(avviso.titolo()).isNotBlank().doesNotContain("Notifica");
         assertThat(avviso.testo()).isEqualTo(AvvisoDispositivo.TESTO_GENERICO);
         assertThat(avviso.indirizzo()).startsWith("/").doesNotContain("//");
+    }
+
+    @Test
+    @DisplayName("L'azione di un assistente ha un testo fisso senza dettagli, apre «Assistenti AI» e dura al massimo "
+            + "dieci minuti")
+    void azioneAssistente() {
+        var notifica = notifica(TipoAvviso.AZIONE_ASSISTENTE, null, null, null, null, null);
+        var avviso = AvvisoDispositivo.di(notifica, RuoloUtente.OPERATORE, VALIDITA, null);
+
+        assertThat(avviso.titolo()).isEqualTo("Azione da confermare");
+        assertThat(avviso.testo())
+                .isEqualTo("Il tuo assistente ha preparato un’azione: controllala e confermala in PICUS.");
+        assertThat(avviso.indirizzo()).isEqualTo("/assistenti");
+        assertThat(avviso.scadenza()).isEqualTo(ORA.plus(Duration.ofMinutes(10)));
+        assertThat(AvvisoDispositivo.di(notifica, RuoloUtente.OPERATORE, Duration.ofMinutes(5), null).scadenza())
+                .isEqualTo(ORA.plus(Duration.ofMinutes(5)));
     }
 
     @Test

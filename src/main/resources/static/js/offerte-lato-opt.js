@@ -1,14 +1,37 @@
-/** Offerte OPT lato organizzazione partner: dichiarazione delle misure offerte e loro modalità (#167). */
+/** Offerte OPT lato organizzazione partner: dichiarazione delle misure offerte, loro modalità e orari (#167, #655). */
 import { iscrivi } from './aggiornamenti.js';
 import { api, ErroreHttp } from './area-client.js';
 import { leggiElenco, ricordaElenco } from './catalogo-condiviso.js';
 import { renderList, listRow } from './list-view.js';
 import { confermaOperazione } from './conferma.js';
 import { el, pulsante } from './dom.js';
-import { leggiOrari, modificaOrari, moduloOrari, riepilogoOrari } from './orari-offerta.js';
-import { mostraEsito, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
+import { apriPannelloOrari, icona, riepilogoOrari } from './orari-offerta.js';
+import { mostraAttesa, mostraEsito, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
+import { mostraFatto } from './attesa-pulsante.js';
 import { LetturaRecente } from './lettura-recente.js';
 import { descrizioneModalita, risolviEtichettaMisura, risolviMisureSconosciute } from './offerte-comune.js';
+
+/**
+ * Contenuto del pulsante che apre gli orari: il riepilogo e «Modifica», oppure l'avviso che mancano. Il pulsante
+ * resta lo stesso nodo, così una rilettura non gli toglie il fuoco.
+ */
+function riempiVoceOrari(voce, titolo, fasce, { conNome = false } = {}) {
+    const presenti = Boolean(fasce?.length);
+    voce.classList.toggle('voce-orari-mancanti', !presenti);
+    voce.setAttribute('aria-label', (presenti ? 'Modifica gli orari di ' : 'Aggiungi gli orari di ') + titolo);
+    const testo = el('span', null, 'voce-orari-testo');
+    if (!presenti) testo.append(icona('clock'));
+    if (conNome) {
+        const nome = el('span', null, 'voce-orari-nome');
+        nome.append(el('strong', titolo), riepilogoOrari(fasce));
+        testo.append(nome);
+    } else {
+        testo.append(riepilogoOrari(fasce));
+    }
+    const azione = el('span', presenti ? 'Modifica' : 'Aggiungi', 'voce-orari-azione');
+    azione.append(icona('chevron'));
+    voce.replaceChildren(testo, azione);
+}
 
 /**
  * Offerta della OPT: le misure dichiarate con la loro modalità di erogazione e il modulo per dichiararne altre.
@@ -22,6 +45,9 @@ class OffertaOpt {
         this.sceltaMisure = form.querySelector('#offerta-misure');
         this.conteggioScelte = form.querySelector('#offerta-selezionate');
         this.orari = form.querySelector('#offerta-orari');
+        this.dopoScelta = [...form.querySelectorAll('[data-dopo-scelta]')];
+        // Orari in preparazione per le misure da dichiarare: restano anche se la misura si toglie e si rimette.
+        this.bozze = new Map();
         this.selectMod = form.elements.tramiteProfessionista;
         this.submitBtn = form.querySelector('button[type="submit"]');
         this.esitoForm = form.querySelector('.picus-esito');
@@ -51,40 +77,80 @@ class OffertaOpt {
         this.dom.form.setAttribute('aria-busy', String(bloccato));
     }
 
+    /** Altre misure da cui copiare gli orari: le bozze già pronte e le misure dell'offerta con orari. */
+    sorgentiOrari(esclusa) {
+        const sorgenti = [];
+        for (const [id, fasce] of this.bozze) {
+            if (id !== esclusa && fasce.length && this.misureScelte().includes(id)) {
+                sorgenti.push({ titolo: risolviEtichettaMisura(id, this.mappaMisure).titolo + ' (da salvare)', fasce });
+            }
+        }
+        for (const offerta of [...this.mappaOfferte.values()].sort((a, b) => a.misuraId - b.misuraId)) {
+            const id = String(offerta.misuraId);
+            if (id !== esclusa && offerta.fasce?.length) {
+                sorgenti.push({ titolo: risolviEtichettaMisura(id, this.mappaMisure).titolo, fasce: offerta.fasce });
+            }
+        }
+        return sorgenti;
+    }
+
     /**
-     * Mantiene nel DOM i campi ancora in uso: staccarli anche solo per reinserirli interrompe la digitazione.
+     * Mantiene nel DOM le voci ancora in uso: una rilettura non deve togliere il fuoco a quella appena usata.
      * @param {string[]} scelte identificativi delle misure selezionate, in ordine di catalogo
      */
-    aggiornaGruppiOrari(scelte) {
-        const rimasti = new Map([...this.orari.children].map(gruppo => [gruppo.dataset.misuraId, gruppo]));
-        const ordinati = scelte.map(id => {
-            const esistente = rimasti.get(id);
-            if (esistente) {
-                rimasti.delete(id);
-                return esistente;
-            }
-            const titolo = risolviEtichettaMisura(id, this.mappaMisure).titolo;
-            const gruppo = moduloOrari(titolo);
-            gruppo.dataset.misuraId = id;
-            return gruppo;
+    aggiornaVociOrari(scelte) {
+        if (!this.orari) return;
+        const rimaste = new Map([...this.orari.children].map(voce => [voce.dataset.misuraId, voce]));
+        const ordinate = scelte.map(id => {
+            const voce = rimaste.get(id) ?? this.nuovaVoceBozza(id);
+            rimaste.delete(id);
+            riempiVoceOrari(voce, risolviEtichettaMisura(id, this.mappaMisure).titolo, this.bozze.get(id), { conNome: true });
+            return voce;
         });
-        for (const escluso of rimasti.values()) escluso.remove();
-        if (ordinati.some((gruppo, i) => gruppo !== this.orari.children[i])) {
-            this.orari.replaceChildren(...ordinati);
-        }
+        for (const esclusa of rimaste.values()) esclusa.remove();
+        if (ordinate.some((voce, i) => voce !== this.orari.children[i])) this.orari.replaceChildren(...ordinate);
+    }
+
+    nuovaVoceBozza(id) {
+        const voce = pulsante(null, () => {
+            const info = risolviEtichettaMisura(id, this.mappaMisure);
+            apriPannelloOrari({
+                codice: info.codice, nome: info.nome,
+                fasce: this.bozze.get(id) ?? [],
+                sorgenti: this.sorgentiOrari(id),
+                salva: fasce => {
+                    this.bozze.set(id, fasce);
+                    mostraEsito(this.esitoForm, '');
+                    this.aggiornaScelte();
+                },
+                allaChiusura: () => voce.focus({ preventScroll: true })
+            });
+        }, 'voce-orari');
+        voce.dataset.misuraId = id;
+        return voce;
+    }
+
+    /** Misure scelte ancora senza orari. */
+    senzaOrari(scelte = this.misureScelte()) {
+        return scelte.filter(id => !this.bozze.get(id)?.length);
     }
 
     /** Il pulsante dice quante misure salva; senza misure scelte resta spento. */
     aggiornaScelte() {
         const scelte = this.misureScelte();
-        this.aggiornaGruppiOrari(scelte);
+        this.aggiornaVociOrari(scelte);
         const quante = scelte.length;
+        // Chi eroga e gli orari servono solo mentre si sceglie: senza misure spuntate restano nascosti.
+        for (const sezione of this.dopoScelta) sezione.hidden = quante === 0;
+        const mancanti = this.senzaOrari(scelte).length;
         if (this.conteggioScelte) {
-            this.conteggioScelte.textContent = quante === 0 ? 'Nessuna misura selezionata'
+            const selezionate = quante === 0 ? 'Nessuna misura selezionata'
                 : (quante === 1 ? '1 misura selezionata' : `${quante} misure selezionate`);
+            this.conteggioScelte.textContent = !quante || !mancanti ? selezionate
+                : `${selezionate} · ${mancanti === 1 ? '1 senza orari' : mancanti + ' senza orari'}`;
         }
         if (this.submitBtn) {
-            this.submitBtn.disabled = quante === 0 || this.invioInCorso;
+            this.submitBtn.disabled = quante === 0 || mancanti > 0 || this.invioInCorso;
             this.submitBtn.textContent = quante > 1 ? `Salva ${quante} misure nell’offerta` : 'Salva nell’offerta';
         }
     }
@@ -125,20 +191,60 @@ class OffertaOpt {
         this.aggiornaScelte();
     }
 
-    /** Rilegge anche le modifiche di altre schede e sostituisce solo il dato scelto dall’utente. */
-    async aggiornaMisura(id, modifica, messaggio) {
-        const offerte = await api('/api/catalogo/offerte-opt/' + encodeURIComponent(this.optId), { condividi: false });
-        const corrente = offerte.find(voce => String(voce.misuraId) === id);
-        if (!corrente || !this.mappaOfferte.has(id)) {
-            const avviso = 'Misura ritirata. Nessuna modifica salvata.';
-            await this.carica({ preservaMessaggio: avviso });
-            throw new Error(avviso);
+    /**
+     * Rilegge l'offerta quando la misura non c'è più o i suoi orari sono cambiati altrove, così la riga mostra i
+     * dati veri; l'errore torna a chi ha chiesto la modifica. Dopo un 404 la rilettura ha già ridisegnato l'elenco:
+     * l'errore lo dice con {@code fuoriElenco}, perché la riga di chi ha chiesto la modifica non è più nella pagina.
+     */
+    async dopoRifiuto(causa) {
+        if (causa?.stato === 404) {
+            await this.carica({ dopoAzione: true });
+            throw Object.assign(new Error('Questa misura non è più nell’offerta: nessuna modifica salvata.'),
+                { fuoriElenco: true });
         }
-        const { tramiteProfessionista, fasce } = { ...corrente, ...modifica };
-        await api('/api/catalogo/offerte-opt/misure/' + encodeURIComponent(id), {
-            method: 'PUT', body: { tramiteProfessionista, fasce }
+        if (causa?.stato === 409) await this.carica({ automatica: true });
+        throw causa;
+    }
+
+    async cambiaModalita(id, tramiteProfessionista) {
+        try {
+            await api(`/api/catalogo/offerte-opt/misure/${encodeURIComponent(id)}/modalita`, {
+                method: 'PUT', body: { tramiteProfessionista }
+            });
+        } catch (causa) {
+            await this.dopoRifiuto(causa);
+        }
+        await this.carica({ dopoAzione: true });
+    }
+
+    /**
+     * Apre il pannello degli orari di una misura già offerta. Si salva sulla versione letta: se intanto un'altra
+     * scheda li ha cambiati, il pannello lo dice e un secondo «Salva orari» li sostituisce consapevolmente.
+     */
+    apriOrari({ id, info, offerta }) {
+        let versione = offerta.versioneOrari ?? 0;
+        apriPannelloOrari({
+            codice: info.codice, nome: info.nome,
+            fasce: offerta.fasce ?? [],
+            sorgenti: this.sorgentiOrari(id),
+            salva: async fasce => {
+                try {
+                    await api(`/api/catalogo/offerte-opt/misure/${encodeURIComponent(id)}/orari`, {
+                        method: 'PUT', body: { versione, fasce }
+                    });
+                } catch (causa) {
+                    if (causa?.stato === 409) {
+                        await this.carica({ automatica: true });
+                        versione = this.mappaOfferte.get(id)?.versioneOrari ?? versione;
+                        throw new Error('Gli orari sono stati cambiati in un’altra scheda. '
+                            + 'Premi di nuovo «Salva orari» per sostituirli con questi.');
+                    }
+                    await this.dopoRifiuto(causa);
+                }
+                await this.carica({ dopoAzione: true });
+            },
+            allaChiusura: () => this.ripristinaFocusOrari(id)
         });
-        await this.carica({ preservaMessaggio: messaggio });
     }
 
     /** Diretta o tramite professionista: si preme la modalità non in vigore per cambiarla. */
@@ -154,30 +260,77 @@ class OffertaOpt {
         modalita.append(btnDiretta, btnEsterna);
         btnCambia.addEventListener('click', async () => {
             if (riga.occupata) return;
-            if (!offerta.fasce?.length) {
-                mostraEsito(riga.esito, 'Completa gli orari prima di cambiare la modalità.', { errore: true });
-                return;
-            }
             riga.occupa(true);
-            mostraEsito(riga.esito, `Aggiornamento di ${info.titolo}…`);
+            mostraAttesa(riga.esito, `Aggiornamento di ${info.titolo}`);
             try {
-                const msg = `${info.titolo}: ${descrizioneModalita(prossimoValore)}.`;
-                await this.aggiornaMisura(id, { tramiteProfessionista: prossimoValore }, msg);
+                // La riga mostra già la modalità scelta: nessun testo di conferma.
+                await this.cambiaModalita(id, prossimoValore);
             } catch (causa) {
-                mostraEsito(riga.esito, causa?.campi?.misuraId || causa?.message || 'Aggiornamento non riuscito.', {
-                    errore: true,
-                    mostraLogin: causa?.stato === 401
-                });
+                const testo = causa?.campi?.misuraId || causa?.message || 'Modalità non cambiata. Riprova.';
+                if (causa?.fuoriElenco) {
+                    // Se la rilettura non è riuscita la vecchia riga è ancora in pagina: la sua attesa si chiude.
+                    mostraEsito(riga.esito, '');
+                    this.mostraErroreFuoriElenco(testo);
+                } else {
+                    mostraEsito(riga.esito, testo, { errore: true, mostraLogin: causa?.stato === 401 });
+                }
                 riga.occupa(false);
             }
         });
     }
 
-    pulsanteRitira({ id, info, riga }) {
-        const btnRitira = el('button', 'Ritira', 'btn btn-ghost btn-ghost-danger btn-sm');
+    /** Menu «Altre azioni» della riga: tiene «Ritira» lontano dai comandi di tutti i giorni. */
+    menuRiga(contesto) {
+        const { info } = contesto;
+        const radice = el('div', null, 'offerta-menu');
+        const apri = el('button', null, 'btn-icona');
+        apri.type = 'button';
+        apri.setAttribute('aria-label', 'Altre azioni su ' + info.titolo);
+        apri.setAttribute('aria-haspopup', 'menu');
+        apri.setAttribute('aria-expanded', 'false');
+        apri.append(icona('more'));
+        const voci = el('div', null, 'offerta-menu-voci');
+        voci.setAttribute('role', 'menu');
+        voci.hidden = true;
+        const chiudi = (riportaFuoco = false) => {
+            voci.hidden = true;
+            apri.setAttribute('aria-expanded', 'false');
+            if (riportaFuoco) apri.focus();
+        };
+        apri.addEventListener('click', () => {
+            if (!voci.hidden) return chiudi();
+            voci.hidden = false;
+            apri.setAttribute('aria-expanded', 'true');
+            voci.querySelector('[role="menuitem"]')?.focus();
+            // Un clic altrove chiude il menu.
+            document.addEventListener?.('pointerdown', function fuori(evento) {
+                if (radice.contains(evento.target)) return;
+                chiudi();
+                document.removeEventListener('pointerdown', fuori);
+            });
+        });
+        voci.addEventListener('keydown', evento => {
+            if (evento.key === 'Escape') {
+                evento.preventDefault();
+                chiudi(true);
+            } else if (evento.key === 'Tab') {
+                chiudi();
+            }
+        });
+        const ritira = this.pulsanteRitira(contesto, chiudi);
+        voci.append(ritira);
+        radice.append(apri, voci);
+        return radice;
+    }
+
+    pulsanteRitira({ id, info, riga }, chiudiMenu = () => {}) {
+        const btnRitira = el('button', null, 'rischio');
         btnRitira.type = 'button';
+        btnRitira.setAttribute('role', 'menuitem');
+        btnRitira.append(icona('close'), el('span', 'Ritira'));
         btnRitira.addEventListener('click', async () => {
             if (riga.occupata) return;
+            chiudiMenu();
             riga.occupa(true);
             const confermata = await confermaOperazione({
                 titolo: `Ritirare «${info.titolo}» dall’offerta?`,
@@ -187,17 +340,16 @@ class OffertaOpt {
             });
             if (!confermata) {
                 riga.occupa(false);
-                btnRitira.focus();
+                chiudiMenu(true);
                 return;
             }
-            mostraEsito(riga.esito, `Ritiro di ${info.titolo} in corso…`);
+            mostraAttesa(riga.esito, `Ritiro di ${info.titolo}`);
             try {
                 await api(`/api/catalogo/offerte-opt/misure/${encodeURIComponent(id)}`, { method: 'DELETE' });
-                const msg = `${info.titolo} ritirata dall’offerta.`;
-                mostraEsito(this.dom.esitoLista, msg);
-                await this.carica({ preservaMessaggio: msg });
+                // La riga sparisce dall'offerta: nessun testo di conferma.
+                await this.carica({ dopoAzione: true });
             } catch (causa) {
-                mostraEsito(riga.esito, causa?.message || 'Impossibile ritirare la misura.', {
+                mostraEsito(riga.esito, causa?.message || 'Misura non ritirata. Riprova.', {
                     errore: true,
                     mostraLogin: causa?.stato === 401
                 });
@@ -207,9 +359,19 @@ class OffertaOpt {
         return btnRitira;
     }
 
+    /**
+     * Errore di una riga che la rilettura ha tolto dall'elenco: va nell'esito dell'elenco, che resta nella pagina,
+     * insieme all'errore della rilettura stessa se non è riuscita.
+     */
+    mostraErroreFuoriElenco(testo) {
+        const lettura = this.erroreLettura;
+        const motivo = lettura ? `${testo} ${lettura.message || 'Offerta non caricata. Riprova.'}` : testo;
+        mostraEsito(this.dom.esitoLista, motivo, { errore: true, mostraLogin: lettura?.stato === 401 });
+    }
+
     ripristinaFocusOrari(id) {
         const riga = [...this.dom.lista.querySelectorAll('article.record')].find(n => n.dataset.misuraId === id);
-        const pulsanteOrari = riga?.querySelector('.modifica-orari') ?? document.getElementById('offerta-tab-attuale');
+        const pulsanteOrari = riga?.querySelector('.voce-orari') ?? document.getElementById('offerta-tab-attuale');
         pulsanteOrari?.focus({ preventScroll: true });
     }
 
@@ -228,7 +390,6 @@ class OffertaOpt {
         const modalita = el('div', null, 'modalita-scelta');
         modalita.setAttribute('role', 'group');
         modalita.setAttribute('aria-label', `Erogazione di ${info.titolo}`);
-        const azioni = el('div', null, 'picus-actions');
         const esitoRiga = el('p', '', 'picus-esito');
         esitoRiga.setAttribute('role', 'status');
         // Durante un'operazione sulla riga i suoi pulsanti restano disattivati.
@@ -237,24 +398,24 @@ class OffertaOpt {
             occupata: false,
             occupa(disabled) {
                 this.occupata = disabled;
-                for (const b of heading.querySelectorAll('button')) b.disabled = disabled;
+                for (const b of nodo.querySelectorAll('button')) b.disabled = disabled;
             }
         };
+        let orari;
         if (info.attiva) {
             this.sceltaModalita(modalita, { id, info, offerta, riga });
-            const testo = offerta.fasce?.length ? 'Modifica orari' : 'Completa orari';
-            const modifica = pulsante(testo, () => modificaOrari(info.titolo, offerta.fasce,
-                fasce => this.aggiornaMisura(id, { fasce }, 'Orari aggiornati per ' + info.titolo + '.'),
-                () => this.ripristinaFocusOrari(id)));
-            modifica.classList.add('modifica-orari');
-            azioni.append(modifica);
+            orari = pulsante(null, () => {
+                if (!riga.occupata) this.apriOrari({ id, info, offerta });
+            }, 'voce-orari');
+            riempiVoceOrari(orari, info.titolo, offerta.fasce);
         } else {
             modalita.append(el('span', descModalita));
+            orari = el('div', null, 'voce-orari voce-orari-ferma');
+            orari.append(riepilogoOrari(offerta.fasce, { vuoto: 'Nessun orario indicato' }));
         }
-        azioni.append(this.pulsanteRitira({ id, info, riga }));
         heading.classList.add('offerta-riga');
-        heading.append(el('span', info.codice, 'misura-codice'), identita, modalita, azioni);
-        nodo.append(heading, riepilogoOrari(offerta.fasce), esitoRiga);
+        heading.append(el('span', info.codice, 'misura-codice'), identita, modalita, this.menuRiga({ id, info, riga }));
+        nodo.append(heading, orari, esitoRiga);
         return listRow(nodo, {
             text: `${info.titolo} ${descModalita} ${info.attiva ? 'Attiva' : 'Disattivata'}`,
             filters: { modalita: offerta.tramiteProfessionista ? 'PROFESSIONISTA' : 'DIRETTA' },
@@ -287,12 +448,12 @@ class OffertaOpt {
      * o l'offerta è cambiata in un'altra scheda, chiede di nuovo anche le misure, lascia com'è l'esito mostrato e,
      * se non riesce, anche l'offerta già letta; con {@code rilancia} l'errore torna agli aggiornamenti.
      */
-    async carica({ preservaMessaggio = '', automatica = false, rilancia = false } = {}) {
+    async carica({ dopoAzione = false, automatica = false, rilancia = false } = {}) {
         const lettura = this.letture.avvia();
         const { lista, esitoLista } = this.dom;
         const rilettura = automatica && this.letta;
         lista.setAttribute('aria-busy', 'true');
-        if (!preservaMessaggio && !rilettura) mostraEsito(esitoLista, 'Caricamento dell’offerta in corso…');
+        if (!dopoAzione && !rilettura) mostraAttesa(esitoLista, 'Caricamento dell’offerta');
         try {
             const [attiveRes, offertaRes] = await Promise.all([
                 rilettura ? this.misureDalServer(lettura.signal) : leggiElenco('/api/catalogo/misure'),
@@ -310,12 +471,14 @@ class OffertaOpt {
             this.mostraOfferte();
             this.popolaSceltaMisure();
             if (this.fieldset) this.fieldset.disabled = this.invioInCorso;
-            if (!rilettura) mostraEsito(esitoLista, preservaMessaggio);
+            if (!rilettura) mostraEsito(esitoLista, '');
             this.letta = true;
+            this.erroreLettura = null;
         } catch (causa) {
             if (!lettura.attuale()) return;
+            this.erroreLettura = causa;
             if (!rilettura) {
-                mostraEsito(esitoLista, causa?.message || 'Impossibile caricare l’offerta corrente.', {
+                mostraEsito(esitoLista, causa?.message || 'Offerta non caricata. Riprova.', {
                     errore: true,
                     mostraLogin: causa?.stato === 401
                 });
@@ -344,36 +507,34 @@ class OffertaOpt {
             mostraErroriForm(form, { misuraId: 'Seleziona almeno una misura da aggiungere.' });
             return;
         }
-        const fascePerMisura = {};
-        for (const gruppo of this.orari.children) {
-            const fasce = leggiOrari(gruppo);
-            if (!fasce) {
-                mostraEsito(esitoForm, 'Completa gli orari di ' + gruppo.querySelector('legend').textContent + '.',
-                    { errore: true });
-                return;
-            }
-            fascePerMisura[gruppo.dataset.misuraId] = fasce;
+        const mancanti = this.senzaOrari(scelte);
+        if (mancanti.length) {
+            const nomi = mancanti.map(id => risolviEtichettaMisura(id, this.mappaMisure).codice).join(', ');
+            mostraEsito(esitoForm, 'Inserisci gli orari di ' + nomi + '.', { errore: true });
+            this.orari?.querySelector(`[data-misura-id="${mancanti[0]}"]`)?.focus();
+            return;
         }
+        const fascePerMisura = Object.fromEntries(scelte.map(id => [id, this.bozze.get(id)]));
         const tramiteProfessionista = selectMod?.value === 'true';
         const inviate = new Set(scelte);
         this.invioInCorso = true;
         this.bloccaModulo(true);
         if (submitBtn) submitBtn.disabled = true;
-        mostraEsito(esitoForm, scelte.length === 1 ? 'Salvataggio della misura in corso…' : `Salvataggio di ${scelte.length} misure in corso…`);
+        mostraAttesa(esitoForm, 'Salvataggio');
         try {
             await api('/api/catalogo/offerte-opt/misure', {
                 method: 'PUT',
                 body: { misure: scelte.map(Number), tramiteProfessionista, fascePerMisura }
             });
-            const conferma = scelte.length === 1
-                ? `${risolviEtichettaMisura(scelte[0], this.mappaMisure).titolo} aggiunta all’offerta (${descrizioneModalita(tramiteProfessionista)}).`
-                : `${scelte.length} misure aggiunte all’offerta (${descrizioneModalita(tramiteProfessionista)}).`;
-            mostraEsito(esitoForm, conferma);
+            // Le misure aggiunte compaiono nell'offerta: basta la spunta sul pulsante.
+            mostraEsito(esitoForm, '');
+            if (submitBtn) mostraFatto(submitBtn, 'Salvato');
             // Si tolgono soltanto le spunte salvate: dopo la rilettura quelle misure sono già nell'offerta.
             for (const casella of this.caselleLibere().filter(c => inviate.has(c.value))) casella.checked = false;
-            await this.carica({ preservaMessaggio: conferma });
+            for (const id of inviate) this.bozze.delete(id);
+            await this.carica({ dopoAzione: true });
         } catch (causa) {
-            mostraEsito(esitoForm, causa?.message || 'Impossibile salvare l’offerta.', {
+            mostraEsito(esitoForm, causa?.message || 'Offerta non salvata. Riprova.', {
                 errore: true,
                 mostraLogin: causa?.stato === 401
             });
@@ -382,7 +543,7 @@ class OffertaOpt {
                 // Una misura scelta è stata disattivata nel frattempo: si rilegge anche il catalogo, così sparisce.
                 const attive = await api('/api/catalogo/misure').catch(() => null);
                 if (Array.isArray(attive)) ricordaElenco('/api/catalogo/misure', attive);
-                await this.carica({ preservaMessaggio: '' });
+                await this.carica();
             }
         } finally {
             this.invioInCorso = false;

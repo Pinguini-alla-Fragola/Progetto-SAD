@@ -3,7 +3,6 @@ package it.unina.picus.utenze.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import static it.unina.picus.utenze.web.ClientPasskey.AREE;
-import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_CREDENZIALE_NON_OGGETTO;
 import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_FORMATO_NON_VALIDO;
 import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_REGISTRAZIONE_NON_RIUSCITA;
 import static it.unina.picus.utenze.web.ClientPasskey.MESSAGGIO_TROPPO_GRANDE;
@@ -28,6 +27,7 @@ import java.util.function.BiFunction;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -71,6 +71,7 @@ nel database dopo ogni tentativo.
 @DisplayName("Passkey: accesso per ruolo, credenziali non valide, revoca e fallback su PostgreSQL (#318)")
 @ExtendWith(OutputCaptureExtension.class)
 @IntegrazionePostgresql
+@Tag("task-318")
 class PasskeyAccessoPostgresTest {
 
     /** Nuova password scelta dal link di recupero: rispetta la regola delle password. */
@@ -332,16 +333,11 @@ class PasskeyAccessoPostgresTest {
         assertThat(autenticata(sessione(esito))).isFalse();
     }
 
-    @ParameterizedTest(name = "CA-3 · formato · difforme dalla #349 · senza oggetto credenziale [{0}]: 400 su campi.credenziale")
+    @ParameterizedTest(name = "CA-3 \u00B7 autenticazione \u00B7 senza oggetto credenziale [{0}]: 401 generico, nessuna sessione")
     @ValueSource(strings = {"{}", "{\"altro\":{}}", "{\"credenziale\":null}", "{\"credenziale\":\"testo\"}",
         "{\"credenziale\":[]}", "{\"credenziale\":42}"})
     void credenzialeNonOggetto(String corpo) throws Exception {
-        MvcResult esito = accessoConCorpo(corpo);
-
-        assertThat(esito.getResponse().getStatus()).as("esito attuale; il contratto della #349 indica 401").isEqualTo(400);
-        assertErrore(esito, "BAD_REQUEST", MESSAGGIO_FORMATO_NON_VALIDO,
-            Map.of("credenziale", MESSAGGIO_CREDENZIALE_NON_OGGETTO));
-        assertThat(autenticata(sessione(esito))).isFalse();
+        assertAccessoNegato(accessoConCorpo(corpo));
     }
 
     @ParameterizedTest(name = "CA-3 · autenticazione · credenziale non valida [{0}]: 401 generico, nessuna sessione")

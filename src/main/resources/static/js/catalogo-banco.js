@@ -3,10 +3,13 @@ import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { leggiElenco, ricordaElenco } from './catalogo-condiviso.js';
 import { el } from './dom.js';
-import { messaggioErrore, messaggioRete, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
+import {
+    messaggioErrore, messaggioRete, mostraAttesa, mostraEsito as mostraEsitoNodo, mostraErroriForm, pulisciErroriForm
+} from './esiti-form.js';
 import { confermaOperazione } from './conferma.js';
 import { EVENTI, pubblica } from './eventi-area.js';
 import { LetturaRecente } from './lettura-recente.js';
+import { chiudiConClicSulVelo } from './pannello-laterale.js';
 
 const URL_CATALOGO = '/api/catalogo/misure/tutte';
 
@@ -39,13 +42,28 @@ function creaCampoInput(etichetta, nome, valore, maxLength, tipo = 'text', estes
     return { label, control };
 }
 
-function creaCheckbox(etichetta, nome, checked) {
-    const label = el('label', null, 'picus-check');
+function icona(nome) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'icon');
+    svg.setAttribute('aria-hidden', 'true');
+    const uso = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    uso.setAttribute('href', '/img/icons.svg#' + nome);
+    svg.append(uso);
+    return svg;
+}
+
+/** Una scelta sì/no del pannello: titolo e spiegazione a sinistra, interruttore a destra. */
+function creaInterruttore(etichetta, spiegazione, nome, checked) {
+    const label = el('label', null, 'scelta-pannello');
+    const testi = el('span', null, 'scelta-pannello-testo');
+    testi.append(el('strong', etichetta), el('span', spiegazione));
     const input = document.createElement('input');
     input.type = 'checkbox';
     input.name = nome;
+    input.className = 'leva-casella';
+    input.setAttribute('role', 'switch');
     input.checked = Boolean(checked);
-    label.append(input, ' ' + etichetta);
+    label.append(testi, input);
     return { label, input };
 }
 
@@ -115,30 +133,59 @@ function pulsanteAzione(testo, classe, tipo, azione) {
     return btn;
 }
 
-/** Modulo di modifica di una misura, con i valori della bozza in corso. */
-function editorMisura(bozza, aperto) {
-    const editor = el('form', null, 'catalog-editor picus-form');
+/**
+ * Modulo di modifica di una misura, con i valori della bozza in corso, in un pannello che si apre da destra: l'elenco
+ * resta visibile dietro. Il pannello è un dialog modale, quindi Esc e il focus intrappolato li gestisce il browser;
+ * un clic sul velo lo chiude come «Annulla».
+ */
+function editorMisura(misura, bozza, aperto) {
+    const pannello = el('dialog', null, 'pannello-laterale');
+    const idTitolo = `pannello-misura-${misura.id}`;
+    pannello.setAttribute('aria-labelledby', idTitolo);
+    pannello.dataset.aperto = String(Boolean(aperto));
+    const testa = el('header', null, 'pannello-laterale-testa');
+    const titoli = el('div');
+    const titolo = el('h2', 'Modifica la misura');
+    titolo.id = idTitolo;
+    titoli.append(titolo, el('p', `${misura.dati.codice} · ${misura.dati.nome}`));
+    const btnChiudi = pulsanteAzione('', 'btn btn-ghost btn-icona', 'button', 'chiudi');
+    btnChiudi.setAttribute('aria-label', 'Chiudi senza salvare');
+    btnChiudi.append(icona('close'));
+    testa.append(titoli, btnChiudi);
+
+    const editor = el('form', null, 'catalog-editor pannello-laterale-modulo');
     editor.noValidate = true;
-    editor.hidden = !aperto;
-    const campiGrid = el('div', null, 'picus-fields fields-two');
-    const fCodice = creaCampoInput('Codice misura', 'codice', bozza.codice, 10);
+    const corpo = el('div', null, 'pannello-laterale-corpo');
+    const fCodice = creaCampoInput('Codice', 'codice', bozza.codice, 10);
     const fNome = creaCampoInput('Titolo', 'nome', bozza.nome, 255);
     fNome.control.dataset.characterCount = '';
-    const fDesc = creaCampoInput('Descrizione', 'descrizione', bozza.descrizione, 255, 'textarea', true);
+    const fDesc = creaCampoInput('Descrizione', 'descrizione', bozza.descrizione, 255, 'textarea');
+    fDesc.control.rows = 4;
     // Il server conta i caratteri Unicode: un'emoji vale uno anche nel limite del modulo.
     fNome.control.dataset.caratteriUnicode = '';
     fDesc.control.dataset.caratteriUnicode = '';
-    const fRemoto = creaCheckbox('Compatibile con il remoto', 'erogabileADistanza', bozza.erogabileADistanza);
-    const fAttiva = creaCheckbox('Misura attiva per nuove selezioni', 'attiva', bozza.attiva);
-    campiGrid.append(fCodice.label, fNome.label, fDesc.label, fRemoto.label, fAttiva.label);
-    const editorAzioni = el('div', null, 'picus-actions');
-    const btnSalva = pulsanteAzione('Salva modifiche', 'btn btn-primary btn-sm', 'submit', 'salva');
-    const btnAnnulla = pulsanteAzione('Annulla', 'btn btn-secondary btn-sm', 'button', 'annulla');
+    const scelte = el('div', null, 'scelte-pannello');
+    const fRemoto = creaInterruttore('Anche a distanza', 'Si può erogare da remoto.', 'erogabileADistanza',
+        bozza.erogabileADistanza);
+    const fAttiva = creaInterruttore('Attiva', 'Si può scegliere nelle nuove richieste e per i nuovi operatori.',
+        'attiva', bozza.attiva);
+    scelte.append(fRemoto.label, fAttiva.label);
+    corpo.append(fCodice.label, fNome.label, fDesc.label, scelte);
+    const editorAzioni = el('footer', null, 'pannello-laterale-piede');
+    const btnSalva = pulsanteAzione('Salva le modifiche', 'btn btn-primary', 'submit', 'salva');
+    const btnAnnulla = pulsanteAzione('Annulla', 'btn btn-secondary', 'button', 'annulla');
     const esitoEditor = el('p', '', 'picus-esito');
     esitoEditor.setAttribute('role', 'status');
     editorAzioni.append(btnSalva, btnAnnulla, esitoEditor);
-    editor.append(campiGrid, editorAzioni);
-    return { editor, btnSalva, btnAnnulla, esitoEditor };
+    editor.append(corpo, editorAzioni);
+    pannello.append(testa, editor);
+    return { pannello, editor, btnSalva, btnAnnulla, btnChiudi, esitoEditor };
+}
+
+/** Errore dell'ultimo salvataggio sul modulo: messaggio accanto ai pulsanti e campi segnati. */
+function mostraErroreEditor(editor, esitoEditor, { testo, campi }) {
+    mostraEsitoNodo(esitoEditor, testo, { errore: true });
+    mostraErroriForm(editor, campi);
 }
 
 const valoriEditor = form => ({
@@ -162,6 +209,11 @@ class CatalogoBanco {
         this.letture = new LetturaRecente();
         this.modificaApertaId = null;
         this.bozze = new Map();
+        /** Errori dell'ultimo salvataggio non riuscito, per misura: restano sul modulo anche dopo un ridisegno. */
+        this.erroriEditor = new Map();
+        /** Misura con il salvataggio in corso: fino alla risposta l'elenco non si ridisegna e il pannello resta. */
+        this.salvataggioCorrente = null;
+        this.ridisegnoRinviato = false;
         this.primaLettura = true;
         this.inCaricamento = false;
         this.creazioneInCorso = false;
@@ -215,19 +267,12 @@ class CatalogoBanco {
 
     mostraEsito(testo, { errore = false, mostraLogin = false, azioneRiprova = null } = {}) {
         const esito = this.esitoLista;
-        esito.classList.toggle('picus-errore', errore);
-        esito.replaceChildren();
-        if (testo) esito.append(document.createTextNode(testo));
+        mostraEsitoNodo(esito, testo, { errore, mostraLogin });
         if (azioneRiprova) {
             const btn = el('button', 'Riprova', 'btn btn-secondary btn-sm');
             btn.type = 'button';
             btn.addEventListener('click', azioneRiprova);
             esito.append(' ', btn);
-        }
-        if (mostraLogin) {
-            const link = el('a', 'Accedi di nuovo', 'btn btn-secondary btn-sm');
-            link.href = '/login';
-            esito.append(' ', link);
         }
     }
 
@@ -251,49 +296,87 @@ class CatalogoBanco {
      * Salvataggio della modifica; disattivare una misura attiva chiede conferma. Con i dati parte lo stato letto
      * all'apertura: se un'altra sessione lo ha cambiato nel frattempo, il server non lo riporta indietro (#487).
      */
-    collegaEditor(misura, { editor, btnSalva, btnAnnulla, esitoEditor }) {
+    collegaEditor(misura, { pannello, editor, btnSalva, btnAnnulla, btnChiudi, esitoEditor }) {
         editor.addEventListener('input', () => this.salvaBozza(misura, editor));
         editor.addEventListener('change', () => this.salvaBozza(misura, editor));
-        btnAnnulla.addEventListener('click', () => {
+        // Finché il salvataggio è in corso nessun percorso chiude il pannello: l'esito del PUT riguarda questa modifica
+        // e non deve chiudere o sovrascrivere una bozza aperta dopo.
+        const annulla = () => {
+            if (this.salvataggioInCorso) return;
             this.modificaApertaId = null;
             this.bozze.delete(misura.id);
+            this.erroriEditor.delete(misura.id);
             this.mostra({ misuraId: misura.id, azione: 'modifica' });
+        };
+        btnAnnulla.addEventListener('click', annulla);
+        btnChiudi.addEventListener('click', annulla);
+        // Esc e un clic fuori dal pannello lo chiudono come «Annulla»: l'elenco si ridisegna e il focus torna su
+        // «Modifica».
+        pannello.addEventListener('cancel', event => {
+            event.preventDefault();
+            annulla();
         });
-        let salvataggioInCorso = false;
+        chiudiConClicSulVelo(pannello, annulla);
         editor.addEventListener('submit', async event => {
             event.preventDefault();
-            if (salvataggioInCorso) return;
+            if (this.salvataggioInCorso) return;
             const { attivaLetta } = this.bozzaDi(misura);
             const payload = { ...valoriEditor(editor), attivaLetta };
-            salvataggioInCorso = true;
+            // Ogni invio ha il suo contrassegno: solo chi ha preso il blocco può rilasciarlo, anche se nel frattempo
+            // è partito un altro salvataggio della stessa misura.
+            const operazione = Symbol(misura.id);
+            this.salvataggioCorrente = operazione;
             if (attivaLetta && !payload.attiva && !await this.conferma(misura.dati.codice)) {
-                salvataggioInCorso = false;
+                this.concludiSalvataggio(operazione);
                 return;
             }
-            btnSalva.disabled = btnAnnulla.disabled = true;
+            this.erroriEditor.delete(misura.id);
+            btnSalva.disabled = btnAnnulla.disabled = btnChiudi.disabled = true;
             pulisciErroriForm(editor);
-            esitoEditor.classList.remove('picus-errore');
-            esitoEditor.textContent = 'Salvataggio in corso…';
+            mostraAttesa(esitoEditor, 'Salvataggio');
             try {
                 const aggiornata = await api(`/api/catalogo/misure/${encodeURIComponent(misura.id)}`, { method: 'PUT', body: payload });
                 this.bozze.delete(misura.id);
                 this.modificaApertaId = null;
+                this.concludiSalvataggio(operazione, false);
                 this.applicaAggiornamento(aggiornata, this.focusInternoOPagina() ? { misuraId: aggiornata.id, azione: 'modifica' } : null);
-                await this.aggiornaDopoSalvataggio(`Misura ${aggiornata.dati.codice} aggiornata.`);
+                // La riga mostra già la misura aggiornata: nessun testo di conferma.
+                await this.aggiornaDopoSalvataggio();
             } catch (causa) {
                 if (causa?.stato === 409 && causa.campi?.attiva) {
                     // Lo stato salvato è l'opposto di quello letto: il modulo lo mostra e il resto della bozza resta.
                     editor.elements.attiva.checked = !attivaLetta;
                     this.salvaBozza(misura, editor, !attivaLetta);
                 } else this.salvaBozza(misura, editor);
-                esitoEditor.classList.add('picus-errore');
-                esitoEditor.textContent = messaggioCatalogo(causa, 'Impossibile aggiornare la misura. Riprova.');
-                mostraErroriForm(editor, causa?.campi);
+                this.erroriEditor.set(misura.id, {
+                    testo: messaggioCatalogo(causa, 'Misura non aggiornata. Riprova.'), campi: causa?.campi
+                });
+                mostraErroreEditor(editor, esitoEditor, this.erroriEditor.get(misura.id));
             } finally {
-                salvataggioInCorso = false;
-                btnSalva.disabled = btnAnnulla.disabled = false;
+                btnSalva.disabled = btnAnnulla.disabled = btnChiudi.disabled = false;
+                this.concludiSalvataggio(operazione);
             }
         });
+    }
+
+    get salvataggioInCorso() {
+        return this.salvataggioCorrente != null;
+    }
+
+    /**
+     * Fine del salvataggio di una misura. Se intanto è arrivata una rilettura dell'elenco, la mostra ora: la bozza e
+     * l'errore del modulo restano, perché il nuovo pannello li riprende. Non fa nulla se il blocco è già stato
+     * rilasciato o appartiene a un invio successivo.
+     *
+     * @param {symbol} operazione il contrassegno dell'invio che termina
+     * @param {boolean} [ridisegna] false quando chi chiama ridisegna già l'elenco con la misura salvata
+     */
+    concludiSalvataggio(operazione, ridisegna = true) {
+        if (this.salvataggioCorrente !== operazione) return;
+        this.salvataggioCorrente = null;
+        const rinviato = this.ridisegnoRinviato;
+        this.ridisegnoRinviato = false;
+        if (rinviato && ridisegna) this.mostra();
     }
 
     pulsanteDisattiva(misura, btnModifica) {
@@ -307,7 +390,7 @@ class CatalogoBanco {
                 return;
             }
             btnDisattiva.disabled = btnModifica.disabled = true;
-            this.mostraEsito(`Disattivazione di ${misura.dati.codice} in corso…`);
+            mostraAttesa(this.esitoLista, `Disattivazione di ${misura.dati.codice}`);
             try {
                 const disattivata = await api(`/api/catalogo/misure/${encodeURIComponent(misura.id)}/disattivazione`, { method: 'POST' });
                 if (this.modificaApertaId === misura.id) {
@@ -315,9 +398,9 @@ class CatalogoBanco {
                     this.modificaApertaId = null;
                 }
                 this.applicaAggiornamento(disattivata, this.focusInternoOPagina() ? { misuraId: disattivata.id, azione: 'modifica' } : null);
-                await this.aggiornaDopoSalvataggio(`Misura ${disattivata.dati.codice} disattivata per le nuove selezioni.`);
+                await this.aggiornaDopoSalvataggio();
             } catch (causa) {
-                this.mostraEsito(messaggioCatalogo(causa, 'Impossibile disattivare la misura. Riprova.'), {
+                this.mostraEsito(messaggioCatalogo(causa, 'Misura non disattivata. Riprova.'), {
                     errore: true,
                     mostraLogin: causa?.stato === 401
                 });
@@ -334,23 +417,24 @@ class CatalogoBanco {
         nodo.dataset.misuraId = String(misura.id);
         const aperta = this.modificaApertaId === misura.id;
         const { codice, identita, modalita, badge } = intestazioneMisura(misura);
-        const btnModifica = pulsanteAzione(aperta ? 'Chiudi modifica' : 'Modifica', 'btn btn-secondary btn-sm', 'button', 'modifica');
-        btnModifica.setAttribute('aria-expanded', String(aperta));
-        const parti = editorMisura(this.bozzaDi(misura), aperta);
+        const btnModifica = pulsanteAzione('Modifica', 'btn btn-secondary btn-sm', 'button', 'modifica');
+        btnModifica.setAttribute('aria-haspopup', 'dialog');
+        const parti = editorMisura(misura, this.bozzaDi(misura), aperta);
         this.collegaEditor(misura, parti);
+        const errore = this.erroriEditor.get(misura.id);
+        if (errore) mostraErroreEditor(parti.editor, parti.esitoEditor, errore);
         btnModifica.addEventListener('click', () => {
-            const apri = parti.editor.hidden;
-            this.modificaApertaId = apri ? misura.id : null;
-            if (!apri) this.bozze.delete(misura.id);
-            this.mostra(apri ? { misuraId: misura.id, campo: 'codice' } : { misuraId: misura.id, azione: 'modifica' });
+            this.modificaApertaId = misura.id;
+            this.mostra({ misuraId: misura.id, campo: 'codice' });
         });
+        if (aperta) nodo.classList.add('record-in-modifica');
         const azioni = el('div', null, 'picus-actions');
         azioni.append(btnModifica);
         if (misura.attiva) azioni.append(this.pulsanteDisattiva(misura, btnModifica));
         const heading = el('div', null, 'record-heading');
         heading.classList.add('misura-riga');
         heading.append(codice, identita, modalita, badge, azioni);
-        nodo.append(heading, parti.editor);
+        nodo.append(heading, parti.pannello);
         const statoEtichetta = misura.attiva ? 'Attiva' : 'Disattivata';
         return listRow(nodo, {
             text: [misura.dati.codice, misura.dati.nome, misura.dati.descrizione, statoEtichetta, String(misura.id)].join(' '),
@@ -372,14 +456,28 @@ class CatalogoBanco {
             showAll: true,
             empty: 'Nessuna misura presente in catalogo.'
         });
+        this.apriPannello();
         this.ripristinaFocus(targetFocus);
+    }
+
+    /** Dopo ogni disegno dell'elenco riapre il pannello della misura in modifica, se c'è ed è nell'elenco. */
+    apriPannello() {
+        if (this.modificaApertaId == null) return;
+        const pannello = this.lista.querySelector('dialog.pannello-laterale[data-aperto="true"]');
+        if (pannello && !pannello.open) pannello.showModal?.();
     }
 
     applicaAggiornamento(misura, targetFocus = undefined) {
         const idx = this.misure.findIndex(m => m.id === misura.id);
         if (idx >= 0) this.misure[idx] = misura;
         else this.misure.push(misura);
-        this.mostra(targetFocus);
+        this.ridisegna(targetFocus);
+    }
+
+    /** Ridisegna l'elenco, o lo rinvia alla fine del salvataggio in corso perché il pannello aperto resti lo stesso. */
+    ridisegna(targetFocus = undefined) {
+        if (this.salvataggioInCorso) this.ridisegnoRinviato = true;
+        else this.mostra(targetFocus);
     }
 
     /**
@@ -409,7 +507,7 @@ class CatalogoBanco {
         lista.setAttribute('aria-busy', 'true');
         if (!this.misure.length) {
             this.inCaricamento = true;
-            this.mostraEsito('Caricamento del catalogo in corso…');
+            mostraAttesa(this.esitoLista, 'Caricamento del catalogo');
         }
         try {
             const dati = await this.leggi(lettura.signal, automatica);
@@ -417,7 +515,7 @@ class CatalogoBanco {
             if (!lettura.attuale()) return true;
             this.misure = Array.isArray(dati) ? dati : [];
             pubblica(EVENTI.MISURE_AGGIORNATE, this.misure);
-            this.mostra();
+            this.ridisegna();
             if (!rilettura) this.mostraEsito(messaggioSuccesso);
             this.inCaricamento = false;
             return true;
@@ -439,13 +537,10 @@ class CatalogoBanco {
     }
 
     /** Le scelte delle misure negli altri pannelli seguono il catalogo, prima e dopo la rilettura. */
-    async aggiornaDopoSalvataggio(messaggioSalvataggio) {
+    async aggiornaDopoSalvataggio() {
         pubblica(EVENTI.MISURE_AGGIORNATE, this.misure);
-        if (!await this.carica({ messaggioSuccesso: messaggioSalvataggio })) {
-            this.mostraEsito(
-                `${messaggioSalvataggio} Aggiornamento completo dell’elenco non riuscito: usa Riprova per sincronizzare.`,
-                { errore: true, azioneRiprova: () => this.carica() }
-            );
+        if (!await this.carica()) {
+            this.mostraEsito('Salvato, ma l’elenco non si è aggiornato.', { errore: true, azioneRiprova: () => this.carica() });
             return;
         }
         pubblica(EVENTI.MISURE_AGGIORNATE, this.misure);
@@ -458,10 +553,7 @@ class CatalogoBanco {
         const submitBtn = formNuova.querySelector('button[type="submit"]');
         if (submitBtn) submitBtn.disabled = true;
         pulisciErroriForm(formNuova);
-        if (esitoNuova) {
-            esitoNuova.classList.remove('picus-errore');
-            esitoNuova.textContent = 'Salvataggio misura in corso…';
-        }
+        mostraAttesa(esitoNuova, 'Salvataggio della misura');
         const payload = {
             nome: formNuova.elements.titolo.value,
             descrizione: formNuova.elements.descrizione.value,
@@ -471,14 +563,11 @@ class CatalogoBanco {
             const creata = await creaMisuraConCodice(payload);
             formNuova.reset();
             this.applicaAggiornamento(creata);
-            const msg = `Misura ${creata.dati.codice} · ${creata.dati.nome} creata.`;
-            if (esitoNuova) esitoNuova.textContent = msg;
-            await this.aggiornaDopoSalvataggio(msg);
+            // Il codice lo assegna PICUS: la conferma lo dice, una volta sola, accanto al modulo.
+            mostraEsitoNodo(esitoNuova, `Misura ${creata.dati.codice} creata.`);
+            await this.aggiornaDopoSalvataggio();
         } catch (causa) {
-            if (esitoNuova) {
-                esitoNuova.classList.add('picus-errore');
-                esitoNuova.textContent = messaggioCatalogo(causa, 'Impossibile salvare la misura. Riprova.');
-            }
+            mostraEsitoNodo(esitoNuova, messaggioCatalogo(causa, 'Misura non salvata. Riprova.'), { errore: true });
             mostraErroriForm(formNuova, causa?.campi, MAPPA_CAMPI_NUOVA);
         } finally {
             this.creazioneInCorso = false;

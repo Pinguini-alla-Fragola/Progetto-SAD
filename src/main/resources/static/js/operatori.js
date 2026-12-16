@@ -1,5 +1,6 @@
 import { api } from './area-client.js';
-import { messaggioErrore, mostraErroreSuControllo, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
+import { conAttesa } from './attesa-pulsante.js';
+import { messaggioErrore, mostraErroreSuControllo, mostraErroriForm, mostraEsito, pulisciErroriForm } from './esiti-form.js';
 import { caricaComuni, leggiElenco } from './catalogo-condiviso.js';
 import { EVENTI, ascolta } from './eventi-area.js';
 
@@ -72,11 +73,14 @@ function popolaComuni(form, comuni) {
     }
 }
 
-/** Il server dice se il link di attivazione è partito: se non è partito, il Banco lo può reinviare dall'elenco. */
+/**
+ * L'esito della creazione dice solo dove è andato il link di attivazione: l'account nuovo si vede già nell'elenco.
+ * Se il link non è partito, il Banco lo può reinviare dall'elenco.
+ */
 function descriviInvito(creato) {
-    if (creato.erroreInvio) return "L'invio dell'email è fallito: puoi reinviare l'invito dall'elenco Account.";
-    if (creato.invitoInviato) return 'Email di attivazione inviata.';
-    return 'Email non inviata (modalità demo).';
+    if (creato.erroreInvio) return 'Account creato, ma l’email non è partita: reinvia il link dall’elenco Account.';
+    if (creato.invitoInviato) return `Link di attivazione inviato a ${creato.email}.`;
+    return 'Account creato. Email non inviata: in questa demo la posta è spenta.';
 }
 
 function leggiDati(form) {
@@ -101,19 +105,17 @@ async function invia(form, esito, bottone) {
         return;
     }
     const dati = leggiDati(form);
-    bottone.disabled = true;
-    esito.textContent = 'Creazione in corso…';
+    mostraEsito(esito, '');
     try {
-        const creato = await api('/api/utenze/operatori', { method: 'POST', body: dati });
+        const creato = await conAttesa(bottone, () => api('/api/utenze/operatori', { method: 'POST', body: dati }),
+            { fatto: 'Creato' });
+        if (!creato) return;
         form.reset();
         aggiornaCentroPicus(form);
-        esito.textContent = 'Account creato per ' + creato.nomeVisualizzato + ' (' + creato.email
-            + '). Stato: in attesa di attivazione. ' + descriviInvito(creato);
+        mostraEsito(esito, descriviInvito(creato), { errore: Boolean(creato.erroreInvio) });
     } catch (causa) {
-        esito.textContent = messaggioErrore(causa);
+        mostraEsito(esito, messaggioErrore(causa), { errore: true, mostraLogin: causa?.stato === 401 });
         mostraErroriForm(form, causa.campi);
-    } finally {
-        bottone.disabled = false;
     }
 }
 

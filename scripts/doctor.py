@@ -3,9 +3,11 @@
 import argparse
 from dataclasses import dataclass
 import json
+import math
 import os
 from pathlib import Path
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -16,6 +18,8 @@ import terminale
 RADICE = Path(__file__).resolve().parents[1]
 PORTA_PICUS = 8080
 PORTA_MAILPIT = 8025
+GIB = 1024 ** 3
+SPAZIO_DOCKER_CONSIGLIATO_GIB = 10
 # Gli stessi limiti che all'avvio applicano PasswordImpostazioni e ImpronteDescrizioni.
 PASSWORD_IMPOSTAZIONI_MIN_CARATTERI = 12
 PASSWORD_IMPOSTAZIONI_MAX_BYTE = 72
@@ -145,14 +149,148 @@ def verifica_configurazione(configurazione):
 
 def controlli_compose(configurazione):
     compose = esegui("docker", "compose", "version") is not None
-    motore = esegui("docker", "info", "--format", "{{.ServerVersion}}") is not None
+    informazioni = esegui("docker", "info", "--format", "{{.OperatingSystem}}\n{{.OSType}}\n{{.DockerRootDir}}")
+    motore = informazioni is not None
     configurata, rimedio = verifica_configurazione(configurazione) if compose else (False, "")
     esiti = [
         ("Docker Compose", compose, "Installa il plugin Docker Compose o Docker Desktop."),
         ("Motore Docker", motore, "Avvia Docker e controlla il contesto attivo con docker context ls."),
         ("Configurazione Compose", configurata, rimedio or "Installa Docker Compose, poi ripeti il controllo."),
     ]
-    return esiti, configurata and motore
+    return esiti, configurata and motore, informazioni
+
+
+def casa():
+    """Cartella dell'utente; None se il sistema non la indica (per esempio senza USERPROFILE su Windows)."""
+    try:
+        return Path.home()
+    except RuntimeError:
+        return None
+
+
+def cartella_di_sistema(variabile, ripiego):
+    """Cartella indicata dalla variabile d'ambiente; altrimenti quella sotto la home, se nota."""
+    valore = os.environ.get(variabile)
+    if valore:
+        return Path(valore)
+    utente = casa()
+    return utente / ripiego if utente else None
+
+
+def posizioni_docker_desktop():
+    """Impostazioni e immagini disco (WSL 2, VM) di Docker Desktop; None se non si possono individuare."""
+    if sys.platform == "win32":
+        roaming = cartella_di_sistema("APPDATA", "AppData/Roaming")
+        locale = cartella_di_sistema("LOCALAPPDATA", "AppData/Local")
+        if roaming is None or locale is None:
+            return None
+        dati = locale / "Docker"
+        dati_hyperv = Path(os.environ.get("PROGRAMDATA") or r"C:\ProgramData") / "DockerDesktop"
+        return (roaming / "Docker",
+                [dati / "wsl/disk/docker_data.vhdx", dati / "wsl/data/ext4.vhdx"],
+                [dati / "vm-data/DockerDesktop.vhdx", dati_hyperv / "vm-data/DockerDesktop.vhdx"])
+    utente = casa()
+    if utente is None:
+        return None
+    if sys.platform == "darwin":
+        return (utente / "Library/Group Containers/group.com.docker", [],
+                [utente / "Library/Containers/com.docker.docker/Data/vms/0/data/Docker.raw"])
+    if sys.platform.startswith("linux"):
+        impostazioni = utente / ".docker/desktop"
+        return impostazioni, [], [impostazioni / "vms/0/data/Docker.raw"]
+    return None
+
+
+def impostazioni_docker_desktop(cartella):
+    """Prima configurazione trovata, con le chiavi senza distinzione di maiuscole; {} se manca, None se non valida."""
+    for nome in ("settings-store.json", "settings.json"):
+        try:
+            configurazione = json.loads((cartella / nome).read_text(encoding="utf-8-sig"))
+        except FileNotFoundError:
+            continue
+        if not isinstance(configurazione, dict):
+            return None
+        return {chiave.casefold(): valore for chiave, valore in configurazione.items()}
+    return {}
+
+
+def backend_windows(chiavi, immagini_wsl, immagini_vm):
+    """Posizione configurata e immagini del backend attivo (WSL 2 o Hyper-V).
+
+    Senza indicazione del backend e con due posizioni discordanti restituisce None."""
+    posizione = chiavi.get("datafolder")
+    posizione_wsl = chiavi.get("customwsldistrodir")
+    usa_wsl = chiavi.get("wslengineenabled")
+    if usa_wsl is True:
+        return posizione_wsl, immagini_wsl
+    if usa_wsl is False:
+        return posizione, immagini_vm
+    if posizione_wsl and posizione and posizione != posizione_wsl:
+        return None
+    return posizione_wsl or posizione, immagini_wsl + immagini_vm
+
+
+def cartella_dati_docker_desktop():
+    """Individua il disco fisico che ospita i dati della VM di Docker Desktop."""
+    posizioni = posizioni_docker_desktop()
+    if posizioni is None:
+        return None
+    impostazioni, immagini_wsl, immagini_vm = posizioni
+    chiavi = impostazioni_docker_desktop(impostazioni)
+    if chiavi is None:
+        return None
+    scelta = (backend_windows(chiavi, immagini_wsl, immagini_vm) if sys.platform == "win32"
+              else (chiavi.get("datafolder"), immagini_wsl + immagini_vm))
+    if scelta is None:
+        return None
+    posizione, immagini = scelta
+    if posizione:
+        return Path(posizione) if isinstance(posizione, str) else None
+    dischi = [immagine for immagine in immagini if immagine.is_file()]
+    return dischi[0].resolve(strict=True).parent if len(dischi) == 1 else None
+
+
+def cartella_dati_docker(informazioni):
+    righe = informazioni.strip().splitlines()
+    if len(righe) != 3:
+        return None
+    sistema, tipo, radice_dati = righe
+    endpoint = os.environ.get("DOCKER_HOST") if not os.environ.get("DOCKER_CONTEXT") else None
+    if not endpoint:
+        endpoint = esegui("docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}")
+    if not endpoint or not endpoint.strip().startswith(("unix://", "npipe:////./pipe/")):
+        return None
+    if sistema == "Docker Desktop" and tipo == "linux":
+        return cartella_dati_docker_desktop()
+    return Path(radice_dati)
+
+
+def segnala_spazio_docker(informazioni):
+    if informazioni is None:
+        return
+    avviso = terminale.colora("AVVISO", terminale.GIALLO)
+    spazio = None
+    try:
+        cartella = cartella_dati_docker(informazioni)
+        if cartella is not None and cartella.is_absolute():
+            cartella = cartella.resolve(strict=True)
+            spazio = shutil.disk_usage(cartella).free
+    except (OSError, ValueError, RuntimeError):
+        # Il controllo è solo informativo: non deve mai fermare l'avvio.
+        pass
+    if spazio is None:
+        print(f"{avviso}  Spazio disco Docker non verificato per il contesto corrente.", flush=True)
+        return
+
+    # Troncato e non arrotondato: appena sotto soglia non deve comparire la quantità consigliata.
+    liberi = math.floor(spazio * 10 / GIB) / 10
+    dettaglio = f"Spazio disco Docker: {liberi:.1f} GiB liberi ({cartella})."
+    if spazio < SPAZIO_DOCKER_CONSIGLIATO_GIB * GIB:
+        print(f"{avviso}  {dettaglio} Prima della build sono consigliati almeno "
+              f"{SPAZIO_DOCKER_CONSIGLIATO_GIB} GiB liberi.", flush=True)
+    else:
+        ok = terminale.colora("OK", terminale.VERDE)
+        print(f"{ok}      {dettaglio}", flush=True)
 
 
 def variabili_webapp(configurazione):
@@ -193,8 +331,13 @@ def controlli_variabili(configurazione, compose_configurata):
     chiave = valore(nome).strip()
     controllo_chiave = (nome, len(chiave.encode("utf-8")) >= 32,
                         "Imposta in .env una chiave stabile di almeno 32 byte per gli pseudonimi degli operatori.")
+    nome_firma = "PICUS_AGENTI_CHIAVE_FIRMA"
+    chiave_firma = valore(nome_firma).strip()
+    controllo_firma = (nome_firma, len(chiave_firma.encode("utf-8")) >= 32,
+                       "Imposta in .env una chiave stabile di almeno 32 byte per la firma dei token degli assistenti, "
+                       "per esempio da openssl rand -base64 32.")
     if configurazione.demo:
-        return [controllo_chiave] if chiave else []
+        return [c for c, valorizzata in ((controllo_chiave, chiave), (controllo_firma, chiave_firma)) if valorizzata]
 
     indirizzo = valore("PICUS_APP_BASE_URL").strip()
     return [
@@ -206,6 +349,7 @@ def controlli_variabili(configurazione, compose_configurata):
          f"Imposta in .env la password delle impostazioni del Banco: almeno {PASSWORD_IMPOSTAZIONI_MIN_CARATTERI} "
          f"caratteri e al massimo {PASSWORD_IMPOSTAZIONI_MAX_BYTE} byte, altrimenti l'applicazione non si avvia."),
         controllo_chiave,
+        controllo_firma,
         ("PICUS_OSCURAMENTO_CHIAVE_IMPRONTE", chiave_impronte_valida(valore("PICUS_OSCURAMENTO_CHIAVE_IMPRONTE")),
          f"Imposta in .env una chiave di almeno {CHIAVE_IMPRONTE_MIN_BYTE} byte, "
          "per esempio da openssl rand -base64 32."),
@@ -235,13 +379,14 @@ def stampa_esiti(esiti):
 
 def controlla(configurazione, *, solo_avvio=False):
     esiti = [] if solo_avvio else controlli_strumenti()
-    esiti_compose, compose_pronto = controlli_compose(configurazione)
+    esiti_compose, compose_pronto, informazioni = controlli_compose(configurazione)
     esiti.extend(esiti_compose)
     esiti.extend(controlli_variabili(configurazione, esiti_compose[-1][1]))
     esiti.append(esito_porta(configurazione, "picus-webapp", 8080, PORTA_PICUS, compose_pronto))
     if configurazione.mailpit:
         esiti.append(esito_porta(configurazione, "mailpit", 8025, PORTA_MAILPIT, compose_pronto))
     stampa_esiti(esiti)
+    segnala_spazio_docker(informazioni)
     return 0 if all(riuscito for _, riuscito, _ in esiti) else 1
 
 

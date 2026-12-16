@@ -18,6 +18,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
@@ -46,6 +47,7 @@ import tools.jackson.databind.json.JsonMapper;
  * «canarino»: nessuna risposta deve contenerli (QS-15).
  */
 @IntegrazionePostgresql
+@Tag("task-607")
 @Import(CalendarioMonitoraggioDiProva.Configurazione.class)
 @DisplayName("Assistenti AI: strumenti di lettura per ruolo, senza dati personali (QS-15)")
 class StrumentiLetturaPostgresTest {
@@ -362,6 +364,70 @@ class StrumentiLetturaPostgresTest {
                 select esito from registro_operazioni
                 where account_id = ? and operazione = 'ASSISTENTE_STRUMENTO' order by id
                 """, String.class, altraOpt)).hasSize(2).doesNotContain("RIUSCITA");
+    }
+
+    @Test
+    @Tag("blackbox")
+    @DisplayName("#607 · L'elenco delle notifiche non lette dell'assistente non modifica la campanella della OPT")
+    void notificheDiSolaLettura() throws Exception {
+        String token = collega(opt);
+        int prima = nonLetteDellaOpt();
+        assertThat(prima).as("la OPT ha notifiche da leggere").isPositive();
+
+        String risposta = chiama(token, "notifiche", Map.of("solo_non_lette", true));
+
+        assertThat(JsonPath.<Integer>read(risposta, "$.result.structuredContent.nonLette"))
+                .as("conteggio dell'assistente").isEqualTo(prima);
+        assertThat(JsonPath.<List<String>>read(risposta,
+                "$.result.structuredContent.notifiche.elementi[*].comunicazione"))
+                .as("comunicazione della OPT nella risposta").contains(comunicazione.toString());
+        assertThat(nonLetteDellaOpt()).as("conteggio in PICUS dopo la consultazione").isEqualTo(prima);
+        assertNessunCanarino();
+    }
+
+    private int nonLetteDellaOpt() throws Exception {
+        String risposta = come(opt).get("/api/notifiche/non-lette").andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        return JsonPath.read(risposta, "$.nonLette");
+    }
+
+    @Test
+    @DisplayName("#607 · Anche gli errori su richieste e comunicazioni altrui, inesistenti o di un altro ruolo "
+            + "non contengono i dati esclusi")
+    void erroriSenzaDatiEsclusi() throws Exception {
+        UUID altraOpt = dati.opt("OPT Borea", "napoli");
+        String perAltraOpt = collega(altraOpt);
+        String perOperatore = collega(operatore);
+        String perBanco = collega(banco);
+
+        errore(perAltraOpt, "dettaglio_richiesta", Map.of("richiesta", confermata.toString()));
+        errore(perAltraOpt, "dettaglio_richiesta", Map.of("richiesta", annullata.toString()));
+        errore(perAltraOpt, "proposte_appuntamento", Map.of("richiesta", conProposta.toString()));
+        errore(perAltraOpt, "comunicazioni_ricevute", Map.of("comunicazione", comunicazione.toString()));
+        errore(perOperatore, "dettaglio_richiesta", Map.of("richiesta", creata.toString()));
+        errore(perOperatore, "proposte_appuntamento", Map.of("richiesta", creata.toString()));
+        errore(perBanco, "dettaglio_richiesta", Map.of("richiesta", UUID.randomUUID().toString()));
+        String strumentoEstraneo = assistente.strumento(perBanco, "scheda_trimestre", "{}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.message").value("Unknown tool: scheda_trimestre"))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        risposte.add(strumentoEstraneo);
+
+        assertNessunCanarino();
+        assertThat(risposte).as("nessun dettaglio tecnico o identificativo delle altre parti")
+                .allSatisfy(risposta -> assertThat(risposta).doesNotContain("Exception", opt.toString(), operatore.toString()));
+        assertThat(jdbc.queryForObject("""
+                select count(*) from comunicazioni_destinatari where comunicazione_id = ? and confermata_il is not null
+                """, Integer.class, comunicazione)).as("gli errori non toccano i riscontri").isZero();
+    }
+
+    /** Chiama lo strumento, si aspetta un rifiuto e conserva la risposta per il controllo dei canarini. */
+    private void errore(String token, String nome, Map<String, Object> argomenti) throws Exception {
+        String corpo = assistente.strumento(token, nome, json(argomenti))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.isError").value(true))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        risposte.add(corpo);
     }
 
     // ------------------------------------------------------------------ assistente

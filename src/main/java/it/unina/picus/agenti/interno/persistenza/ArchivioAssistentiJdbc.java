@@ -20,10 +20,13 @@ import it.unina.picus.agenti.interno.applicazione.ArchivioAssistenti;
 import it.unina.picus.agenti.interno.dominio.Ambito;
 import it.unina.picus.agenti.interno.dominio.Collegamento;
 import it.unina.picus.agenti.interno.dominio.DominioAmmesso;
+import it.unina.picus.agenti.interno.dominio.ImpostazioneConferma;
 import it.unina.picus.agenti.interno.dominio.ImpostazioneRuolo;
+import it.unina.picus.agenti.interno.dominio.ModalitaConferma;
+import it.unina.picus.agenti.interno.dominio.TentativoCollegamento;
 import it.unina.picus.utenze.api.RuoloUtente;
 
-/** Persistenza JDBC degli assistenti AI, sulle tabelle della migrazione V90. */
+/** Persistenza JDBC degli assistenti AI, sulle tabelle delle migrazioni V90 e V94. */
 @Repository
 class ArchivioAssistentiJdbc implements ArchivioAssistenti {
 
@@ -68,21 +71,33 @@ class ArchivioAssistentiJdbc implements ArchivioAssistenti {
 
     @Override
     public List<DominioAmmesso> domini() {
-        return jdbc.sql("select host, aggiunto_il from agenti_client_ammessi order by host")
-                .query((rs, n) -> new DominioAmmesso(rs.getString("host"), istante(rs, "aggiunto_il")))
+        return jdbc.sql("select host, nome, attivo, aggiunto_il from agenti_client_ammessi order by host")
+                .query((rs, n) -> new DominioAmmesso(rs.getString("host"), rs.getString("nome"),
+                        rs.getBoolean("attivo"), istante(rs, "aggiunto_il")))
                 .list();
     }
 
     @Override
-    public boolean aggiungiDominio(String host, UUID autore, Instant istante) {
-        return jdbc.sql("""
-                insert into agenti_client_ammessi (host, aggiunto_il, aggiunto_da) values (:host, :istante, :autore)
-                on conflict (host) do nothing
+    public boolean aggiungiDominio(String host, String nome, UUID autore, Instant istante) {
+        // xmax = 0 solo per la riga appena inserita: distingue l'inserimento dall'aggiornamento.
+        return Boolean.TRUE.equals(jdbc.sql("""
+                insert into agenti_client_ammessi (host, nome, attivo, aggiunto_il, aggiunto_da)
+                values (:host, :nome, true, :istante, :autore)
+                on conflict (host) do update
+                    set attivo = true, nome = coalesce(agenti_client_ammessi.nome, excluded.nome)
+                returning (xmax = 0) as nuovo
                 """)
                 .param("host", host)
+                .param("nome", nome)
                 .param("istante", tempo(istante))
                 .param("autore", autore)
-                .update() == 1;
+                .query(Boolean.class).single());
+    }
+
+    @Override
+    public boolean impostaAttivo(String host, boolean attivo) {
+        return jdbc.sql("update agenti_client_ammessi set attivo = :attivo where host = :host")
+                .param("attivo", attivo).param("host", host).update() == 1;
     }
 
     @Override
@@ -155,6 +170,21 @@ class ArchivioAssistentiJdbc implements ArchivioAssistenti {
     }
 
     @Override
+    public List<String> revocaDelClient(UUID accountId, String clientId, Instant istante) {
+        // Il blocco vale anche quando non c'è ancora una riga da bloccare, a differenza di «select ... for update».
+        jdbc.sql("select 1 from pg_advisory_xact_lock(hashtextextended(:chiave, 0))")
+                .param("chiave", "agenti_collegamenti:" + accountId + ":" + clientId).query(Integer.class).single();
+        return jdbc.sql("""
+                update agenti_collegamenti
+                set revocato_il = :istante, refresh_impronta = null, refresh_precedente = null
+                where account_id = :account and client_id = :clientId and revocato_il is null
+                returning id
+                """)
+                .param("istante", tempo(istante)).param("account", accountId).param("clientId", clientId)
+                .query(String.class).list();
+    }
+
+    @Override
     public boolean revoca(String id, Instant istante) {
         return jdbc.sql("""
                 update agenti_collegamenti
@@ -168,6 +198,95 @@ class ArchivioAssistentiJdbc implements ArchivioAssistenti {
     public void segnaUso(String id, Instant istante) {
         jdbc.sql("update agenti_collegamenti set ultimo_uso_il = :istante where id = :id and revocato_il is null")
                 .param("istante", tempo(istante)).param("id", id).update();
+    }
+
+    @Override
+    public List<Collegamento> collegamentiAttivi(Instant adesso) {
+        return jdbc.sql("select " + COLONNE_COLLEGAMENTO + """
+                         from agenti_collegamenti
+                        where revocato_il is null and (refresh_scade_il is null or refresh_scade_il > :adesso)
+                        order by creato_il desc
+                        """)
+                .param("adesso", tempo(adesso)).query(ArchivioAssistentiJdbc::collegamento).list();
+    }
+
+    @Override
+    public boolean registraTentativo(String host, String nome, UUID accountId, RuoloUtente ruolo,
+            Instant istante) {
+        return Boolean.TRUE.equals(jdbc.sql("""
+                insert into agenti_tentativi (id, host, client_nome, account_id, ruolo, tentato_il)
+                values (:id, :host, :nome, :account, :ruolo, :istante)
+                on conflict (host, account_id) where deciso_il is null do update
+                    set tentato_il = excluded.tentato_il, ruolo = excluded.ruolo,
+                        client_nome = coalesce(excluded.client_nome, agenti_tentativi.client_nome)
+                returning (xmax = 0) as nuovo
+                """)
+                .param("id", UUID.randomUUID())
+                .param("host", host)
+                .param("nome", nome)
+                .param("account", accountId)
+                .param("ruolo", ruolo.name())
+                .param("istante", tempo(istante))
+                .query(Boolean.class).single());
+    }
+
+    @Override
+    public List<TentativoCollegamento> tentativi(int massimo) {
+        return jdbc.sql("""
+                select id, host, client_nome, account_id, ruolo, tentato_il from agenti_tentativi
+                 where deciso_il is null order by tentato_il desc limit :massimo
+                """)
+                .param("massimo", massimo).query(ArchivioAssistentiJdbc::tentativo).list();
+    }
+
+    @Override
+    public Optional<TentativoCollegamento> tentativo(UUID id) {
+        return jdbc.sql("""
+                select id, host, client_nome, account_id, ruolo, tentato_il from agenti_tentativi
+                 where id = :id and deciso_il is null
+                """)
+                .param("id", id).query(ArchivioAssistentiJdbc::tentativo).optional();
+    }
+
+    @Override
+    public boolean tentativoInSospeso(String host) {
+        return jdbc.sql("select exists (select 1 from agenti_tentativi where host = :host and deciso_il is null)")
+                .param("host", host).query(Boolean.class).single();
+    }
+
+    @Override
+    public int decidiTentativi(String host, Instant istante) {
+        return jdbc.sql("update agenti_tentativi set deciso_il = :istante where host = :host and deciso_il is null")
+                .param("istante", tempo(istante)).param("host", host).update();
+    }
+
+    @Override
+    public ImpostazioneConferma conferma() {
+        return jdbc.sql("select conferma, versione_record, aggiornata_il from agenti_impostazioni where id = 1")
+                .query((rs, n) -> new ImpostazioneConferma(ModalitaConferma.valueOf(rs.getString("conferma")),
+                        rs.getLong("versione_record"), istante(rs, "aggiornata_il")))
+                .single();
+    }
+
+    @Override
+    public boolean aggiornaConferma(ModalitaConferma modalita, long versioneLetta, UUID autore, Instant istante) {
+        return jdbc.sql("""
+                update agenti_impostazioni
+                set conferma = :conferma, versione_record = versione_record + 1, aggiornata_il = :istante,
+                    aggiornata_da = :autore
+                where id = 1 and versione_record = :versione
+                """)
+                .param("conferma", modalita.name())
+                .param("istante", tempo(istante))
+                .param("autore", autore)
+                .param("versione", versioneLetta)
+                .update() == 1;
+    }
+
+    private static TentativoCollegamento tentativo(ResultSet rs, int riga) throws SQLException {
+        return new TentativoCollegamento(rs.getObject("id", UUID.class), rs.getString("host"),
+                rs.getString("client_nome"), rs.getObject("account_id", UUID.class),
+                RuoloUtente.valueOf(rs.getString("ruolo")), istante(rs, "tentato_il"));
     }
 
     private static Collegamento collegamento(ResultSet rs, int riga) throws SQLException {

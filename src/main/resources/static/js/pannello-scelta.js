@@ -1,9 +1,10 @@
 /**
  * Il pannello che si apre sotto un menu a tendina o un calendario di PICUS. Sta in fondo al body, così nessun
  * contenitore con overflow lo taglia: sul computer si apre sotto il campo, o sopra se sotto non c'è posto; sui telefoni
- * sale dal basso come un foglio, con un velo dietro e il pulsante Chiudi. Un solo pannello aperto per volta: aprirne
- * uno chiude l'altro. Si chiude con Esc, con un tocco fuori o quando il campo esce dalla pagina.
+ * sale dal basso come un foglio, con un velo dietro, e si chiude anche trascinandolo giù. Un solo pannello aperto per
+ * volta: aprirne uno chiude l'altro. Si chiude con Esc, con un tocco fuori o quando il campo esce dalla pagina.
  */
+import { chiudiTrascinando } from './foglio-trascinabile.js';
 
 /** Sotto questa larghezza, in rem, il pannello è un foglio dal basso (come in selettori.css). */
 const FOGLIO = '(max-width: 40rem)';
@@ -209,6 +210,11 @@ export function apriPannello({ pannello, velo, chiudi: pulsanteChiudi }, campo, 
         }
     };
     const chiudiDalPulsante = () => chiudi({ riporta: true });
+    // Come foglio si chiude anche trascinando giù la testata; per questo sul telefono la X non si vede.
+    const testa = pannello.querySelector?.('.sel-testa');
+    const staccaTrascinamento = testa
+        ? chiudiTrascinando(testa, pannello, { attivo: () => pannello.classList.contains('sel-foglio'), chiudi: chiudiDalPulsante }).stacca
+        : () => {};
     documento.addEventListener('pointerdown', fuori, true);
     pannello.addEventListener('keydown', tasto);
     velo.addEventListener('click', chiudiDalPulsante);
@@ -229,6 +235,7 @@ export function apriPannello({ pannello, velo, chiudi: pulsanteChiudi }, campo, 
             pannello.removeEventListener('keydown', tasto);
             velo.removeEventListener('click', chiudiDalPulsante);
             pulsanteChiudi.removeEventListener('click', chiudiDalPulsante);
+            staccaTrascinamento();
             finestra.removeEventListener('resize', dopoIlCambio);
             finestra.removeEventListener('scroll', posiziona, true);
         }

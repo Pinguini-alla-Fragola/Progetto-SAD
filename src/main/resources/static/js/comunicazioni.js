@@ -3,9 +3,11 @@ import { api } from './area-client.js';
 import { confermaOperazione } from './conferma.js';
 import { el, pulsante } from './dom.js';
 import { ElencoDestinatari, descriviDestinatario } from './elenco-destinatari.js';
-import { messaggioErrore, mostraErroreSuControllo, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
+import {
+    messaggioErrore, mostraAttesa, mostraErroreSuControllo, mostraErroriForm, mostraEsito, pulisciErroriForm
+} from './esiti-form.js';
 import { communicationRows } from './communication-view.js';
-import { collegaEditor } from './editor-testo.js';
+import { collegaEditorVisuale } from './editor-visuale.js';
 import { formattaDataOra } from './formato-data.js';
 import { leggiPeriodi } from './periodo-monitoraggio.js';
 import { ElencoIncompleto, ElencoPaginato, leggiTutteLePagine } from './elenco-paginato.js';
@@ -496,7 +498,7 @@ async function inviaComunicazione(form, parti) {
 /** {@return gli errori da mostrare sui campi, oppure null se non ce ne sono o se il Banco annulla} */
 async function controllaEInvia(form, { esito, modello, scelta, elenco, allegati }) {
     pulisciErroriForm(form);
-    esito.textContent = '';
+    mostraEsito(esito, '');
     const messaggio = modello ? modello.aggiornaMessaggio()
         : { titolo: form.elements.titolo.value, contenuto: form.elements.contenuto.value };
     if (!messaggio) return null;
@@ -512,7 +514,7 @@ async function controllaEInvia(form, { esito, modello, scelta, elenco, allegati 
     if (!await confermaInvio(aChiVa(destinatari, scelti), Boolean(modello))) return null;
     if (!scelta.attuale(lettura)) return { campi: { gruppo: NON_PRONTO } };
     const corpo = datiModulo(messaggio, destinatari, files, modello ? 'PROMEMORIA' : 'COMUNICAZIONE');
-    esito.textContent = 'Invio in corso…';
+    mostraAttesa(esito, 'Invio');
     try {
         const dati = await api('/api/comunicazioni', { method: 'POST', body: corpo });
         form.reset();
@@ -520,13 +522,13 @@ async function controllaEInvia(form, { esito, modello, scelta, elenco, allegati 
         void modello?.ripristinaPeriodo();
         scelta.azzera();
         await scelta.aggiorna();
-        esito.textContent = dati.destinatari === 1
+        mostraEsito(esito, dati.destinatari === 1
             ? 'Comunicazione inviata a 1 destinatario.'
-            : 'Comunicazione inviata a ' + dati.destinatari + ' destinatari.';
+            : 'Comunicazione inviata a ' + dati.destinatari + ' destinatari.');
         elenco.vaiA(0);
         return null;
     } catch (causa) {
-        esito.textContent = descriviErrore(causa);
+        mostraEsito(esito, descriviErrore(causa), { errore: true, mostraLogin: causa?.stato === 401 });
         // Tipo e gruppo li sceglie l'elenco: i loro errori vanno sui destinatari.
         return { campi: causa.campi, mappa: { destinatariTipo: 'gruppo' } };
     }
@@ -543,8 +545,8 @@ function avviaModulo(form, elenco, modello) {
         esito: form.querySelector('.form-submit .picus-esito'), campi, modello, scelta, elenco,
         allegati: collegaAllegati(form)
     };
-    // Il testo della comunicazione si scrive con la barra di formattazione; il promemoria ha un testo già pronto.
-    collegaEditor(form.querySelector('[data-editor-testo]'));
+    // Il testo della comunicazione si scrive come in un programma di videoscrittura; il promemoria ha un testo già pronto.
+    collegaEditorVisuale(form.querySelector('[data-editor-visuale]'));
     form.addEventListener('submit', evento => {
         evento.preventDefault();
         void inviaComunicazione(form, parti);
@@ -558,7 +560,7 @@ function avviaModulo(form, elenco, modello) {
     }
     void scelta.aggiorna();
     campi.disabled = false;
-    parti.esito.textContent = '';
+    mostraEsito(parti.esito, '');
 }
 
 /* ---------------------------------------------------------------- avvio */

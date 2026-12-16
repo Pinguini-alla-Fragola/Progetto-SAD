@@ -6,6 +6,7 @@
  */
 import { api } from './area-client.js';
 import { el } from './dom.js';
+import { mostraAttesa, mostraEsito } from './esiti-form.js';
 import { LetturaRecente } from './lettura-recente.js';
 
 /**
@@ -108,19 +109,18 @@ export function avvisiEmail(id, { aperto }) {
         const lettura = letture.avvia();
         clearTimeout(timer);
         aggiornamenti = 0;
-        esito.textContent = '';
+        mostraEsito(esito, '');
         const avvisi = await leggi(lettura.signal);
         if (lettura.attuale()) mostra(avvisi);
     };
 
     ripeti.addEventListener('click', async () => {
         ripeti.disabled = true;
-        esito.classList.remove('picus-errore');
-        esito.textContent = 'Nuovo invio in corso…';
+        mostraAttesa(esito, 'Nuovo invio');
         mostraSezione();
         try {
             const risposta = await api(`${percorso}/ripetizione`, { method: 'POST' });
-            esito.textContent = testoRipetizione(risposta?.rimessiInCoda);
+            mostraEsito(esito, testoRipetizione(risposta?.rimessiInCoda));
             if (Array.isArray(risposta?.avvisi)) {
                 letture.annulla();
                 aggiornamenti = 0;
@@ -130,8 +130,7 @@ export function avvisiEmail(id, { aperto }) {
             // Senza più email da inviare il pulsante sparisce: il focus passa all'esito invece di perdersi.
             if (ripeti.hidden) esito.focus();
         } catch (errore) {
-            esito.textContent = errore.messaggioServer || errore.message;
-            esito.classList.add('picus-errore');
+            mostraEsito(esito, errore.messaggioServer || errore.message, { errore: true });
         } finally {
             ripeti.disabled = false;
         }

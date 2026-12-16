@@ -14,12 +14,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.net.URI;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import org.mockito.Mockito;
@@ -31,9 +35,11 @@ import it.unina.picus.utenze.api.AccessiAssistentiApi;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
@@ -63,6 +69,7 @@ import it.unina.picus.shared.SessioneDiProva;
  */
 @IntegrazionePostgresql
 @DisplayName("Assistenti AI: collegamento OAuth e chiamate a /mcp")
+@Tag("task-603")
 class CollegamentoAssistentiPostgresTest {
 
     private static final String DOMINIO = "assistente.example";
@@ -159,6 +166,37 @@ class CollegamentoAssistentiPostgresTest {
     }
 
     @Test
+    @DisplayName("Un nuovo consenso dello stesso assistente prende il posto del precedente, che smette di valere")
+    void nuovoConsensoSostituisce() throws Exception {
+        AssistenteDiProva.Token primo = assistente.collega(browserOpt, LETTURA);
+        AssistenteDiProva.Token secondo = assistente.collega(browserOpt, LETTURA, AZIONI);
+
+        assertThat(collegamentiAperti()).isEqualTo(1);
+        assistente.strumenti(primo.accesso()).andExpect(status().isUnauthorized());
+        assistente.strumenti(secondo.accesso()).andExpect(status().isOk());
+        browserOpt.get("/api/assistenti/account")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.collegati.length()").value(1))
+                .andExpect(jsonPath("$.collegati[0].azioni").value(true));
+    }
+
+    @Test
+    @DisplayName("Se il vincolo del database ferma il nuovo collegamento, il client riceve invalid_grant e nessun token")
+    void collegamentoFermatoDalVincolo() throws Exception {
+        Mockito.doThrow(new DataIntegrityViolationException("uk_agenti_collegamenti_aperto")).when(collegamenti)
+                .aggiungi(Mockito.any(), Mockito.anyString(), Mockito.any());
+        AssistenteDiProva.Richiesta richiesta = assistente.chiedi(browserOpt, LETTURA);
+        String codice = AssistenteDiProva.parametri(assistente.acconsenti(browserOpt, richiesta, LETTURA)
+                .andExpect(status().isFound()).andReturn().getResponse().getRedirectedUrl()).get("code");
+
+        assistente.scambia(codice, richiesta.verificatore())
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("invalid_grant"))
+                .andExpect(jsonPath("$.access_token").doesNotExist());
+        assertThat(collegamentiAperti()).isZero();
+    }
+
+    @Test
     @DisplayName("Senza il permesso delle azioni l'assistente riceve la sola lettura")
     void soloLettura() throws Exception {
         AssistenteDiProva.Token token = assistente.collega(browserOpt, LETTURA);
@@ -245,15 +283,50 @@ class CollegamentoAssistentiPostgresTest {
     }
 
     @Test
-    @DisplayName("Un client di un dominio non ammesso non arriva al consenso")
+    @DisplayName("Un client di un dominio non ammesso non arriva al consenso: la pagina spiega che il Banco è avvisato")
     void dominioNonAmmesso() throws Exception {
         String altro = "https://altro.example/client.json";
         documenti.pubblica(new DocumentoClient(URI.create(altro), "Altro assistente",
                 List.of("https://altro.example/callback")));
         AssistenteDiProva sconosciuto = new AssistenteDiProva(mvc, altro, "https://altro.example/callback");
 
-        browserOpt.esegui(sconosciuto.autorizzazione(AssistenteDiProva.verificatore(), "s", LETTURA,
+        String pagina = browserOpt.esegui(sconosciuto.autorizzazione(AssistenteDiProva.verificatore(), "s", LETTURA,
                         AssistenteDiProva.RISORSA, "https://altro.example/callback"))
+                .andExpect(status().isFound()).andReturn().getResponse().getRedirectedUrl();
+        assertThat(pagina).endsWith(ConfigurazioneAssistenti.PAGINA_CONSENSO + "?bloccato=non-ammesso");
+        browserOpt.get(ConfigurazioneAssistenti.PAGINA_CONSENSO + "?bloccato=non-ammesso")
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("abbiamo avvisato il Banco")))
+                .andExpect(content().string(not(containsString("name=\"scope\""))));
+        assertThat(jdbc.queryForObject("select count(*) from agenti_tentativi where host = 'altro.example'",
+                Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Un assistente senza documento usa quello custodito da PICUS, con le regole dei domini ammessi")
+    void documentoCustodito() throws Exception {
+        String clientId = "https://agent.meta.ai/muse";
+        String ritorno = "https://agent.meta.ai/api/hatch/oauth/callback";
+        AssistenteDiProva muse = new AssistenteDiProva(mvc, clientId, ritorno);
+
+        String pagina = browserOpt.esegui(muse.autorizzazione(AssistenteDiProva.verificatore(), "s", LETTURA,
+                        AssistenteDiProva.RISORSA, ritorno))
+                .andExpect(status().isFound()).andReturn().getResponse().getRedirectedUrl();
+        assertThat(pagina).endsWith(ConfigurazioneAssistenti.PAGINA_CONSENSO + "?bloccato=non-ammesso");
+        assertThat(jdbc.queryForObject("select client_nome from agenti_tentativi where host = 'agent.meta.ai'",
+                String.class)).isEqualTo("Muse");
+
+        banco.post("/api/assistenti/impostazioni/domini", "{\"dominio\": \"agent.meta.ai\"}")
+                .andExpect(status().isOk());
+        browserOpt.esegui(get(URI.create(muse.chiedi(browserOpt, LETTURA).consenso())))
+                .andExpect(header().string("Content-Security-Policy",
+                        containsString("form-action 'self' https://agent.meta.ai https://muse.ai;")));
+        AssistenteDiProva.Token token = muse.collega(browserOpt, LETTURA);
+
+        assertThat(token.ambiti()).containsExactly(LETTURA);
+        assertThat(documenti.letture(URI.create(clientId))).as("nessuna lettura dalla rete").isZero();
+        browserOpt.esegui(muse.autorizzazione(AssistenteDiProva.verificatore(), "s", LETTURA,
+                        AssistenteDiProva.RISORSA, "https://agent.meta.ai/altro"))
                 .andExpect(status().isBadRequest());
     }
 
@@ -576,6 +649,77 @@ class CollegamentoAssistentiPostgresTest {
     }
 
     @Test
+    @Tag("task-607")
+    @DisplayName("QS-18 · Con venti letture MCP in corso la coda del Banco resta disponibile e la successiva riceve 429")
+    void codaConAssistentiAlLimite() throws Exception {
+        UUID richiesta = dati.richiesta(opt, dati.misura("M01"), "napoli", "IN_PROGRAMMAZIONE",
+                Instant.parse("2026-11-20T08:00:00Z"));
+        var token = dieciAssistentiInLettura();
+        var entrate = new CountDownLatch(20);
+        var riprendi = new CountDownLatch(1);
+        // Il filtro ha già ammesso la chiamata. La teniamo in corso senza occupare una connessione al database.
+        Mockito.doAnswer(chiamata -> {
+            entrate.countDown();
+            if (!riprendi.await(30, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("Le letture MCP non sono state liberate");
+            }
+            return chiamata.callRealMethod();
+        }).when(accessi).verifica(Mockito.any(UUID.class), Mockito.anyLong());
+
+        try (var esecutore = Executors.newVirtualThreadPerTaskExecutor()) {
+            var letture = new ArrayList<Future<String>>();
+            try {
+                for (String accessoMcp : token) {
+                    // Due chiamate per account, sotto il limite individuale di quattro.
+                    letture.add(esecutore.submit(() -> leggiIdentita(accessoMcp)));
+                    letture.add(esecutore.submit(() -> leggiIdentita(accessoMcp)));
+                }
+                assertThat(entrate.await(15, TimeUnit.SECONDS)).as("venti chiamate ammesse dal filtro").isTrue();
+                assistente.strumento(token.getFirst(), "chi_sono", "{}")
+                        .andExpect(status().isTooManyRequests())
+                        .andExpect(header().string(HttpHeaders.RETRY_AFTER, "1"))
+                        .andExpect(jsonPath("$.error").value("troppe_chiamate"));
+                banco.esegui(get("/banco/richieste/coda").accept(MediaType.APPLICATION_JSON))
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.perStato.IN_PROGRAMMAZIONE").value(1))
+                        .andExpect(jsonPath("$.elementi[0].richiesta.id").value(richiesta.toString()));
+            } finally {
+                riprendi.countDown();
+            }
+            var ruoli = new ArrayList<String>();
+            for (var lettura : letture) {
+                ruoli.add(lettura.get(20, TimeUnit.SECONDS));
+            }
+            assertThat(ruoli).as("due letture per ciascuno dei dieci account").hasSize(20);
+            assertThat(Collections.frequency(ruoli, "BANCO")).as("letture del Banco").isEqualTo(2);
+            assertThat(Collections.frequency(ruoli, "OPT")).as("letture delle cinque OPT").isEqualTo(10);
+            assertThat(Collections.frequency(ruoli, "OPERATORE")).as("letture dei quattro operatori").isEqualTo(8);
+        }
+        assertThat(leggiIdentita(token.getFirst())).as("ritento dopo il rilascio dei posti").isEqualTo("BANCO");
+    }
+
+    private List<String> dieciAssistentiInLettura() throws Exception {
+        cambiaRuolo("BANCO", true);
+        cambiaRuolo("OPERATORE", true);
+        var token = new ArrayList<String>();
+        token.add(assistente.collega(banco, LETTURA).accesso());
+        token.add(assistente.collega(browserOpt, LETTURA).accesso());
+        for (int i = 1; i <= 4; i++) {
+            var ente = dati.accountDelRuolo("OPT", "Ente " + i);
+            var operatore = dati.accountDelRuolo("OPERATORE", "Operatore " + i);
+            token.add(assistente.collega(accesso.accedi(ente), LETTURA).accesso());
+            token.add(assistente.collega(accesso.accedi(operatore), LETTURA).accesso());
+        }
+        return token;
+    }
+
+    private String leggiIdentita(String token) throws Exception {
+        var risposta = assistente.strumento(token, "chi_sono", "{}").andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return JsonPath.read(risposta, "$.result.structuredContent.ruolo");
+    }
+
+    @Test
     @DisplayName("Oltre sessanta chiamate in un minuto: 429 con Retry-After")
     void troppeChiamate() throws Exception {
         AssistenteDiProva.Token token = assistente.collega(browserOpt, LETTURA);
@@ -607,21 +751,23 @@ class CollegamentoAssistentiPostgresTest {
     }
 
     @Test
-    @DisplayName("La pagina «Assistenti AI» mostra l'indirizzo da dare all'assistente e quelli collegati")
-    void paginaAssistenti() throws Exception {
+    @DisplayName("«Assistenti AI» è una scheda del profilo: l'indirizzo e i collegati arrivano dalle API dell'account")
+    void schedaAssistenti() throws Exception {
         browserOpt.get("/assistenti")
+                .andExpect(status().isFound())
+                .andExpect(header().string("Location", "/opt/dashboard?vista=assistenti#profilo"));
+        browserOpt.get("/api/assistenti/account")
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("value=\"" + AssistenteDiProva.RISORSA + "\"")))
-                .andExpect(content().string(containsString("data-assistenti-vuoto")))
-                .andExpect(content().string(not(containsString("data-scollega"))));
+                .andExpect(jsonPath("$.indirizzo").value(AssistenteDiProva.RISORSA))
+                .andExpect(jsonPath("$.collegati.length()").value(0))
+                .andExpect(jsonPath("$.daConfermare.length()").value(0));
 
         assistente.collega(browserOpt, LETTURA, AZIONI);
 
-        browserOpt.get("/assistenti")
+        browserOpt.get("/api/assistenti/account")
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString(NOME)))
-                .andExpect(content().string(containsString("Azioni da confermare")))
-                .andExpect(content().string(containsString("data-scollega")));
+                .andExpect(jsonPath("$.collegati[0].nome").value(NOME))
+                .andExpect(jsonPath("$.collegati[0].azioni").value(true));
     }
 
     private void cambiaRuolo(String ruolo, boolean attivi) throws Exception {

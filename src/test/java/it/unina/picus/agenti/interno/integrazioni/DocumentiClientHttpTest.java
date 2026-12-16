@@ -6,8 +6,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.net.URI;
 import java.net.UnknownHostException;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
@@ -16,11 +19,14 @@ import java.util.concurrent.TimeUnit;
 import com.sun.net.httpserver.HttpServer;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import it.unina.picus.agenti.interno.dominio.DocumentoClientNonValidoException;
 import it.unina.picus.agenti.interno.dominio.DominiAmmessi;
 
+@Tag("unit")
+@Tag("task-603")
 class DocumentiClientHttpTest {
 
     private final DocumentiClientHttp documenti = new DocumentiClientHttp(Duration.ofSeconds(1), 5120);
@@ -53,6 +59,30 @@ class DocumentiClientHttpTest {
         } finally {
             rilascio.countDown();
             server.stop(0);
+        }
+    }
+
+    @Test
+    @DisplayName("Un server che non parla TLS dà un errore leggibile e chiude la connessione")
+    void handshakeFallito() throws Exception {
+        try (var server = new ServerSocket(0, 3, InetAddress.getLoopbackAddress())) {
+            Thread risposte = Thread.ofVirtual().start(() -> {
+                for (int i = 0; i < 3; i++) {
+                    try (Socket cliente = server.accept()) {
+                        cliente.getOutputStream().write("HTTP/1.0 400 Bad Request\r\n\r\n"
+                                .getBytes(StandardCharsets.US_ASCII));
+                    } catch (IOException e) {
+                        return;
+                    }
+                }
+            });
+            URI indirizzo = URI.create("https://127.0.0.1:" + server.getLocalPort() + "/");
+            for (int i = 0; i < 3; i++) {
+                assertThatThrownBy(() -> documenti.scarica(indirizzo))
+                        .isInstanceOf(DocumentoClientNonValidoException.class)
+                        .hasMessageStartingWith("lettura non riuscita");
+            }
+            assertThat(risposte.join(Duration.ofSeconds(3))).isTrue();
         }
     }
 
@@ -92,6 +122,17 @@ class DocumentiClientHttpTest {
                 .as("un sottodominio va ammesso a parte")
                 .isInstanceOf(DocumentoClientNonValidoException.class)
                 .hasMessageContaining("dominio non ammesso");
+    }
+
+    @Test
+    @DisplayName("Un nome che si risolve anche in un indirizzo privato è respinto: la connessione usa l'indirizzo "
+            + "controllato, non una seconda risoluzione (DNS rebinding)")
+    void nomeConIndirizzoPrivato() {
+        assertThatThrownBy(() -> DocumentiClientHttp.indirizzoPubblico("localhost"))
+                .isInstanceOf(DocumentoClientNonValidoException.class);
+        assertThatThrownBy(() -> DocumentiClientHttp.indirizzoPubblico("10.0.0.7"))
+                .isInstanceOf(DocumentoClientNonValidoException.class);
+        assertThat(DocumentiClientHttp.indirizzoPubblico("93.184.215.14").getHostAddress()).isEqualTo("93.184.215.14");
     }
 
     @Test

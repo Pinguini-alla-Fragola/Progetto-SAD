@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
 import { attendiGiri, sostituisciGlobale } from './supporto/ambiente.mjs';
 import {
-    CalendarioAppuntamenti, PERCORSO, conGiornoEOra, filtrati, giornoBreve, nomeGiorno, nomeMese, oggiARoma,
+    CalendarioAppuntamenti, PERCORSO, ancoraDaVenire, conGiornoEOra, filtrati, giornoBreve, nomeGiorno, nomeMese, oggiARoma,
     periodoDelMese, schedaAppuntamento, settimaneDelMese, spostaGiorni, spostaMesi, statoVisibile
 } from '../../main/resources/static/js/calendario-appuntamenti.js';
 
@@ -191,14 +191,24 @@ test('il mese mostra gli appuntamenti nei giorni, oggi scelto, e l’agenda del 
     assert.deepEqual(parte('prossimi').querySelectorAll('.appuntamento').map(a => a.href), ['/richieste/r4?da=calendario']);
 });
 
-test('un giorno vuoto lo dice; le pillole della OPT contano il mese e filtrano', async t => {
+test('i conteggi tengono gli appuntamenti del mese da oggi in poi, non quelli passati né degli altri mesi', () => {
+    const appuntamenti = ['2026-11-30', '2026-12-08', '2026-12-09', '2026-12-31', '2027-01-01']
+        .map(giorno => ({ giorno }));
+    assert.deepEqual(ancoraDaVenire(appuntamenti, '2026-12', '2026-12-09').map(a => a.giorno),
+        ['2026-12-09', '2026-12-31']);
+    assert.deepEqual(ancoraDaVenire(appuntamenti, '2026-11', '2026-12-09'), [], 'un mese passato non ha niente da fare');
+});
+
+test('un giorno vuoto lo dice; le pillole della OPT contano il mese da oggi in poi e filtrano', async t => {
     const { vista, radice, parte, giorno } = calendario(t, { righe: [
+        riga(0, { dataOra: '2026-12-02T16:14:00Z' }),
         riga(1), riga(2, { ruolo: 'RICHIEDENTE', dataOra: '2026-12-15T10:00:00Z' }),
         riga(3, { ruolo: 'RICHIEDENTE', dataOra: '2027-01-05T10:00:00Z' })
     ] });
     await vista.aggiorna();
     const conteggio = filtro => radice.querySelector('[data-filtro="' + filtro + '"] b').textContent;
-    assert.deepEqual(['tutti', 'erogare', 'richieste'].map(conteggio), ['2', '1', '1'], 'solo dicembre');
+    assert.deepEqual(['tutti', 'erogare', 'richieste'].map(conteggio), ['2', '1', '1'], 'dicembre, da oggi in poi');
+    assert.equal(giorno('2026-12-02').querySelectorAll('.evento').length, 1, 'il passato resta nella griglia');
 
     clic(radice.querySelector('[data-filtro="erogare"]'));
     assert.equal(radice.querySelector('[data-filtro="erogare"]').getAttribute('aria-pressed'), 'true');

@@ -4,12 +4,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${valida} ? |Collegare ${nome}? · PICUS| : 'Collegamento non valido · PICUS'">Collegare un assistente? · PICUS</title>
-    <link rel="icon" href="/img/picus.svg" type="image/svg+xml">
-    <link rel="stylesheet" th:href="@{/css/picus.css}">
-    <script th:src="@{/js/ricarica-versione.js}"></script>
-    <link rel="stylesheet" th:href="@{/css/scrivania.css}">
-    <link rel="stylesheet" th:href="@{/css/assistenti.css}">
+    <title th:text="${valida} ? |Collegare ${nome}? · PICUS| : (${bloccato} != null ? 'Assistente non collegabile · PICUS' : 'Collegamento non valido · PICUS')">Collegare un assistente? · PICUS</title>
+    <th:block th:replace="~{fragments/pagina-assistente :: risorse}"></th:block>
 </head>
 <!--/*
     Consenso a un assistente AI (OAuth 2.1). La pagina si apre solo per la richiesta in attesa di chi ha la sessione;
@@ -20,13 +16,29 @@
 <body class="auth-page">
 <a th:replace="~{fragments/layout :: skip}" href="#contenuto">Vai al contenuto</a>
 <main id="contenuto" class="picus-container auth-shell" tabindex="-1">
-    <div class="auth-brand-panel">
-        <div class="auth-brand-mark"><img src="/img/picus.svg" width="112" height="112" alt=""><p>PICUS</p></div>
-        <p class="auth-brand-description">Coordinare le risorse.<br> Accompagnare le persone.</p>
-        <a class="auth-angolo auth-indietro" th:href="${ritorno}" href="/"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#back"></use></svg>Area di lavoro</a>
+    <div th:replace="~{fragments/pagina-assistente :: marchio}"></div>
+
+    <div class="auth-content consenso" th:if="${bloccato == 'non-ammesso'}">
+        <p class="etichetta-sezione">Collegamento di un assistente AI</p>
+        <h1>Assistente non ancora ammesso</h1>
+        <p class="auth-intro">
+            Questo assistente non è ancora ammesso: abbiamo avvisato il Banco. Quando il Banco lo ammette, torna al tuo
+            assistente e ricomincia il collegamento.
+        </p>
+        <a class="btn btn-secondary btn-block" th:href="${ritorno}" href="/">Torna all’area di lavoro</a>
     </div>
 
-    <div class="auth-content consenso" th:unless="${valida}">
+    <div class="auth-content consenso" th:if="${bloccato == 'spento'}">
+        <p class="etichetta-sezione">Collegamento di un assistente AI</p>
+        <h1>Assistente spento dal Banco</h1>
+        <p class="auth-intro">
+            Il Banco ha spento questo assistente: per ora non si può collegare. Se ti serve, chiedi al Banco di
+            riaccenderlo.
+        </p>
+        <a class="btn btn-secondary btn-block" th:href="${ritorno}" href="/">Torna all’area di lavoro</a>
+    </div>
+
+    <div class="auth-content consenso" th:if="${!valida and bloccato == null}">
         <h1>Collegamento non valido</h1>
         <p class="auth-intro">
             La richiesta di collegamento è scaduta, è già stata usata oppure è partita da un altro account.
@@ -69,7 +81,7 @@
                     <li><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Vede solo quello che vedi tu con il tuo ruolo.</li>
                     <li><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Non riceve nomi, contatti né altri dati delle persone assistite.</li>
                     <li><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Ogni sua richiesta resta nel registro delle operazioni del Banco.</li>
-                    <li><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Lo scolleghi quando vuoi da «Assistenti AI», nel menu dell’account.</li>
+                    <li><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Lo scolleghi quando vuoi da «Assistenti AI», nelle impostazioni o nel profilo.</li>
                 </ul>
                 <div class="consenso-azioni">
                     <button type="submit" class="btn btn-primary">Collega</button>

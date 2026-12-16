@@ -1,5 +1,7 @@
 package it.unina.picus.registro.interno.dominio;
 
+import java.net.Inet4Address;
+import java.net.InetAddress;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Objects;
@@ -37,13 +39,38 @@ public record VoceRegistro(Instant istante, String operazione, EsitoOperazione e
         risorsa = risorsa == null || !FORMA_RISORSA.matcher(risorsa).matches() ? null : risorsa;
     }
 
-    /** Toglie l'eventuale zona di un indirizzo IPv6 ({@code fe80::1%eth0}): non serve a riconoscere il client. */
+    /**
+     * Verifica solo la sintassi del letterale, senza risoluzione DNS. La zona di un IPv6
+     * ({@code fe80::1%eth0}) non viene conservata. La forma originale resta invariata anche
+     * per gli IPv6 che contengono un IPv4.
+     *
+     * @param valore indirizzo facoltativo da registrare
+     * @return letterale senza zona, oppure {@code null} se la forma non è valida
+     */
     private static String senzaZonaSeValido(String valore) {
         if (valore == null) {
             return null;
         }
         int zona = valore.indexOf('%');
         String indirizzo = zona < 0 ? valore : valore.substring(0, zona);
-        return FORMA_INDIRIZZO_IP.matcher(indirizzo).matches() ? indirizzo : null;
+        if (zona >= 0 && (!indirizzo.contains(":") || zona == valore.length() - 1 || zona != valore.lastIndexOf('%'))) {
+            return null;
+        }
+        return FORMA_INDIRIZZO_IP.matcher(indirizzo).matches() && letteraleValido(indirizzo) ? indirizzo : null;
+    }
+
+    /** Il JDK ammette anche IPv4 abbreviati. Qui servono quattro ottetti decimali, anche in coda a un IPv6. */
+    private static boolean letteraleValido(String indirizzo) {
+        try {
+            InetAddress letterale = InetAddress.ofLiteral(indirizzo);
+            int separatore = indirizzo.lastIndexOf(':');
+            if (separatore < 0) {
+                return letterale.getHostAddress().equals(indirizzo);
+            }
+            String coda = indirizzo.substring(separatore + 1);
+            return !coda.contains(".") || Inet4Address.ofLiteral(coda).getHostAddress().equals(coda);
+        } catch (IllegalArgumentException ignorata) {
+            return false;
+        }
     }
 }

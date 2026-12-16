@@ -6,7 +6,10 @@
 import { iscrivi, rileggiAModuloFermo } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { el } from './dom.js';
-import { mostraErroreSuControllo, mostraErroriForm, mostraEsito, pulisciErroriForm } from './esiti-form.js';
+import { mostraFatto } from './attesa-pulsante.js';
+import {
+    mostraAttesa, mostraErroreSuControllo, mostraErroriForm, mostraEsito, mostraSchedaDelPrimoErrore, pulisciErroriForm
+} from './esiti-form.js';
 import { urlFotoOpt } from './foto-opt.js';
 
 const URL_PROFILO = '/api/opt/profilo';
@@ -218,8 +221,12 @@ export function collegaProfiloOpt(doc = document, { api: chiamata = api, attendi
     const modulo = doc.getElementById('modulo-profilo-opt');
     if (!modulo) return;
     const campoIndirizzo = modulo.elements.namedItem('indirizzo');
-    const esito = modulo.querySelector('.form-submit .picus-esito');
+    // Il modulo copre due schede del profilo, ognuna con il suo «Salva»: l'esito compare accanto a quello premuto.
     const invio = modulo.querySelector('button[type="submit"]');
+    const invii = () => [...(modulo.querySelectorAll?.('button[type="submit"]') ?? [invio])];
+    const esitoDi = pulsante => pulsante?.closest?.('.form-submit')?.querySelector('.picus-esito')
+        ?? modulo.querySelector('.form-submit .picus-esito');
+    let esito = esitoDi(null);
     const campiModificabili = [campoIndirizzo, ...CAMPI_PROFILO.map(nome => modulo.elements.namedItem(nome))];
     let sedeSalvata = campoIndirizzo.value.trim();
     const valori = () => Object.fromEntries(CAMPI_PROFILO.map(nome => [nome, modulo.elements.namedItem(nome).value]));
@@ -233,20 +240,22 @@ export function collegaProfiloOpt(doc = document, { api: chiamata = api, attendi
     modulo.addEventListener('submit', async evento => {
         evento.preventDefault();
         if (invio.disabled) return;
+        esito = esitoDi(evento.submitter);
         pulisciErroriForm(modulo);
         const scelta = sede.scelta();
         if (!scelta && campoIndirizzo.value.trim() !== sedeSalvata) {
             mostraEsito(esito, '');
             mostraErroreSuControllo(campoIndirizzo, SCEGLI_DALL_ELENCO);
+            mostraSchedaDelPrimoErrore(modulo, doc);
             campoIndirizzo.focus();
             return;
         }
         const corpo = { sede: scelta, ...Object.fromEntries(CAMPI_PROFILO.map(nome => [nome, testo(modulo, nome)])) };
         rilettura.salva();
-        invio.disabled = true;
+        for (const pulsante of invii()) pulsante.disabled = true;
         sede.chiudi();
         blocca(modulo, campiModificabili, true);
-        mostraEsito(esito, 'Salvataggio del profilo…');
+        mostraAttesa(esito, 'Salvataggio del profilo');
         try {
             const salvato = await chiamata(URL_PROFILO, { method: 'PUT', body: corpo });
             campoIndirizzo.value = salvato?.sede ?? '';
@@ -254,18 +263,21 @@ export function collegaProfiloOpt(doc = document, { api: chiamata = api, attendi
             sede.ricomincia();
             for (const nome of CAMPI_PROFILO) modulo.elements.namedItem(nome).value = salvato?.[nome] ?? '';
             salvati = valori();
-            mostraEsito(esito, 'Profilo salvato.');
+            // Il profilo mostra già i dati salvati: basta la spunta sul pulsante premuto.
+            mostraEsito(esito, '');
+            mostraFatto(evento.submitter ?? invio, 'Salvato');
         } catch (causa) {
             if (Object.keys(causa?.campi ?? {}).length) {
                 mostraEsito(esito, '');
                 mostraErroriForm(modulo, causa.campi);
+                mostraSchedaDelPrimoErrore(modulo, doc);
             } else {
-                mostraEsito(esito, causa?.message || 'Impossibile salvare il profilo. Riprova.',
+                mostraEsito(esito, causa?.message || 'Profilo non salvato. Riprova.',
                     { errore: true, mostraLogin: causa?.stato === 401 });
             }
         } finally {
             blocca(modulo, campiModificabili, false);
-            invio.disabled = false;
+            for (const pulsante of invii()) pulsante.disabled = false;
         }
         await rilettura.riprova();
     });
@@ -293,7 +305,7 @@ function collegaFotoOpt(doc, chiamata) {
     if (!moduloFoto) return;
     const optId = moduloFoto.dataset.optId;
     const esitoFoto = moduloFoto.querySelector('.picus-esito');
-    const sceltaFoto = moduloFoto.elements.namedItem('foto');
+    const sceltaFoto = moduloFoto.querySelector('input[name="foto"]');
     const rimuovi = moduloFoto.querySelector('[data-rimuovi-foto]');
 
     const mostraFoto = versione => {
@@ -318,11 +330,11 @@ function collegaFotoOpt(doc, chiamata) {
             dati.append('foto', file);
             sceltaFoto.disabled = true;
             rimuovi.disabled = true;
-            mostraEsito(esitoFoto, 'Caricamento della foto…');
+            mostraAttesa(esitoFoto, 'Caricamento della foto');
             try {
                 const sede = await chiamata(URL_FOTO, { method: 'PUT', body: dati });
                 mostraFoto(sede.fotoVersione);
-                mostraEsito(esitoFoto, 'Foto aggiornata.');
+                mostraEsito(esitoFoto, '');
             } catch (causa) {
                 mostraEsito(esitoFoto, causa.campi?.foto || causa.message, { errore: true, mostraLogin: causa.stato === 401 });
             } finally {

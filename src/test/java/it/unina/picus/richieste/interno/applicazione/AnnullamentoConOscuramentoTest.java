@@ -42,6 +42,7 @@ import it.unina.picus.utenze.api.RuoloUtente;
 
 /** #257: l'annullamento oscura il motivo prima di registrarlo e non annulla nulla se non può farlo. */
 @Tag("unit")
+@Tag("task-553")
 @ExtendWith(MockitoExtension.class)
 @DisplayName("Annullamento con il motivo oscurato")
 class AnnullamentoConOscuramentoTest {
@@ -151,6 +152,22 @@ class AnnullamentoConOscuramentoTest {
                 .hasMessageNotContaining("Mario");
 
         verify(servizio, never()).annulla(any(), any(), any(), anyBoolean(), any());
+    }
+
+    @Test
+    @DisplayName("Se l'oscuramento torna attivo e il servizio fallisce, il motivo non viene salvato in chiaro")
+    void riattivazioneConServizioIndisponibile() {
+        when(servizio.registraIlMotivo(banco, ID, VISTI)).thenReturn(true);
+        when(privacy.oscuramentoAttivo()).thenReturn(false);
+        when(servizio.annulla(banco, ID, MotivoAnnullamento.scritto(MOTIVO), true, VISTI))
+                .thenThrow(new OscuramentoRiattivatoException());
+        when(riconoscimento.scomponi(MOTIVO)).thenThrow(new OscuramentoNonDisponibileException());
+
+        assertThatThrownBy(() -> annullamento.annullaRichiesta(banco, ID, MOTIVO, VISTI))
+                .isInstanceOf(OscuramentoNonDisponibileException.class)
+                .hasMessageNotContaining(MOTIVO);
+
+        verify(servizio, never()).annulla(eq(banco), eq(ID), any(), eq(false), eq(VISTI));
     }
 
     @Test

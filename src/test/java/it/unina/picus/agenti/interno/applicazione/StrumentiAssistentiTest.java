@@ -16,6 +16,7 @@ import java.util.UUID;
 import java.util.function.BiFunction;
 
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -28,7 +29,11 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 
 @DisplayName("Assistenti AI: strumenti per ruolo, permessi e voci del registro")
+@Tag("unit")
+@Tag("task-607")
 class StrumentiAssistentiTest {
+
+    private final ConfermaAzioni conferme = org.mockito.Mockito.mock(ConfermaAzioni.class);
 
     private static final Clock OROLOGIO = Clock.fixed(Instant.parse("2026-12-13T09:00:00Z"), ZoneOffset.UTC);
 
@@ -43,7 +48,7 @@ class StrumentiAssistentiTest {
                 strumento("richieste_opt", Ambito.LETTURA, Set.of(RuoloUtente.OPT), (c, a) -> Map.of()),
                 strumento("chi_sono", Ambito.LETTURA, EnumSet.allOf(RuoloUtente.class), (c, a) -> Map.of()),
                 strumento("prepara_comunicazione", Ambito.AZIONI, Set.of(RuoloUtente.BANCO), (c, a) -> Map.of())),
-                registro, OROLOGIO);
+                registro, OROLOGIO, conferme);
 
         assertThat(strumenti.per(RuoloUtente.OPT)).extracting(StrumentoAssistente::nome)
                 .containsExactly("chi_sono", "richieste_opt");
@@ -57,12 +62,12 @@ class StrumentiAssistentiTest {
     @DisplayName("Nomi non validi o ripetuti fermano l'avvio")
     void nomiControllati() {
         assertThatThrownBy(() -> new StrumentiAssistenti(List.of(strumento("Chi-Sono", Ambito.LETTURA,
-                Set.of(RuoloUtente.OPT), (c, a) -> Map.of())), registro, OROLOGIO))
+                Set.of(RuoloUtente.OPT), (c, a) -> Map.of())), registro, OROLOGIO, conferme))
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> new StrumentiAssistenti(List.of(
                 strumento("chi_sono", Ambito.LETTURA, Set.of(RuoloUtente.OPT), (c, a) -> Map.of()),
                 strumento("chi_sono", Ambito.LETTURA, Set.of(RuoloUtente.BANCO), (c, a) -> Map.of())),
-                registro, OROLOGIO)).isInstanceOf(IllegalStateException.class);
+                registro, OROLOGIO, conferme)).isInstanceOf(IllegalStateException.class);
     }
 
     @Test
@@ -70,7 +75,7 @@ class StrumentiAssistentiTest {
     void riuscita() {
         StrumentiAssistenti strumenti = new StrumentiAssistenti(List.of(strumento("conta", Ambito.LETTURA,
                 Set.of(RuoloUtente.OPT), (c, a) -> Map.of("valore", a.intero("quanti", 1, 10, 3)))),
-                registro, OROLOGIO);
+                registro, OROLOGIO, conferme);
 
         EsitoStrumento esito = strumenti.esegui(chiamata(RuoloUtente.OPT, Ambito.LETTURA), "conta",
                 Map.of("quanti", 7));
@@ -87,7 +92,7 @@ class StrumentiAssistentiTest {
                 strumento("conta", Ambito.LETTURA, Set.of(RuoloUtente.OPT),
                         (c, a) -> Map.of("valore", a.intero("quanti", 1, 10, 3))),
                 strumento("prepara", Ambito.AZIONI, Set.of(RuoloUtente.OPT), (c, a) -> Map.of())),
-                registro, OROLOGIO);
+                registro, OROLOGIO, conferme);
         ChiamataAssistente opt = chiamata(RuoloUtente.OPT, Ambito.LETTURA);
 
         assertThat(strumenti.esegui(chiamata(RuoloUtente.BANCO, Ambito.LETTURA), "conta", Map.of()).errore())
@@ -109,7 +114,7 @@ class StrumentiAssistentiTest {
         StrumentiAssistenti strumenti = new StrumentiAssistenti(List.of(strumento("rotto", Ambito.LETTURA,
                 Set.of(RuoloUtente.OPT), (c, a) -> {
                     throw new IllegalStateException("tabella mancante: utenze_account");
-                })), registro, OROLOGIO);
+                })), registro, OROLOGIO, conferme);
 
         EsitoStrumento esito = strumenti.esegui(chiamata(RuoloUtente.OPT, Ambito.LETTURA), "rotto", null);
 
@@ -125,7 +130,7 @@ class StrumentiAssistentiTest {
     void origineErrore(CapturedOutput log) {
         var rotto = strumento("inatteso", Ambito.LETTURA, Set.of(RuoloUtente.OPT),
                 (c, a) -> java.util.Optional.empty().get());
-        var strumenti = new StrumentiAssistenti(List.of(rotto), registro, OROLOGIO);
+        var strumenti = new StrumentiAssistenti(List.of(rotto), registro, OROLOGIO, conferme);
         strumenti.esegui(chiamata(RuoloUtente.OPT, Ambito.LETTURA), "inatteso", Map.of());
         assertThat(log.getAll()).contains("inatteso", "NoSuchElementException", "StrumentiAssistentiTest.java")
                 .doesNotContain("Optional.get", "No value present");
@@ -144,7 +149,7 @@ class StrumentiAssistentiTest {
                 }),
                 strumento("rifiutato", Ambito.LETTURA, Set.of(RuoloUtente.OPT), (c, a) -> {
                     throw new IllegalArgumentException("richiesta 4f1c di Mario Rossi");
-                })), registro, OROLOGIO);
+                })), registro, OROLOGIO, conferme);
         ChiamataAssistente opt = chiamata(RuoloUtente.OPT, Ambito.LETTURA);
 
         List<String> errori = List.of(strumenti.esegui(opt, "negato", Map.of()).errore(),

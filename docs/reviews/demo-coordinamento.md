@@ -22,7 +22,8 @@ d’ambiente `NO_COLOR=1` o reindirizza l’output a un file o a una pipe.
 Lo script avvia il progetto Compose `picus-demo-coordinamento` con un volume
 proprio e gli account di prova. Al primo avvio su un volume nuovo carica la
 [fixture SQL](../../scripts/db/demo-coordinamento.sql), che abilita la OPT B
-per `M01` e l’operatore del Centro PICUS per `M01` e `M04`. Quest’ultimo
+per `M01`, con fasce il martedì mattina e il giovedì pomeriggio, e l’operatore
+del Centro PICUS per `M01` e `M04`. Quest’ultimo
 diventa disponibile anche a distanza. Gli avvii successivi non la riapplicano,
 neppure su un volume preparato da una versione precedente dello script: in quel
 caso il primo avvio registra la fixture e conserva i valori scelti durante le prove,
@@ -73,6 +74,9 @@ Il flag `--dati-fittizi` carica la [simulazione Campania](../../scripts/db/demo-
 - 450 OPT in 200 comuni delle cinque province e 60 operatori distribuiti sul territorio.
 - Le 450 OPT sintetiche e le due OPT della demo base hanno una sede su una strada reale
   del proprio comune e una delle [cinque foto stock](../../scripts/db/foto-opt/README.md).
+- Ogni offerta attiva generata per le 450 OPT Campania ha fasce settimanali
+  per la singola misura. Gli sportelli hanno combinazioni diverse di giorni,
+  mattine e pomeriggi, anche per misure della stessa OPT.
 - Circa 6.500 richieste nell’ultimo anno, con pratiche da lavorare, interpelli,
   appuntamenti in presenza e a distanza, rifiuti e annullamenti.
 - Avvisi operativi e 48 comunicazioni del Banco, con allegati e riscontri sia
@@ -93,8 +97,22 @@ Usa la password `PICUS_DEMO_PASSWORD` per questi percorsi:
 | --- | --- |
 | `banco@picus.test` | Filtra la coda per stato, apri una pratica presa in carico e visualizza i candidati sulla mappa. Controlla i riscontri mancanti e il riepilogo dei quattro trimestri conclusi. |
 | `opt-a@picus.test` | Apri le richieste già presenti, consulta un accordo e conferma una comunicazione ricevuta. |
-| `opt-mappa-001@example.invalid` | Consulta la cronologia, le offerte e i conteggi trimestrali di una OPT del dataset. Sono disponibili anche le OPT `002` e `003`. |
+| Da `opt-mappa-001@example.invalid` a `opt-mappa-450@example.invalid` | Accedi come una delle 450 OPT sintetiche. Il numero della mail corrisponde al codice struttura `OPT-MAPPA-NNN`. |
 | `operatore@picus.test` | Apri gli avvisi operativi e consulta le schede trimestrali. Sono disponibili anche gli account da `operatore-demo-01@example.invalid` a `operatore-demo-03@example.invalid`. |
+
+Per le prove sugli orari e sul carico parti dalle OPT sintetiche di Napoli.
+Le pratiche dedicate sono visibili anche a `opt-a@picus.test`, che le ha inviate.
+
+| Caso | Percorso |
+| --- | --- |
+| Due fasce nello stesso giorno | Accedi con `opt-mappa-265@example.invalid`. Nell’offerta `M01` (Accoglienza e ascolto) trovi il martedì 09:00–12:00 e 14:00–17:00. Nel calendario trovi due conferme il martedì e una proposta il giovedì alle 11:00. |
+| Orari diversi per misura | Apri «Orientamento da fissare con orari diversi» con l’OPT 265 o il Banco. Nella misura `M02` il mercoledì è evidenziato dalle 15:00 alle 18:00. Prova a selezionare le 10:00 di un mercoledì futuro per vedere l’avviso fuori fascia. |
+| Fasce di un'altra OPT | Apri «Accoglienza da fissare con la OPT 256» con `opt-mappa-256@example.invalid` o il Banco. Per `M01` trovi il giovedì 10:00–12:30 e il venerdì 14:00–17:00. |
+| Carico degli erogatori | Come Banco, apri «Confronto del carico degli erogatori di Napoli». Confronta in elenco e sulla mappa le OPT 265, 255 e 256. La fixture aggiunge due conferme future alla 265, una alla 255 e pratiche da fissare alle OPT 265 e 256, oltre allo storico già presente. |
+| Confronto CSV | Come Banco, esporta l’anagrafica OPT. In una copia del CSV mantieni l’intestazione e la riga dell’OPT 265 e cambia il nome lasciando la stessa email. Carica la copia da «Nuova OPT» → «Da file CSV» e controlla il confronto in anteprima. |
+
+Gli appuntamenti di questi casi sono datati rispetto al primo caricamento
+e si consultano nel calendario della settimana in cui sono stati fissati.
 
 Gli avvisi e le comunicazioni dello storico compaiono nell’app. Mailpit mostra
 le email generate dalle azioni che esegui durante la prova.
@@ -106,6 +124,24 @@ preservando gli account e i riferimenti esistenti.
 
 Al primo caricamento delle sedi e delle foto vengono compilati anche i profili dei
 volumi già popolati. Sedi e foto già presenti vengono conservate.
+
+Il launcher completa le offerte Campania e l’offerta di coordinamento
+`OPT B / M01`. Registra l’ID di ogni coppia creata dal seed, anche se il
+Banco cambia poi il codice della misura. Nei volumi precedenti ricostruisce
+le coppie verificabili tramite gli ID delle misure iniziali. In caso di
+origine ambigua, per esempio un codice iniziale riassegnato a un’altra
+misura, il caricamento si interrompe con un errore esplicito.
+
+Le fasce vengono aggiunte alle sole coppie attive del seed ancora vuote e
+ne incrementano la versione. Le fasce già salvate sono conservate.
+Nei volumi già popolati le OPT sintetiche attive senza password ricevono
+quella configurata in `PICUS_DEMO_PASSWORD`. Le credenziali personalizzate
+rimangono valide.
+
+Se il primo caricamento si interrompe perché mancano pratiche, verifica che
+le misure `M01` e `M02`, le offerte delle OPT 255, 256 e 265 a Napoli e gli
+account del campione siano disponibili. Dopo averli ripristinati puoi
+rilanciare lo stesso comando.
 
 ## Cambiare la password degli account demo
 

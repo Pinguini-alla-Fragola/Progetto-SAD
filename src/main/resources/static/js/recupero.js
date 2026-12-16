@@ -1,4 +1,5 @@
 import { api } from './area-client.js';
+import { mostraAttesa } from './esiti-form.js';
 import { collegaConferma, collegaOcchi, collegaRobustezza } from './campo-password.js';
 import { collegaVerificaDelLink, messaggiDelLink, scriviEsito } from './link-monouso.js';
 
@@ -33,7 +34,7 @@ function collegaRichiesta(richiesta) {
         scriviEsito(esito, '');
         try {
             const risultato = await api(richiesta.dataset.endpoint, { method: 'POST', body: Object.fromEntries(new FormData(richiesta)) });
-            scriviEsito(esito, risultato.messaggio || 'Richiesta inviata con successo.');
+            scriviEsito(esito, risultato.messaggio || 'Se l’email è registrata, ti arriva un link.');
             richiesta.reset();
         } catch (causa) {
             scriviEsito(esito, descriviRichiestaNonInviata(causa), true);
@@ -94,7 +95,7 @@ class CambioPassword {
         }
         this.inCorso = true;
         this.button.disabled = true;
-        scriviEsito(this.esito, 'Salvataggio in corso…');
+        mostraAttesa(this.esito, 'Salvataggio');
         this.pulisciErrore();
         try {
             const risultato = await api(this.modulo.dataset.endpoint, {

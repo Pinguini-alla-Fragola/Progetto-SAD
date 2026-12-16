@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import java.time.Instant;
 import java.util.UUID;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -87,7 +86,7 @@ class VoceRegistroTest {
 
     @ParameterizedTest(name = "indirizzo ammesso: {0}")
     @ValueSource(strings = {"127.0.0.1", "203.0.113.7", "10.0.0.255", "::1", "2001:db8::42",
-        "2001:DB8:0:0:8:800:200C:417A", "::ffff:192.0.2.128"})
+        "2001:DB8:0:0:8:800:200C:417A", "::ffff:192.0.2.128", "::", "0.0.0.0", "255.255.255.255"})
     @DisplayName("Gli indirizzi IPv4 e IPv6 si conservano come sono")
     void indirizziAmmessi(String indirizzo) {
         assertThat(conIndirizzo(indirizzo).indirizzoIp()).isEqualTo(indirizzo);
@@ -121,9 +120,9 @@ class VoceRegistroTest {
     }
 
     @ParameterizedTest(name = "non è un indirizzo IP: \"{0}\"")
-    @ValueSource(strings = {"cafe", "....", "::::", "1.2.3.4.5", "999.999.999.999", "1::2::3"})
-    @Disabled("Bug #676 sul task backend della #373: la forma dell'indirizzo ammette qualunque sequenza di "
-        + "cifre esadecimali, punti e due punti. Da riattivare quando arriva la correzione.")
+    @ValueSource(strings = {"cafe", "....", "::::", "1.2.3.4.5", "999.999.999.999", "1::2::3",
+        "127.1", "192.0.2", "1234", "192.0.2.256", "192.0.02.1", "::ffff:192.0.02.1",
+        "192.0.2.1%eth0", "fe80::1%", "fe80::1%eth0%1", "2001:db8:0:1", "2001:db8::1:2:3:4:5:6"})
     @DisplayName("Una sequenza di cifre esadecimali, punti e due punti che non è un indirizzo IP non entra nel "
         + "registro")
     void sequenzeCheNonSonoIndirizzi(String valore) {

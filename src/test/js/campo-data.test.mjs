@@ -331,6 +331,24 @@ test('#659 · i suggerimenti ordinano aperture, mezze ore e minuti fuori griglia
     ]);
 });
 
+test('#723 · l’ora a fuoco si sposta fra gli altri orari senza cambiare la bozza', () => {
+    const { documento, originale, apri, pannello } = prepara({
+        type: 'datetime-local', valore: '2026-12-28T14:00'
+    });
+    apri.clic();
+    pannello.querySelector('.cal-ora[data-ora="14:00"]').focus();
+    documento.activeElement.tasto('ArrowLeft');
+    impostaOrariCampo(originale, new OrariAppuntamento(FASCE, () => new Date('2026-12-28T07:00Z')));
+
+    const [ora] = pannello.querySelectorAll('.cal-ora[tabindex="0"]');
+    assert.ok(documento.activeElement === ora);
+    assert.equal(ora.dataset.ora, '13:30');
+    assert.equal(ora.parentElement.hidden, false);
+    assert.equal(pannello.querySelector('.cal-altri-orari').getAttribute('aria-expanded'), 'true');
+    assert.equal(ora.getAttribute('aria-pressed'), 'false');
+    assert.equal(originale.value, '2026-12-28T14:00');
+});
+
 test('#659 · le fasce arrivate dopo la freccia conservano l’ora a fuoco senza confermare la bozza', () => {
     const { documento, originale, apri, pannello, eventi } = prepara({
         type: 'datetime-local', valore: '2026-12-28T13:30'
@@ -430,6 +448,30 @@ test('#659 · digitazione, avviso identico, tastiera, annullamento e nuovo mese'
     assert.equal(ora('14:00').getAttribute('aria-pressed'), 'true');
 });
 
+for (const [orario, atteso] of [['13:59', AVVISO], ['14:00', ''], ['15:59', ''], ['16:00', AVVISO]]) {
+    test('#659 · alle ' + orario + ' calendario e digitazione comunicano lo stesso esito al minuto', () => {
+        const iso = '2026-12-28T' + orario;
+        const daCalendario = appuntamento({ valore: '2026-12-29T' + orario });
+        giorno(daCalendario.pannello, '2026-12-28').clic();
+        const avviso = daCalendario.pannello.querySelector('.cal-avviso');
+        assert.equal(avviso?.textContent ?? '', atteso, 'avviso nel calendario');
+        assert.equal(avviso?.getAttribute('role') ?? '', atteso && 'status', 'annuncio nel calendario');
+        pulsante(daCalendario.pannello, 'Conferma').clic();
+        assert.equal(daCalendario.originale.value, iso, 'scelta consentita anche fuori fascia');
+
+        const { pannello, originale, testo } = appuntamento();
+        pulsante(pannello, 'Annulla').clic();
+        testo.value = '28/12/2026 ' + orario;
+        testo.dispatchEvent({ type: 'input' });
+        testo.dispatchEvent({ type: 'change' });
+        const nota = originale.parentElement.querySelector('.data-orari');
+        assert.equal(originale.value, iso, 'ora digitata conservata');
+        assert.equal(nota.textContent, atteso, 'avviso sul campo');
+        assert.equal(nota.getAttribute('role'), 'status', 'annuncio sul campo');
+        assert.equal(nota.hidden, !atteso, 'avviso visibile solo fuori fascia');
+    });
+}
+
 test('#659 · limite al minuto, cambio d’ora di Roma e nessuna apertura residua', () => {
     const parziale = appuntamento({ min: '2026-12-28T10:42', max: '2026-12-28T10:49' });
     giorno(parziale.pannello, '2026-12-28').clic();
@@ -456,4 +498,168 @@ test('#659 · orari da completare, errore e ripristino del campo ordinario', () 
     assert.ok(pannello.querySelector('.cal-legenda') === null, 'legenda rimossa dal calendario ordinario');
     assert.equal(originale.parentElement.querySelector('.data-orari').hidden, true);
     assert.equal(originale.value, '2026-12-28T14:00');
+});
+
+test('#659 · con le fasce il giorno scelto sta accanto al mese: prima le ore in fascia, gli altri orari chiusi', () => {
+    const { pannello, ora } = appuntamento();
+    assert.ok(pannello.querySelector('.cal-con-fasce'), 'mese e giorno su due colonne');
+    giorno(pannello, '2026-12-28').clic();
+    assert.match(pannello.querySelector('.cal-giorno-riceve').textContent, /L’OPT riceve/);
+    const [inFascia, altri] = pannello.querySelectorAll('.cal-ore-griglia');
+    assert.ok(inFascia.children.every(voce => voce.classList.contains('in-fascia')));
+    assert.ok(altri.children.every(voce => !voce.classList.contains('in-fascia')));
+    const apri = pannello.querySelector('.cal-altri-orari');
+    assert.equal(apri.getAttribute('aria-expanded'), 'false');
+    assert.equal(altri.hidden, true, 'gli orari fuori fascia restano chiusi finché servono');
+    apri.clic();
+    const aperti = pannello.querySelectorAll('.cal-ore-griglia')[1];
+    assert.equal(aperti.hidden, false);
+    ora('13:30').clic();
+    assert.equal(pannello.querySelector('.cal-altri-orari').getAttribute('aria-expanded'), 'true',
+        'con un’ora fuori fascia scelta restano aperti');
+
+    giorno(pannello, '2026-12-29').clic();
+    assert.match(pannello.textContent, /Nessuna fascia per questo giorno/);
+    assert.equal(pannello.querySelector('.cal-altri-orari'), null, 'senza fasce c’è una sola griglia');
+});
+
+test('#656 · chiudendo «Altri orari» il Tab passa a un’ora visibile senza cambiare la scelta', () => {
+    const { documento, pannello, ora } = appuntamento({ valore: '2026-12-28T13:30' });
+    const raggiungibili = () => pannello.querySelectorAll('.cal-ora[tabindex="0"]').map(voce => voce.dataset.ora);
+    const altri = () => pannello.querySelector('.cal-altri-orari');
+    assert.equal(altri().getAttribute('aria-expanded'), 'true', 'l’ora fuori fascia scelta tiene aperti gli altri orari');
+    assert.deepEqual(raggiungibili(), ['13:30']);
+
+    altri().clic();
+    assert.equal(altri().getAttribute('aria-expanded'), 'false');
+    assert.deepEqual(raggiungibili(), ['09:00'], 'la prima ora visibile prende il posto di quella nascosta');
+    assert.equal(ora('13:30').getAttribute('aria-pressed'), 'true', 'la scelta non cambia');
+
+    altri().clic();
+    assert.deepEqual(raggiungibili(), ['09:00'], 'riaprendo resta un solo punto di tabulazione');
+    ora('11:00').focus();
+    documento.activeElement.tasto('ArrowRight');
+    assert.deepEqual(raggiungibili(), ['11:30'], 'le frecce spostano il punto di tabulazione fra gli altri orari');
+    altri().clic();
+    assert.deepEqual(raggiungibili(), ['09:00'], 'anche dopo le frecce su un’ora che si nasconde');
+});
+
+/*
+ * #659, criteri 1, 2 e 4: la logica di OrariAppuntamento separata dal calendario, con l'orologio sempre fermo.
+ * Valori limite sugli estremi delle fasce (inizio incluso, fine esclusa) e classi di equivalenza per giorno con
+ * fasce, giorno senza fasce, orario passato e futuro, orari presenti, da completare o non disponibili.
+ */
+const LUNEDI_28 = '2026-12-28';
+const MARTEDI_29 = '2026-12-29';
+const MERCOLEDI_30 = '2026-12-30';
+
+/** Orologio fermo all'istante UTC indicato. */
+const orologioFermo = iso => () => new Date(iso);
+const orariAllOra = (adesso = '2026-12-01T08:00:00Z', fasce = FASCE) => new OrariAppuntamento(fasce, orologioFermo(adesso));
+
+test('#659 · il giorno della settimana si ricava dalla data civile: 28/12/2026 è lunedì, 30/12 mercoledì', () => {
+    const selettore = orariAllOra();
+    assert.deepEqual(selettore.delGiorno(LUNEDI_28).map(f => f.inizio + '–' + f.fine), ['09:00–11:00', '14:00–16:00']);
+    assert.deepEqual(selettore.delGiorno(MERCOLEDI_30).map(f => f.inizio + '–' + f.fine), ['09:15–11:30', '21:45–23:15']);
+    assert.deepEqual(selettore.delGiorno(MARTEDI_29), []);
+    assert.deepEqual(selettore.delGiorno('2027-01-04').map(f => f.inizio), ['09:00', '14:00'], 'lunedì del nuovo anno');
+    assert.deepEqual(selettore.delGiorno(''), []);
+
+    const domenica = orariAllOra(undefined, [{ giorno: 7, inizio: '10:00', fine: '12:00' }]);
+    assert.equal(domenica.delGiorno('2027-01-03').length, 1, 'la domenica è il giorno 7, non lo 0');
+});
+
+test('#659 · le 14:00 sono in fascia; 13:30 e 16:00 sono fuori fascia (la fine è esclusa)', () => {
+    const selettore = orariAllOra();
+    const casi = {
+        '08:59': false, '09:00': true, '10:59': true, '11:00': false, '13:30': false,
+        '13:59': false, '14:00': true, '15:59': true, '16:00': false
+    };
+    for (const [ora, atteso] of Object.entries(casi)) {
+        assert.equal(selettore.inFascia(LUNEDI_28, ora), atteso, `lunedì ${ora}`);
+        assert.equal(selettore.avviso(`${LUNEDI_28}T${ora}`), atteso ? '' : AVVISO, `avviso lunedì ${ora}`);
+    }
+});
+
+test('#659 · l’inizio preciso delle 09:15 del mercoledì e la fascia serale oltre le 21:30', () => {
+    const selettore = orariAllOra();
+    const casi = {
+        '09:14': false, '09:15': true, '11:29': true, '11:30': false,
+        '21:30': false, '21:44': false, '21:45': true, '23:14': true, '23:15': false
+    };
+    for (const [ora, atteso] of Object.entries(casi)) {
+        assert.equal(selettore.inFascia(MERCOLEDI_30, ora), atteso, `mercoledì ${ora}`);
+    }
+    const suggeriti = selettore.suggerimenti(MERCOLEDI_30, ['21:30'], null);
+    assert.ok(suggeriti.includes('09:15'), 'l’apertura precisa è proposta');
+    assert.ok(suggeriti.includes('21:45') && suggeriti.includes('23:00'), 'la sera è proposta');
+    assert.ok(!suggeriti.includes('23:30'), 'nessuna mezz’ora dopo la chiusura');
+    assert.deepEqual(suggeriti, [...suggeriti].sort(), 'suggerimenti in ordine');
+});
+
+test('#659 · in un giorno senza fasce ogni orario è fuori fascia e la descrizione lo dice', () => {
+    const selettore = orariAllOra();
+    assert.equal(selettore.descrizione(MARTEDI_29), 'Nessuna fascia per questo giorno');
+    assert.equal(selettore.inFascia(MARTEDI_29, '10:00'), false);
+    assert.equal(selettore.avviso(`${MARTEDI_29}T10:00`), AVVISO);
+    assert.equal(selettore.primaUtile(MARTEDI_29, '', ''), null);
+    assert.deepEqual(selettore.suggerimenti(MARTEDI_29, ['09:00', '10:00'], '09:30'), ['09:00', '09:30', '10:00'],
+        'restano solo la griglia e l’ora scelta');
+    assert.equal(selettore.descrizione(LUNEDI_28), '09:00–11:00, 14:00–16:00');
+});
+
+test('#659 · gli orari già trascorsi non sono validi e non mostrano l’avviso di fuori fascia', () => {
+    // Lunedì 28 dicembre alle 14:00 di Roma.
+    const selettore = orariAllOra('2026-12-28T13:00:00Z');
+    assert.equal(selettore.valido(`${LUNEDI_28}T13:59`), false);
+    assert.equal(selettore.valido(`${LUNEDI_28}T14:00`), true, 'l’istante attuale è ancora ammesso');
+    assert.equal(selettore.avviso(`${LUNEDI_28}T10:00`), '', 'un orario passato non riceve l’avviso');
+    assert.equal(selettore.avviso(`${LUNEDI_28}T16:30`), AVVISO);
+    assert.equal(selettore.valido('2026-12-27T10:00'), false, 'il giorno prima');
+});
+
+test('#659 · la prima apertura utile salta gli orari trascorsi e le fasce già chiuse', () => {
+    // Alle 10:30 di Roma la mattina del lunedì è ancora aperta.
+    assert.equal(orariAllOra('2026-12-28T09:30:00Z').primaUtile(LUNEDI_28, '', ''), '10:30');
+    // Ai secondi successivi conta il minuto seguente.
+    assert.equal(orariAllOra('2026-12-28T09:30:20Z').primaUtile(LUNEDI_28, '', ''), '10:31');
+    // Alle 11:30 la mattina è chiusa: la prima utile è l'apertura del pomeriggio.
+    assert.equal(orariAllOra('2026-12-28T10:30:00Z').primaUtile(LUNEDI_28, '', ''), '14:00');
+    // Alle 16:30 non resta nulla per quel giorno, ma il lunedì dopo sì.
+    const sera = orariAllOra('2026-12-28T15:30:00Z');
+    assert.equal(sera.primaUtile(LUNEDI_28, '', ''), null);
+    assert.equal(sera.primaUtile('2027-01-04', '', ''), '09:00');
+    // Un giorno già passato non ha aperture utili.
+    assert.equal(sera.primaUtile('2026-12-21', '', ''), null);
+});
+
+test('#659 · il minimo e il massimo del campo limitano la prima apertura, anche a cavallo del mese', () => {
+    const selettore = orariAllOra('2026-12-01T08:00:00Z');
+    assert.equal(selettore.primaUtile(LUNEDI_28, `${LUNEDI_28}T10:45`, ''), '10:45');
+    assert.equal(selettore.primaUtile(LUNEDI_28, `${LUNEDI_28}T11:00`, ''), '14:00');
+    assert.equal(selettore.primaUtile(LUNEDI_28, `${LUNEDI_28}T09:00`, `${LUNEDI_28}T08:59`), null, 'massimo prima della fascia');
+    assert.equal(selettore.primaUtile(LUNEDI_28, '2026-12-31T23:00', ''), null, 'minimo nel mese successivo');
+    assert.equal(selettore.primaUtile('2027-01-04', '2026-12-31T23:00', ''), '09:00');
+});
+
+test('#659 · orari da completare o non disponibili: nessun avviso e campo ordinario utilizzabile', () => {
+    const daCompletare = orariAllOra(undefined, []);
+    const nonDisponibili = orariAllOra(undefined, null);
+    assert.equal(daCompletare.stato, 'Orari da completare');
+    assert.equal(nonDisponibili.stato, 'Orari non disponibili');
+    for (const selettore of [daCompletare, nonDisponibili]) {
+        assert.equal(selettore.descrizione(LUNEDI_28), selettore.stato);
+        assert.equal(selettore.avviso(`${LUNEDI_28}T13:30`), '', 'nessun avviso senza orari dichiarati');
+        assert.equal(selettore.inFascia(LUNEDI_28, '14:00'), false);
+        assert.equal(selettore.primaUtile(LUNEDI_28, '', ''), null);
+        assert.equal(selettore.valido('2026-12-28T13:30'), true, 'l’orario resta selezionabile');
+    }
+});
+
+test('#659 · un minuto che a Roma non esiste per il cambio d’ora non è valido', () => {
+    const selettore = orariAllOra('2026-01-01T00:00:00Z');
+    assert.equal(selettore.valido('2026-03-29T02:30'), false, 'ora saltata il 29 marzo 2026');
+    assert.equal(selettore.valido('2026-03-29T03:00'), true);
+    assert.equal(selettore.valido('2026-10-25T02:30'), true, 'ora ripetuta il 25 ottobre 2026');
+    assert.equal(selettore.valido('non è una data'), false);
 });

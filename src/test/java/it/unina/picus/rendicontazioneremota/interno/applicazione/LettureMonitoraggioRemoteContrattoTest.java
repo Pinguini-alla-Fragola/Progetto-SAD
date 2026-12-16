@@ -22,6 +22,7 @@ import java.util.NoSuchElementException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
@@ -49,6 +50,7 @@ import tools.jackson.databind.node.ObjectNode;
 @IntegrazionePostgresql
 @Import(CalendarioMonitoraggioDiProva.Configurazione.class)
 @DisplayName("Assistenti AI: letture del monitoraggio uguali in locale e dal servizio separato")
+@Tag("task-607")
 class LettureMonitoraggioRemoteContrattoTest {
 
     private static final String SCHEDE = "/api/monitoraggio/schede";

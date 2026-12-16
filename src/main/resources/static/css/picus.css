@@ -136,11 +136,14 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
-html { scrollbar-color: var(--color-scrollbar) var(--color-ground); }
+/* La pagina riempie l'area visibile e non di più: nell'app per iPhone 100vh misura anche le zone sotto la barra di
+   stato e la barretta della Home, e una pagina corta scorrerebbe a vuoto. Il 100% segue il blocco iniziale, cioè
+   l'area davvero visibile, nel browser come nell'app. */
+html { height: 100%; scrollbar-color: var(--color-scrollbar) var(--color-ground); }
 body {
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
+    min-height: 100%;
     margin: 0;
     background: var(--color-ground);
     color: var(--color-deep);
@@ -162,6 +165,9 @@ code { font: .9em var(--font-mono); overflow-wrap: anywhere; }
 fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
 ::selection { background: var(--color-selection); color: var(--color-deep); }
 :focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+/* Dopo un tocco o un clic il contorno non si mostra, neppure sul fuoco spostato dalla pagina: resta per chi usa la
+   tastiera (modo-input.js). Vince sulle regole dei singoli componenti, che disegnano il contorno solo per la tastiera. */
+:root[data-input="puntatore"] :is(:focus-visible, :focus-visible *) { outline: none !important; }
 main:focus, .area-panel:focus { outline: none; }
 /* Campi in cui si scrive o si sceglie: niente anello colorato, il bordo prende il colore del testo e si ispessisce.
    I campi di testo risultano «visibili» anche al clic, quindi la stessa resa vale per mouse e tastiera. */
@@ -269,6 +275,29 @@ main:focus, .area-panel:focus { outline: none; }
 .btn-block { width: 100%; }
 .btn-sm { padding-inline: .75rem; font-size: .875rem; }
 .btn:disabled, .btn:disabled:hover { border-color: var(--color-line); background: var(--color-slate-100); color: var(--color-slate-600); cursor: not-allowed; }
+/* Pulsante in attesa (attesa-pulsante.js): tiene colore e larghezza, il contenuto sparisce e al suo posto compaiono
+   tre puntini. Tutto arriva dopo 300 ms: un'azione rapida non fa lampeggiare nulla. */
+.btn[aria-busy="true"] { position: relative; cursor: progress; animation: attesa-testo 0s .3s both; }
+.btn[aria-busy="true"] > :not(.puntini) { animation: attesa-nascondi 0s .3s both; }
+.puntini { display: inline-flex; align-items: center; justify-content: center; gap: .3125rem; color: var(--color-primary); }
+.btn .puntini { position: absolute; inset: 0; color: var(--color-primary); opacity: 0; animation: attesa-mostra .15s .3s both; pointer-events: none; }
+.btn-primary .puntini { color: var(--color-white); }
+.btn-danger .puntini { color: var(--color-danger); }
+.puntini i { width: .4375rem; height: .4375rem; border-radius: 50%; background: currentColor; opacity: .7; }
+/* Fatto: per un momento il pulsante diventa verde con la spunta, poi torna com'era. */
+.btn.fatto, .btn.fatto:hover { border-color: var(--color-success); background: var(--color-success-bg); color: var(--color-success); }
+.btn-primary.fatto, .btn-primary.fatto:hover { background: var(--color-success); color: var(--color-white); }
+@media (prefers-reduced-motion: no-preference) {
+    .puntini i { animation: puntino 1s ease-in-out infinite both; }
+    .puntini i:nth-child(2) { animation-delay: .16s; }
+    .puntini i:nth-child(3) { animation-delay: .32s; }
+    .btn.fatto .icon { animation: spunta .28s cubic-bezier(.2, .9, .3, 1.4) both; }
+}
+@keyframes attesa-testo { to { color: transparent; } }
+@keyframes attesa-nascondi { to { opacity: 0; } }
+@keyframes attesa-mostra { to { opacity: 1; } }
+@keyframes puntino { 0%, 80%, 100% { opacity: .3; scale: .75; } 40% { opacity: 1; scale: 1; } }
+@keyframes spunta { from { opacity: 0; scale: .4; } }
 
 /* Funzioni in arrivo: un solo segnale, accanto al titolo o all'azione. */
 .badge-anteprima {
@@ -335,6 +364,33 @@ input[type="radio"], input[type="checkbox"] { flex: none; width: 1rem; height: 1
 .picus-esito { margin-top: .75rem; color: var(--color-deep); font-size: 1rem; font-weight: 600; line-height: 1.55; }
 .picus-esito:empty { margin: 0; }
 .picus-errore { color: var(--color-danger); }
+/* Esito non riuscito accanto all'azione: un riquadro con l'icona, che resta finché non si riprova (esiti-form.js). */
+.picus-esito.picus-errore:not(:empty) { display: flex; align-items: flex-start; gap: .625rem; padding: .75rem .875rem;
+    border: 1px solid var(--color-danger-border); border-radius: var(--radius-sm); background: var(--color-danger-bg); color: var(--color-deep);
+    font-size: .9375rem; font-weight: 500; line-height: 1.45; text-decoration: none; text-wrap: pretty; }
+.picus-esito.picus-errore:not(:empty)::before { flex: none; width: 1.125rem; height: 1.125rem; margin-top: .125rem; background: var(--color-danger); content: "";
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5m0 3.5v.01'/%3E%3C/svg%3E") center / contain no-repeat; }
+.form-submit .picus-esito.picus-errore:not(:empty) { flex-basis: 100%; }
+/* Esito riuscito che dice qualcosa che non si vede già: il gemello verde del riquadro d'errore, con la spunta. Le
+   conferme ovvie restano sul pulsante (attesa-pulsante.js). */
+.picus-esito.picus-riuscito:not(:empty) { display: flex; align-items: flex-start; gap: .625rem; padding: .75rem .875rem;
+    border: 1px solid color-mix(in srgb, var(--color-success) 35%, var(--color-line)); border-radius: var(--radius-sm);
+    background: var(--color-success-bg); color: var(--color-deep); font-size: .9375rem; font-weight: 500; line-height: 1.45; text-wrap: pretty; }
+.picus-esito.picus-riuscito:not(:empty)::before { flex: none; width: 1.125rem; height: 1.125rem; margin-top: .125rem; background: var(--color-success); content: "";
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m8.5 12.25 2.5 2.5 4.5-5'/%3E%3C/svg%3E") center / contain no-repeat; }
+.form-submit .picus-esito.picus-riuscito:not(:empty) { flex-basis: 100%; }
+/* Attesa nel punto dove arriverà il contenuto (mostraAttesa in esiti-form.js): solo i tre puntini, dopo 300 ms. */
+:not(.btn)[aria-busy="true"] > .puntini { opacity: 0; animation: attesa-mostra .15s .3s both; }
+@media (prefers-reduced-motion: no-preference) {
+    .picus-esito:is(.picus-errore, .picus-riuscito):not(:empty) { animation: esito-errore .2s ease-out; }
+}
+@keyframes esito-errore { from { opacity: 0; transform: translateY(-.25rem); } }
+/* Errore di un campo: una sola riga sotto il campo, con l'icona, il bordo rosso e un alone leggero sul campo. */
+.errore-campo { display: flex; align-items: flex-start; gap: .375rem; margin-top: .125rem; font-size: .875rem; font-weight: 600; line-height: 1.4; text-wrap: pretty; }
+.errore-campo::before { flex: none; width: 1rem; height: 1rem; margin-top: .1rem; background: currentColor; content: "";
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5m0 3.5v.01'/%3E%3C/svg%3E") center / contain no-repeat; }
+.errore-campo:empty { display: none; }
+.form-control[aria-invalid="true"]:not(:focus) { box-shadow: 0 0 0 3px var(--color-danger-bg); }
 
 /* Access and account credentials */
 .auth-shell {
@@ -437,6 +493,63 @@ body[data-area] { background: var(--color-white); }
 .list-summary { color: var(--color-slate-600); font-size: .875rem; }
 .list-summary:focus { outline: none; }
 .list-items { min-width: 0; }
+/* Prima lettura di un elenco (elenco-paginato.js mette aria-busy sul contenitore): dopo 300 ms, perché una risposta
+   rapida non faccia lampeggiare nulla, sul computer compare una riga con i tre puntini e sul telefono le righe grigie
+   con la forma di quelle vere. Le letture successive lasciano le righe che ci sono. */
+.list-view[aria-busy="true"] > .list-items:empty { padding-block: .875rem; }
+.list-view[aria-busy="true"] > .list-items:empty::before,
+.list-view[aria-busy="true"] > .list-items:empty::after { display: inline-block; vertical-align: middle; opacity: 0; animation: attesa-mostra .15s .3s both; }
+.list-view[aria-busy="true"] > .list-items:empty::before { content: "Caricamento"; color: var(--color-slate-600); font-size: .875rem; }
+.list-view[aria-busy="true"] > .list-items:empty::after {
+    content: "";
+    width: 1.75rem;
+    height: .4375rem;
+    margin-left: .625rem;
+    background: radial-gradient(circle closest-side, var(--color-slate-600) 92%, transparent) 0 0 / .625rem 100% repeat-x;
+}
+@media (max-width: 660px) {
+    .list-view[aria-busy="true"] > .list-items:empty { padding-block: 0; }
+    .list-view[aria-busy="true"] > .list-items:empty::before {
+        content: "";
+        display: block;
+        height: 13.5rem;
+        background:
+            linear-gradient(color-mix(in srgb, var(--color-line) 60%, transparent) 0 .875rem, transparent 0) 0 1.125rem / 70% 4.5rem repeat-y,
+            linear-gradient(color-mix(in srgb, var(--color-line) 60%, transparent) 0 .75rem, transparent 0) 0 2.5rem / 40% 4.5rem repeat-y,
+            linear-gradient(transparent calc(4.5rem - 1px), var(--color-line) 0) 0 0 / 100% 4.5rem repeat-y;
+    }
+    .list-view[aria-busy="true"] > .list-items:empty::after { content: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .list-view[aria-busy="true"] > .list-items:empty::after { animation: attesa-mostra .15s .3s both, segnaposto .8s .45s ease-in-out infinite alternate; }
+}
+@media (max-width: 660px) and (prefers-reduced-motion: no-preference) {
+    .list-view[aria-busy="true"] > .list-items:empty::before { animation: attesa-mostra .15s .3s both, segnaposto 1.2s .45s ease-in-out infinite alternate; }
+}
+@keyframes segnaposto { to { opacity: .55; } }
+/* Con meno movimento richiesto scrivania.css spegne ogni animazione, compresa quella che fa comparire i puntini e il
+   caricamento: qui compaiono fermi e subito, senza attesa né pulsazione. */
+@media (prefers-reduced-motion: reduce) {
+    .list-view[aria-busy="true"] > .list-items:empty::before,
+    .list-view[aria-busy="true"] > .list-items:empty::after { opacity: 1; }
+    .btn[aria-busy="true"] { color: transparent; }
+    .btn[aria-busy="true"] > :not(.puntini) { opacity: 0; }
+    .btn[aria-busy="true"] .puntini, :not(.btn)[aria-busy="true"] > .puntini { opacity: 1; }
+}
+
+/* Risposta al tocco: niente riquadro grigio del sistema né attesa del doppio tocco, il tocco si vede sull'elemento. */
+a, button, summary, label, [role="button"] { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+/* Pressione come nelle app del telefono: il pulsante si stringe subito sotto il dito e al rilascio torna alla sua
+   misura con un piccolo rimbalzo. Vale per i pulsanti, i tasti a icona della testata e le voci dei menu; con meno
+   movimento richiesto resta solo il colore. */
+@media (prefers-reduced-motion: no-preference) {
+    :is(.btn, .testata-pulsante, .sidebar-toggle, .occhio, .menu-account-voce, .gestione-scelta a) {
+        transition: scale .38s cubic-bezier(.34, 1.56, .64, 1), background-color .16s ease-out, box-shadow .16s ease-out; }
+    :is(.btn, .testata-pulsante, .sidebar-toggle, .occhio, .gestione-scelta a):active:not(:disabled, [aria-disabled="true"]) {
+        scale: .95; transition-duration: .08s, .16s, .16s; transition-timing-function: ease-out; }
+    .menu-account-voce:active { scale: .98; transition-duration: .08s, .16s, .16s; transition-timing-function: ease-out; }
+}
+
 .list-columns { display: grid; gap: 1rem; border-bottom: 1px solid var(--color-line); color: var(--color-slate-600); font-size: .8125rem; }
 .list-pagination { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; padding-top: .875rem; }
 .page-size, .page-buttons { display: flex; align-items: center; gap: .75rem; }
@@ -468,9 +581,6 @@ body[data-area] { background: var(--color-white); }
 /* Esito di reinvio, revoca e riattivazione nel dettaglio dell'account. */
 .account-esito { grid-column: 1 / -1; justify-self: end; max-width: 100%; margin: 0; padding: .375rem .625rem; border-radius: var(--radius-sm); font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere; }
 .account-esito:empty { display: none; }
-.account-esito[data-esito="attesa"] { background: var(--color-slate-100); color: var(--color-slate-700); }
-.account-esito[data-esito="ok"] { background: var(--color-success-bg); color: var(--color-success); }
-.account-esito[data-esito="errore"] { background: var(--color-danger-bg); color: var(--color-danger); }
 .account-identity .picus-meta { margin-top: .125rem; font-size: .8125rem; }
 #offerta-opt .record-heading { align-items: center; }
 #offerta-opt .record-heading .picus-actions { margin: 0; }

@@ -131,11 +131,24 @@ public final class CatalogoApi {
      * @param misuraId identificativo stabile della misura offerta
      * @param tramiteProfessionista indica se la OPT si avvale di un professionista esterno
      * @param fasce orari settimanali, vuoti per le sole offerte storiche da completare
+     * @param versioneOrari versione degli orari letti, da indicare quando li si sostituisce
      */
-    public record OffertaOpt(long misuraId, boolean tramiteProfessionista, List<FasciaSettimanale> fasce) {
+    public record OffertaOpt(long misuraId, boolean tramiteProfessionista, List<FasciaSettimanale> fasce,
+            int versioneOrari) {
         /** Conserva una copia immutabile degli orari dichiarati. */
         public OffertaOpt {
             fasce = List.copyOf(fasce);
+        }
+
+        /**
+         * Dichiarazione da registrare, senza una versione letta.
+         *
+         * @param misuraId identificativo stabile della misura offerta
+         * @param tramiteProfessionista indica se la OPT si avvale di un professionista esterno
+         * @param fasce orari settimanali della misura
+         */
+        public OffertaOpt(long misuraId, boolean tramiteProfessionista, List<FasciaSettimanale> fasce) {
+            this(misuraId, tramiteProfessionista, fasce, 0);
         }
     }
 

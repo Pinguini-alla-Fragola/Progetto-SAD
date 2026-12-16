@@ -12,7 +12,7 @@ public final class CodiceMisuraDuplicatoException extends IllegalStateException 
     @Serial
     private static final long serialVersionUID = 1L;
 
-    private static final String MESSAGGIO = "Esiste già una misura con questo codice";
+    private static final String MESSAGGIO = "Questo codice è già usato da un’altra misura: scegline un altro.";
 
     /**
      * Crea l'eccezione con messaggio controllato associato al campo {@code codice}.

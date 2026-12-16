@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -17,12 +18,14 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -35,6 +38,7 @@ import it.unina.picus.shared.IntegrazionePostgresql;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.interno.applicazione.AmministrazioneUtenze;
+import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService;
 import it.unina.picus.utenze.web.ClientPasskey.Account;
 
 import jakarta.servlet.http.Cookie;
@@ -50,6 +54,8 @@ rotazione; transizioni di stato del dispositivo (emesso, ruotato, dimenticato).
 */
 @DisplayName("Resta connesso sul dispositivo personale su PostgreSQL (#532)")
 @IntegrazionePostgresql
+@Tag("task-535")
+@Tag("US-532")
 class RestaConnessoPostgresTest {
 
     private static final String COOKIE = RestaConnessoFilter.COOKIE;
@@ -119,20 +125,24 @@ class RestaConnessoPostgresTest {
         assertThat(dispositivi(account)).isEqualTo(1);
     }
 
-    @Test
-    @DisplayName("Con la passkey il dispositivo resta connesso come con la password")
-    void emissioneConPasskey() throws Exception {
-        Account account = client.nuovoAccount("OPT");
+    @Tag("blackbox")
+    @ParameterizedTest(name = "{0} · dopo il login con passkey il solo cookie riapre l’area del ruolo")
+    @ValueSource(strings = {"BANCO", "OPT", "OPERATORE"})
+    void emissioneConPasskey(String ruolo) throws Exception {
+        Account account = client.nuovoAccount(ruolo);
         AutenticatoreVirtuale dispositivo = client.nuovoAutenticatore();
         client.registra(client.accediConPassword(account), dispositivo, "Telefono");
 
-        MockHttpSession anonima = new MockHttpSession();
-        MvcResult esito = client.accedi(anonima, dispositivo.firma(client.opzioniAccessoValide(anonima)));
+        MvcResult esito = client.accediConPasskey(dispositivo);
 
-        assertThat(esito.getResponse().getStatus()).isEqualTo(204);
+        assertThat(esito.getResponse().getStatus()).as("passkey accettata").isEqualTo(HttpStatus.NO_CONTENT.value());
         Cookie cookie = cookieDispositivo(esito);
-        assertThat(cookie).isNotNull();
-        assertThat(riapri(cookie).getResponse().getRedirectedUrl()).isEqualTo("/opt/dashboard");
+        assertThat(cookie).as("cookie ricevuto senza adesione separata").isNotNull();
+        assertThat(cookie.getMaxAge()).as("durata dopo l’accesso con passkey").isEqualTo(TRENTA_GIORNI);
+        MvcResult riaperta = riapri(cookie);
+        String area = ClientPasskey.AREE.get(ruolo);
+        assertThat(riaperta.getResponse().getRedirectedUrl()).as("area alla riapertura").isEqualTo(area);
+        mvc.perform(get(area).session(sessione(riaperta))).andExpect(status().isOk());
     }
 
     @ParameterizedTest(name = "pagina aperta prima dell''aggiornamento, restaConnesso={0}")
@@ -422,6 +432,35 @@ class RestaConnessoPostgresTest {
     }
 
     @Test
+    @Tag("blackbox")
+    @DisplayName("Completato il recupero, né il dispositivo con password né quello con passkey riaprono l’area")
+    void recuperoPasswordSuDueDispositivi(@Autowired RecuperoPasswordService recupero) throws Exception {
+        Account account = client.nuovoAccount("OPT");
+        MvcResult computer = dalModulo(account);
+        AutenticatoreVirtuale passkey = client.nuovoAutenticatore();
+        client.registra(sessione(computer), passkey, "Telefono");
+        Cookie telefono = cookieDispositivo(client.accediConPasskey(passkey));
+        assertThat(telefono).as("ripristino disponibile sul telefono dopo la passkey").isNotNull();
+        Cookie portatile = cookieDispositivo(computer);
+        assertThat(portatile).as("ripristino indipendente sul computer").isNotNull();
+        assertThat(portatile.getValue()).as("due dispositivi distinti").isNotEqualTo(telefono.getValue());
+        var link = recupero.preparaLink(account.email()).orElseThrow();
+        recupero.confermaConsegna(link.idLink());
+        String corpo = ClientPasskey.json(Map.of("token", link.tokenInChiaro(), "nuovaPassword", "Password-nuova-535"));
+
+        mvc.perform(post("/api/auth/recupera/conferma").with(csrf())
+                .with(richiesta -> {
+                    richiesta.setRemoteAddr("203.0.113.53");
+                    return richiesta;
+                })
+                .contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isOk());
+
+        assertNonRipristina(portatile);
+        assertNonRipristina(telefono);
+    }
+
+    @Test
     @DisplayName("La revoca dell'utenza elimina subito tutti i dispositivi dell'account")
     void revoca() throws Exception {
         Account account = client.nuovoAccount("OPERATORE");
@@ -559,8 +598,7 @@ class RestaConnessoPostgresTest {
     private void assertNonRipristina(Cookie cookie) throws Exception {
         MvcResult esito = riapri(cookie);
         assertThat(esito.getResponse().getRedirectedUrl()).as("si torna alla pagina di accesso").endsWith("/login");
-        MockHttpSession sessione = sessione(esito);
-        assertThat(sessione != null && autenticata(sessione)).isFalse();
+        assertThat(autenticata(sessione(esito))).as("nessuna sessione autenticata alla riapertura").isFalse();
     }
 
     private static Cookie cookieDispositivo(MvcResult esito) {

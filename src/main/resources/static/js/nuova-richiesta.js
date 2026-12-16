@@ -2,6 +2,7 @@ import { api } from './area-client.js';
 import { LetturaRecente, annullata } from './lettura-recente.js';
 import { registraErrore } from './registro-errori.js';
 import { messaggioErrore } from './esiti-form.js';
+import { avviaAttesa } from './attesa-pulsante.js';
 
 const RIFERIMENTO_ALTERATO = 'Il riferimento di un invio precedente non è leggibile. Controlla in «Le mie richieste» se è '
     + 'già stato registrato, poi scegli «Ho verificato, inizia una nuova richiesta».';
@@ -306,7 +307,7 @@ class NuovaRichiesta {
         for (const nodo of this.form.querySelectorAll('[aria-invalid]')) nodo.removeAttribute('aria-invalid');
         for (const nodo of this.form.querySelectorAll('.picus-errore')) nodo.textContent = '';
         this.campi.disabled = true;
-        this.button.textContent = 'Registrazione in corso…';
+        const fineAttesa = avviaAttesa(this.button);
         try {
             const richiesta = await api('/api/richieste', {
                 method: 'POST', body: this.#invio.dati, headers: { 'Idempotency-Key': this.#invio.chiave }, csrf: this.csrf
@@ -314,6 +315,7 @@ class NuovaRichiesta {
             this.memoria.salva(this.#invio.altri);
             this.#mostraConferma(richiesta);
         } catch (causa) {
+            fineAttesa();
             this.#invioNonRiuscito(causa);
         }
     }
