@@ -1,0 +1,27 @@
+# Ultimo overlay della demo dopo il passaggio controllato al servizio separato.
+services:
+  picus-webapp:
+    environment:
+      PICUS_RENDICONTAZIONE_REMOTA: "true"
+      PICUS_BROKER_URL: "amqp://${PICUS_BROKER_UTENTE:-picus}:${PICUS_BROKER_PASSWORD:?Imposta la password del broker}@picus-broker:5672/picus"
+      PICUS_CHIAVE_INTERNA: "${PICUS_CHIAVE_INTERNA:?Imposta la chiave interna di PICUS}"
+      PICUS_RENDICONTAZIONE_CHIAVE_PUBBLICA: "${PICUS_RENDICONTAZIONE_CHIAVE_PUBBLICA:?Imposta la chiave pubblica della Rendicontazione}"
+
+  picus-rendicontazione:
+    image: picus-demo/rendicontazione:${PICUS_RENDICONTAZIONE_RELEASE:-${PICUS_RELEASE:?Imposta PICUS_RELEASE}}
+    environment:
+      RENDICONTAZIONE_DB_URL: jdbc:postgresql://picus-db:5432/${PICUS_VPS_RENDICONTAZIONE_DB_NAME:-rendicontazione}
+      RENDICONTAZIONE_CHIAVE: "${RENDICONTAZIONE_CHIAVE:?Imposta la chiave interna della Rendicontazione}"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  picus-broker:
+    ports: !reset []
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

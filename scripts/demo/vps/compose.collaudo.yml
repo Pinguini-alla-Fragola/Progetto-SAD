@@ -1,0 +1,39 @@
+# Progetto effimero distinto. Nessun alias DNS, broker, volume o canale di notifica della demo.
+services:
+  picus-webapp:
+    ports: !reset []
+    volumes: !reset []
+    networks: !override [default, rendicontazione]
+    environment:
+      PICUS_MAIL_HOST: ""
+      SPRING_MAIL_HOST: ""
+      PICUS_FIREBASE_CREDENZIALI: ""
+      PICUS_LOCALIZZAZIONE_URL: "http://127.0.0.1:1/api"
+  picus-rendicontazione:
+    environment:
+      RENDICONTAZIONE_OTLP_URL: ""
+  picus-sonda:
+    image: python:3.11-slim@sha256:7032841967d07aa3353905945dc186901c89b6b319c61425f4439f677a4a8a34
+    user: "10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - ./scripts/demo/vps/deploy.py:/sonda/deploy.py:ro
+    working_dir: /sonda
+    environment:
+      PICUS_DEMO_PASSWORD: "${PICUS_DEMO_PASSWORD:?Manca la password di prova}"
+    command:
+      - python
+      - -B
+      - -c
+      - |
+        import deploy, os
+        deploy.verify_login(8080, os.environ["PICUS_DEMO_PASSWORD"], True, host="picus-webapp")
+        if not deploy.report_up("picus-webapp", 8080):
+            raise SystemExit("Sonda Rendicontazione non pronta")
+networks:
+  default:
+    internal: true
+  mail: !override
+    internal: true

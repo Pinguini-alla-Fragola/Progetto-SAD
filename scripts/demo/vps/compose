@@ -1,6 +1,10 @@
 #!/bin/sh
 set -eu
 base=/opt/picus-demo
+# Stesso opt-in del launcher. Non caricare runtime.env come script di shell.
+if grep -qx 'PICUS_RENDICONTAZIONE_REMOTA=true' "$base/runtime.env"; then
+    set -- -f "$base/compose.rendicontazione.yml" --profile rendicontazione-remota "$@"
+fi
 exec docker compose --project-name picus-demo --env-file "$base/runtime.env" \
     -f "$base/source/docker-compose.yml" -f "$base/source/docker-compose.stato.yml" \
     -f "$base/compose.vps.yml" "$@"
