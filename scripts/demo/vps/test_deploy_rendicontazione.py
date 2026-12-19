@@ -38,6 +38,26 @@ class RendicontazioneTest(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 deploy.db_name(url)
 
+    def test_sonda_banco_legge_i_periodi_senza_sbloccare_le_impostazioni(self):
+        http = Mock()
+        def risposta(status, body):
+            result = Mock(status=status)
+            result.getheaders.return_value = []
+            result.read.return_value = body
+            return result
+        with patch.object(deploy.http.client, "HTTPConnection", return_value=http):
+            for status, body in [(200, b'{"anni":[],"ultimoConcluso":{"anno":2026,"numero":3}}'),
+                                 (403, b''), (200, b'{"figure":[]}')]:
+                http.getresponse.side_effect = [
+                    risposta(200, b'{"headerName":"X-CSRF","token":"prova"}'),
+                    risposta(204, b''), risposta(status, body)]
+                if status == 200 and b'"anni"' in body:
+                    deploy.verify_login(8080, "prova", remote=True)
+                else:
+                    with self.assertRaises(RuntimeError):
+                        deploy.verify_login(8080, "prova", remote=True)
+                self.assertEqual(http.request.call_args.args, ("GET", "/api/monitoraggio/trimestri"))
+
     def test_promozione_rimuove_entrambi_gli_override_e_mantiene_la_modalita(self):
         self.runtime.write_text("PICUS_RENDICONTAZIONE_REMOTA=true\nPICUS_WEBAPP_RELEASE=vecchia\n"
                                 "PICUS_RENDICONTAZIONE_RELEASE=vecchia\nPICUS_VPS_DB_NAME=vecchio\n"

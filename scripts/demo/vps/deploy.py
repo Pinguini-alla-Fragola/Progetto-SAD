@@ -140,11 +140,15 @@ def verify_login(port, password, remote=False, *, host="127.0.0.1"):
         if response.status != 204:
             raise RuntimeError(f"Accesso Banco di prova fallito (HTTP {response.status})")
         if remote:
-            client.request("GET", "/api/monitoraggio/configurazione-figure",
+            # La configurazione delle figure richiede un secondo sblocco sul VPS.
+            # Il selettore dei trimestri passa dal servizio con la normale sessione Banco.
+            client.request("GET", "/api/monitoraggio/trimestri",
                            headers={"Accept": "application/json", "Cookie": session(response)})
             response = client.getresponse()
             body = response.read()
-            if response.status != 200 or not isinstance(json.loads(body).get("figure"), list):
+            periods = json.loads(body) if response.status == 200 else None
+            if (not isinstance(periods, dict) or not isinstance(periods.get("anni"), list)
+                    or not isinstance(periods.get("ultimoConcluso"), dict)):
                 raise RuntimeError(f"Lettura Banco della Rendicontazione fallita (HTTP {response.status})")
 
 
