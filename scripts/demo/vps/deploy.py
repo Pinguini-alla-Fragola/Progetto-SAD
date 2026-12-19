@@ -462,8 +462,9 @@ class Release:
             return qa.compose(*args, runtime=runtime)
 
         config = json.loads(compose("config", "--format", "json"))
-        if (config["name"] != qa.project or any(not net.get("internal") or net.get("external")
-                                                for net in config["networks"].values())
+        if (config["name"] != qa.project
+                or any(not net.get("internal") or net.get("external") or not net["name"].startswith(qa.project + "_")
+                       for net in config["networks"].values())
                 or any(config["services"][name].get("ports") for name in
                        ("picus-webapp", "picus-db", REPORT, BROKER, "picus-sonda"))
                 or any(v.get("external") or not v["name"].startswith(qa.project + "_")
@@ -478,7 +479,7 @@ class Release:
             qa.prepare("picus", runtime)
             qa.apply_migrations("picus", runtime)
             qa.restore_report(qa.report_db, report)
-            compose(*up, REPORT, "picus-webapp")
+            compose(*up, "--pull", "never", REPORT, "picus-webapp")
             qa.check_pair("picus", qa.report_db, runtime)
             qa.check_events(8080)
             compose("run", "--rm", "--no-deps", "picus-sonda")
@@ -544,6 +545,7 @@ class Release:
             raise RuntimeError("Volume PostgreSQL non riconosciuto")
         invite_files = self.candidate / "scripts/demo/invites"
         gateway_changed = (INSTALLED / "gateway.py").read_bytes() != (invite_files / "gateway.py").read_bytes()
+        services = SERVICES + (REPORT,) if self.report_db else SERVICES
 
         notice("Finestra di manutenzione e backup PostgreSQL a scritture ferme.")
         status_maintenance = None
@@ -576,7 +578,7 @@ class Release:
             self.up("picus-db")
             if self.volume_db() != volume:
                 raise RuntimeError("Il volume PostgreSQL è cambiato")
-            self.up(*SERVICES, *([REPORT] if self.report_db else []))
+            self.up(*services)
             if self.report_db:
                 self.check_pair(new_db, new_report, RUNTIME)
             active = self.run("docker", "exec", f"{self.project}-picus-webapp-1", "printenv", "PICUS_DB_URL")
@@ -606,7 +608,7 @@ class Release:
                 self.up("picus-db")
                 if self.report_db:
                     self.run("docker", "start", broker)
-                self.up(*SERVICES, *([REPORT] if self.report_db else []))
+                self.up(*services)
                 if self.report_db:
                     self.check_pair(database, self.report_db, RUNTIME)
                     self.verify_webapp(8080, RUNTIME)
@@ -651,6 +653,8 @@ class Release:
         remote = remote_mode(RUNTIME)
         if env.get("PICUS_RENDICONTAZIONE_REMOTA") != str(remote).lower():
             raise RuntimeError("Modalità di Rendicontazione discordante fra runtime.env e webapp")
+        if env.get("PICUS_RENDICONTAZIONE_SCRITTURE_SOSPESE") == "true":
+            raise RuntimeError("Scritture sospese: completare il passaggio prima del rilascio")
         if remote:
             report = self.inspect_service(REPORT)
             settings = dict(item.split("=", 1) for item in report["Config"]["Env"] if "=" in item)

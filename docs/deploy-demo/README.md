@@ -232,7 +232,7 @@ Per usare un'altra istanza Photon imposta `PICUS_LOCALIZZAZIONE_URL` in `/opt/pi
 
 Il controllo di salute del container apre una connessione al database selezionato da `PICUS_VPS_DB_NAME` ed esegue una lettura SQL. La webapp usa il ruolo `picus_runtime`. Il job di migrazione usa `picus_migrator` e prepara anche i registri degli account di prova. Il wrapper VPS applica il profilo demo dall’overlay del server. Conserva `runtime.env` con permessi 0600 e insieme ai materiali riservati di recupero. Per proteggere le impostazioni del Banco, imposta in quel file una password separata in `PICUS_IMPOSTAZIONI_PASSWORD`.
 
-La demo usa la rendicontazione locale di PICUS. Il file Compose base richiede `RENDICONTAZIONE_DB_PASSWORD` e `PICUS_BROKER_PASSWORD` anche per convalidare l'overlay del VPS. Su un VPS nuovo genera due valori distinti con `openssl rand -hex 32` e salvali in `/opt/picus-demo/runtime.env`. I servizi separati sono esclusi dall'avvio ordinario della demo.
+La demo parte con la rendicontazione locale di PICUS. Il file Compose base richiede `RENDICONTAZIONE_DB_PASSWORD` e `PICUS_BROKER_PASSWORD` anche per convalidare l'overlay del VPS. Su un VPS nuovo genera due valori distinti con `openssl rand -hex 32` e salvali in `/opt/picus-demo/runtime.env`. In modalità locale i servizi separati restano esclusi.
 
 Prepara le due immagini della release candidata e collauda prima il rilascio su una copia. Durante l'attivazione, con il database corrente già in esecuzione e un backup verificato, prepara i ruoli **prima** di validare la nuova configurazione Compose. Il nome passato al programma deve coincidere con il database scelto per l'applicazione. Esegui quindi il job della release candidata e verifica l'esito prima di avviare la webapp.
 
@@ -242,6 +242,20 @@ python3 /opt/picus-demo/source/scripts/demo/vps/prepara-ruoli.py --database "$da
 ```
 
 Il job verifica e applica le migrazioni e assegna i permessi di esercizio alle tabelle. A servizio avviato verifica che le connessioni JDBC usino `picus_runtime` e collauda un accesso applicativo.
+
+### Mantenere attiva la Rendicontazione separata
+
+La CD conserva la modalità già attiva. Il [passaggio iniziale di ADR-014](../adr/ADR-014-rendicontazione-servizio-separato.md) resta un intervento distinto. Durante quel passaggio sospendi i rilasci ordinari e le scritture, identifica il database PICUS attivo, conserva e prova i backup di entrambi i database, verifica la destinazione e usa gli script di trasferimento in `scripts/rendicontazione/`. Non ripetere la copia iniziale a ogni rilascio. Dopo il passaggio il servizio possiede le scritture nuove.
+
+Prima di riabilitare la CD verifica questi prerequisiti.
+
+1. Installa amministrativamente la versione aggiornata di `scripts/demo/vps/deploy.py` come `/usr/local/sbin/picus-demo-cd`. Conserva la versione precedente e i permessi. Il contratto SSH resta invariato. Installa `compose`, `compose.vps.yml` e `compose.rendicontazione.yml` in `/opt/picus-demo/` dalla stessa revisione. Il file `compose.collaudo.yml` serve solo alla copia temporanea e viene letto dal candidato.
+2. Prepara l’immagine `picus-demo/rendicontazione:$PICUS_RELEASE`, un broker dedicato con volume persistente e le chiavi stabili `PICUS_CHIAVE_INTERNA`, `RENDICONTAZIONE_CHIAVE` e `PICUS_RENDICONTAZIONE_CHIAVE_PUBBLICA`. Mantieni segreti e credenziali nel file privato `runtime.env`. Verifica spazio e memoria per il collaudo parallelo con PostgreSQL, RabbitMQ e le due JVM.
+3. A passaggio completato usa una sola riga esatta `PICUS_RENDICONTAZIONE_REMOTA=true` in `runtime.env`. Il wrapper aggiunge il profilo e l’overlay separati. La webapp deve già usare il servizio, le scritture devono essere riaperte e la sonda deve rispondere `UP`. Il database del servizio è `rendicontazione` di default. Dopo una promozione valgono i nomi salvati in `PICUS_VPS_DB_NAME` e `PICUS_VPS_RENDICONTAZIONE_DB_NAME`. Per gli interventi manuali leggi entrambi i nomi correnti.
+
+Il launcher verifica modalità, ruoli, sonda e consumatori. Collauda le due copie e le migrazioni in un altro progetto Compose con reti interne, senza porte pubblicate, posta o push. Una sonda interna effettua il login Banco e legge le figure professionali attraverso il gateway. La CD blocca i cambi alla configurazione del broker, da pianificare separatamente.
+
+In manutenzione il launcher ferma entrambi i processi e RabbitMQ, salva `picus.dump` e `rendicontazione.dump` nello stesso backup, quindi promuove due database nuovi. Conserva il container e il volume di RabbitMQ. Prima del riavvio del broker un errore ripristina la coppia precedente. Dal riavvio in poi possono esserci scritture da eventi anche con Caddy ancora in manutenzione. Se il controllo delle code o la riapertura fallisce, mantieni i database promossi, verifica il broker, i due consumatori e `/actuator/rendicontazione` prima di riaprire Caddy. Correggi in avanti o usa il rollback compatibile delle immagini.
 
 ### Copia prima del rilascio
 
@@ -268,11 +282,18 @@ database=$(sed -n 's/^PICUS_VPS_DB_NAME=//p' /opt/picus-demo/runtime.env)
 database=${database:-picus}
 /opt/picus-demo/compose exec -T picus-db pg_dump -U picus -Fc "$database" \
   > "/opt/picus-demo/backups/picus-$(date -u +%Y%m%dT%H%M%SZ).dump"
+if grep -qx 'PICUS_RENDICONTAZIONE_REMOTA=true' /opt/picus-demo/runtime.env; then
+  report=$(sed -n 's/^PICUS_VPS_RENDICONTAZIONE_DB_NAME=//p' /opt/picus-demo/runtime.env)
+  /opt/picus-demo/compose exec -T picus-db pg_dump -U picus -Fc "${report:-rendicontazione}" \
+    > "/opt/picus-demo/backups/rendicontazione-$(date -u +%Y%m%dT%H%M%SZ).dump"
+fi
 ```
 
-Conserva il riferimento dell'immagine e la configurazione del rilascio precedente insieme al dump. Verifica il dump ripristinandolo in un database separato prima di usarlo per recuperare la demo.
+Se serve un punto di ripristino coerente fra i due database, ferma prima entrambi i processi che scrivono e la consegna degli eventi. Due dump a caldo possono rappresentare momenti diversi. Conserva i riferimenti delle immagini e la configurazione del rilascio precedente insieme ai dump. Prova il ripristino su copie separate prima di usarli per recuperare la demo.
 
 ### Tornare alla webapp precedente dopo la riapertura
+
+Con Rendicontazione separata usa **anche** `--con-rendicontazione` sia con `--check` sia per eseguire il rollback. Collauda e conserva entrambe le immagini precedenti. Il comando verifica gli storici Flyway dei due database e cambia insieme `PICUS_WEBAPP_RELEASE` e `PICUS_RENDICONTAZIONE_RELEASE` con una sola scrittura di `runtime.env`. Rimangono attivi gli stessi database e lo stesso broker. Il rilascio successivo rimuove entrambi i riferimenti. Per tornare alla modalità locale serve invece sincronizzare i dati verso PICUS con scritture ferme e destinazioni verificate.
 
 Dal momento della riapertura gli utenti possono avere già ricevuto conferma di nuove richieste. Il database attivo e le sue credenziali rimangono la fonte dei dati anche quando si torna alla webapp precedente. Riattivare un vecchio database o una copia di `runtime.env` può rendere invisibili quelle richieste.
 

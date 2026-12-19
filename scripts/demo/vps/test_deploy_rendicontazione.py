@@ -116,6 +116,28 @@ class RendicontazioneTest(unittest.TestCase):
         self.assertLess(start, calls.index(call.check_events(8080)))
         self.assertLess(calls.index(call.check_events(8080)), calls.index(call.caddy("reload", deploy.CADDY)))
 
+    def test_senza_entrambi_i_consumatori_rabbitmq_non_riapre(self):
+        r = self.release
+        r.state = Mock(return_value="healthy")
+        r.run = Mock(return_value="name\tconsumers\npicus.rendicontazione\t1\nrendicontazione.utenze\t0")
+        with patch.object(deploy.time, "sleep"), patch.object(deploy, "report_up", return_value=True):
+            with self.assertRaisesRegex(RuntimeError, "Consumatori RabbitMQ"):
+                r.check_events(8080)
+            r.run.return_value = "picus.rendicontazione\t1\nrendicontazione.utenze\t1"
+            r.check_events(8080)
+
+    def test_rollback_con_due_immagini_rifiuta_checksum_diversi_nel_servizio(self):
+        rollback_spec = importlib.util.spec_from_file_location("rollback", Path(__file__).with_name("rollback-webapp.py"))
+        rollback = importlib.util.module_from_spec(rollback_spec)
+        rollback_spec.loader.exec_module(rollback)
+        path = "rendicontazione/src/main/resources/db/migration/V1__schema.sql"
+        with patch.object(rollback, "command", side_effect=[path, "1|V1__schema.sql|0|SQL|t"]) as cmd, \
+                patch.object(rollback.subprocess, "check_output", return_value=b"select 1;"):
+            with self.assertRaisesRegex(RuntimeError, "Flyway"):
+                rollback.verify_migrations(("git",), "a" * 40, "db", "rend_cd", report=True)
+            self.assertIn("rendicontazione/src/main/resources/db/migration", cmd.call_args_list[0].args)
+            self.assertIn("rend_cd", cmd.call_args_list[-1].args)
+
     def test_errore_prima_degli_ack_ripristina_la_coppia(self):
         with self.assertRaisesRegex(RuntimeError, "prima"):
             self.attiva(errore_prima=True)
