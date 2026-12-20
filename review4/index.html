@@ -7,8 +7,10 @@
     <meta name="description" content="Review finale del gruppo Pinguini alla Fragola per il progetto PICUS, 17 dicembre 2026.">
     <meta name="theme-color" content="#17365d">
     <link rel="icon" type="image/svg+xml" href="../logo.svg">
-    <link rel="stylesheet" href="style.css?v=20261220-2">
-    <script defer src="navigation.js?v=20261220-2"></script>
+    <link rel="stylesheet" href="style.css?v=20261220-3">
+    <link rel="stylesheet" href="../review-controls.css?v=20261220-1">
+    <script defer src="navigation.js?v=20261220-3"></script>
+    <script defer src="../review-controls.js?v=20261220-1"></script>
 </head>
 <body>
     <main class="presentation" aria-label="Review finale PICUS">
@@ -250,7 +252,7 @@
 
     <div class="progress" aria-hidden="true" hidden></div>
 
-    <nav class="controls" aria-label="Comandi della presentazione" hidden>
+    <div class="ui ui-bar" role="toolbar" aria-label="Comandi della presentazione" hidden>
         <a href="../index.html" title="Torna alla pagina iniziale" aria-label="Torna alla pagina iniziale">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v11h14V10M9 21v-7h6v7"/></svg>
         </a>
@@ -258,7 +260,7 @@
         <button type="button" id="prev" title="Slide precedente (←)" aria-label="Slide precedente">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
         </button>
-        <output id="count" class="count" aria-live="polite">1 / 7</output>
+        <span class="count" id="count" aria-live="polite">1 / 7</span>
         <button type="button" id="next" title="Slide successiva (→)" aria-label="Slide successiva">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
         </button>
@@ -266,6 +268,6 @@
         <button type="button" id="full" title="Schermo intero (F)" aria-label="Schermo intero">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
         </button>
-    </nav>
+    </div>
 </body>
 </html>

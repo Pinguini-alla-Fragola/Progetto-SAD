@@ -7,6 +7,8 @@
     <meta name="description" content="Presentazione della review della seconda iterazione del gruppo Pinguini alla Fragola per il progetto PICUS.">
     <meta name="theme-color" content="#163441">
     <link rel="icon" type="image/svg+xml" href="../logo.svg">
+    <link rel="stylesheet" href="../review-controls.css?v=20261220-1">
+    <script defer src="../review-controls.js?v=20261220-1"></script>
 
     <style>
         :root {
@@ -347,52 +349,10 @@
         @keyframes pulse    { 0% { box-shadow: 0 0 0 0 rgba(229, 75, 84, .6); } 100% { box-shadow: 0 0 0 30px rgba(229, 75, 84, 0); } }
         @keyframes float    { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
 
-        /* ---------- Barra di avanzamento ---------- */
-        .progress {
-            position: fixed; left: 0; bottom: 0; height: 5px; width: 100%; z-index: 20;
-            background: var(--red); transform-origin: left center;
-            transform: scaleX(var(--p, 0)); transition: transform var(--dur) var(--ease);
-        }
-
-        /* ---------- Comandi ---------- */
-        .ui {
-            position: fixed; z-index: 30;
-            display: flex; align-items: center; gap: 4px; padding: 6px;
-            background: rgba(22, 52, 65, .92); color: var(--cream);
-            border-radius: 999px; box-shadow: 0 8px 28px rgba(0, 0, 0, .28);
-            -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-            font: 600 14px/1 Arial, Helvetica, sans-serif;
-            transition: opacity .35s ease, transform .35s ease;
-        }
-        .ui-bar  { left: 50%; bottom: 22px; transform: translateX(-50%); }
-        body.idle .ui:not(:focus-within) { opacity: 0; pointer-events: none; }
-        body.idle .ui-bar:not(:focus-within) { transform: translateX(-50%) translateY(10px); }
-
-        .ui button {
-            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-            min-width: 42px; height: 42px; padding: 0 12px;
-            border: 0; border-radius: 999px; background: transparent;
-            color: inherit; font: inherit; cursor: pointer;
-            transition: background-color .2s ease;
-            touch-action: manipulation;
-        }
-        .ui button:hover { background: rgba(255, 255, 255, .14); }
-        .ui button:focus-visible { outline: 2px solid var(--pink); outline-offset: 1px; }
-        .ui button:disabled { opacity: .35; cursor: default; background: transparent; }
-        .ui svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-        .ui .count { min-width: 56px; text-align: center; font-variant-numeric: tabular-nums; color: var(--mint); }
-        .ui .sep { width: 1px; height: 22px; background: rgba(255, 255, 255, .22); margin: 0 4px; }
-
         /* punjabi (gurmukhi): Arial non ha i glifi, si passa a un font di sistema che li ha */
-        html[lang="pa"] body, html[lang="pa"] .ui {
+        html[lang="pa"] body {
             font-family: Arial, "Noto Sans Gurmukhi", "Nirmala UI", "Raavi", "Gurmukhi MN", "Gurmukhi Sangam MN", sans-serif;
         }
-
-        /* scelta della lingua */
-        .ui .lang { display: inline-flex; align-items: center; gap: 2px; }
-        .ui .lang button { min-width: 38px; padding: 0 9px; font-size: 13px; letter-spacing: .06em; color: var(--mint); }
-        .ui .lang button[lang="pa"] { font-size: 16px; letter-spacing: 0; }
-        .ui .lang button[aria-pressed="true"] { background: rgba(255, 255, 255, .2); color: #fff; cursor: default; }
 
         /* ==========================================================
            Telefono e tablet in verticale (fino a 820 px): niente palco
@@ -484,16 +444,13 @@
             .mascot.m-right { margin-left: auto; }
             .mascot.m-center { margin: 28px auto 0; }
 
-            /* barra dei comandi: sul telefono resta sempre visibile */
             .box.deco { display: none; }
             .shot { position: static; width: 100%; max-width: 440px; margin-inline: auto; }
             .appr { position: relative; left: auto; top: auto; width: 100%; max-width: 300px; margin-inline: auto; }
-            .ui-bar { bottom: calc(14px + env(safe-area-inset-bottom)); }
-            .ui button { min-width: 48px; height: 48px; }
-            .ui .lang button { min-width: 36px; padding: 0 4px; }
-            .ui .count { min-width: 46px; }
-            body.idle .ui:not(:focus-within) { opacity: 1; pointer-events: auto; }
-            body.idle .ui-bar:not(:focus-within) { transform: translateX(-50%); }
+        }
+
+        @media (max-width: 600px) {
+            .slide { padding-bottom: calc(190px + env(safe-area-inset-bottom)); }
         }
 
         @media (max-width: 820px) and (min-width: 440px) { :root { --sc: .62; } }
@@ -518,7 +475,7 @@
             .slide[data-state="active"] [data-a="arrow"]::after,
             .slide[data-state="active"] .tbl .tr > div,
             .slide[data-state="active"] .mascot img { animation: none !important; }
-            body, .progress { transition: none; }
+            body { transition: none; }
         }
     </style>
 </head>
@@ -801,23 +758,29 @@
     <div class="progress" aria-hidden="true"></div>
 
     <div class="ui ui-bar" role="toolbar" aria-label="Comandi della presentazione">
+        <a href="../index.html" title="Torna alla pagina iniziale" aria-label="Torna alla pagina iniziale">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v11h14V10M9 21v-7h6v7"/></svg>
+        </a>
+        <span class="sep" aria-hidden="true"></span>
         <button type="button" id="prev" title="Slide precedente (←)" aria-label="Slide precedente">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
         </button>
-        <span class="count" id="count" aria-live="off">1 / 11</span>
+        <span class="count" id="count" aria-live="polite">1 / 11</span>
         <button type="button" id="next" title="Slide successiva (→)" aria-label="Slide successiva">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
         </button>
-        <span class="sep" aria-hidden="true"></span>
+        <span class="sep" id="full-sep" aria-hidden="true"></span>
+        <button type="button" id="full" title="Schermo intero (F)" aria-label="Schermo intero">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        </button>
+    </div>
+
+    <div class="ui ui-languages">
         <div class="lang" role="group" aria-label="Lingua">
             <button type="button" data-lang="it" lang="it" title="Italiano (L)" aria-pressed="true">IT</button>
             <button type="button" data-lang="en" lang="en" title="English (L)" aria-pressed="false">EN</button>
             <button type="button" data-lang="pa" lang="pa" title="ਪੰਜਾਬੀ (L)" aria-pressed="false">ਪੰ</button>
         </div>
-        <span class="sep" id="full-sep" aria-hidden="true"></span>
-        <button type="button" id="full" title="Schermo intero (F)" aria-label="Schermo intero">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
-        </button>
     </div>
 
     <script src="en.js"></script>
@@ -1112,7 +1075,7 @@
             fullBtn.addEventListener('click', toggleFullscreen);
 
             // Lo schermo intero non esiste su tutti i telefoni (per esempio iPhone): in quel caso il pulsante sparisce.
-            if (!document.documentElement.requestFullscreen) {
+            if (!document.fullscreenEnabled) {
                 fullBtn.hidden = true;
                 fullSep.hidden = true;
             }
@@ -1154,15 +1117,6 @@
                 if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) { dx < 0 ? next() : prev(); }
             }, { passive: true });
 
-            /* ---- comandi che si nascondono quando non servono ---- */
-            let idleTimer;
-            function wake() {
-                document.body.classList.remove('idle');
-                clearTimeout(idleTimer);
-                idleTimer = setTimeout(() => document.body.classList.add('idle'), 2600);
-            }
-            ['mousemove', 'mousedown', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, wake, { passive: true }));
-
             window.addEventListener('resize', fit);
             window.addEventListener('hashchange', () => {
                 const n = parseInt(location.hash.slice(1), 10);
@@ -1174,7 +1128,6 @@
             if (document.fonts && document.fonts.ready) document.fonts.ready.then(assignLines);
             const start = parseInt(location.hash.slice(1), 10);
             go(Number.isNaN(start) ? 0 : start - 1);
-            wake();
             setTimeout(() => stage.classList.remove('no-anim'), 80);
         })();
     </script>

@@ -1,0 +1,106 @@
+/* Comandi condivisi da tutte le presentazioni PICUS. */
+.progress {
+    position: fixed;
+    left: 0;
+    bottom: 0;
+    height: 5px;
+    width: 100%;
+    z-index: 20;
+    background: #e54b54;
+    transform-origin: left center;
+    transform: scaleX(var(--p, 0));
+    transition: transform .85s cubic-bezier(.65, 0, .35, 1);
+}
+
+.ui[hidden], .ui [hidden] { display: none; }
+
+.ui {
+    position: fixed;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px;
+    background: rgba(22, 52, 65, .92);
+    color: #fff8ec;
+    border-radius: 999px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .28);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    font: 600 14px/1 Arial, Helvetica, sans-serif;
+    transition: opacity .35s ease, transform .35s ease;
+}
+
+.ui-bar {
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%);
+}
+
+.ui-languages {
+    left: calc(50% + 154px);
+    bottom: 22px;
+}
+
+body.idle .ui:not(:focus-within) { opacity: 0; pointer-events: none; }
+body.idle .ui-bar:not(:focus-within) { transform: translateX(-50%) translateY(10px); }
+body.idle .ui-languages:not(:focus-within) { transform: translateY(10px); }
+
+.ui button, .ui a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 42px;
+    height: 42px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color .2s ease;
+    touch-action: manipulation;
+}
+
+.ui button:hover, .ui a:hover { background: rgba(255, 255, 255, .14); }
+.ui button:focus-visible, .ui a:focus-visible { outline: 2px solid #ff858b; outline-offset: 1px; }
+.ui button:disabled { opacity: .35; cursor: default; background: transparent; }
+.ui svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ui .count { min-width: 56px; text-align: center; font-variant-numeric: tabular-nums; color: #c5d7d4; }
+.ui .sep { width: 1px; height: 22px; background: rgba(255, 255, 255, .22); margin: 0 4px; }
+
+/* Caratteri per il selettore della lingua punjabi (gurmukhi). */
+html[lang="pa"] .ui {
+    font-family: Arial, "Noto Sans Gurmukhi", "Nirmala UI", "Raavi", "Gurmukhi MN", "Gurmukhi Sangam MN", sans-serif;
+}
+
+.ui-languages .lang { display: inline-flex; align-items: center; gap: 2px; }
+.ui-languages button { min-width: 38px; padding: 0 9px; font-size: 13px; letter-spacing: .06em; color: #c5d7d4; }
+.ui-languages button[lang="pa"] { font-size: 16px; letter-spacing: 0; }
+.ui-languages button[aria-pressed="true"] { background: rgba(255, 255, 255, .2); color: #fff; cursor: default; }
+
+@media (max-width: 820px) {
+    .ui { bottom: calc(14px + env(safe-area-inset-bottom)); }
+    .ui button, .ui a { min-width: 48px; height: 48px; }
+    .ui-languages button { min-width: 36px; padding: 0 4px; }
+    .ui .count { min-width: 46px; }
+    body.idle .ui:not(:focus-within) { opacity: 1; pointer-events: auto; }
+    body.idle .ui-bar:not(:focus-within) { transform: translateX(-50%); }
+    body.idle .ui-languages:not(:focus-within) { transform: none; }
+}
+
+@media (max-width: 600px) {
+    .ui-languages {
+        left: 50%;
+        bottom: calc(84px + env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+    }
+    body.idle .ui-languages:not(:focus-within) { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .progress, .ui { transition: none; }
+}

@@ -1,5 +1,5 @@
 const slides = Array.from(document.querySelectorAll('.slide'));
-const controls = document.querySelector('.controls');
+const controls = document.querySelector('.ui-bar');
 const progress = document.querySelector('.progress');
 const previous = document.getElementById('prev');
 const next = document.getElementById('next');
