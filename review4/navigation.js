@@ -1,5 +1,6 @@
 const slides = Array.from(document.querySelectorAll('.slide'));
 const controls = document.querySelector('.controls');
+const progress = document.querySelector('.progress');
 const previous = document.getElementById('prev');
 const next = document.getElementById('next');
 const counter = document.getElementById('count');
@@ -14,7 +15,7 @@ function showSlide(index) {
     previous.disabled = current === 0;
     next.disabled = current === slides.length - 1;
     counter.textContent = `${current + 1} / ${slides.length}`;
-    controls.style.setProperty('--progress', `${100 * (current + 1) / slides.length}%`);
+    progress.style.setProperty('--p', (current + 1) / slides.length);
     history.replaceState(null, '', `#${current + 1}`);
     window.scrollTo(0, 0);
 }
@@ -36,6 +37,7 @@ previous.addEventListener('click', () => showSlide(current - 1));
 next.addEventListener('click', () => showSlide(current + 1));
 fullscreen.addEventListener('click', toggleFullscreen);
 fullscreen.hidden = !document.fullscreenEnabled;
+document.getElementById('full-sep').hidden = fullscreen.hidden;
 window.addEventListener('hashchange', showFromHash);
 
 document.addEventListener('keydown', event => {
@@ -72,4 +74,6 @@ document.addEventListener('keydown', event => {
 });
 
 showFromHash();
+document.body.classList.add('presenting');
 controls.hidden = false;
+progress.hidden = false;
