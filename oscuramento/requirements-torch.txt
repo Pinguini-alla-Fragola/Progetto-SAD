@@ -1,0 +1,5 @@
+# torch per CPU, dall'indice https://download.pytorch.org/whl/cpu: gli hash sono quelli che pubblica l'indice per
+# Python 3.11 su Linux, x86_64 e aarch64. Le sue dipendenze stanno in requirements.txt.
+torch==2.13.0+cpu \
+    --hash=sha256:6746dbcbeb526eb61330b76b41ff1b4eb848951103a892eeb080dfa2b264667b \
+    --hash=sha256:84453b69508ec79902f899c5ed9495acb9e2bbe9fda5f1d5d6f19e3c3842e1a7

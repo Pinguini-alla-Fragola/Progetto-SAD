@@ -266,8 +266,10 @@ leggibili. Il container:
   `MODEL_REVISION`, così un tag spostato a monte non cambia il modello;
 - parte dall'immagine `python:3.11-slim` fissata per digest in
   `oscuramento/Dockerfile` e seguita da Dependabot come le altre immagini; la
-  build aggiorna i pacchetti di Debian e gli strumenti Python della base. Il
-  processo gira come utente non privilegiato `app` (uid 10001);
+  build aggiorna i pacchetti di Debian e installa i pacchetti Python alle
+  versioni e con gli hash fissati in `oscuramento/requirements.txt` e
+  `requirements-torch.txt`, che si rigenerano come spiega
+  `requirements.in`. Il processo gira come utente non privilegiato `app` (uid 10001);
 - non pubblica porte e sta solo sulla rete interna `oscuramento`, senza
   accesso a internet: la descrizione non lascia l'installazione;
 - risponde senza dizionario di ripristino (`PII_MAPPING=0`), e PICUS non lo
