@@ -686,7 +686,12 @@ PICUS annota lo strumento e l’esito, senza salvare argomenti o risultati
 nel registro. La voce resta anche se manca il permesso (Negata) o se lo
 strumento non esiste o non è del ruolo: in quel caso non riporta il nome
 ricevuto. Le chiamate fermate dal limite di frequenza o perché il Banco ha
-spento gli assistenti del ruolo non si annotano. Traccia anche i collegamenti, le conferme, gli annullamenti
+spento gli assistenti del ruolo non si annotano.
+
+Fuori dal registro, PICUS elimina ogni giorno le azioni preparate dagli
+assistenti da più di 30 giorni, i collegamenti revocati o scaduti da più di
+30 giorni e i tentativi di collegamento che il Banco ha deciso da più di 30
+giorni. I collegamenti aperti e i tentativi ancora da decidere restano. Traccia anche i collegamenti, le conferme, gli annullamenti
 e gli scollegamenti disposti dal Banco.
 
 Il registro non contiene mai dati degli assistiti, descrizioni, testi,

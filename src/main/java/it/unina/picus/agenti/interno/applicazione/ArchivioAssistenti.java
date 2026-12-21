@@ -117,6 +117,20 @@ public interface ArchivioAssistenti {
      */
     int decidiTentativi(String host, Instant istante);
 
+    /**
+     * Elimina un lotto di collegamenti revocati o scaduti prima del limite, con le azioni che hanno preparato.
+     *
+     * @return numero di collegamenti eliminati
+     */
+    int eliminaCollegamentiChiusiPrimaDi(Instant limite, int lotto);
+
+    /**
+     * Elimina un lotto di tentativi decisi dal Banco prima del limite. Quelli in sospeso restano.
+     *
+     * @return numero di tentativi eliminati
+     */
+    int eliminaTentativiDecisiPrimaDi(Instant limite, int lotto);
+
     /** {@return dove si confermano le azioni} */
     ImpostazioneConferma conferma();
 

@@ -270,6 +270,25 @@ class ArchivioAssistentiJdbc implements ArchivioAssistenti {
     }
 
     @Override
+    public int eliminaCollegamentiChiusiPrimaDi(Instant limite, int lotto) {
+        return jdbc.sql("""
+                delete from agenti_collegamenti where id in (
+                    select id from agenti_collegamenti
+                    where coalesce(revocato_il, refresh_scade_il) < :limite limit :lotto)
+                """)
+                .param("limite", tempo(limite)).param("lotto", lotto).update();
+    }
+
+    @Override
+    public int eliminaTentativiDecisiPrimaDi(Instant limite, int lotto) {
+        return jdbc.sql("""
+                delete from agenti_tentativi where id in (
+                    select id from agenti_tentativi where deciso_il < :limite limit :lotto)
+                """)
+                .param("limite", tempo(limite)).param("lotto", lotto).update();
+    }
+
+    @Override
     public ImpostazioneConferma conferma() {
         return jdbc.sql("select conferma, versione_record, aggiornata_il from agenti_impostazioni where id = 1")
                 .query((rs, n) -> new ImpostazioneConferma(ModalitaConferma.valueOf(rs.getString("conferma")),
