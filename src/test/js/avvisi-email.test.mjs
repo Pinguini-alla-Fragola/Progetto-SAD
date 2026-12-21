@@ -296,3 +296,34 @@ test('se la ripetizione non riesce, vale la lettura già partita e gli avvisi in
     assert.equal(riepilogo.textContent, '1 email di avviso non è partita.');
     assert.equal(ripeti.hidden, false);
 });
+
+test('le riletture del timer sono automatiche, quella chiesta all’apertura no', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const intestazioni = [];
+    prepara(t, (url, opzioni) => {
+        intestazioni.push(new Headers(opzioni.headers).get('X-Lettura-Automatica'));
+        return Response.json([avviso('a', 'IN_CODA', 1)]);
+    });
+    await avvisiEmail('c', { aperto: () => true }).carica();
+
+    for (let giro = 0; giro < 5; giro++) await avanza(t, LETTURA_RAPIDA_MS);
+    await avanza(t, LETTURA_LENTA_MS);
+
+    assert.deepEqual(intestazioni, [null, '1', '1', '1', '1', '1', '1']);
+});
+
+for (const stato of [401, 403, 404]) {
+    test(`dopo un ${stato} gli avvisi non si rileggono più e gli ultimi esiti restano`, async t => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const risposte = [Response.json([avviso('a', 'IN_CODA', 1)])];
+        const { chiamate } = prepara(t, () => risposte.shift() ?? new Response(null, { status: stato }));
+        const controllo = avvisiEmail('c', { aperto: () => true });
+        await controllo.carica();
+
+        await avanza(t, LETTURA_RAPIDA_MS);
+        await avanza(t, LETTURA_LENTA_MS);
+
+        assert.equal(chiamate.length, 2, 'nessuna lettura dopo il rifiuto');
+        assert.equal(controllo.avvisoDi('a').stato, 'IN_CODA');
+    });
+}
