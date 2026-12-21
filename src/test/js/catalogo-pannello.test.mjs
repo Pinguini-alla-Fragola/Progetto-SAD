@@ -97,6 +97,19 @@ test('«Modifica» apre il pannello laterale della misura, con titolo, campi e i
     assert.equal(pagina.lista.querySelector('[data-azione="modifica"]').getAttribute('aria-haspopup'), 'dialog');
 });
 
+test('le righe chiuse non hanno il pannello: nasce con «Modifica» e sparisce alla chiusura', async t => {
+    const pagina = paginaCatalogo(t);
+    pagina.servi([M01, M02]);
+    const pannelli = () => pagina.lista.querySelectorAll('dialog').length;
+    await pagina.avvia();
+    assert.equal(pannelli(), 0);
+
+    await pagina.lista.querySelector('[data-azione="modifica"]').dispatch('click');
+    assert.equal(pannelli(), 1);
+    await pagina.lista.querySelector('[data-azione="annulla"]').dispatch('click');
+    assert.equal(pannelli(), 0);
+});
+
 for (const [come, chiudi] of [
     ['Esc', pannello => pannello.dispatch('cancel', { preventDefault() {} })],
     ['la X', pannello => pannello.querySelector('[data-azione="chiudi"]').dispatch('click')],

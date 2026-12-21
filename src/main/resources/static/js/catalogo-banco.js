@@ -106,11 +106,10 @@ function pulsanteAzione(testo, classe, tipo, azione) {
  * resta visibile dietro. Il pannello è un dialog modale, quindi Esc e il focus intrappolato li gestisce il browser;
  * un clic sul velo lo chiude come «Annulla».
  */
-function editorMisura(misura, bozza, aperto) {
+function editorMisura(misura, bozza) {
     const pannello = el('dialog', null, 'pannello-laterale');
     const idTitolo = `pannello-misura-${misura.id}`;
     pannello.setAttribute('aria-labelledby', idTitolo);
-    pannello.dataset.aperto = String(Boolean(aperto));
     const testa = el('header', null, 'pannello-laterale-testa');
     const titoli = el('div');
     const titolo = el('h2', 'Modifica la misura');
@@ -380,6 +379,15 @@ class CatalogoBanco {
         return btnDisattiva;
     }
 
+    /** Il pannello esiste solo per la misura in modifica: la bozza e l'errore dell'ultimo salvataggio lo riempiono. */
+    pannelloModifica(misura) {
+        const parti = editorMisura(misura, this.bozzaDi(misura));
+        this.collegaEditor(misura, parti);
+        const errore = this.erroriEditor.get(misura.id);
+        if (errore) mostraErroreEditor(parti.editor, parti.esitoEditor, errore);
+        return parti.pannello;
+    }
+
     riga(misura) {
         const nodo = el('article', null, 'record');
         nodo.dataset.misuraId = String(misura.id);
@@ -387,10 +395,6 @@ class CatalogoBanco {
         const { codice, identita, modalita, badge } = intestazioneMisura(misura);
         const btnModifica = pulsanteAzione('Modifica', 'btn btn-secondary btn-sm', 'button', 'modifica');
         btnModifica.setAttribute('aria-haspopup', 'dialog');
-        const parti = editorMisura(misura, this.bozzaDi(misura), aperta);
-        this.collegaEditor(misura, parti);
-        const errore = this.erroriEditor.get(misura.id);
-        if (errore) mostraErroreEditor(parti.editor, parti.esitoEditor, errore);
         btnModifica.addEventListener('click', () => {
             this.modificaApertaId = misura.id;
             this.mostra({ misuraId: misura.id, campo: 'codice' });
@@ -402,7 +406,8 @@ class CatalogoBanco {
         const heading = el('div', null, 'record-heading');
         heading.classList.add('misura-riga');
         heading.append(codice, identita, modalita, badge, azioni);
-        nodo.append(heading, parti.pannello);
+        nodo.append(heading);
+        if (aperta) nodo.append(this.pannelloModifica(misura));
         const statoEtichetta = misura.attiva ? 'Attiva' : 'Disattivata';
         return listRow(nodo, {
             text: [misura.dati.codice, misura.dati.nome, misura.dati.descrizione, statoEtichetta, String(misura.id)].join(' '),
@@ -431,7 +436,7 @@ class CatalogoBanco {
     /** Dopo ogni disegno dell'elenco riapre il pannello della misura in modifica, se c'è ed è nell'elenco. */
     apriPannello() {
         if (this.modificaApertaId == null) return;
-        const pannello = this.lista.querySelector('dialog.pannello-laterale[data-aperto="true"]');
+        const pannello = this.lista.querySelector('dialog.pannello-laterale');
         if (pannello && !pannello.open) pannello.showModal?.();
     }
 
