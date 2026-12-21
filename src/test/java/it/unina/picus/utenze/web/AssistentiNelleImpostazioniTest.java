@@ -64,12 +64,12 @@ class AssistentiNelleImpostazioniTest {
     @Test
     @DisplayName("Le impostazioni del Banco includono il suo assistente e la scheda dei collegati nei Logs")
     void inclusaNelBanco() {
-        assertThat(risorsa("templates/fragments/anteprime.html")).contains("fragments/assistenti-account :: banco",
+        assertThat(risorsa("templates/fragments/impostazioni-e-profilo.html")).contains("fragments/assistenti-account :: banco",
             "data-vista=\"assistenti-collegati\"");
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"templates/fragments/anteprime.html", "templates/operatore/dashboard.html"})
+    @ValueSource(strings = {"templates/fragments/impostazioni-e-profilo.html", "templates/operatore/dashboard.html"})
     @DisplayName("Il profilo delle OPT e quello degli operatori hanno la scheda «Assistenti AI»")
     void schedaNelProfilo(String template) {
         assertThat(risorsa(template)).contains("id=\"profilo-tab-assistenti\"", "data-vista=\"assistenti\"",
