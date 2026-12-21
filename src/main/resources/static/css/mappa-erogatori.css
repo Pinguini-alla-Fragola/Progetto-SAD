@@ -73,9 +73,6 @@
     opacity: 0.65;
 }
 
-.comune-forma.comune-selezionato {
-    fill-opacity: 0.76;
-}
 
 .comune-forma.comune-interattivo {
     cursor: pointer;
@@ -119,11 +116,7 @@
     stroke-width: 2.8;
 }
 
-.comune-forma.comune-selezionato {
-    stroke: var(--color-deep);
-    stroke-width: 3;
-    stroke-dasharray: none;
-}
+.comune-forma.comune-selezionato { fill-opacity: 0.76; stroke: var(--color-deep); stroke-width: 3; stroke-dasharray: none; }
 
 .comune-forma:focus {
     outline: none;

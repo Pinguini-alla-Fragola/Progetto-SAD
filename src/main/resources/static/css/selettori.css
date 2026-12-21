@@ -74,6 +74,8 @@
 .page-size .sel-campo { width: 5rem; }
 
 /* Il pannello aperto, sopra la pagina. */
+.sel-pannello[hidden] { display: none; }
+/* Il pannello non supera l'altezza della finestra (pannello-scelta.js ne fissa il massimo): il contenuto scorre dentro. */
 .sel-pannello {
     position: fixed;
     z-index: 60;
@@ -88,12 +90,9 @@
     background: var(--color-raised);
     color: var(--color-deep);
     font: 400 1rem/1.4 var(--font-ui);
-    box-shadow: 0 12px 32px -8px color-mix(in srgb, var(--color-shadow) 30%, transparent),
-        0 2px 6px color-mix(in srgb, var(--color-shadow) 10%, transparent);
+    box-shadow: 0 12px 32px -8px color-mix(in srgb, var(--color-shadow) 30%, transparent), 0 2px 6px color-mix(in srgb, var(--color-shadow) 10%, transparent);
+    grid-template-rows: minmax(0, 1fr);
 }
-.sel-pannello[hidden] { display: none; }
-/* Il pannello non supera l'altezza della finestra (pannello-scelta.js ne fissa il massimo): il contenuto scorre dentro. */
-.sel-pannello { grid-template-rows: minmax(0, 1fr); }
 .sel-testa { display: none; }
 .sel-elenco { overflow-y: auto; max-height: min(20rem, 60vh); margin: 0; padding: .375rem; list-style: none; overscroll-behavior: contain; }
 .sel-gruppo {
