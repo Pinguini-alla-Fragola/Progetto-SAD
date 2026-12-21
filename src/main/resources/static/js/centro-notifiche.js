@@ -5,7 +5,7 @@ import { caricaComuni } from './catalogo-condiviso.js';
 import { inSerie, numeroMostrato } from './contatori.js';
 import { el, elSvg } from './dom.js';
 import { EVENTO_AZIONI_ASSISTENTI } from './eventi-area.js';
-import { formattaDataOra, formattaOra } from './formato-data.js';
+import { delGiorno, formattaDataOra, formattaOra } from './formato-data.js';
 import { LetturaRecente } from './lettura-recente.js';
 import { collegaPannelloTestata } from './pannello-testata.js';
 import { registraErrore } from './registro-errori.js';
@@ -198,7 +198,7 @@ export function rigaNotifica(notifica, contesto) {
     pulsante.type = 'button';
     pulsante.title = 'Segna come letta';
     pulsante.append(icona('check'),
-        el('span', `Segna come letta: ${titoloNotifica(notifica)} del ${quando.textContent}`, 'sr-only'));
+        el('span', `Segna come letta: ${titoloNotifica(notifica)} ${delGiorno(quando.textContent)}`, 'sr-only'));
     pulsante.addEventListener('click', () => segna(notifica, voce, collegamento, pulsante));
     voce.append(pulsante);
     return voce;

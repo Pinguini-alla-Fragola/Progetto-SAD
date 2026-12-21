@@ -4,7 +4,7 @@ import { mostraContatoreVoce } from './contatori.js';
 import { el } from './dom.js';
 import { mostraAttesa } from './esiti-form.js';
 import { ElencoPaginato } from './elenco-paginato.js';
-import { formattaDataOra } from './formato-data.js';
+import { delGiorno, formattaDataOra, ilGiorno } from './formato-data.js';
 import {
     appuntamentoPannello, datiPannello, esitoPannello, fattiPannello, icona, rigaCompatta, sezionePannello, tappePannello
 } from './pannello-contenuti.js';
@@ -53,10 +53,10 @@ function quando(istante, adesso) {
 function fase(avviso, adesso) {
     if (avviso.appuntamentoIl) {
         const testo = el('span', null, 'riga-perso');
-        testo.append(icona('clock'), el('span', 'Appuntamento del ' + giorno(avviso.appuntamentoIl, adesso) + ' perso'));
+        testo.append(icona('clock'), el('span', 'Appuntamento ' + delGiorno(giorno(avviso.appuntamentoIl, adesso)) + ' perso'));
         return { fase: testo, rilievo: true };
     }
-    return { fase: avviso.inviataIl ? 'Inviata il ' + giorno(avviso.inviataIl, adesso) : null, rilievo: false };
+    return { fase: avviso.inviataIl ? 'Inviata ' + ilGiorno(giorno(avviso.inviataIl, adesso)) : null, rilievo: false };
 }
 
 /**
@@ -94,7 +94,7 @@ function segnaRigaLetta(voce) {
 function titoloEsito({ autore, annullataIl }) {
     const chi = AUTORI[autore];
     const data = annullataIl ? new Date(annullataIl) : null;
-    const quandoEra = data ? ' il ' + GIORNO.format(data) + ' alle ' + ORA.format(data) : '';
+    const quandoEra = data ? ' ' + ilGiorno(GIORNO.format(data)) + ' alle ' + ORA.format(data) : '';
     return 'Annullata' + (chi ? ' ' + chi : '') + quandoEra;
 }
 

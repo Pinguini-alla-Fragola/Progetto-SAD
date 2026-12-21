@@ -1,6 +1,6 @@
 import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
-import { formattaDataOra } from './formato-data.js';
+import { formattaDataOra, ilGiorno } from './formato-data.js';
 import { el } from './dom.js';
 import { ElencoPaginato } from './elenco-paginato.js';
 import { FILTRO_DESTINATARI } from './comunicazioni.js';
@@ -78,7 +78,7 @@ async function mostraRichieste({ automatica = false, primaDelRidisegno = null } 
         identita.append(link, el('span', [optRichiedente, comune].filter(Boolean).join(', ')));
         const tempo = el('time', attesa(richiesta.inviataIl));
         tempo.dateTime = richiesta.inviataIl;
-        tempo.title = 'Inviata il ' + formattaDataOra(richiesta.inviataIl);
+        tempo.title = 'Inviata ' + ilGiorno(formattaDataOra(richiesta.inviataIl));
         voce.append(identita, el('span', richiesta.etichettaStato, 'badge-stato badge-' + richiesta.stato.toLowerCase()), tempo);
         return voce;
     }));

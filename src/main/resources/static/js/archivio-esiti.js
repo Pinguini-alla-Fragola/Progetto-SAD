@@ -5,6 +5,7 @@ import { el } from './dom.js';
 import { mostraAttesa } from './esiti-form.js';
 import { ElencoPaginato } from './elenco-paginato.js';
 import { ascolta, EVENTI } from './eventi-area.js';
+import { ilGiorno } from './formato-data.js';
 import {
     appuntamentoPannello, datiPannello, esitoPannello, fattiPannello, icona, rigaCompatta, sezionePannello
 } from './pannello-contenuti.js';
@@ -79,7 +80,7 @@ function titoloEsito({ stato, etichettaStato, esitoIl }) {
     const nome = etichettaStato ?? etichetta(stato);
     if (!esitoIl) return nome;
     const data = new Date(esitoIl);
-    return nome + ' il ' + GIORNO.format(data) + ' alle ' + ORA.format(data);
+    return nome + ' ' + ilGiorno(GIORNO.format(data)) + ' alle ' + ORA.format(data);
 }
 
 function destinatario({ tipoDestinatario, personeNucleo }) {

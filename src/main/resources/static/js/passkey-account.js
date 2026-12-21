@@ -8,6 +8,7 @@ import { collegaOcchio } from './campo-password.js';
 import { el, elSvg } from './dom.js';
 import { mostraAttesa, mostraErroreSuControllo, mostraEsito, pulisciErroriForm } from './esiti-form.js';
 import { EVENTI, ascolta } from './eventi-area.js';
+import { ilGiorno } from './formato-data.js';
 import { LetturaRecente, annullata } from './lettura-recente.js';
 import {
     elencoPasskey, messaggioPasskey, passkeySupportate, registraPasskey, rimuoviPasskey, rinominaPasskey
@@ -26,7 +27,7 @@ const UN_GIORNO = 24 * 60 * 60 * 1000;
 
 /** «Aggiunta il 2 dic 2026 · usata oggi», con «ieri», una data o «mai usata». */
 export function descriviPasskey(passkey, ora = new Date()) {
-    return `Aggiunta il ${GIORNO.format(new Date(passkey.creataIl))} · ${uso(passkey.ultimoUsoIl, ora)}`;
+    return `Aggiunta ${ilGiorno(GIORNO.format(new Date(passkey.creataIl)))} · ${uso(passkey.ultimoUsoIl, ora)}`;
 }
 
 function uso(istante, ora) {
@@ -35,7 +36,7 @@ function uso(istante, ora) {
     const giorno = CALENDARIO.format(usata);
     if (giorno === CALENDARIO.format(ora)) return 'usata oggi';
     if (giorno === CALENDARIO.format(new Date(ora.getTime() - UN_GIORNO))) return 'usata ieri';
-    return `usata il ${GIORNO.format(usata)}`;
+    return `usata ${ilGiorno(GIORNO.format(usata))}`;
 }
 
 function icona(nome) {

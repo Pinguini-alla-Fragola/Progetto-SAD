@@ -6,7 +6,7 @@ import { iscrivi } from './aggiornamenti.js';
 import {
     contattoRispondibile, letturaAvvisiDashboard, mostraContatoreDisponibilita, nomeComune
 } from './avvisi-operativi.js';
-import { formattaDataOra } from './formato-data.js';
+import { formattaDataOra, ilGiorno } from './formato-data.js';
 import { LetturaRecente } from './lettura-recente.js';
 
 /**
@@ -86,14 +86,8 @@ export function quandoChiesta(iso, adesso = new Date()) {
     const data = new Date(iso ?? '');
     if (Number.isNaN(data.getTime())) return '';
     const giorni = Math.round((giornoDiRoma(adesso) - giornoDiRoma(data)) / UN_GIORNO);
-    const giorno = giorni === 0 ? 'oggi' : giorni === 1 ? 'ieri' : `${articolo(data)}${GIORNO_MESE.format(data)}`;
+    const giorno = giorni === 0 ? 'oggi' : giorni === 1 ? 'ieri' : ilGiorno(GIORNO_MESE.format(data));
     return `chiesta ${giorno} alle ${ORA.format(data)}`;
-}
-
-/** «il 3 dic», ma «l’8 dic» e «l’11 dic». */
-function articolo(data) {
-    const giorno = Number(GIORNO.formatToParts(data).find(({ type }) => type === 'day')?.value);
-    return giorno === 8 || giorno === 11 ? 'l’' : 'il ';
 }
 
 function icona(nome) {

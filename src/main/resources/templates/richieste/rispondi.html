@@ -29,7 +29,7 @@
             <ul class="fatti-testa">
                 <li th:replace="~{richieste/dettaglio-parti :: fatto('pin', ${comuneConProvincia})}"></li>
                 <li th:replace="~{richieste/dettaglio-parti :: fatto('people', ${destinatario})}"></li>
-                <th:block th:if="${ricevuta != null}"><li th:replace="~{richieste/dettaglio-parti :: fatto('mail', ${'Ricevuta il ' + ricevuta})}"></li></th:block>
+                <th:block th:if="${ricevuta != null}"><li th:replace="~{richieste/dettaglio-parti :: fatto('mail', ${'Ricevuta ' + (ricevuta matches '(8|11) .*' ? 'l’' : 'il ') + ricevuta})}"></li></th:block>
             </ul>
         </div>
         <div class="testa-dx">

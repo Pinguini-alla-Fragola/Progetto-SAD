@@ -8,7 +8,7 @@ import {
 } from './esiti-form.js';
 import { communicationRows } from './communication-view.js';
 import { collegaEditorVisuale } from './editor-visuale.js';
-import { formattaDataOra } from './formato-data.js';
+import { formattaDataOra, ilGiorno } from './formato-data.js';
 import { leggiPeriodi } from './periodo-monitoraggio.js';
 import { ElencoIncompleto, ElencoPaginato, leggiTutteLePagine } from './elenco-paginato.js';
 import { registraErrore } from './registro-errori.js';
@@ -425,7 +425,7 @@ function avviaModelloPromemoria(form) {
         const periodo = `${trimestre.value}º trimestre ${annoScelto}`;
         const modello = PROMEMORIA[datiRichiesti.value];
         const titolo = `${modello.titolo} – ${periodo}`;
-        const contenuto = `Vi ricordiamo di ${modello.azione(periodo)} entro il ${FORMATO_SCADENZA.format(data)}.\n\n`
+        const contenuto = `Vi ricordiamo di ${modello.azione(periodo)} entro ${ilGiorno(FORMATO_SCADENZA.format(data))}.\n\n`
             + 'Per assistenza, contattate il Banco.';
         oggetto.textContent = titolo;
         testo.textContent = contenuto;

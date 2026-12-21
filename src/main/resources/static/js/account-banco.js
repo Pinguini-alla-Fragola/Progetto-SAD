@@ -3,6 +3,7 @@ import { api } from './area-client.js';
 import { el } from './dom.js';
 import { mostraAttesa, mostraEsito } from './esiti-form.js';
 import { ElencoPaginato } from './elenco-paginato.js';
+import { ilGiorno } from './formato-data.js';
 import { aggiornaOptOfferteBanco } from './offerte-opt.js';
 import { confermaOperazione } from './conferma.js';
 import { PannelloLaterale } from './pannello-laterale.js';
@@ -92,8 +93,9 @@ export function riquadroStato(dati, ora = new Date()) {
     const scadenza = data(dati.invitoScadenza);
     let testo = 'Nessun link valido: inviane uno nuovo.';
     if (inviato && scadenza) {
-        testo = `Link inviato il ${GIORNO.format(inviato)} alle ${ORA.format(inviato)}. `
-            + (scadenza > ora ? `Scade il ${GIORNO.format(scadenza)}.` : `È scaduto il ${GIORNO.format(scadenza)}.`);
+        testo = `Link inviato ${ilGiorno(GIORNO.format(inviato))} alle ${ORA.format(inviato)}. `
+            + (scadenza > ora ? `Scade ${ilGiorno(GIORNO.format(scadenza))}.`
+                : `È scaduto ${ilGiorno(GIORNO.format(scadenza))}.`);
     }
     return esitoPannello({ tono: 'attesa', icona: 'clock', titolo: 'Account da attivare', testo });
 }
