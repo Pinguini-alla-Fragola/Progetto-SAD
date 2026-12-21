@@ -2,6 +2,7 @@ package it.unina.picus.agenti.interno.integrazioni;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import java.io.IOException;
 import java.net.InetAddress;
@@ -53,6 +54,41 @@ class DocumentiClientHttpTest {
         } finally {
             server.stop(0);
         }
+    }
+
+    @Test
+    @DisplayName("La scadenza comprende la risoluzione del nome, anche se il DNS non risponde")
+    void nomeCheNonSiRisolve() {
+        var rilascio = new CountDownLatch(1);
+        var lento = new DocumentiClientHttp(Duration.ofMillis(300), 5120, host -> {
+            try {
+                rilascio.await(20, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return InetAddress.getLoopbackAddress();
+        });
+        URI indirizzo = URI.create("https://assistente.example/client.json");
+        var ammessi = new DominiAmmessi(Set.of("assistente.example"));
+        try {
+            assertThatThrownBy(() -> assertTimeoutPreemptively(Duration.ofSeconds(10),
+                    () -> lento.leggi(indirizzo, ammessi)))
+                    .isInstanceOf(DocumentoClientNonLeggibileException.class).hasMessage("documento troppo lento");
+        } finally {
+            rilascio.countDown();
+        }
+    }
+
+    @Test
+    @DisplayName("Un host non pubblico resta un rifiuto anche con la risoluzione su un altro thread")
+    void hostNonPubblico() {
+        var ammessi = new DominiAmmessi(Set.of("assistente.example"));
+        var privato = new DocumentiClientHttp(Duration.ofSeconds(1), 5120,
+                host -> DocumentiClientHttp.indirizzoPubblico("127.0.0.1"));
+
+        assertThatThrownBy(() -> privato.leggi(URI.create("https://assistente.example/client.json"), ammessi))
+                .isExactlyInstanceOf(DocumentoClientNonValidoException.class)
+                .hasMessage("host con un indirizzo non pubblico");
     }
 
     @Test
