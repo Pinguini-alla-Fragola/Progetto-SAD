@@ -25,10 +25,10 @@ const ETICHETTE_PREVISTE = {
 const TESTO_PASSO_CONTROLLO = 'Prima dell’importazione vedi quante righe sono valide e quali hanno errori.';
 
 const CLASSI_ESITO = {
-    CREATA: 'badge-confermata',
-    AGGIORNATA: 'badge-presa_in_carico',
-    INVARIATA: 'badge-annullata',
-    SCARTATA: 'badge-rifiutata'
+    CREATA: 'badge-ok',
+    AGGIORNATA: 'badge-info',
+    INVARIATA: 'badge-spento',
+    SCARTATA: 'badge-no'
 };
 
 function impostaErroreCampo(input, messaggio) {

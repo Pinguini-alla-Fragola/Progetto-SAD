@@ -79,7 +79,7 @@ function intestazioneMisura(misura) {
     const badge = el(
         'span',
         misura.attiva ? 'Attiva' : 'Disattivata',
-        'badge-stato ' + (misura.attiva ? 'badge-confermata' : 'badge-annullata')
+        'badge-stato ' + (misura.attiva ? 'badge-ok' : 'badge-spento')
     );
     return { codice, identita, modalita, badge };
 }

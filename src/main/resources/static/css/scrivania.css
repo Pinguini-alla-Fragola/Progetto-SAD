@@ -430,9 +430,9 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
 :is(.badge-stato, .status-label) { --punto: var(--color-slate-300); gap: .5rem; padding: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--color-deep) !important; font-size: .875rem; font-weight: 600; }
 :is(.badge-stato, .status-label)::before { flex: none; width: .5625rem; height: .5625rem; border-radius: 50%; background: var(--punto); content: ""; }
 .badge-creata { --punto: var(--color-focus); }
-:is(.badge-presa_in_carico, .badge-stato[data-esito="IN_ATTESA"], .badge-in_programmazione) { --punto: var(--color-accent); }
-:is(.badge-confermata, .badge-stato[data-esito="DISPONIBILE"], [data-stato="ATTIVO"] .status-label, .status-label[data-attiva="true"], [data-ricezione="confermata"] .status-label) { --punto: var(--color-success); }
-:is(.badge-rifiutata, .badge-stato[data-esito="NON_DISPONIBILE"]) { --punto: var(--color-danger); }
+:is(.badge-presa_in_carico, .badge-info, .badge-stato[data-esito="IN_ATTESA"], .badge-in_programmazione) { --punto: var(--color-accent); }
+:is(.badge-confermata, .badge-ok, .badge-stato[data-esito="DISPONIBILE"], [data-stato="ATTIVO"] .status-label, .status-label[data-attiva="true"], [data-ricezione="confermata"] .status-label) { --punto: var(--color-success); }
+:is(.badge-rifiutata, .badge-no, .badge-stato[data-esito="NON_DISPONIBILE"]) { --punto: var(--color-danger); }
 :is([data-stato="IN_ATTESA_DI_ATTIVAZIONE"] .status-label, [data-ricezione="da-confermare"] .status-label) { --punto: var(--color-accent); }
 .mobile-header .badge-stato { color: var(--color-on-chrome) !important; }
 
