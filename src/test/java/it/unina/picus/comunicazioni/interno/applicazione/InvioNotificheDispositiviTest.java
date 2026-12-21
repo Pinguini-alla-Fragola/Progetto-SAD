@@ -190,6 +190,23 @@ class InvioNotificheDispositiviTest {
     }
 
     @Test
+    @DisplayName("Un errore su una notifica non ferma le altre del giro, già uscite dalla coda")
+    void erroreSuUnaNotifica() {
+        UUID conErrore = UUID.randomUUID();
+        when(dispositivi.destinatario(conErrore)).thenThrow(new DataAccessResourceFailureException("database spento"));
+        when(coda.prendi(InvioNotificheDispositivi.NOTIFICHE_PER_GIRO)).thenReturn(List.of(
+                new NotificaDaInviare(UUID.randomUUID(), conErrore, TipoAvviso.ACCORDO_CONFERMATO, ORA, false,
+                        UUID.randomUUID(), null, null, null, null),
+                notifica(TipoAvviso.ACCORDO_CONFERMATO, false, ORA),
+                notifica(TipoAvviso.PROPOSTA_APPUNTAMENTO, false, ORA)));
+
+        assertThat(invio.inviaNuove()).isFalse();
+
+        verify(postino, times(2)).invia(eq("tel-1"), any());
+        verify(postino, times(2)).invia(eq("tel-2"), any());
+    }
+
+    @Test
     @DisplayName("Un giro pieno chiede subito il successivo, uno incompleto no")
     void giroPieno() {
         List<NotificaDaInviare> piene = IntStream.range(0, InvioNotificheDispositivi.NOTIFICHE_PER_GIRO)
