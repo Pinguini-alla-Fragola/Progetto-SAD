@@ -355,11 +355,11 @@ class LimitatoreAccessiTest {
         @Test
         @DisplayName("Email sconosciute oltre il massimo: un'email nuova è ammessa e si dimentica la meno recente")
         void numeroMassimoDiChiaviSconosciute() {
-            riempiSconosciute(LimitatoreAccessi.MAX_CHIAVI, "k");
-            assertThat(limitatore.numeroChiavi()).isEqualTo(LimitatoreAccessi.MAX_CHIAVI);
+            riempiSconosciute(ContatoriTentativi.MAX_CHIAVI, "k");
+            assertThat(limitatore.numeroChiavi()).isEqualTo(ContatoriTentativi.MAX_CHIAVI);
 
             assertThat(limitatore.ammetti("nuova@picus.test", false)).as("nessun blocco globale del login").isTrue();
-            assertThat(limitatore.numeroChiavi()).isEqualTo(LimitatoreAccessi.MAX_CHIAVI);
+            assertThat(limitatore.numeroChiavi()).isEqualTo(ContatoriTentativi.MAX_CHIAVI);
 
             // La chiave dimenticata è la prima inserita: riparte da zero tentativi.
             ammettiN("k0", MAX, false);
@@ -370,7 +370,7 @@ class LimitatoreAccessiTest {
         @DisplayName("Un'ondata di email sconosciute non azzera un account registrato con tentativi nella finestra")
         void ondataNonAzzeraUnAccountSottoTentativo() {
             ammettiN("vittima@picus.test", MAX - 1);
-            riempiSconosciute(LimitatoreAccessi.MAX_CHIAVI + 10, "inventata");
+            riempiSconosciute(ContatoriTentativi.MAX_CHIAVI + 10, "inventata");
 
             assertThat(limitatore.ammetti("vittima@picus.test", true)).as("ultimo tentativo ammesso").isTrue();
             assertThat(limitatore.ammetti("vittima@picus.test", true)).as("il contatore dell'account è intatto").isFalse();
@@ -380,7 +380,7 @@ class LimitatoreAccessiTest {
         @DisplayName("Con tutte le email sconosciute bloccate, un account registrato bloccato resta bloccato")
         void ondataDiChiaviBloccateNonSbloccaUnAccount() {
             ammettiN("vittima@picus.test", MAX);
-            for (int i = 0; i < LimitatoreAccessi.MAX_CHIAVI; i++) {
+            for (int i = 0; i < ContatoriTentativi.MAX_CHIAVI; i++) {
                 ammettiN("b" + i + "@picus.test", MAX, false);
             }
 
@@ -392,11 +392,11 @@ class LimitatoreAccessiTest {
         @Test
         @DisplayName("Le email registrate sotto tentativo non si dimenticano, nemmeno oltre il massimo")
         void registrateMaiDimenticateNellaFinestra() {
-            for (int i = 0; i <= LimitatoreAccessi.MAX_CHIAVI; i++) {
+            for (int i = 0; i <= ContatoriTentativi.MAX_CHIAVI; i++) {
                 assertThat(limitatore.ammetti("r" + i + "@picus.test", true)).isTrue();
             }
 
-            assertThat(limitatore.numeroChiavi()).isEqualTo(LimitatoreAccessi.MAX_CHIAVI + 1);
+            assertThat(limitatore.numeroChiavi()).isEqualTo(ContatoriTentativi.MAX_CHIAVI + 1);
             ammettiN("r0@picus.test", MAX - 1);
             assertThat(limitatore.ammetti("r0@picus.test", true)).isFalse();
         }
@@ -404,7 +404,7 @@ class LimitatoreAccessiTest {
         @Test
         @DisplayName("Le email registrate fuori dalla finestra si liberano")
         void registrateScaduteLiberate() {
-            for (int i = 0; i < LimitatoreAccessi.MAX_CHIAVI; i++) {
+            for (int i = 0; i < ContatoriTentativi.MAX_CHIAVI; i++) {
                 assertThat(limitatore.ammetti("r" + i + "@picus.test", true)).isTrue();
             }
             orologio.imposta(T0.plus(FINESTRA).plus(UN_MS));
@@ -420,16 +420,16 @@ class LimitatoreAccessiTest {
             ammettiN("nuovo-account@picus.test", MAX - 1, false);
 
             assertThat(limitatore.ammetti("nuovo-account@picus.test", true)).isTrue();
-            riempiSconosciute(LimitatoreAccessi.MAX_CHIAVI + 10, "inventata");
+            riempiSconosciute(ContatoriTentativi.MAX_CHIAVI + 10, "inventata");
 
             assertThat(limitatore.ammetti("nuovo-account@picus.test", true)).isFalse();
-            assertThat(limitatore.numeroChiavi()).isEqualTo(LimitatoreAccessi.MAX_CHIAVI + 1);
+            assertThat(limitatore.numeroChiavi()).isEqualTo(ContatoriTentativi.MAX_CHIAVI + 1);
         }
 
         @Test
         @DisplayName("Tra le email sconosciute si liberano prima le scadute, anche se usate di recente")
         void primaLeChiaviScadute() {
-            riempiSconosciute(LimitatoreAccessi.MAX_CHIAVI - 1, "k");
+            riempiSconosciute(ContatoriTentativi.MAX_CHIAVI - 1, "k");
             orologio.imposta(T0.plus(FINESTRA).minus(UN_MS));
             ammettiN("recente@picus.test", MAX - 1, false);
             orologio.imposta(T0.plus(FINESTRA).plus(UN_MS));
