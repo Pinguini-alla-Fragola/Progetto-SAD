@@ -286,8 +286,7 @@ class ContattiViewController {
         modello.addAttribute("nomeMisura", dettaglio.nomeMisura());
         var comuneCatalogo = catalogo.cercaComune(dettaglio.comuneCodice());
         modello.addAttribute("comune", comuneCatalogo.map(c -> c.nome()).orElse(dettaglio.comuneCodice()));
-        modello.addAttribute("comuneConProvincia", comuneCatalogo
-                .map(c -> c.siglaProvincia() != null ? c.nome() + " (" + c.siglaProvincia() + ")" : c.nome())
+        modello.addAttribute("comuneConProvincia", comuneCatalogo.map(PresentazionePratica::comuneConProvincia)
                 .orElse(dettaglio.comuneCodice()));
         modello.addAttribute("destinatario", destinatario(dettaglio.tipoDestinatario(), null));
         modello.addAttribute("persona", dettaglio.tipoDestinatario() == TipoDestinatario.NUCLEO
