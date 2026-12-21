@@ -21,7 +21,10 @@ import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
+import it.unina.picus.agenti.interno.dominio.DocumentoClientNonLeggibileException;
 import it.unina.picus.agenti.interno.dominio.DocumentoClientNonValidoException;
 import it.unina.picus.agenti.interno.dominio.DominiAmmessi;
 
@@ -30,6 +33,27 @@ import it.unina.picus.agenti.interno.dominio.DominiAmmessi;
 class DocumentiClientHttpTest {
 
     private final DocumentiClientHttp documenti = new DocumentiClientHttp(Duration.ofSeconds(1), 5120);
+
+    @ParameterizedTest
+    @CsvSource({"503, true", "500, true", "429, true", "408, true", "404, false", "410, false", "302, false"})
+    @DisplayName("Un errore del sito è una lettura mancata; un documento tolto o spostato è un rifiuto")
+    void statiDelSito(int stato, boolean provvisorio) throws IOException {
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", scambio -> {
+            try (scambio) {
+                scambio.sendResponseHeaders(stato, -1);
+            }
+        });
+        server.start();
+        try {
+            URI indirizzo = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/");
+            assertThatThrownBy(() -> documenti.scarica(indirizzo)).hasMessage("risposta " + stato)
+                    .isExactlyInstanceOf(provvisorio ? DocumentoClientNonLeggibileException.class
+                            : DocumentoClientNonValidoException.class);
+        } finally {
+            server.stop(0);
+        }
+    }
 
     @Test
     @DisplayName("La scadenza interrompe anche un corpo fermo dopo il primo byte")

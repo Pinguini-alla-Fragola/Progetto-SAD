@@ -16,6 +16,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import it.unina.picus.agenti.interno.dominio.DocumentoClient;
+import it.unina.picus.agenti.interno.dominio.DocumentoClientNonLeggibileException;
 import it.unina.picus.agenti.interno.dominio.DocumentoClientNonValidoException;
 import it.unina.picus.agenti.interno.dominio.DominiAmmessi;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
@@ -23,14 +24,20 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 /**
  * Client degli assistenti riconosciuti da PICUS: niente registrazione dinamica, solo client che pubblicano il proprio
  * documento a un indirizzo HTTPS di un dominio ammesso dal Banco, o il cui documento PICUS custodisce
- * ({@link DocumentiCustoditi}). Il documento letto vale dieci minuti; un dominio tolto dall'elenco vale subito, anche
- * per i documenti già letti e per quelli custoditi.
+ * ({@link DocumentiCustoditi}). Il documento letto vale dieci minuti; se poi il suo sito non risponde vale l'ultima
+ * copia, per un giorno al massimo, così un collegamento già aperto non si ferma. Un documento che non rispetta più le
+ * regole non ha questa tolleranza. Un dominio tolto dall'elenco vale subito, anche per i documenti già letti e per
+ * quelli custoditi.
  */
 @Service
 public class ServizioClientAssistenti {
 
     private static final Logger LOG = LoggerFactory.getLogger(ServizioClientAssistenti.class);
     private static final Duration VALIDITA_DOCUMENTO = Duration.ofMinutes(10);
+    /** Dopo una lettura non riuscita non si riprova prima di questo tempo. */
+    private static final Duration RIPOSO = Duration.ofMinutes(2);
+    /** Per quanto tempo, dopo la scadenza, l'ultima copia vale se il documento non si riesce a leggere. */
+    private static final Duration TOLLERANZA = Duration.ofDays(1);
     private static final int DOCUMENTI_IN_MEMORIA = 200;
 
     private final DocumentiClient documenti;
@@ -132,20 +139,35 @@ public class ServizioClientAssistenti {
             return valido.documento();
         }
         Letto errore = rifiutati.get(id);
-        if ((errore != null && adesso.isBefore(errore.scadenza())) || !posti.tryAcquire()) {
-            return Optional.empty();
+        if (errore != null && adesso.isBefore(errore.scadenza())) {
+            return errore.documento();
+        }
+        if (!posti.tryAcquire()) {
+            return ultimaCopia(valido, adesso);
         }
         try {
             var documento = Optional.of(documenti.leggi(indirizzo, ammessi));
             validi.put(id, new Letto(adesso.plus(VALIDITA_DOCUMENTO), documento));
             return documento;
+        } catch (DocumentoClientNonLeggibileException e) {
+            Optional<DocumentoClient> copia = ultimaCopia(valido, adesso);
+            rifiutati.put(id, new Letto(adesso.plus(RIPOSO), copia));
+            LOG.warn("Documento del client {} non letto: {}{}", indirizzo.getHost(), e.getMessage(),
+                    copia.isPresent() ? "; vale l'ultima copia" : "");
+            return copia;
         } catch (DocumentoClientNonValidoException e) {
-            rifiutati.put(id, new Letto(adesso.plus(Duration.ofMinutes(2)), Optional.empty()));
+            validi.remove(id);
+            rifiutati.put(id, new Letto(adesso.plus(RIPOSO), Optional.empty()));
             LOG.warn("Client {} non accettato: {}", indirizzo.getHost(), e.getMessage());
             return Optional.empty();
         } finally {
             posti.release();
         }
+    }
+
+    private static Optional<DocumentoClient> ultimaCopia(Letto valido, Instant adesso) {
+        return valido != null && adesso.isBefore(valido.scadenza().plus(TOLLERANZA)) ? valido.documento()
+                : Optional.empty();
     }
 
     private static URI indirizzo(String clientId) {

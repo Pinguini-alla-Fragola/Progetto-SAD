@@ -28,6 +28,7 @@ import org.springframework.stereotype.Component;
 
 import it.unina.picus.agenti.interno.applicazione.DocumentiClient;
 import it.unina.picus.agenti.interno.dominio.DocumentoClient;
+import it.unina.picus.agenti.interno.dominio.DocumentoClientNonLeggibileException;
 import it.unina.picus.agenti.interno.dominio.DocumentoClientNonValidoException;
 import it.unina.picus.agenti.interno.dominio.DominiAmmessi;
 import tools.jackson.core.JacksonException;
@@ -82,7 +83,7 @@ class DocumentiClientHttp implements DocumentiClient {
         try {
             return scarica(indirizzo, InetAddress.getByName(indirizzo.getHost()));
         } catch (UnknownHostException e) {
-            throw new DocumentoClientNonValidoException("host sconosciuto");
+            throw new DocumentoClientNonLeggibileException("host sconosciuto");
         }
     }
 
@@ -111,9 +112,9 @@ class DocumentiClientHttp implements DocumentiClient {
                 return scambia(tls, indirizzo, scadenza);
             }
         } catch (SocketTimeoutException e) {
-            throw new DocumentoClientNonValidoException(TROPPO_LENTO);
+            throw new DocumentoClientNonLeggibileException(TROPPO_LENTO);
         } catch (IOException e) {
-            throw new DocumentoClientNonValidoException("lettura non riuscita (limite " + dimensioneMassima
+            throw new DocumentoClientNonLeggibileException("lettura non riuscita (limite " + dimensioneMassima
                     + " byte)");
         }
     }
@@ -154,7 +155,9 @@ class DocumentiClientHttp implements DocumentiClient {
             throw new DocumentoClientNonValidoException("risposta non valida");
         }
         if (!"200".equals(stato[1])) {
-            throw new DocumentoClientNonValidoException("risposta " + stato[1]);
+            String motivo = "risposta " + stato[1];
+            throw provvisorio(stato[1]) ? new DocumentoClientNonLeggibileException(motivo)
+                    : new DocumentoClientNonValidoException(motivo);
         }
         String tipo = "";
         long lunghezza = -1;
@@ -187,13 +190,18 @@ class DocumentiClientHttp implements DocumentiClient {
         return corpo(socket, entrata, scadenza, lunghezza);
     }
 
+    /** Stati che parlano del sito e non del documento: attesa scaduta, troppe richieste, errore del server. */
+    private static boolean provvisorio(String stato) {
+        return stato.equals("408") || stato.equals("429") || stato.startsWith("5");
+    }
+
     private static String intestazioni(Socket socket, InputStream entrata, long scadenza) throws IOException {
         ByteArrayOutputStream letti = new ByteArrayOutputStream();
         int ultimi = 0;
         while (ultimi != 0x0d0a0d0a) {
             int letto = leggiByte(socket, entrata, scadenza);
             if (letto < 0) {
-                throw new DocumentoClientNonValidoException("risposta incompleta");
+                throw new DocumentoClientNonLeggibileException("risposta incompleta");
             }
             letti.write(letto);
             if (letti.size() > INTESTAZIONI_MASSIME) {
@@ -213,7 +221,7 @@ class DocumentiClientHttp implements DocumentiClient {
             int letti = entrata.read(blocco);
             if (letti < 0) {
                 if (lunghezza >= 0) {
-                    throw new DocumentoClientNonValidoException("risposta incompleta");
+                    throw new DocumentoClientNonLeggibileException("risposta incompleta");
                 }
                 break;
             }
@@ -251,7 +259,7 @@ class DocumentiClientHttp implements DocumentiClient {
         try {
             indirizzi = InetAddress.getAllByName(host);
         } catch (UnknownHostException e) {
-            throw new DocumentoClientNonValidoException("host sconosciuto");
+            throw new DocumentoClientNonLeggibileException("host sconosciuto");
         }
         for (InetAddress indirizzo : indirizzi) {
             if (!pubblico(indirizzo)) {
