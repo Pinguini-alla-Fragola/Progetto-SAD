@@ -76,7 +76,8 @@ final class PicusViewController: CAPBridgeViewController {
 }
 
 /// Riceve i file che PICUS invia come allegato e li apre nel foglio Condividi, da cui si possono
-/// aprire, salvare in File o aggiungere al Calendario. Ogni altro evento di navigazione passa
+/// aprire, salvare in File o aggiungere al Calendario. Ogni file sta in una cartella temporanea sua, che si
+/// elimina quando il foglio si chiude o se il download non riesce. Ogni altro evento di navigazione passa
 /// al gestore di Capacitor.
 final class Scaricamenti: NSObject, WKNavigationDelegate, WKDownloadDelegate {
     private weak var originale: WKNavigationDelegate?
@@ -137,11 +138,20 @@ final class Scaricamenti: NSObject, WKNavigationDelegate, WKDownloadDelegate {
     }
 
     func downloadDidFinish(_ download: WKDownload) {
-        guard let file = destinazioni.removeValue(forKey: ObjectIdentifier(download)),
-              let controller = controller else {
+        guard let file = destinazioni.removeValue(forKey: ObjectIdentifier(download)) else {
+            return
+        }
+        guard let controller = controller else {
+            Scaricamenti.elimina(file)
             return
         }
         let condividi = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+        condividi.completionWithItemsHandler = { attivita, completata, _, _ in
+            // Rinunciare a un'attività riporta al foglio ancora aperto: il file serve fino alla scelta o alla chiusura.
+            if completata || attivita == nil {
+                Scaricamenti.elimina(file)
+            }
+        }
         if let riquadro = condividi.popoverPresentationController {
             riquadro.sourceView = controller.view
             riquadro.sourceRect = CGRect(x: controller.view.bounds.midX, y: controller.view.bounds.midY,
@@ -151,7 +161,18 @@ final class Scaricamenti: NSObject, WKNavigationDelegate, WKDownloadDelegate {
     }
 
     func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
-        destinazioni.removeValue(forKey: ObjectIdentifier(download))
+        if let file = destinazioni.removeValue(forKey: ObjectIdentifier(download)) {
+            Scaricamenti.elimina(file)
+        }
+        let avviso = UIAlertController(title: nil, message: "Il file non è stato scaricato. Riprova.",
+                                       preferredStyle: .alert)
+        avviso.addAction(UIAlertAction(title: "OK", style: .default))
+        controller?.present(avviso, animated: true)
+    }
+
+    /// Elimina il file scaricato con la sua cartella temporanea.
+    private static func elimina(_ file: URL) {
+        try? FileManager.default.removeItem(at: file.deletingLastPathComponent())
     }
 
     private static func eUnAllegato(_ risposta: URLResponse) -> Bool {
