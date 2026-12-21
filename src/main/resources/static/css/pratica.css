@@ -160,8 +160,6 @@
 .mappa-segno.segno-confermato > :is(circle, path) { fill: var(--color-success); stroke: var(--color-white); }
 .mappa-segno .segno-punto { fill: var(--color-deep); stroke: none; }
 .mappa-segno text, .mappa-nome text { font-family: var(--font-ui); text-anchor: middle; dominant-baseline: central; }
-.segno-numero { fill: var(--color-white); font-size: 13px; font-weight: 700; }
-.segno-richiesta:not(.segno-confermato) .segno-numero { fill: var(--color-deep); }
 .segno-nome { fill: var(--color-deep); font-size: 13px; font-weight: 650; paint-order: stroke; stroke: color-mix(in srgb, var(--color-white) 90%, transparent); stroke-width: 3.5px; }
 .mappa-nome text { fill: var(--color-slate-700); font-size: 11px; paint-order: stroke; stroke: color-mix(in srgb, var(--color-white) 75%, transparent); stroke-width: 2.5px; }
 
@@ -296,14 +294,10 @@
     .mappa-gruppo button { width: 2.75rem; height: 2.75rem; }
     .cerca .mappa-legenda { right: .5rem; bottom: 1.25rem; left: .5rem; width: fit-content; padding: .375rem .625rem; font-size: .75rem; }
     .cerca .mappa-attribuzione { right: auto; left: .5rem; max-width: calc(100% - 1rem); }
-    .pratica-rifiuto .btn { width: 100%; }
 }
 @media (min-width: 801px) {
     .cerca-erogatori .erogatore { gap: .5rem; padding-block: .75rem; }
     .cerca-erogatori .erogatore .btn { min-height: 2.25rem; padding-block: .25rem; }
-    .cerca-erogatori .pratica-rifiuto { flex-wrap: nowrap; align-items: center; gap: .75rem; padding-block: .75rem; }
-    .cerca-erogatori .pratica-rifiuto > div { flex: 1 1 auto; }
-    .cerca-erogatori .pratica-rifiuto .btn { flex: none; width: 7rem; min-height: 2.5rem; padding: .25rem .5rem; }
     .cerca .mappa-attribuzione { max-width: 45%; }
 }
 /* Sul telefono il messaggio occupa tutta la riga e le azioni vanno a capo sotto, senza spezzare le parole. */

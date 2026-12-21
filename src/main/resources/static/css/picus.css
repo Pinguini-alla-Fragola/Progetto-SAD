@@ -25,7 +25,6 @@
     --color-mist: light-dark(#e6eef0, #203a46);
     --color-line: light-dark(#d5ddda, #2e4855);
     --color-slate-100: light-dark(#edf1ef, #1b303b);
-    --color-slate-200: var(--color-line);
     --color-slate-300: light-dark(#a8b9bd, #5b7782);
     --color-slate-600: light-dark(#536971, #a5b8be);
     --color-slate-700: light-dark(#3a545e, #c4d2d6);
@@ -555,7 +554,6 @@ a, button, summary, label, [role="button"] { -webkit-tap-highlight-color: transp
 /* Esito di reinvio, revoca e riattivazione nel dettaglio dell'account. */
 .account-esito { grid-column: 1 / -1; justify-self: end; max-width: 100%; margin: 0; padding: .375rem .625rem; border-radius: var(--radius-sm); font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere; }
 .account-esito:empty { display: none; }
-.account-identity .picus-meta { margin-top: .125rem; font-size: .8125rem; }
 #offerta-opt .record-heading { align-items: center; }
 #offerta-opt .record-heading .picus-actions { margin: 0; }
 .cell-label { display: block; color: var(--color-slate-600); font-size: .8125rem; }
@@ -578,7 +576,6 @@ a, button, summary, label, [role="button"] { -webkit-tap-highlight-color: transp
 @media (max-width: 1100px) {
     .account-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: .75rem 1.25rem; }
     .account-cell .cell-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
-    .account-identity { grid-column: 1 / -1; }
     .account-row .picus-actions { align-self: end; }
     .account-esito { justify-self: start; }
 }
@@ -602,7 +599,6 @@ a, button, summary, label, [role="button"] { -webkit-tap-highlight-color: transp
 .mobile-body { padding: clamp(1rem, 4vw, 2.25rem); }
 
 .credentials .page-description { margin: 0 0 1rem; }
-.detail-label { margin-top: .375rem; color: var(--color-slate-600); font-size: .875rem; font-weight: 650; }
 .badge-stato { white-space: nowrap; display: inline-flex; align-items: center; width: fit-content; padding: .3rem .6rem; border-radius: .375rem; background: var(--color-mist); color: var(--color-primary); font-size: .8125rem; font-weight: 750; line-height: 1.25; }
 .badge-in_programmazione { background: var(--color-warning-bg); color: var(--color-warning); }
 .badge-confermata { background: var(--color-success-bg); color: var(--color-deep); }

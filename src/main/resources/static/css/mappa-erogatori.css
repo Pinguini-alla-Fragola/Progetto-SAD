@@ -215,7 +215,7 @@
 }
 
 .mappa-etichetta-strada {
-    font-family: var(--font-sans, system-ui, sans-serif);
+    font-family: var(--font-ui);
     font-size: 9.75px;
     font-weight: 500;
     fill: var(--mappa-etichetta-strada);

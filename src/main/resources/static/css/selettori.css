@@ -170,7 +170,6 @@
 .cal-anno-voce { min-height: 2.5rem; font-variant-numeric: tabular-nums; }
 .cal-anno-voce:hover { background: var(--color-mist); }
 .cal-anno-voce[aria-pressed="true"] { background: var(--color-primary); color: var(--color-white); font-weight: 650; }
-.cal-mesi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; }
 .cal-ore { display: grid; gap: .375rem; padding-top: .625rem; border-top: 1px solid var(--color-line); }
 .cal-ore > span { color: var(--color-slate-600); font-size: .8125rem; font-weight: 650; }
 .cal-ore-scelte { display: flex; gap: .375rem; overflow-x: auto; padding-bottom: .25rem; scroll-snap-type: x proximity; }
