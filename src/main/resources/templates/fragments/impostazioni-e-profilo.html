@@ -382,6 +382,11 @@
             </div>
         </section>
     </form>
+    <th:block th:replace="~{fragments/impostazioni-e-profilo :: accessoEAssistenti}"></th:block>
+</div>
+
+<!--/* Accesso all’account e assistenti AI: ultime due schede del profilo, uguali per OPT e operatori. */-->
+<th:block th:fragment="accessoEAssistenti">
     <section id="profilo-accesso" class="impostazioni-vista" role="tabpanel" aria-labelledby="profilo-tab-accesso" tabindex="0" hidden>
         <header class="impostazioni-intro">
             <h2>Accesso all’account</h2>
@@ -396,7 +401,7 @@
         </header>
         <div th:replace="~{fragments/assistenti-account :: scheda}"></div>
     </section>
-</div>
+</th:block>
 
 </body>
 </html>

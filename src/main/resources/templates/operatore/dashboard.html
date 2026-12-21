@@ -135,20 +135,7 @@
                 </div>
             </section>
         </form>
-        <section id="profilo-accesso" class="impostazioni-vista" role="tabpanel" aria-labelledby="profilo-tab-accesso" tabindex="0" hidden>
-            <header class="impostazioni-intro">
-                <h2>Accesso all’account</h2>
-                <p>Con una passkey entri con impronta, volto o PIN del dispositivo, senza digitare la password. La password resta valida.</p>
-            </header>
-            <th:block th:replace="~{fragments/passkey :: passkeyAccount(false)}"></th:block>
-        </section>
-        <section id="profilo-assistenti" class="impostazioni-vista" role="tabpanel" aria-labelledby="profilo-tab-assistenti" tabindex="0" hidden>
-            <header class="impostazioni-intro">
-                <h2>Assistenti AI</h2>
-                <p>Chiedi al tuo assistente AI come va il lavoro in PICUS. Le azioni che prepara partono solo quando le confermi tu.</p>
-            </header>
-            <div th:replace="~{fragments/assistenti-account :: scheda}"></div>
-        </section>
+        <th:block th:replace="~{fragments/impostazioni-e-profilo :: accessoEAssistenti}"></th:block>
     </div>
 </section>
     </div>
