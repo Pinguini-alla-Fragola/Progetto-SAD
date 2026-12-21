@@ -12,12 +12,15 @@ import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import it.unina.picus.aggiornamenti.api.Argomento;
 import it.unina.picus.aggiornamenti.api.Destinatari;
@@ -51,6 +54,8 @@ public class ServizioImpostazioniAssistenti {
     private final SegnalazioniApi segnalazioni;
     private final Clock clock;
     private volatile Copia copia;
+    /** Modifiche salvate da questo processo: una copia letta prima dell'ultima non vale più. */
+    private final AtomicLong modifiche = new AtomicLong();
 
     ServizioImpostazioniAssistenti(ArchivioAssistenti archivio, SegnalazioniApi segnalazioni, Clock clock) {
         this.archivio = archivio;
@@ -292,8 +297,22 @@ public class ServizioImpostazioniAssistenti {
     }
 
     private void cambiate() {
-        copia = null;
+        invalidaDopoCommit();
         segnalazioni.segnala(Argomento.IMPOSTAZIONI, null, Destinatari.ruolo(RuoloUtente.BANCO));
+    }
+
+    /** La copia si scarta quando la modifica è visibile alle altre transazioni: prima si rileggerebbe quella vecchia. */
+    private void invalidaDopoCommit() {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            modifiche.incrementAndGet();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                modifiche.incrementAndGet();
+            }
+        });
     }
 
     /** Stato di un client rispetto agli assistenti ammessi. */
@@ -343,8 +362,10 @@ public class ServizioImpostazioniAssistenti {
 
     private Copia copiaRecente() {
         Instant adesso = clock.instant();
+        long modifica = modifiche.get();
         Copia attuale = copia;
-        if (attuale == null || !adesso.isBefore(attuale.letta().plus(VALIDITA_COPIA))) {
+        if (attuale == null || attuale.modifica() != modifica
+                || !adesso.isBefore(attuale.letta().plus(VALIDITA_COPIA))) {
             Map<RuoloUtente, Boolean> attivi = new EnumMap<>(RuoloUtente.class);
             archivio.ruoli().forEach(r -> attivi.put(r.ruolo(), r.attivi()));
             List<DominioAmmesso> ammessi = archivio.domini();
@@ -352,7 +373,7 @@ public class ServizioImpostazioniAssistenti {
                     .map(DominioAmmesso::host).collect(Collectors.toSet()));
             Set<String> spenti = ammessi.stream().filter(dominio -> !dominio.attivo()).map(DominioAmmesso::host)
                     .collect(Collectors.toUnmodifiableSet());
-            attuale = new Copia(adesso, Map.copyOf(attivi), domini, spenti, archivio.conferma().modalita());
+            attuale = new Copia(adesso, modifica, Map.copyOf(attivi), domini, spenti, archivio.conferma().modalita());
             copia = attuale;
         }
         return attuale;
@@ -363,6 +384,6 @@ public class ServizioImpostazioniAssistenti {
                 "Impostazioni degli assistenti riservate al Banco");
     }
 
-    private record Copia(Instant letta, Map<RuoloUtente, Boolean> attivi, DominiAmmessi domini, Set<String> spenti,
-            ModalitaConferma conferma) {}
+    private record Copia(Instant letta, long modifica, Map<RuoloUtente, Boolean> attivi, DominiAmmessi domini,
+            Set<String> spenti, ModalitaConferma conferma) {}
 }
