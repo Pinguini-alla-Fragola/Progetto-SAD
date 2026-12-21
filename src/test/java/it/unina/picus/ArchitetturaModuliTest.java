@@ -63,6 +63,13 @@ class ArchitetturaModuliTest {
         slices().matching(RADICE + ".(*)..").should().beFreeOfCycles().check(CLASSI);
     }
 
+    /** Gli strati dentro {@code interno} restano fuori: in utenze applicazione e persistenza dipendono l'una dall'altra. */
+    @Test
+    @DisplayName("Gli strati api, web e interno dei moduli non formano cicli di dipendenze")
+    void stratiDeiModuliSenzaCicli() {
+        slices().matching(RADICE + ".(*).(*)..").should().beFreeOfCycles().check(CLASSI);
+    }
+
     @Test
     @DisplayName("Un modulo usa un altro modulo solo tramite la sua api")
     void altriModuliSoloTramiteApi() {
