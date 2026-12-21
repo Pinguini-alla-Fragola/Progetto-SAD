@@ -220,7 +220,7 @@ class ServizioSollecitoLetturaTest {
 
         assertThatThrownBy(() -> servizio.sollecita(banco, comunicazione, null))
                 .isInstanceOf(PromemoriaRavvicinatoException.class)
-                .hasMessage(ServizioSollecitoLettura.MESSAGGIO_RAVVICINATO);
+                .hasMessage(PromemoriaRavvicinatoException.MESSAGGIO_RAVVICINATO);
         verify(notifiche, never()).sollecitaComunicazione(any(), anySet(), any(), any());
         verifyNoInteractions(coda, eventi);
     }
