@@ -156,11 +156,7 @@ function proteggi(contenuti, { indirizzo }) {
         }
         return { action: 'deny' };
     });
-    contenuti.on('will-navigate', (evento) => {
-        // Dalla pagina senza rete, che è locale, si torna solo a PICUS: lo decide la finestra principale.
-        if (contenuti.getURL().startsWith('file:')) {
-            return;
-        }
+    const filtra = (evento) => {
         const dove = destinazione(evento.url, indirizzo);
         if (dove === 'interna') {
             return;
@@ -168,6 +164,18 @@ function proteggi(contenuti, { indirizzo }) {
         evento.preventDefault();
         if (dove === 'esterna') {
             shell.openExternal(evento.url);
+        }
+    };
+    contenuti.on('will-navigate', (evento) => {
+        // Dalla pagina senza rete, che è locale, si torna solo a PICUS: lo decide la finestra principale.
+        if (!contenuti.getURL().startsWith('file:')) {
+            filtra(evento);
+        }
+    });
+    // Un indirizzo di PICUS può rimandare altrove: will-navigate vede solo la partenza, qui si controlla l'arrivo.
+    contenuti.on('will-redirect', (evento) => {
+        if (evento.isMainFrame) {
+            filtra(evento);
         }
     });
     contenuti.on('context-menu', (_evento, parametri) => {
