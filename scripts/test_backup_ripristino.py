@@ -75,9 +75,19 @@ COMPOSE_FINTO = textwrap.dedent(
         psql)
             case "$*" in
                 *pg_get_userbyid*) echo rendicontazione ;;
+                *ON_ERROR_STOP*)
+                    [ -z "${FINTO_SQL_FALLISCE:-}" ] || { echo "psql: connessione persa" >&2; exit 3; }
+                    { echo "$*"; cat; } >> "$FINTO_SQL" ;;
                 *"datname = '"*)
                     nome=$(printf '%s' "$*" | sed -n "s/.*datname = '\([A-Za-z0-9_]*\)'.*/\1/p")
                     case " ${FINTO_DATABASE:-picus rendicontazione} " in *" $nome "*) echo 1 ;; esac ;;
+            esac ;;
+        rabbitmqctl)
+            # Con FINTO_BROKER=fermo ogni comando fallisce; con «non-svuota» si leggono le code ma non si svuotano.
+            [ "${FINTO_BROKER:-}" != fermo ] || { echo "service picus-broker is not running" >&2; exit 1; }
+            case "$*" in
+                *list_queues*) printf '%s\n' ${FINTO_CODE-rendicontazione.utenze picus.rendicontazione altra.coda} ;;
+                *purge_queue*) [ "${FINTO_BROKER:-}" != non-svuota ] || exit 1 ;;
             esac ;;
     esac
     """
@@ -159,6 +169,7 @@ class BackupRipristino(unittest.TestCase):
             "PICUS_COMPOSE": str(compose),
             "FINTO_LOG": str(self.lavoro / "chiamate.log"),
             "FINTO_RIPRISTINI": str(self.ripristini),
+            "FINTO_SQL": str(self.lavoro / "sql.log"),
             "PICUS_RIPRISTINO_CONFERMA": "RIPRISTINA",
         }
 
@@ -257,6 +268,13 @@ class BackupRipristino(unittest.TestCase):
 
     def ripristinati(self):
         return self.ripristini.read_text().splitlines() if self.ripristini.exists() else []
+
+    def chiamate(self, testo):
+        return [riga for riga in (self.lavoro / "chiamate.log").read_text().splitlines() if testo in riga]
+
+    def sql(self):
+        registro = self.lavoro / "sql.log"
+        return registro.read_text() if registro.exists() else ""
 
     def dump_legacy(self, istante, nome="picus-picus", contenuto="DUMP-picus"):
         self.cartella.mkdir(parents=True, exist_ok=True)
@@ -507,6 +525,67 @@ class BackupRipristino(unittest.TestCase):
         esito = self.ripristina("--solo-picus", istante)
         self.assertEqual(esito.returncode, 0, esito.stderr)
         self.assertEqual(self.ripristinati(), ["ripristino DUMP-picus"])
+
+    def test_ripristino_svuota_le_code_e_fa_ricaricare_la_replica(self):
+        istante = self.istante_riuscito()
+
+        esito = self.ripristina(istante)
+
+        self.assertEqual(esito.returncode, 0, esito.stderr)
+        self.assertEqual(esito.stderr, "")
+        self.assertEqual(self.chiamate("purge_queue"), [
+            "exec -T picus-broker rabbitmqctl --quiet purge_queue -p picus rendicontazione.utenze",
+            "exec -T picus-broker rabbitmqctl --quiet purge_queue -p picus picus.rendicontazione"])
+        self.assertIn("--dbname=rendicontazione", self.sql())
+        self.assertIn("delete from compilatori", self.sql())
+        self.assertIn("delete from fotografia_compilatori", self.sql())
+        # Solo dopo che i due database sono stati sostituiti.
+        chiamate = self.chiamate("")
+        ultimo_ripristino = max(i for i, riga in enumerate(chiamate) if "--single-transaction" in riga)
+        self.assertLess(ultimo_ripristino, next(i for i, riga in enumerate(chiamate) if "ON_ERROR_STOP" in riga))
+        self.assertLess(ultimo_ripristino, next(i for i, riga in enumerate(chiamate) if "purge_queue" in riga))
+
+    def test_ripristino_con_il_broker_fermo_avvisa_e_completa_i_database(self):
+        istante = self.istante_riuscito()
+        for guasto in ("fermo", "non-svuota"):
+            with self.subTest(guasto):
+                esito = self.ripristina(istante, FINTO_BROKER=guasto)
+
+                self.assertEqual(esito.returncode, 0, esito.stderr)
+                for coda in ("rendicontazione.utenze", "picus.rendicontazione"):
+                    self.assertIn(f"Coda {coda} non svuotata", esito.stderr)
+                self.assertIn("delete from compilatori", self.sql())
+
+    def test_ripristino_con_un_broker_senza_code_non_avvisa(self):
+        istante = self.istante_riuscito()
+
+        esito = self.ripristina(istante, FINTO_CODE="")
+
+        self.assertEqual(esito.returncode, 0, esito.stderr)
+        self.assertEqual(esito.stderr, "")
+        self.assertEqual(self.chiamate("purge_queue"), [])
+
+    def test_replica_non_azzerata_e_un_errore(self):
+        istante = self.istante_riuscito()
+
+        esito = self.ripristina(istante, FINTO_SQL_FALLISCE="1")
+
+        self.assertNotEqual(esito.returncode, 0)
+        self.assertIn("rilancia il ripristino", esito.stderr)
+        self.assertNotIn("Riavvia lo stack", esito.stdout)
+
+    def test_ripristino_del_solo_picus_non_tocca_code_e_replica(self):
+        istante = "20261201T010000Z"
+        self.dump_legacy(istante)
+        legacy = self.ripristina("--solo-picus", istante)
+        self.assertEqual(legacy.returncode, 0, legacy.stderr)
+
+        senza_servizio = self.istante_riuscito(FINTO_DATABASE="picus")
+        esito = self.ripristina(senza_servizio, FINTO_DATABASE="picus")
+        self.assertEqual(esito.returncode, 0, esito.stderr)
+
+        self.assertEqual(self.chiamate("rabbitmqctl"), [])
+        self.assertEqual(self.sql(), "")
 
     def test_solo_picus_rifiuta_un_dump_sciolto_con_altro_dello_stesso_istante(self):
         istante = "20261201T010000Z"
