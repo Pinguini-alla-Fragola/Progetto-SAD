@@ -57,9 +57,6 @@ import jakarta.servlet.http.HttpServletResponse;
  */
 final class FiltroChiamateAssistenti extends OncePerRequestFilter {
 
-    /** Corpo massimo di una richiesta all'endpoint MCP. */
-    static final int DIMENSIONE_MASSIMA = 64 * 1024;
-
     private static final String CHIAMATA_STRUMENTO = "tools/call";
     private static final String PREFISSO_AMBITO = "SCOPE_";
 
@@ -140,8 +137,8 @@ final class FiltroChiamateAssistenti extends OncePerRequestFilter {
                 valido.ambiti(), richiesta.getRemoteAddr());
         HttpServletRequest daServire = richiesta;
         if ("POST".equals(richiesta.getMethod())) {
-            byte[] corpo = richiesta.getInputStream().readNBytes(DIMENSIONE_MASSIMA + 1);
-            if (corpo.length > DIMENSIONE_MASSIMA) {
+            byte[] corpo = richiesta.getInputStream().readNBytes(ProtocolloMcp.DIMENSIONE_MASSIMA + 1);
+            if (corpo.length > ProtocolloMcp.DIMENSIONE_MASSIMA) {
                 risposta.sendError(HttpStatus.CONTENT_TOO_LARGE.value());
                 return;
             }
@@ -160,7 +157,7 @@ final class FiltroChiamateAssistenti extends OncePerRequestFilter {
             }
             daServire = new RichiestaInMemoria(richiesta, corpo);
         }
-        daServire.setAttribute(ServerMcp.ATTRIBUTO_CHIAMATA, chiamata);
+        daServire.setAttribute(ProtocolloMcp.ATTRIBUTO_CHIAMATA, chiamata);
         collegamenti.segnaUso(valido.collegamento());
         catena.doFilter(daServire, risposta);
     }

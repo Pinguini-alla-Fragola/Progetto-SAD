@@ -70,12 +70,8 @@ final class ServerMcp implements HttpRequestHandler {
 
     private static final Logger LOG = LoggerFactory.getLogger(ServerMcp.class);
 
-    /** Attributo della richiesta con la {@link ChiamataAssistente} verificata. */
-    static final String ATTRIBUTO_CHIAMATA = ChiamataAssistente.class.getName();
     /** Versione del protocollo servita dal server nuovo. */
     static final String VERSIONE_MODERNA = McpSchema.LATEST_PROTOCOL_VERSION;
-    /** Intestazione con la versione del protocollo. */
-    static final String INTESTAZIONE_VERSIONE = "MCP-Protocol-Version";
 
     /** Generatore della chiave del sigillo, uno per tutto il processo. */
     private static final SecureRandom CASUALE = new SecureRandom();
@@ -119,14 +115,14 @@ final class ServerMcp implements HttpRequestHandler {
                 .endpoint(IndirizziAssistenti.PERCORSO_MCP)
                 .contextExtractor(ServerMcp::contesto)
                 .httpHeaderValidator(origine)
-                .maxRequestSize(FiltroChiamateAssistenti.DIMENSIONE_MASSIMA)
+                .maxRequestSize(ProtocolloMcp.DIMENSIONE_MASSIMA)
                 .build();
         this.precedente = HttpServletStatelessServerTransport.builder()
                 .jsonMapper(mapper)
                 .messageEndpoint(IndirizziAssistenti.PERCORSO_MCP)
                 .contextExtractor(ServerMcp::contesto)
                 .httpHeaderValidator(origine)
-                .maxRequestSize(FiltroChiamateAssistenti.DIMENSIONE_MASSIMA)
+                .maxRequestSize(ProtocolloMcp.DIMENSIONE_MASSIMA)
                 .build();
         this.serverPrecedente = io.modelcontextprotocol.server.McpServer.sync(precedente)
                 .serverInfo(new io.modelcontextprotocol.spec.McpSchema.Implementation("picus", "PICUS", versione,
@@ -178,7 +174,7 @@ final class ServerMcp implements HttpRequestHandler {
 
     /** {@return se la richiesta va al server nuovo} */
     static boolean moderna(HttpServletRequest richiesta) {
-        return VERSIONE_MODERNA.equals(richiesta.getHeader(INTESTAZIONE_VERSIONE));
+        return VERSIONE_MODERNA.equals(richiesta.getHeader(ProtocolloMcp.INTESTAZIONE_VERSIONE));
     }
 
     /** Chiude i due server all'arresto, lasciando finire le chiamate in corso. */
@@ -204,13 +200,13 @@ final class ServerMcp implements HttpRequestHandler {
     }
 
     private static McpTransportContext contesto(HttpServletRequest richiesta) {
-        Object chiamata = richiesta.getAttribute(ATTRIBUTO_CHIAMATA);
+        Object chiamata = richiesta.getAttribute(ProtocolloMcp.ATTRIBUTO_CHIAMATA);
         return chiamata == null ? McpTransportContext.EMPTY
-                : McpTransportContext.create(Map.of(ATTRIBUTO_CHIAMATA, chiamata));
+                : McpTransportContext.create(Map.of(ProtocolloMcp.ATTRIBUTO_CHIAMATA, chiamata));
     }
 
     private static Optional<ChiamataAssistente> chiamata(McpTransportContext contesto) {
-        return contesto != null && contesto.get(ATTRIBUTO_CHIAMATA) instanceof ChiamataAssistente chiamata
+        return contesto != null && contesto.get(ProtocolloMcp.ATTRIBUTO_CHIAMATA) instanceof ChiamataAssistente chiamata
                 ? Optional.of(chiamata) : Optional.empty();
     }
 

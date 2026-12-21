@@ -145,7 +145,7 @@ class FiltroChiamateAssistentiTest {
         richiesta.setAsyncSupported(true);
         richiesta.setContentType(MediaType.APPLICATION_JSON_VALUE);
         richiesta.addHeader("Accept", "application/json, text/event-stream");
-        richiesta.addHeader(ServerMcp.INTESTAZIONE_VERSIONE, versione);
+        richiesta.addHeader(ProtocolloMcp.INTESTAZIONE_VERSIONE, versione);
         richiesta.addHeader("Mcp-Method", "tools/call");
         richiesta.addHeader("Mcp-Name", strumento);
         String meta = versione.equals(PRECEDENTE) ? "" : """

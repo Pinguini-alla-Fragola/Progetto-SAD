@@ -80,7 +80,7 @@ class ConfigurazioneAssistenti {
     @Bean
     LimiteCorpo limiteCorpoAssistenti() {
         return new LimiteCorpo(PathPatternRequestMatcher.withDefaults().matcher(IndirizziAssistenti.PERCORSO_MCP),
-                FiltroChiamateAssistenti.DIMENSIONE_MASSIMA);
+                ProtocolloMcp.DIMENSIONE_MASSIMA);
     }
 
     @Bean
