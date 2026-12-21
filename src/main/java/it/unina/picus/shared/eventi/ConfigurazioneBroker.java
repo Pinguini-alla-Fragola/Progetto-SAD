@@ -33,17 +33,15 @@ import tools.jackson.databind.json.JsonMapper;
  * serve, con le conferme del broker per il relay, e lo stato di salute di PICUS non dipende dal broker: un broker
  * fermo ritarda gli eventi, che restano nell'outbox, ma non ferma l'applicazione.</p>
  *
- * <p>Ogni servizio dichiara gli exchange (l'operazione è idempotente): {@value #EXCHANGE} topic e {@value #DLX}
- * diretto, entrambi durevoli e senza argomenti. Le code le dichiara solo chi consuma, ciascuna con il proprio
- * dead-letter verso {@value #DLX}.</p>
+ * <p>Ogni servizio dichiara gli exchange (l'operazione è idempotente): {@value RelayOutbox#EXCHANGE} topic e
+ * {@value #DLX} diretto, entrambi durevoli e senza argomenti. Le code le dichiara solo chi consuma, ciascuna con il
+ * proprio dead-letter verso {@value #DLX}.</p>
  */
 @Configuration(proxyBeanMethods = false)
 @Conditional(BrokerConfigurato.class)
 @EnableRabbit
 class ConfigurazioneBroker {
 
-    /** Exchange topic durevole di tutti gli eventi tra PICUS e i servizi. */
-    static final String EXCHANGE = "picus.eventi";
     /** Exchange diretto dei messaggi morti: ogni coda vi manda i suoi con il proprio nome come chiave. */
     static final String DLX = "picus.eventi.dlx";
     /** Una consegna e 4 nuovi tentativi (1, 2, 4, 8 secondi) prima della coda dei messaggi morti. */
@@ -69,7 +67,7 @@ class ConfigurazioneBroker {
 
     @Bean
     TopicExchange exchangeEventi() {
-        return ExchangeBuilder.topicExchange(EXCHANGE).durable(true).build();
+        return ExchangeBuilder.topicExchange(RelayOutbox.EXCHANGE).durable(true).build();
     }
 
     @Bean

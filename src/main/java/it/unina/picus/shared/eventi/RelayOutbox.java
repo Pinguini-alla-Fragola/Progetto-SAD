@@ -38,6 +38,8 @@ class RelayOutbox implements SvegliaRelay {
 
     private static final Logger LOG = LoggerFactory.getLogger(RelayOutbox.class);
 
+    /** Exchange topic durevole di tutti gli eventi tra PICUS e i servizi. */
+    static final String EXCHANGE = "picus.eventi";
     /** Versione della busta e dello schema dei dati: tutti gli eventi di oggi sono alla prima. */
     static final int VERSIONE_SCHEMA = 1;
     /** Quanto resta un evento inviato, per ricostruire una consegna. */
@@ -148,7 +150,7 @@ class RelayOutbox implements SvegliaRelay {
         }
         rabbit.invoke(operazioni -> {
             for (RigaOutbox riga : righe) {
-                operazioni.send(ConfigurazioneBroker.EXCHANGE, riga.tipo(), messaggio(riga));
+                operazioni.send(EXCHANGE, riga.tipo(), messaggio(riga));
             }
             operazioni.waitForConfirmsOrDie(ATTESA_CONFERME_MS);
             return null;

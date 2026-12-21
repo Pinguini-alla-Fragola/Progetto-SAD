@@ -99,7 +99,7 @@ class RelayOutboxRabbitTest {
         connessione.setPublisherConfirmType(CachingConnectionFactory.ConfirmType.SIMPLE);
         rabbit = new RabbitTemplate(connessione);
         amministrazione = new RabbitAdmin(connessione);
-        TopicExchange exchange = new TopicExchange(ConfigurazioneBroker.EXCHANGE, true, false);
+        TopicExchange exchange = new TopicExchange(RelayOutbox.EXCHANGE, true, false);
         amministrazione.declareExchange(exchange);
         coda = new Queue("prova-" + UUID.randomUUID(), true, false, false);
         amministrazione.declareQueue(coda);
