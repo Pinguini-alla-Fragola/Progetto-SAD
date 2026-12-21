@@ -32,6 +32,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
+import it.unina.picus.aggiornamenti.api.Argomento;
+import it.unina.picus.aggiornamenti.api.Destinatari;
+import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
 import it.unina.picus.comunicazioni.api.ComunicazioniApi.TipoAvviso;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
@@ -65,13 +68,17 @@ class ServizioSollecitoLetturaTest {
     @Mock
     private ApplicationEventPublisher eventi;
 
+    @Mock
+    private SegnalazioniApi segnalazioni;
+
     private SollecitoLettura servizio;
     private final UUID comunicazione = UUID.randomUUID();
     private final IdentitaAutenticata banco = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.BANCO);
 
     @BeforeEach
     void crea() {
-        servizio = new ServizioSollecitoLettura(archivio, notifiche, coda, eventi, Clock.fixed(ORA, ZoneOffset.UTC));
+        servizio = new ServizioSollecitoLettura(archivio, notifiche, coda, eventi, segnalazioni,
+                Clock.fixed(ORA, ZoneOffset.UTC));
     }
 
     @Test
@@ -86,6 +93,7 @@ class ServizioSollecitoLetturaTest {
         assertThat(servizio.sollecita(banco, comunicazione)).isEqualTo(3);
         verify(coda).rimettiInCodaNonConfermati(comunicazione, nonConfermati, ORA);
         verify(eventi).publishEvent(new AvvisiEmailAccodati(comunicazione));
+        verify(segnalazioni).segnala(Argomento.NOTIFICHE, null, Destinatari.account(nonConfermati));
     }
 
     @Test
@@ -95,7 +103,7 @@ class ServizioSollecitoLetturaTest {
                 .thenReturn(Optional.of(new NonConfermati(GenereComunicazione.COMUNICAZIONE, Set.of())));
 
         assertThat(servizio.sollecita(banco, comunicazione)).isZero();
-        verifyNoInteractions(notifiche, coda, eventi);
+        verifyNoInteractions(notifiche, coda, eventi, segnalazioni);
     }
 
     @Test
@@ -105,7 +113,7 @@ class ServizioSollecitoLetturaTest {
 
         assertThatThrownBy(() -> servizio.sollecita(banco, comunicazione))
                 .isInstanceOf(RisorsaComunicazioniNonTrovataException.class);
-        verifyNoInteractions(notifiche, coda, eventi);
+        verifyNoInteractions(notifiche, coda, eventi, segnalazioni);
     }
 
     @Test
@@ -136,7 +144,7 @@ class ServizioSollecitoLetturaTest {
 
         assertThat(servizio.sollecita(banco, comunicazione, List.of(scelto.toString()))).isZero();
         verify(notifiche, never()).sollecitaComunicazione(any(), anySet(), any(), any());
-        verifyNoInteractions(coda, eventi);
+        verifyNoInteractions(coda, eventi, segnalazioni);
     }
 
     @Test
@@ -158,7 +166,7 @@ class ServizioSollecitoLetturaTest {
         assertThatThrownBy(() -> servizio.sollecita(banco, comunicazione, troppi))
                 .isInstanceOfSatisfying(DatiComunicazioneNonValidiException.class, e -> assertThat(e.campi())
                         .containsEntry(SollecitoLettura.CAMPO_DESTINATARI, ServizioSollecitoLettura.MESSAGGIO_TROPPI));
-        verifyNoInteractions(archivio, notifiche, coda, eventi);
+        verifyNoInteractions(archivio, notifiche, coda, eventi, segnalazioni);
     }
 
     @ParameterizedTest(name = "Account non riconosciuto «{0}»: errore sul campo, senza ripetere il valore")
@@ -170,7 +178,7 @@ class ServizioSollecitoLetturaTest {
                 .isInstanceOfSatisfying(DatiComunicazioneNonValidiException.class, e -> assertThat(e.campi())
                         .containsEntry(SollecitoLettura.CAMPO_DESTINATARI,
                                 ServizioSollecitoLettura.MESSAGGIO_ILLEGGIBILE));
-        verifyNoInteractions(archivio, notifiche, coda, eventi);
+        verifyNoInteractions(archivio, notifiche, coda, eventi, segnalazioni);
     }
 
     @Test
@@ -181,7 +189,7 @@ class ServizioSollecitoLetturaTest {
 
         assertThatThrownBy(() -> servizio.sollecita(banco, comunicazione, scelti))
                 .isInstanceOf(DatiComunicazioneNonValidiException.class);
-        verifyNoInteractions(archivio, notifiche, coda, eventi);
+        verifyNoInteractions(archivio, notifiche, coda, eventi, segnalazioni);
     }
 
     @ParameterizedTest(name = "Un account {0} non sollecita e l'archivio non viene toccato")
@@ -190,7 +198,7 @@ class ServizioSollecitoLetturaTest {
         var attore = new IdentitaAutenticata(UUID.randomUUID(), ruolo);
 
         assertThatThrownBy(() -> servizio.sollecita(attore, comunicazione)).isInstanceOf(SecurityException.class);
-        verifyNoInteractions(archivio, notifiche, coda, eventi);
+        verifyNoInteractions(archivio, notifiche, coda, eventi, segnalazioni);
     }
 
     @Test
@@ -207,6 +215,7 @@ class ServizioSollecitoLetturaTest {
 
         assertThat(servizio.sollecita(banco, comunicazione)).isEqualTo(1);
         verify(coda).rimettiInCodaNonConfermati(comunicazione, Set.of(altro), ORA);
+        verify(segnalazioni).segnala(Argomento.NOTIFICHE, null, Destinatari.account(altro));
     }
 
     @Test
@@ -222,6 +231,6 @@ class ServizioSollecitoLetturaTest {
                 .isInstanceOf(PromemoriaRavvicinatoException.class)
                 .hasMessage(ServizioSollecitoLettura.MESSAGGIO_RAVVICINATO);
         verify(notifiche, never()).sollecitaComunicazione(any(), anySet(), any(), any());
-        verifyNoInteractions(coda, eventi);
+        verifyNoInteractions(coda, eventi, segnalazioni);
     }
 }
