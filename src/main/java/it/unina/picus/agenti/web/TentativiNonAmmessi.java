@@ -37,13 +37,15 @@ final class TentativiNonAmmessi extends OncePerRequestFilter {
     static final String SPENTO = "spento";
 
     private final RequestMatcher percorso;
+    private final String paginaConsenso;
     private final ServizioImpostazioniAssistenti impostazioni;
     private final ServizioClientAssistenti client;
     private final AccessiAssistentiApi accessi;
 
-    TentativiNonAmmessi(String percorso, ServizioImpostazioniAssistenti impostazioni, ServizioClientAssistenti client,
-            AccessiAssistentiApi accessi) {
+    TentativiNonAmmessi(String percorso, String paginaConsenso, ServizioImpostazioniAssistenti impostazioni,
+            ServizioClientAssistenti client, AccessiAssistentiApi accessi) {
         this.percorso = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, percorso);
+        this.paginaConsenso = paginaConsenso;
         this.impostazioni = impostazioni;
         this.client = client;
         this.accessi = accessi;
@@ -73,7 +75,7 @@ final class TentativiNonAmmessi extends OncePerRequestFilter {
             catena.doFilter(richiesta, risposta);
             return;
         }
-        risposta.sendRedirect(richiesta.getContextPath() + ConfigurazioneAssistenti.PAGINA_CONSENSO + "?bloccato="
+        risposta.sendRedirect(richiesta.getContextPath() + paginaConsenso + "?bloccato="
                 + (stato == StatoClient.SPENTO ? SPENTO : NON_AMMESSO));
     }
 
