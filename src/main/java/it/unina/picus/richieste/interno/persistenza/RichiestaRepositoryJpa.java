@@ -41,6 +41,7 @@ class RichiestaRepositoryJpa implements RichiestaRepository {
     private static final Set<StatoRichiesta> ESITI = StatiPratica.codici(StatoPratica::esito);
     private static final Set<StatoRichiesta> ANNULLABILI_PER_REVOCA =
             StatiPratica.codici(StatoPratica::annullabilePerRevocaErogatore);
+    private static final Set<StatoRichiesta> IN_TRATTATIVA = StatiPratica.codici(StatoPratica::consenteTrattativa);
     private static final Set<StatoRichiesta> CON_APPUNTAMENTO = StatiPratica.codici(StatoPratica::appuntamentoInVigore);
 
     private final EntityManager entityManager;
@@ -237,15 +238,15 @@ class RichiestaRepositoryJpa implements RichiestaRepository {
         Instant soglia = resto == 0 ? da : da.plusNanos(1_000 - resto);
         var righe = entityManager.createQuery("""
                 select r.erogatoreId, count(r) filter (where r.stato in :stati),
-                       count(r) filter (where r.stato = :programmazione),
+                       count(r) filter (where r.stato in :programmazione),
                        min(r.accordo.dataOra) filter (where r.stato in :stati)
                 from RichiestaJpa r
-                where r.erogatoreId is not null and (r.stato = :programmazione
+                where r.erogatoreId is not null and (r.stato in :programmazione
                     or (r.stato in :stati and r.accordo.dataOra >= :da))
                 group by r.erogatoreId
                 """, Object[].class)
                 .setParameter("stati", CON_APPUNTAMENTO)
-                .setParameter("programmazione", StatoRichiesta.IN_PROGRAMMAZIONE)
+                .setParameter("programmazione", IN_TRATTATIVA)
                 .setParameter("da", soglia).getResultList();
         Map<UUID, CaricoErogatore> risultato = new HashMap<>();
         righe.forEach(r -> risultato.put((UUID) r[0], new CaricoErogatore(

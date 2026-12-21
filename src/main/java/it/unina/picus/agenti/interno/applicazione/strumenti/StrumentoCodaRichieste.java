@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 import it.unina.picus.agenti.interno.applicazione.ArgomentiStrumento;
 import it.unina.picus.agenti.interno.applicazione.ChiamataAssistente;
 import it.unina.picus.agenti.interno.applicazione.SchemaArgomenti;
+import it.unina.picus.richieste.api.CicloRichiestaApi;
 import it.unina.picus.richieste.api.ConsultazioneRichiesteApi;
 import it.unina.picus.richieste.api.ConsultazioneRichiesteApi.RicercaRichieste;
 import it.unina.picus.richieste.api.ConsultazioneRichiesteApi.VoceCodaBanco;
@@ -26,14 +27,13 @@ import it.unina.picus.utenze.api.RuoloUtente;
 @Component
 class StrumentoCodaRichieste extends StrumentoDiLettura {
 
-    private static final Set<StatoRichiesta> APERTE = EnumSet.of(StatoRichiesta.CREATA,
-            StatoRichiesta.PRESA_IN_CARICO, StatoRichiesta.IN_PROGRAMMAZIONE);
-
     private final ConsultazioneRichiesteApi richieste;
     private final Riferimenti riferimenti;
     private final Clock clock;
+    private final Set<String> aperte;
 
-    StrumentoCodaRichieste(ConsultazioneRichiesteApi richieste, Riferimenti riferimenti, Clock clock) {
+    StrumentoCodaRichieste(ConsultazioneRichiesteApi richieste, CicloRichiestaApi ciclo, Riferimenti riferimenti,
+            Clock clock) {
         super("coda_richieste", "Coda delle richieste",
                 "Elenca le richieste aperte (Creata, Presa in carico, In programmazione) che il Banco deve "
                         + "coordinare, in ordine di arrivo salvo ordine=piu_recenti, con i conteggi per stato di tutta "
@@ -41,18 +41,19 @@ class StrumentoCodaRichieste extends StrumentoDiLettura {
                         + "richiedente, se c'è una descrizione e le azioni possibili ora. La descrizione non è mai "
                         + "inclusa: si legge solo in PICUS.",
                 conPagina(conOrdine(SchemaArgomenti.oggetto()
-                        .scelta("stato", "Solo le richieste in questo stato.", ProiezioniRichieste.nomiStati(APERTE),
-                                false)
+                        .scelta("stato", "Solo le richieste in questo stato.",
+                                ProiezioniRichieste.nomiStati(ciclo.aperti()), false)
                         .ricerca("cerca", "Parole da cercare nel nome della misura, dell'OPT o del comune."), false)),
                 EnumSet.of(RuoloUtente.BANCO));
         this.richieste = richieste;
         this.riferimenti = riferimenti;
         this.clock = clock;
+        this.aperte = Set.copyOf(ProiezioniRichieste.nomiStati(ciclo.aperti()));
     }
 
     @Override
     public Object esegui(ChiamataAssistente chiamata, ArgomentiStrumento argomenti) {
-        StatoRichiesta stato = argomenti.scelta("stato", Set.copyOf(ProiezioniRichieste.nomiStati(APERTE)))
+        StatoRichiesta stato = argomenti.scelta("stato", aperte)
                 .map(ProiezioniRichieste.STATI::get).orElse(null);
         boolean recenti = piuRecenti(argomenti, false);
         var coda = richieste.codaBancoConRiferimenti(chiamata.identita(),
