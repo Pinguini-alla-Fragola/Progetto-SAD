@@ -122,6 +122,7 @@ si usa il predefinito.
 | `STATO_PICUS_URL`, `STATO_RENDICONTAZIONE_URL`, `STATO_OSCURATORE_URL` | indirizzi interni delle sonde | `/actuator/health` e `/actuator/rendicontazione` sulla webapp, `/health` su RizzoPII |
 | `STATO_POSTA_URL` | destinazione SMTP vista dal monitor, nella forma `smtp://host:porta` | vuoto, la posta è esclusa dal monitoraggio e dal riepilogo (lo storico già raccolto resta, vedi sotto) |
 | `STATO_GESTIONE_TOKEN` | token del team per gestire incidenti e manutenzioni (almeno 32 caratteri); vuoto disattiva la gestione | assente |
+| `STATO_FORWARD_HEADERS` | `native` legge l'indirizzo del client da `X-Forwarded-For` del reverse proxy, `none` lo ignora | `native` con Compose, `none` altrove |
 | `STATO_ARCHIVIO_INCIDENTI` | percorso scrivibile del file degli incidenti | `incidenti.json` accanto allo storico giornaliero |
 | `STATO_ARCHIVIO_MANUTENZIONI` | percorso scrivibile del file delle manutenzioni | `manutenzioni.json` accanto allo storico giornaliero |
 | `STATO_ARCHIVIO` | percorso scrivibile dello storico giornaliero | `/var/lib/picus-stato/giorni.json` nel volume Compose `storico-stato`, `~/.picus/stato/giorni.json` con il JAR |
@@ -212,6 +213,8 @@ La pagina pubblica resta in sola lettura.
 (`openssl rand -hex 32`), e si imposta solo come variabile d'ambiente, fuori dal repository. Il servizio lo confronta in tempo costante
 e non lo scrive mai nei log. Senza token, con un token sbagliato o con la gestione disattivata la risposta è `401` e
 nulla cambia; ogni rifiuto lascia nel log una riga `WARN` con metodo, percorso e indirizzo del client, mai il token.
+Dietro il reverse proxy l'indirizzo arriva da `X-Forwarded-For` (`STATO_FORWARD_HEADERS=native`), che il proxy deve
+sovrascrivere.
 Poiché il token è condiviso, il servizio non sa quale persona abbia scritto: nei log restano solo
 l'identificativo e il tipo di operazione, e i dati pubblici non contengono nomi.
 

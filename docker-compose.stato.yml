@@ -25,6 +25,9 @@ services:
       STATO_ARCHIVIO: /var/lib/picus-stato/giorni.json
       STATO_ARCHIVIO_INCIDENTI: /var/lib/picus-stato/incidenti.json
       STATO_ARCHIVIO_MANUTENZIONI: /var/lib/picus-stato/manutenzioni.json
+      # La porta è pubblicata solo su 127.0.0.1: l'indirizzo del client, scritto nel log dei tentativi rifiutati, si
+      # legge dalle intestazioni del reverse proxy.
+      STATO_FORWARD_HEADERS: "${STATO_FORWARD_HEADERS:-native}"
       # Token del team per gestire incidenti e manutenzioni; vuoto = gestione disattivata.
       STATO_GESTIONE_TOKEN:
     volumes:

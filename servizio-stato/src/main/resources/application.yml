@@ -10,6 +10,9 @@ spring:
 
 server:
   port: 8090
+  # Dietro un reverse proxy «native» legge l'indirizzo del client da X-Forwarded-For; senza proxy l'intestazione la
+  # scriverebbe il client, quindi si ignora.
+  forward-headers-strategy: "${STATO_FORWARD_HEADERS:none}"
   # Nessun dettaglio dell'errore nelle risposte pubbliche.
   error:
     include-message: never
@@ -42,8 +45,8 @@ stato:
   # Dove porta il link «Accedi a PICUS»: /login se PICUS sta sullo stesso host, altrimenti il suo indirizzo pubblico
   # completo (per esempio https://picus.example.org/login).
   url-accesso: "${STATO_URL_ACCESSO:/login}"
-  # I servizi monitorati, nell'ordine della pagina. Rendicontazione punta ancora a PICUS, di cui è un modulo:
-  # quando diventerà un servizio a parte basta cambiare il suo indirizzo.
+  # I servizi monitorati, nell'ordine della pagina. Rendicontazione può girare nel codice di PICUS o come servizio a
+  # parte (ADR-014): Compose la controlla su /actuator/rendicontazione di PICUS, che segue la configurazione attiva.
   componenti:
     - id: picus
       nome: PICUS
