@@ -242,10 +242,13 @@ async function caricaStorico(richiestaId, { rilettura = false, automatica = fals
     const elenco = perId('storico-contatti');
     const modello = perId('modello-contatto');
     try {
-        const contatti = await api('/api/richieste/' + encodeURIComponent(richiestaId) + '/contatti', { automatica });
+        const { nomeMisura, contatti } = await api(
+            '/banco/richieste/' + encodeURIComponent(richiestaId) + '/storico-contatti', { automatica });
+        perId('misura-storico').textContent = nomeMisura;
+        perId('misura-storico').hidden = false;
         elenco.replaceChildren(...contatti.map(contatto => {
             const riga = modello.content.cloneNode(true);
-            riga.querySelector('[data-campo=erogatore]').textContent = contatto.erogatoreId;
+            riga.querySelector('[data-campo=erogatore]').textContent = contatto.erogatore;
             riga.querySelector('[data-campo=ambito]').textContent = etichetteAmbito[contatto.ambito];
             mostraEsito(riga.querySelector('[data-campo=esito]'), contatto.esito, etichettaDiAttesa(contatto));
             return riga;
