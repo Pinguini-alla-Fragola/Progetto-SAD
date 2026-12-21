@@ -157,6 +157,17 @@ class VerificaSessioneFilter extends OncePerRequestFilter implements ControlloSe
     }
 
     /**
+     * Un nuovo accesso sulla stessa sessione fa ripartire durata massima e inattività: li fissa la prossima richiesta.
+     */
+    static void ricomincia(HttpServletRequest request) {
+        HttpSession sessione = request.getSession(false);
+        if (sessione != null) {
+            sessione.removeAttribute(INIZIO_SESSIONE);
+            sessione.removeAttribute(ULTIMA_ATTIVITA);
+        }
+    }
+
+    /**
      * Vero per le richieste dell'utente; falso per il flusso degli aggiornamenti e le riletture automatiche, che non
      * allungano la sessione né ripristinano l'accesso dal dispositivo ({@link RestaConnessoFilter}).
      */
