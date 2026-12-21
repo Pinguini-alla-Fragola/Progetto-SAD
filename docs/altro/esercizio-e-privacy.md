@@ -99,6 +99,12 @@ ripristina solo PICUS. Rifiuta un backup ancora nella cartella nascosta
 (in corso, o script interrotto prima della pubblicazione). Gli
 oggetti del database della Rendicontazione restano del ruolo `rendicontazione`.
 
+Con la Rendicontazione lo script svuota anche le sue code su RabbitMQ e la
+replica degli account, che il servizio ricarica da PICUS dopo il riavvio.
+Conviene lasciare avviato `picus-broker`: se non risponde, i database si
+ripristinano lo stesso e lo script indica i comandi per svuotare le code prima
+di riavviare lo stack.
+
 ```console
 docker compose stop picus-webapp picus-rendicontazione
 sh scripts/db/ripristina.sh AAAAMMGGThhmmssZ /percorso/dei/backup
