@@ -531,13 +531,12 @@ fieldset.modulo-riquadro { position: relative; }
 .modulo-riquadro { min-width: 0; padding: 1.25rem; border: 1px solid var(--color-line); border-radius: var(--radius-panel); background: var(--color-white); }
 .modulo-riquadro > legend:not(.sr-only) { float: left; width: 100%; margin-bottom: 1rem; padding: 0; font-size: 1rem; font-weight: 650; }
 .modulo-riquadro > legend:not(.sr-only) + * { clear: both; }
-.modulo-largo, .modulo > .form-submit { grid-column: 1 / -1; }
+.modulo > .form-submit { grid-column: 1 / -1; }
 .modulo-campi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .modulo-campi-uno { grid-template-columns: minmax(0, 1fr); }
 .modulo-campi .campo-esteso { grid-column: 1 / -1; }
 .modulo .campo, .modulo-campi .campo { font-size: .875rem; }
 .campo:empty, .campo > .picus-errore:empty { display: none; }
-.modulo-nota { display: flex; align-items: center; gap: .5rem; margin-top: 1rem; color: var(--color-slate-600); font-size: .875rem; }
 .modulo > .form-submit { margin: 0; padding: .25rem 0 0; border: 0; }
 .modulo-messaggio { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; }
 .modulo-colonna { display: grid; gap: 1rem; min-width: 0; }
@@ -610,12 +609,9 @@ textarea.testo-messaggio { max-height: 24rem; }
 .scelta-testo strong { font-size: .9375rem; font-weight: 600; }
 .scelta-testo span { color: var(--color-slate-600); }
 #dichiara-offerta .scelte:has(.scelta:nth-child(6)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.scelte-misure, .campo-scelte .picus-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); align-items: stretch; gap: .375rem; max-height: none; clear: both; }
-.campo-scelte .picus-choices { grid-template-columns: minmax(0, 1fr); max-height: 14rem; }
-.campo-scelte { margin-top: 1rem; }
-.campo-scelte > legend { margin-bottom: .5rem; font-size: .875rem; font-weight: 650; }
-:is(.scelte-misure, .campo-scelte) .picus-check { align-self: stretch; min-height: 2.5rem; padding: .375rem .75rem; border: 1px solid var(--color-line); border-radius: var(--radius-sm); font-size: .875rem; cursor: pointer; }
-:is(.scelte-misure, .campo-scelte) .picus-check:has(input:checked) { border-color: var(--color-primary); background: var(--color-mist); }
+.scelte-misure { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); align-items: stretch; gap: .375rem; max-height: none; clear: both; }
+.scelte-misure .picus-check { align-self: stretch; min-height: 2.5rem; padding: .375rem .75rem; border: 1px solid var(--color-line); border-radius: var(--radius-sm); font-size: .875rem; cursor: pointer; }
+.scelte-misure .picus-check:has(input:checked) { border-color: var(--color-primary); background: var(--color-mist); }
 
 /* Comune: si scrive e si sceglie nello stesso campo */
 .comune-box { position: relative; }
