@@ -37,13 +37,6 @@
 .campi-inattivi { border: 0; margin: 0; padding: 0; }
 .campi-form { border: 0; margin: 0; padding: 0; }
 .campi-inattivi :disabled { filter: grayscale(1); }
-.azione-inattiva { display: inline-flex; flex-direction: column; align-items: flex-start; gap: .375rem; max-width: 100%; }
-.azione-inattiva:has(> .btn-block) { display: block; }
-[data-funzione-inattiva] :disabled { pointer-events: none; }
-.area-panel [data-funzione-inattiva] .list-state,
-.area-panel [data-funzione-inattiva] .picus-empty { display: none; }
-.area-panel [data-funzione-inattiva] .list-tools { color: var(--color-slate-600); }
-[data-funzione-inattiva], [data-funzione-inattiva] * { cursor: not-allowed; }
 .badge-stato[data-esito="DISPONIBILE"] { background: var(--color-success-bg); color: var(--color-deep); }
 .badge-stato[data-esito="NON_DISPONIBILE"] { background: var(--color-danger-bg); color: var(--color-danger); }
 .contatto-storico { margin: 0; padding: 0; list-style: none; }
@@ -61,26 +54,6 @@
 .contact-reference { margin-top: 1rem; }
 .contact-reference summary { min-height: 2.75rem; align-content: center; cursor: pointer; font-size: .875rem; font-weight: 650; }
 
-.unavailable-note {
-    position: fixed;
-    z-index: 40;
-    margin: 0;
-    width: max-content;
-    max-width: min(17rem, 75vw);
-    padding: .5rem .75rem;
-    border-radius: var(--radius-sm);
-    background: var(--color-deep);
-    color: var(--color-white);
-    font: .8125rem/1.4 var(--font-ui);
-    visibility: hidden;
-    opacity: 0;
-    pointer-events: none;
-}
-[data-funzione-inattiva].tooltip-open:not(.tooltip-dismissed) > .unavailable-note {
-    visibility: visible;
-    opacity: 1;
-}
-[data-funzione-inattiva]:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; border-radius: var(--radius-sm); }
 /* Contatore delle comunicazioni da confermare accanto alla voce del menu (#140). */
 .contatore-notifiche { margin-left: auto; min-width: 1.5rem; padding: .1rem .45rem; border-radius: 999px; background: var(--color-danger); color: var(--color-white); font-size: .75rem; font-weight: 700; line-height: 1.4; text-align: center; }
 
