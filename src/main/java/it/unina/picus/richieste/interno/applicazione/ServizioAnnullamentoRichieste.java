@@ -1,6 +1,5 @@
 package it.unina.picus.richieste.interno.applicazione;
 
-import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.comunicazioni.api.AvvisiAnnullamentoApi;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
@@ -44,23 +43,23 @@ public class ServizioAnnullamentoRichieste {
      * Collega il comando alle porte usate per leggere, aggiornare e notificare la richiesta.
      *
      * @param richieste accesso alla richiesta sotto lock
-     * @param misure nomi delle misure riportati nella risposta e negli avvisi
+     * @param proiezioni sintesi della richiesta, con il nome della misura riportato negli avvisi
      * @param utenze risoluzione dell'account di coordinamento del Banco
      * @param avvisi scrittura degli avvisi operativi
-     * @param segnali segnali di aggiornamento per i browser collegati
+     * @param transizioni salvataggio dei cambi di stato, con lo storico e i segnali
      * @param ritiro ritiro dei contatti rimasti in attesa
      * @param impostazioniPrivacy impostazione del Banco, ricontrollata prima di salvare un motivo in chiaro
      * @param clock orologio dello storico dei cambi di stato
      */
-    public ServizioAnnullamentoRichieste(RichiestaRepository richieste, ConsultazioneCatalogoApi misure,
-                                         UtenzeApi utenze, AvvisiAnnullamentoApi avvisi, SegnaliRichieste segnali,
-                                         ServizioRitiroContatti ritiro,
+    public ServizioAnnullamentoRichieste(RichiestaRepository richieste, ProiezioniRichiesta proiezioni,
+                                         UtenzeApi utenze, AvvisiAnnullamentoApi avvisi,
+                                         TransizioniPratica transizioni, ServizioRitiroContatti ritiro,
                                          ImpostazioniPrivacyRepository impostazioniPrivacy, Clock clock) {
         this.richieste = richieste;
-        this.proiezioni = new ProiezioniRichiesta(misure);
+        this.proiezioni = proiezioni;
         this.utenze = utenze;
         this.avvisi = avvisi;
-        this.transizioni = new TransizioniPratica(richieste, segnali);
+        this.transizioni = transizioni;
         this.ritiro = ritiro;
         this.impostazioniPrivacy = impostazioniPrivacy;
         this.clock = clock;

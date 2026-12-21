@@ -105,8 +105,9 @@ class ServizioCoordinamentoRichiesteTest {
 
     @BeforeEach
     void crea() {
-        servizio = new ServizioCoordinamentoRichieste(richieste, contatti, proposte, catalogo, misure, avvisi,
-            mock(SegnaliRichieste.class), utenze,
+        var segnali = mock(SegnaliRichieste.class);
+        servizio = new ServizioCoordinamentoRichieste(richieste, contatti, proposte, catalogo,
+            new ProiezioniRichiesta(misure), avvisi, segnali, new TransizioniPratica(richieste, segnali), utenze,
             Clock.fixed(ORA, ZoneOffset.UTC));
     }
 

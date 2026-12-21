@@ -11,7 +11,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
-import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Trattativa;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
@@ -48,14 +47,14 @@ public class ServizioVistaPratica {
      * @param richieste lettura delle pratiche
      * @param contatti storico dei contatti, che il Banco vede
      * @param proposte trattativa tra Banco ed erogatore assegnato
-     * @param catalogo nomi delle misure
+     * @param proiezioni sintesi e dettagli mostrati, con i nomi delle misure
      */
     public ServizioVistaPratica(RichiestaRepository richieste, ContattiRepository contatti,
-            ProposteConOscuramento proposte, ConsultazioneCatalogoApi catalogo) {
+            ProposteConOscuramento proposte, ProiezioniRichiesta proiezioni) {
         this.richieste = richieste;
         this.contatti = contatti;
         this.proposte = proposte;
-        this.proiezioni = new ProiezioniRichiesta(catalogo);
+        this.proiezioni = proiezioni;
     }
 
     /**
