@@ -46,6 +46,38 @@ public interface ProposteAppuntamentoApi {
     Trattativa proponi(IdentitaAutenticata attore, UUID richiestaId, NuovaProposta proposta);
 
     /**
+     * Prepara una proposta da registrare più tardi: i controlli e l'oscuramento delle preferenze avvengono subito, la
+     * registrazione solo con {@link PropostaPronta#registra}. Serve a chi registra dentro una propria transazione, che
+     * così non resta aperta mentre risponde il servizio di oscuramento.
+     *
+     * @param attore identità verificata del Banco o dell'erogatore assegnato
+     * @param richiestaId richiesta In programmazione
+     * @param proposta dati della proposta e revisione dello scambio vista dall'attore
+     * @return proposta pronta; la registrazione ripete i controlli di {@link #proponi}
+     * @throws SecurityException se l'attore non è il Banco né l'erogatore assegnato
+     * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
+     * @throws ConflittoRichiestaException come in {@link #proponi}
+     * @throws DatiRichiestaNonValidiException se un campo non è valido o la modalità non è quella dell'assegnazione
+     * @throws OscuramentoNonDisponibileException se le preferenze non si possono oscurare
+     */
+    PropostaPronta prepara(IdentitaAutenticata attore, UUID richiestaId, NuovaProposta proposta);
+
+    /** Proposta con le preferenze già trattate, da registrare. */
+    @FunctionalInterface
+    interface PropostaPronta {
+
+        /**
+         * Registra la proposta e la notifica all'altra parte, con gli stessi controlli ed errori di
+         * {@link ProposteAppuntamentoApi#proponi}.
+         *
+         * @return scambio aggiornato
+         * @throws OscuramentoNonDisponibileException se il Banco ha riattivato l'oscuramento dopo la preparazione: la
+         *                                            proposta non si registra e va preparata di nuovo
+         */
+        Trattativa registra();
+    }
+
+    /**
      * Registra l'assenso alla proposta corrente dell'altra parte e lo notifica a chi l'ha inviata. Un assenso
      * ripetuto non cambia nulla.
      *

@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.springframework.stereotype.Component;
 
@@ -28,6 +29,7 @@ import it.unina.picus.richieste.api.ProposteAppuntamentoApi;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.AzioneTrattativa;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Modalita;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi.PropostaPronta;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Proposta;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.StatoProposta;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Trattativa;
@@ -116,14 +118,28 @@ class StrumentoProponiAppuntamento extends StrumentoDiAzione {
 
     @Override
     public Esito esegui(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
+        return predisponi(attore, azione, campi).get();
+    }
+
+    /** L'oscuramento delle preferenze avviene qui, prima della transazione della conferma. */
+    @Override
+    public Supplier<Esito> predisponi(IdentitaAutenticata attore, AzionePreparata azione,
+            Map<String, String> campi) {
         Instant dataOra = Instant.parse(azione.parametro(DATA_ORA));
         NuovaProposta proposta = new NuovaProposta(Integer.parseInt(azione.parametro(REVISIONE)),
                 Modalita.valueOf(azione.parametro(MODALITA)), dataOra, campi.get(LUOGO), campi.get(PREFERENZE));
-        try {
-            Trattativa trattativa = proposte.proponi(attore, id(azione, RICHIESTA), proposta);
+        PropostaPronta pronta = conErroriTradotti(() -> proposte.prepara(attore, id(azione, RICHIESTA), proposta));
+        return () -> {
+            Trattativa trattativa = conErroriTradotti(pronta::registra);
             return Esito.eseguita(trattativa.proposte().isEmpty() ? "Proposta inviata."
                     : "Proposta n. " + trattativa.proposte().getFirst().numero() + " inviata per "
                             + dataOra(dataOra) + ".");
+        };
+    }
+
+    private static <T> T conErroriTradotti(Supplier<T> passo) {
+        try {
+            return passo.get();
         } catch (DatiRichiestaNonValidiException e) {
             for (String campo : List.of(LUOGO, PREFERENZE)) {
                 if (e.campi().containsKey(campo)) {

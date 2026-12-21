@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,8 +41,8 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  *
  * <p>La riserva della conferma, l'effetto del modulo e il suo esito
  * condividono una transazione. Se la scrittura dell'esito fallisce, anche l'effetto viene annullato prima di
- * registrare il fallimento. Una risposta tardiva conserva avviso e rifiuto insieme. L'assistente
- * riceve solo frasi prestabilite.</p>
+ * registrare il fallimento. Le attese di servizi esterni stanno prima della transazione. Una risposta tardiva conserva
+ * avviso e rifiuto insieme. L'assistente riceve solo frasi prestabilite.</p>
  */
 @Service
 public class ConfermaAzioni {
@@ -196,8 +197,14 @@ public class ConfermaAzioni {
         if (propria(attore, id).isEmpty()) {
             return EsitoConferma.nonTrovata();
         }
-        if (archivio.annulla(id, attore.accountId(), ANNULLATA, clock.instant())) {
-            notifiche.concludiAzione(id, EsitoAzioneNotificata.ANNULLATA);
+        boolean annullata = Boolean.TRUE.equals(transazioni.execute(tx -> {
+            boolean riuscita = archivio.annulla(id, attore.accountId(), ANNULLATA, clock.instant());
+            if (riuscita) {
+                notifiche.concludiAzione(id, EsitoAzioneNotificata.ANNULLATA);
+            }
+            return riuscita;
+        }));
+        if (annullata) {
             return new EsitoConferma(EsitoConferma.Tipo.ANNULLATA, 200, ANNULLATA, null);
         }
         return EsitoConferma.nonConfermabile("L'azione non è più in attesa: non si può annullare.");
@@ -225,7 +232,8 @@ public class ConfermaAzioni {
 
     private EsitoConferma esegui(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
         try {
-            return transazioni.execute(stato -> applica(attore, azione, campi));
+            Supplier<EsecutoreAzione.Esito> esecuzione = esecutori.get(azione.tipo()).predisponi(attore, azione, campi);
+            return transazioni.execute(stato -> applica(attore, azione, esecuzione));
         } catch (CampiAzioneNonValidiException e) {
             return EsitoConferma.daCorreggere(e.campo(), e.getMessage());
         } catch (AzioneRespintaException e) {
@@ -243,13 +251,14 @@ public class ConfermaAzioni {
     }
 
     /** L’UPDATE condizionato mantiene la riserva solo fino al commit o al rollback dell’intera conferma. */
-    private EsitoConferma applica(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
+    private EsitoConferma applica(IdentitaAutenticata attore, AzionePreparata azione,
+            Supplier<EsecutoreAzione.Esito> esecuzione) {
         String host = assistenti.collegamento(azione.collegamentoId())
                 .map(collegamento -> collegamento.clientHost().toLowerCase(Locale.ROOT)).orElse("");
         if (!archivio.avvia(azione.id(), attore.accountId(), attore.ruolo(), host, clock.instant())) {
             return EsitoConferma.nonConfermabile("L’azione non può più essere confermata. Ricarica la pagina.");
         }
-        var esito = esecutori.get(azione.tipo()).esegui(attore, azione, campi);
+        var esito = esecuzione.get();
         var stato = esito.riuscita() ? StatoAzione.ESEGUITA : StatoAzione.NON_RIUSCITA;
         archivio.concludi(azione.id(), stato, esito.frase(), clock.instant());
         notifiche.concludiAzione(azione.id(), esito.riuscita() ? EsitoAzioneNotificata.ESEGUITA
