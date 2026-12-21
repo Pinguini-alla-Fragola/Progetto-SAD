@@ -147,6 +147,14 @@ class AccessoInternoPostgresTest {
         assertThat(letta.has("cognome")).isTrue();
         assertThat(letta.has("codiceFiscale")).isTrue();
 
+        // Senza i campi separati il nome dell'account si divide al primo spazio, come nel profilo e nel CSV.
+        UUID soloAccount = dati.operatore("Maria Grazia Rossi", "INTERNO_BANCO", "napoli", false);
+        jdbc.update("update utenze_profili_operatore set nome = null, cognome = null where account_id = ?", soloAccount);
+        JsonNode divisa = leggi(mvc.perform(get("/interno/operatori/{id}/anagrafica", soloAccount)
+                .header(HttpHeaders.AUTHORIZATION, bearer())).andExpect(status().isOk()).andReturn());
+        assertThat(divisa.get("nome").asString()).isEqualTo("Maria");
+        assertThat(divisa.get("cognome").asString()).isEqualTo("Grazia Rossi");
+
         mvc.perform(get("/interno/operatori/{id}/anagrafica", banco).header(HttpHeaders.AUTHORIZATION, bearer()))
                 .andExpect(status().isNotFound());
     }

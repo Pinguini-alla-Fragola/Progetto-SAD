@@ -9,11 +9,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.utenze.api.AnagraficheOperatoriApi;
 import it.unina.picus.utenze.api.RuoloUtente;
-import it.unina.picus.utenze.interno.dominio.NomeCognome;
+import it.unina.picus.utenze.interno.dominio.NomeOperatore;
 
 /**
  * Legge l'anagrafica di un operatore con una sola query: nome e cognome del profilo, oppure, per gli operatori senza
- * campi separati, il nome dell'account diviso con {@link NomeCognome}.
+ * campi separati, il nome dell'account diviso con {@link NomeOperatore#dividi}.
  */
 @Service
 class ServizioAnagraficheOperatori implements AnagraficheOperatoriApi {
@@ -42,7 +42,7 @@ class ServizioAnagraficheOperatori implements AnagraficheOperatoriApi {
     }
 
     private static AnagraficaOperatore dividi(String nomeCompleto, String codiceFiscale) {
-        NomeCognome nome = NomeCognome.dividi(nomeCompleto, codiceFiscale);
+        NomeOperatore nome = NomeOperatore.dividi(nomeCompleto);
         return new AnagraficaOperatore(nome.nome(), nome.cognome(), codiceFiscale);
     }
 }
