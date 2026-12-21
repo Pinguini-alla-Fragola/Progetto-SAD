@@ -1,5 +1,6 @@
 package it.unina.picus.richieste.interno.persistenza;
 
+import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.interno.dominio.CaricoErogatore;
 import it.unina.picus.richieste.interno.dominio.EsitoArchiviato;
@@ -38,6 +39,9 @@ import java.util.HashMap;
 @Repository
 class RichiestaRepositoryJpa implements RichiestaRepository {
     private static final Set<StatoRichiesta> CODA_BANCO = StatiPratica.codici(StatoPratica::inCodaBanco);
+    /** Nomi degli stati che aspettano il Banco, per la query nativa del contatore. */
+    private static final List<String> DA_PRENDERE_IN_CARICO = StatiPratica.codici(
+            stato -> stato.azioniAmmesse().contains(AzioneRichiesta.PRENDI_IN_CARICO)).stream().map(Enum::name).toList();
     private static final Set<StatoRichiesta> ESITI = StatiPratica.codici(StatoPratica::esito);
     private static final Set<StatoRichiesta> ANNULLABILI_PER_REVOCA =
             StatiPratica.codici(StatoPratica::annullabilePerRevocaErogatore);
@@ -317,11 +321,11 @@ class RichiestaRepositoryJpa implements RichiestaRepository {
     public long contaArriviDopoAperturaCoda(UUID accountId) {
         return ((Number) entityManager.createNativeQuery("""
                 select count(*) from richieste r
-                 where r.stato = :stato
+                 where r.stato in (:stati)
                    and r.inviata_il > coalesce((select a.aperta_il from richieste_aperture_coda a
                                                  where a.account_id = :account), '-infinity')
                 """)
-                .setParameter("stato", StatoRichiesta.CREATA.name())
+                .setParameter("stati", DA_PRENDERE_IN_CARICO)
                 .setParameter("account", accountId)
                 .getSingleResult()).longValue();
     }
