@@ -17,6 +17,8 @@ import { messaggioErrore, mostraAttesa as attesaNelNodo, mostraEsito } from './e
  */
 export const API_NOTIFICHE = '/api/notifiche';
 const PER_PAGINA = 20;
+/** Notifiche che il server dà al massimo in una sola risposta. */
+const MASSIMO_PER_LETTURA = 100;
 // L'elenco non si unisce a una lettura uguale già in corso: partita prima di una lettura, mostrerebbe la notifica
 // ancora da leggere.
 const LETTURA_ELENCO = Object.freeze({ condividi: false });
@@ -142,8 +144,8 @@ function clicSemplice(evento) {
 }
 
 /** {@return indirizzo di una pagina dell'elenco con i filtri scelti} */
-export function indirizzoPagina({ categoria, soloNonLette }, numero) {
-    const parametri = new URLSearchParams({ pagina: String(numero), dimensione: String(PER_PAGINA) });
+export function indirizzoPagina({ categoria, soloNonLette }, numero, dimensione = PER_PAGINA) {
+    const parametri = new URLSearchParams({ pagina: String(numero), dimensione: String(dimensione) });
     if (categoria) parametri.set('categoria', categoria);
     if (soloNonLette) parametri.set('nonLette', 'true');
     return API_NOTIFICHE + '?' + parametri;
@@ -522,12 +524,15 @@ class CentroNotifiche {
         }
     }
 
-    /** {@return pagine dalla prima a quella indicata, lette insieme e unite in un solo elenco} */
+    /** {@return notifiche dalla prima pagina a quella indicata, in un solo elenco, con meno richieste possibile} */
     async leggiPagine(filtro, ultima, { automatica = false, signal } = {}) {
         const opzioni = { ...LETTURA_ELENCO, ...(automatica ? { automatica } : {}), ...(signal ? { signal } : {}) };
-        const pagine = await Promise.all(Array.from({ length: ultima + 1 },
-            (_, pagina) => this.leggi(indirizzoPagina(filtro, pagina), opzioni)));
-        return { elementi: pagine.flatMap(pagina => pagina.elementi), totale: pagine.at(-1).totale, pagina: ultima };
+        const quante = (ultima + 1) * PER_PAGINA;
+        const dimensione = Math.min(MASSIMO_PER_LETTURA, quante);
+        const blocchi = await Promise.all(Array.from({ length: Math.ceil(quante / dimensione) },
+            (_, blocco) => this.leggi(indirizzoPagina(filtro, blocco, dimensione), opzioni)));
+        const elementi = blocchi.flatMap(blocco => blocco.elementi).slice(0, quante);
+        return { elementi, totale: blocchi.at(-1).totale, pagina: ultima };
     }
 
     /** Mentre si legge, «Mostra altre» e «Segna tutte» restano fermi: varrebbero per l'elenco che sta per cambiare. */

@@ -142,7 +142,11 @@ function centro(t, { elementi, risposte = {}, area = 'opt', documento = document
         leggi: async (url, opzioni = {}) => {
             chiamate.push({ url, metodo: opzioni.method ?? 'GET' });
             if (url === `${API_NOTIFICHE}/non-lette`) return { nonLette };
-            if (url.startsWith(`${API_NOTIFICHE}?`)) return { elementi: structuredClone(elementi), totale: elementi.length };
+            if (url.startsWith(`${API_NOTIFICHE}?`)) {
+                const [pagina, dimensione] = ['pagina', 'dimensione'].map(nome => Number(new URLSearchParams(url.split('?')[1]).get(nome)));
+                const righe = elementi.slice(pagina * dimensione, (pagina + 1) * dimensione);
+                return { elementi: structuredClone(righe), totale: elementi.length };
+            }
             const risposta = risposte[url];
             if (risposta instanceof Error) throw risposta;
             return risposta ?? null;
@@ -578,4 +582,19 @@ test('A → B → A con due letture in corso: una lettura per notifica, e la fin
     c.finestra.dispatchEvent(new Event('pagehide'));
     clicSulCollegamento(c, {}, 'n2');
     await attendiChe(() => lettureDi('n2') === 2, 'dopo l\'errore B si può leggere di nuovo');
+});
+
+test('con più pagine aperte la rilettura le chiede insieme, al massimo cento notifiche per richiesta', async t => {
+    const elementi = Array.from({ length: 130 }, (_, i) => ordinaria({ id: 'n' + (i + 1) }));
+    const c = centro(t, { elementi });
+    await c.apri();
+    for (const { mostrate, attese } of [{ mostrate: 100, attese: ['0/100'] }, { mostrate: 120, attese: ['0/100', '1/100'] }]) {
+        while (c.elenco.children.length < mostrate) await c.clic(c.pannello.querySelector('[data-altre-notifiche]'));
+        c.chiamate.length = 0;
+        await c.centro.rileggiAperto();
+        assert.deepEqual(c.chiamate.filter(({ url }) => url.startsWith(`${API_NOTIFICHE}?`))
+            .map(({ url }) => new URLSearchParams(url.split('?')[1]))
+            .map(parametri => parametri.get('pagina') + '/' + parametri.get('dimensione')), attese);
+        assert.equal(c.elenco.children.length, mostrate, 'l’elenco resta quello di prima');
+    }
 });
