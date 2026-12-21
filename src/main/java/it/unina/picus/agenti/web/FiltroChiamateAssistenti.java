@@ -1,6 +1,5 @@
 package it.unina.picus.agenti.web;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.util.EnumSet;
@@ -27,6 +26,7 @@ import it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti;
 import it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti;
 import it.unina.picus.agenti.interno.applicazione.StrumentiAssistenti;
 import it.unina.picus.agenti.interno.dominio.Ambito;
+import it.unina.picus.shared.RichiestaInMemoria;
 import it.unina.picus.utenze.api.AccessiAssistentiApi;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -36,11 +36,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import jakarta.servlet.FilterChain;
-import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletException;
-import jakarta.servlet.ServletInputStream;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletRequestWrapper;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
@@ -161,7 +158,7 @@ final class FiltroChiamateAssistenti extends OncePerRequestFilter {
                     strumenti.annotaRifiuto(chiamata, null, HttpStatus.NOT_FOUND.value());
                 }
             }
-            daServire = new CorpoGiaLetto(richiesta, corpo);
+            daServire = new RichiestaInMemoria(richiesta, corpo);
         }
         daServire.setAttribute(ServerMcp.ATTRIBUTO_CHIAMATA, chiamata);
         collegamenti.segnaUso(valido.collegamento());
@@ -253,58 +250,6 @@ final class FiltroChiamateAssistenti extends OncePerRequestFilter {
             } catch (IllegalArgumentException e) {
                 return Optional.empty();
             }
-        }
-    }
-
-    /** Ripropone il corpo già letto al server MCP. */
-    private static final class CorpoGiaLetto extends HttpServletRequestWrapper {
-
-        private final byte[] corpo;
-
-        CorpoGiaLetto(HttpServletRequest richiesta, byte[] corpo) {
-            super(richiesta);
-            this.corpo = corpo;
-        }
-
-        @Override
-        public ServletInputStream getInputStream() {
-            ByteArrayInputStream origine = new ByteArrayInputStream(corpo);
-            return new ServletInputStream() {
-                @Override
-                public int read() {
-                    return origine.read();
-                }
-
-                @Override
-                public int read(byte[] destinazione, int inizio, int lunghezza) {
-                    return origine.read(destinazione, inizio, lunghezza);
-                }
-
-                @Override
-                public boolean isFinished() {
-                    return origine.available() == 0;
-                }
-
-                @Override
-                public boolean isReady() {
-                    return true;
-                }
-
-                @Override
-                public void setReadListener(ReadListener ascoltatore) {
-                    throw new UnsupportedOperationException();
-                }
-            };
-        }
-
-        @Override
-        public int getContentLength() {
-            return corpo.length;
-        }
-
-        @Override
-        public long getContentLengthLong() {
-            return corpo.length;
         }
     }
 }
