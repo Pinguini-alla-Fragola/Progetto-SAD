@@ -196,7 +196,7 @@ class InvioNotificheDispositiviTest {
         when(dispositivi.destinatario(conErrore)).thenThrow(new DataAccessResourceFailureException("database spento"));
         when(coda.prendi(InvioNotificheDispositivi.NOTIFICHE_PER_GIRO)).thenReturn(List.of(
                 new NotificaDaInviare(UUID.randomUUID(), conErrore, TipoAvviso.ACCORDO_CONFERMATO, ORA, false,
-                        UUID.randomUUID(), null, null, null, null),
+                        UUID.randomUUID(), null, null, null, null, Dettagli.NESSUNO),
                 notifica(TipoAvviso.ACCORDO_CONFERMATO, false, ORA),
                 notifica(TipoAvviso.PROPOSTA_APPUNTAMENTO, false, ORA)));
 
