@@ -61,7 +61,7 @@ class ImportazioneOptInterrottaTest {
                 .extracting(RisultatoRiga::numeroRiga, RisultatoRiga::esito, RisultatoRiga::motivi)
                 .containsExactly(
                         tuple(2L, Esito.CREATA, List.of(INVITO_ACCODATO)),
-                        tuple(3L, Esito.SCARTATA, List.of(ImportazioneOptService.ERRORE_IMPREVISTO)),
+                        tuple(3L, Esito.SCARTATA, List.of(CicloImportazione.ERRORE_IMPREVISTO)),
                         tuple(4L, Esito.SCARTATA,
                                 List.of("Riga non elaborata: l'importazione si è interrotta alla riga 3.")));
         assertThat(report.righe()).flatExtracting(RisultatoRiga::motivi)

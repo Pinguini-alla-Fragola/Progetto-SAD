@@ -16,6 +16,10 @@ import it.unina.picus.utenze.interno.applicazione.ReportImportazioneOpt.Risultat
  */
 final class CicloImportazione {
 
+    static final String ERRORE_IMPREVISTO =
+            "Errore imprevisto: la riga non è stata registrata e l'importazione si è interrotta. "
+            + "Le righe precedenti sono registrate: riprova più tardi con le righe restanti.";
+
     private CicloImportazione() {
     }
 
@@ -47,8 +51,7 @@ final class CicloImportazione {
                 // Solo il tipo di errore: il messaggio di un errore del database può contenere i valori della riga.
                 log.error("{} interrotta alla riga {} (causa={})", cosa, corrente, ex.getClass().getSimpleName());
                 rigaInErrore = corrente;
-                esiti.add(new RisultatoRiga(corrente, Esito.SCARTATA,
-                        List.of(ImportazioneOptService.ERRORE_IMPREVISTO)));
+                esiti.add(new RisultatoRiga(corrente, Esito.SCARTATA, List.of(ERRORE_IMPREVISTO)));
             }
         }
         return esiti;

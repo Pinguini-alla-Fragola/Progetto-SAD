@@ -26,9 +26,6 @@ import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 public class ImportazioneOptService {
 
     private static final Logger LOG = LoggerFactory.getLogger(ImportazioneOptService.class);
-    static final String ERRORE_IMPREVISTO =
-            "Errore imprevisto: la riga non è stata registrata e l'importazione si è interrotta. "
-            + "Le righe precedenti sono registrate: riprova più tardi con le righe restanti.";
 
     private final ElaborazioneRigaOpt elaborazione;
     private final ApplicationEventPublisher eventi;
