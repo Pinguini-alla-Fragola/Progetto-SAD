@@ -2,14 +2,18 @@
  * Editor del testo delle comunicazioni, come in un programma di videoscrittura: si scrive direttamente e la barra mette
  * grassetto, corsivo ed elenchi (puntato o numerato, dallo stesso pulsante). Non serve conoscere il Markdown: il testo
  * si traduce in Markdown nel campo nascosto del modulo, che il server rende come prima. I link si riconoscono da soli.
- * Il testo si salva come bozza nel browser mentre si scrive e torna se la pagina si chiude per sbaglio.
+ * Il testo si salva come bozza nel browser mentre si scrive e torna se la pagina si chiude per sbaglio, per sette giorni
+ * o fino a «Esci».
  */
+import { PREFISSO_BOZZA } from './area-client.js';
 
 const INDIRIZZO = /^(?:https?:\/\/|www\.)[^\s<>]+[^\s<>.,;:!?)»"']$/i;
 /** Segni che in Markdown cambierebbero il testo: chi scrive li vuole come caratteri. */
 const SPECIALI_IN_RIGA = /([\\*_`[\]<>])/g;
 const INIZIO_BLOCCO = /^(\s*)(#{1,6}\s|>|[-+*]\s|\d+[.)]\s)/;
 const ATTESA_BOZZA = 500;
+/** Durata di una bozza dall'ultima modifica: oltre, il testo non si ripropone e si cancella. */
+export const DURATA_BOZZA = 7 * 24 * 60 * 60 * 1000;
 
 const tag = nodo => nodo.nodeName?.toLowerCase() ?? '';
 const blocco = nodo => ['p', 'div', 'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'pre'].includes(tag(nodo));
@@ -269,14 +273,20 @@ export class BozzaComunicazione {
     #memoria;
 
     constructor(utente, memoria = memoriaDelBrowser()) {
-        this.#chiave = 'picus:bozza-comunicazione:' + (utente || 'anonimo');
+        this.#chiave = PREFISSO_BOZZA + (utente || 'anonimo');
         this.#memoria = memoria;
     }
 
     leggi() {
         try {
             const dati = JSON.parse(this.#memoria?.getItem(this.#chiave) ?? 'null');
-            return dati && typeof dati.contenuto === 'string' ? { titolo: String(dati.titolo ?? ''), contenuto: dati.contenuto } : null;
+            if (typeof dati?.contenuto !== 'string') return null;
+            // Senza la data, come nelle bozze salvate da versioni precedenti, non si sa quanto è vecchia: vale scaduta.
+            if (!(Date.now() - dati.salvataIl < DURATA_BOZZA)) {
+                this.cancella();
+                return null;
+            }
+            return { titolo: String(dati.titolo ?? ''), contenuto: dati.contenuto };
         } catch {
             return null;
         }
@@ -285,7 +295,7 @@ export class BozzaComunicazione {
     salva({ titolo, contenuto }) {
         try {
             if (!titolo.trim() && !contenuto.trim()) this.#memoria?.removeItem(this.#chiave);
-            else this.#memoria?.setItem(this.#chiave, JSON.stringify({ titolo, contenuto }));
+            else this.#memoria?.setItem(this.#chiave, JSON.stringify({ titolo, contenuto, salvataIl: Date.now() }));
         } catch {
             // Memoria piena o negata dal browser: la bozza semplicemente non si salva.
         }

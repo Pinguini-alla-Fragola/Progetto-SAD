@@ -336,11 +336,45 @@ test('esci con la sessione già scaduta (401) torna comunque alla pagina di acce
     assert.deepEqual(pagine, ['/login?logout']);
 });
 
+/** Memoria del browser con le chiavi enumerabili, come localStorage. */
+function memoriaFinta(voci) {
+    return Object.defineProperties({ ...voci }, {
+        removeItem: { value(chiave) { delete this[chiave]; } }
+    });
+}
+
+test('esci toglie dal browser le bozze delle comunicazioni e lascia le altre preferenze', async t => {
+    serverDiUscita(t, 204);
+    const memoria = sostituisciGlobale(t, 'localStorage', memoriaFinta({
+        'picus:bozza-comunicazione:7': '{}', 'picus:bozza-comunicazione:8': '{}', 'picus.sidebar': 'chiusa'
+    }));
+    const pagina = new EventTarget();
+    sostituisciGlobale(t, 'addEventListener', pagina.addEventListener.bind(pagina));
+
+    await esci();
+    assert.deepEqual(Object.keys(memoria), ['picus.sidebar']);
+
+    memoria['picus:bozza-comunicazione:7'] = '{}';
+    pagina.dispatchEvent(new Event('pagehide'));
+    assert.deepEqual(Object.keys(memoria), ['picus.sidebar'], 'anche una bozza salvata mentre la pagina si chiude');
+});
+
+test('esci porta alla pagina di accesso anche se il browser nega la memoria', async t => {
+    const { pagine } = serverDiUscita(t, 204);
+    sostituisciGlobale(t, 'localStorage', null);
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('SecurityError'); } });
+
+    await esci();
+    assert.deepEqual(pagine, ['/login?logout']);
+});
+
 for (const stato of [403, 500, 503]) {
     test(`esci con una risposta ${stato} lascia la pagina com’è e passa l’errore al menu`, async t => {
         const { pagine } = serverDiUscita(t, stato);
 
+        const memoria = sostituisciGlobale(t, 'localStorage', memoriaFinta({ 'picus:bozza-comunicazione:7': '{}' }));
         await assert.rejects(esci(), errore => errore.stato === stato);
+        assert.deepEqual(Object.keys(memoria), ['picus:bozza-comunicazione:7'], 'chi resta dentro conserva la bozza');
         assert.deepEqual(pagine, []);
     });
 }

@@ -220,11 +220,30 @@ async function interpretaRisposta(url, res, opzioni, contesto) {
     return dati;
 }
 
+/** Inizio della chiave di ogni bozza di comunicazione nel browser; segue l'account. */
+export const PREFISSO_BOZZA = 'picus:bozza-comunicazione:';
+
+/** Toglie dal browser le bozze delle comunicazioni, di qualunque account: su un computer condiviso non devono restare. */
+function dimenticaBozze() {
+    try {
+        const memoria = globalThis.localStorage;
+        for (const chiave of Object.keys(memoria ?? {})) {
+            if (chiave.startsWith(PREFISSO_BOZZA)) memoria.removeItem(chiave);
+        }
+    } catch {
+        // Memoria negata dal browser: non c'è nulla da togliere.
+    }
+}
+
+/** Chiude la sessione, toglie le bozze dal browser e porta alla pagina di accesso. */
 export async function esci() {
     try {
         await api('/api/auth/logout', { method: 'POST' });
     } catch (err) {
         if (err.stato !== 401) throw err;
     }
+    dimenticaBozze();
+    // L'editor può salvare ancora mentre la pagina si chiude: si ripulisce anche all'ultimo momento.
+    globalThis.addEventListener?.('pagehide', dimenticaBozze, { once: true });
     location.assign('/login?logout');
 }

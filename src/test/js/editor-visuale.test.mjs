@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
 import {
-    BozzaComunicazione, collegaEditorVisuale, daMarkdown, indirizzoPrimaDi, inMarkdown, pulisciIncollato, sanitizerDisponibile
+    BozzaComunicazione, collegaEditorVisuale, daMarkdown, DURATA_BOZZA, indirizzoPrimaDi, inMarkdown, pulisciIncollato, sanitizerDisponibile
 } from '../../main/resources/static/js/editor-visuale.js';
 
 /** DOM minimo: elementi con figli e nodi di testo, quanto basta alle funzioni dell'editor. */
@@ -214,6 +214,24 @@ test('la bozza si salva per account, si cancella vuota e sopravvive a una memori
     assert.equal(bozza.leggi(), null);
     const piena = new BozzaComunicazione('7', { setItem() { throw new Error('QuotaExceededError'); }, removeItem() {} });
     assert.doesNotThrow(() => piena.salva({ titolo: 'x', contenuto: 'y' }));
+});
+
+test('una bozza scade dopo sette giorni e quella senza data si scarta alla prima lettura', t => {
+    t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-01T09:00:00Z') });
+    const dati = new Map();
+    const memoria = { getItem: k => dati.get(k) ?? null, setItem: (k, v) => dati.set(k, v), removeItem: k => dati.delete(k) };
+    const bozza = new BozzaComunicazione('7', memoria);
+    bozza.salva({ titolo: 'Oggetto sintetico', contenuto: 'Testo sintetico' });
+
+    t.mock.timers.tick(DURATA_BOZZA - 1);
+    assert.equal(bozza.leggi().contenuto, 'Testo sintetico', 'un istante prima vale ancora');
+    t.mock.timers.tick(1);
+    assert.equal(bozza.leggi(), null);
+    assert.equal(dati.size, 0, 'la bozza scaduta si cancella');
+
+    dati.set('picus:bozza-comunicazione:7', JSON.stringify({ titolo: 'Vecchia', contenuto: 'Senza data' }));
+    assert.equal(bozza.leggi(), null);
+    assert.equal(dati.size, 0);
 });
 
 test('la bozza non blocca l’editor se il browser nega lo storage già in lettura', t => {
