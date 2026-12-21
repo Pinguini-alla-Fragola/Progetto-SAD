@@ -20,7 +20,7 @@ import it.unina.picus.rendicontazione.comune.IdentitaAutenticata;
 public class RegoleRettificheService {
 
     /** Messaggio per una revisione negativa, anche quando il campo non è un numero. */
-    public static final String REVISIONE_NON_NEGATIVA = "Indica una revisione non negativa.";
+    public static final String REVISIONE_NON_NEGATIVA = RevisioneAttesa.NON_NEGATIVA;
 
     private final FinestreRettifica finestre;
     private final EventiRendicontazione eventi;

@@ -8,6 +8,9 @@ import it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException;
 /** Controllo comune della revisione che la pagina rimanda quando salva le regole delle rettifiche o le figure. */
 final class RevisioneAttesa {
 
+    /** Messaggio per una revisione negativa, anche quando il campo non è un numero. */
+    static final String NON_NEGATIVA = "Indica una revisione non negativa.";
+
     private RevisioneAttesa() {
     }
 
@@ -27,7 +30,7 @@ final class RevisioneAttesa {
         }
         if (attesa < 0) {
             throw new DatiSchedaNonValidiException(nonValida,
-                    Map.of("versioneRecord", RegoleRettificheService.REVISIONE_NON_NEGATIVA));
+                    Map.of("versioneRecord", NON_NEGATIVA));
         }
         return attesa;
     }
