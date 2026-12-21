@@ -97,7 +97,7 @@ class AiutoIntegrazioneTest {
             .andExpect(status().isOk())
             .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_HTML))
             .andExpect(content().string(allOf(containsString("<h1>Manuale d’uso</h1>"),
-                containsString("datetime=\"2026-12-14\""), not(containsString("manuale-versione")),
+                containsString("datetime=\"2026-12-21\""), not(containsString("manuale-versione")),
                 containsString("id=\"" + area + "-"))));
         for (String altra : AREE) {
             if (!altra.equals(area)) {

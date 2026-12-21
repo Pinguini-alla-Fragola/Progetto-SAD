@@ -162,9 +162,9 @@ class PagineAiutoTest {
             assertThat(pagina.tutti("h1")).extracting(DocumentoHtml::testo).containsExactly("Manuale d’uso");
             assertThat(pagina.conClasse("manuale-versione")).as("nessuna versione").isEmpty();
             Element aggiornamento = pagina.conClasse("manuale-aggiornamento").getFirst();
-            assertThat(DocumentoHtml.testo(aggiornamento)).isEqualTo("Aggiornato il 14 dicembre 2026");
+            assertThat(DocumentoHtml.testo(aggiornamento)).isEqualTo("Aggiornato il 21 dicembre 2026");
             assertThat(DocumentoHtml.dentro(aggiornamento, "time"))
-                .extracting(t -> t.getAttributeValue("datetime")).containsExactly("2026-12-14");
+                .extracting(t -> t.getAttributeValue("datetime")).containsExactly("2026-12-21");
         }
 
         @ParameterizedTest(name = "{0}")
