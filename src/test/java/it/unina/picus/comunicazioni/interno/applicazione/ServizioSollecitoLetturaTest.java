@@ -83,7 +83,7 @@ class ServizioSollecitoLetturaTest {
         when(notifiche.sollecitaComunicazione(comunicazione, nonConfermati, TipoAvviso.COMUNICAZIONE_RICEVUTA, ORA))
                 .thenReturn(3);
 
-        assertThat(servizio.sollecita(banco, comunicazione)).isEqualTo(3);
+        assertThat(servizio.sollecita(banco, comunicazione, null)).isEqualTo(3);
         verify(coda).rimettiInCodaNonConfermati(comunicazione, nonConfermati, ORA);
         verify(eventi).publishEvent(new AvvisiEmailAccodati(comunicazione));
     }
@@ -94,7 +94,7 @@ class ServizioSollecitoLetturaTest {
         when(archivio.bloccaChiNonHaLetto(comunicazione, null))
                 .thenReturn(Optional.of(new NonConfermati(GenereComunicazione.COMUNICAZIONE, Set.of())));
 
-        assertThat(servizio.sollecita(banco, comunicazione)).isZero();
+        assertThat(servizio.sollecita(banco, comunicazione, null)).isZero();
         verifyNoInteractions(notifiche, coda, eventi);
     }
 
@@ -103,7 +103,7 @@ class ServizioSollecitoLetturaTest {
     void inesistente() {
         when(archivio.bloccaChiNonHaLetto(comunicazione, null)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> servizio.sollecita(banco, comunicazione))
+        assertThatThrownBy(() -> servizio.sollecita(banco, comunicazione, null))
                 .isInstanceOf(RisorsaComunicazioniNonTrovataException.class);
         verifyNoInteractions(notifiche, coda, eventi);
     }
@@ -189,7 +189,7 @@ class ServizioSollecitoLetturaTest {
     void soloIlBanco(RuoloUtente ruolo) {
         var attore = new IdentitaAutenticata(UUID.randomUUID(), ruolo);
 
-        assertThatThrownBy(() -> servizio.sollecita(attore, comunicazione)).isInstanceOf(SecurityException.class);
+        assertThatThrownBy(() -> servizio.sollecita(attore, comunicazione, null)).isInstanceOf(SecurityException.class);
         verifyNoInteractions(archivio, notifiche, coda, eventi);
     }
 
@@ -205,7 +205,7 @@ class ServizioSollecitoLetturaTest {
         when(notifiche.sollecitaComunicazione(comunicazione, Set.of(altro), TipoAvviso.COMUNICAZIONE_RICEVUTA, ORA))
                 .thenReturn(1);
 
-        assertThat(servizio.sollecita(banco, comunicazione)).isEqualTo(1);
+        assertThat(servizio.sollecita(banco, comunicazione, null)).isEqualTo(1);
         verify(coda).rimettiInCodaNonConfermati(comunicazione, Set.of(altro), ORA);
     }
 
@@ -218,7 +218,7 @@ class ServizioSollecitoLetturaTest {
         when(notifiche.sollecitatiDal(comunicazione, nonConfermati, ORA.minus(java.time.Duration.ofHours(24))))
                 .thenReturn(nonConfermati);
 
-        assertThatThrownBy(() -> servizio.sollecita(banco, comunicazione))
+        assertThatThrownBy(() -> servizio.sollecita(banco, comunicazione, null))
                 .isInstanceOf(PromemoriaRavvicinatoException.class)
                 .hasMessage(ServizioSollecitoLettura.MESSAGGIO_RAVVICINATO);
         verify(notifiche, never()).sollecitaComunicazione(any(), anySet(), any(), any());

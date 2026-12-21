@@ -96,7 +96,7 @@ class TransazioneInvioComunicazioniTest {
 
     private static ComandoInvioComunicazione comando() {
         return new ComandoInvioComunicazione("Titolo sintetico", "Contenuto sintetico", "TUTTE_LE_OPT", null,
-                List.of());
+                List.of(), null);
     }
 
     /** Gestore delle transazioni che registra apertura, conferma e annullamento tra gli eventi del test. */

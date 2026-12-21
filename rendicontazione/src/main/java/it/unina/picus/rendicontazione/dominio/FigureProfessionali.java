@@ -23,11 +23,6 @@ public record FigureProfessionali(List<FiguraProfessionale> figure, long revisio
         figure = List.copyOf(figure);
     }
 
-    /** {@return le figure che gli operatori possono scegliere, in ordine} */
-    public List<FiguraProfessionale> attive() {
-        return figure.stream().filter(FiguraProfessionale::attiva).toList();
-    }
-
     /**
      * Le figure di una scheda: quelle che l'operatore può scegliere e quelle che la scheda dichiara già, anche se il
      * Banco le ha disattivate dopo. Sono le figure del modulo, di una rettifica e del file Excel della scheda.

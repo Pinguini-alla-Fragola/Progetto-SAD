@@ -515,7 +515,7 @@ jobs:
           comune="rendicontazione/src/main/java/it/unina/picus/rendicontazione/comune"
           # Uguali agli originali.
           copie_di_shared=(AccessoNegatoException CampoJson ControlloAccesso ConvertitoreJsonRigoroso
-            DatiJsonNonValidiException EnumConNomeEsatto ErroreApi Errori ErroriFormatoApi ErroriLetturaJson FormatoJson
+            DatiJsonNonValidiException EnumConNomeEsatto ErroreApi ErroriFormatoApi ErroriLetturaJson FormatoJson
             JsonRigoroso LettoreJsonRigoroso MappaCompleta OraDiRoma Pagina Paginazione ParametriElenco
             ParametriElencoNonValidiException SegniDiacritici Testo)
           # Ridotte a ciò che usa il servizio, ma per gran parte ancora uguali agli originali.

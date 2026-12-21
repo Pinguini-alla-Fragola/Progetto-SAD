@@ -16,19 +16,6 @@ public interface SollecitoLettura {
     String CAMPO_DESTINATARI = "destinatari";
 
     /**
-     * Manda il promemoria a tutti i destinatari che non hanno ancora confermato la lettura.
-     *
-     * @param attore identità verificata della sessione
-     * @param comunicazioneId comunicazione inviata
-     * @return quanti destinatari ricevono il promemoria, zero se hanno già confermato tutti
-     * @throws SecurityException se l'attore non è il Banco
-     * @throws RisorsaComunicazioniNonTrovataException se la comunicazione non esiste
-     */
-    default int sollecita(IdentitaAutenticata attore, UUID comunicazioneId) {
-        return sollecita(attore, comunicazioneId, null);
-    }
-
-    /**
      * Manda il promemoria ai destinatari scelti che non hanno ancora confermato la lettura. Gli account che non sono
      * destinatari della comunicazione, o che hanno già confermato, non ricevono nulla; chi ha ricevuto un promemoria
      * della stessa comunicazione nelle ultime 24 ore non ne riceve un altro.
