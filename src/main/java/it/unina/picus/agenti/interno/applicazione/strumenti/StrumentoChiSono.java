@@ -26,11 +26,14 @@ import it.unina.picus.utenze.api.RuoloUtente;
 class StrumentoChiSono implements StrumentoAssistente {
 
     private static final Map<RuoloUtente, String> DESCRIZIONI = Map.of(
-            RuoloUtente.BANCO, "Banco Alimentare: coordina le richieste di aiuto, le comunicazioni e la rendicontazione",
-            RuoloUtente.OPT, "Organizzazione partner territoriale (OPT): riceve le richieste, offre disponibilità e "
-                    + "invia i conteggi",
-            RuoloUtente.OPERATORE, "Operatore di un servizio sociale: invia le richieste di aiuto e segue gli "
-                    + "appuntamenti");
+            RuoloUtente.BANCO, "Banco Alimentare: prende in carico le richieste di misure di accompagnamento, contatta "
+                    + "chi può erogarle, conferma gli appuntamenti e gestisce comunicazioni e rendicontazione",
+            RuoloUtente.OPT, "Organizzazione partner territoriale (OPT): invia le richieste di misure di "
+                    + "accompagnamento e ne segue lo stato; può erogare misure rispondendo alle richieste di "
+                    + "disponibilità; invia i conteggi trimestrali",
+            RuoloUtente.OPERATORE, "Operatore del Banco, interno o esterno: risponde alle richieste di "
+                    + "disponibilità, eroga le misure assegnate, segue i propri appuntamenti e invia la scheda "
+                    + "trimestrale");
 
     private final Clock clock;
 

@@ -81,10 +81,11 @@ final class ServerMcp implements HttpRequestHandler {
     private static final SecureRandom CASUALE = new SecureRandom();
     private static final String ISTRUZIONI = """
             PICUS è la piattaforma con cui il Banco Alimentare, le organizzazioni partner territoriali (OPT) e gli \
-            operatori dei servizi sociali coordinano le richieste di aiuto alimentare. Lavori per un solo account e \
+            operatori del Banco coordinano le misure di accompagnamento. Lavori per un solo account e \
             vedi solo quello che quell'account vede in PICUS. Non ricevi dati personali di persone: richieste e \
-            appuntamenti hanno solo stati, date, enti e conteggi. Le azioni non partono senza l'utente: uno strumento \
-            di azione prepara una proposta che l'utente conferma entro dieci minuti, nella chat se PICUS glielo chiede \
+            appuntamenti hanno solo stati, date, enti e conteggi. Le azioni non partono senza l'utente, tranne \
+            segnare come lette le notifiche, che parte subito: ogni altro strumento di azione prepara una proposta che \
+            l'utente conferma entro dieci minuti, nella chat se PICUS glielo chiede \
             o in PICUS. Rispondi in italiano e chiama chi_sono prima degli altri strumenti.""";
     /** Chiave della domanda di conferma nella chat. */
     static final String CONFERMA = "conferma";
@@ -107,7 +108,7 @@ final class ServerMcp implements HttpRequestHandler {
                 .allowedOrigin(OrigineAssistenti.di(indirizzi.emittente())).build();
         this.serverModerno = McpServer.builder()
                 .serverInfo(new McpSchema.Implementation("picus", "PICUS", versione,
-                        "Richieste di aiuto alimentare del Banco Alimentare", null, null))
+                        "Misure di accompagnamento del Banco Alimentare", null, null))
                 .instructions(ISTRUZIONI)
                 .jsonMapper(mapper)
                 .requestStateCodec(statoDelleRichieste(mapper))
@@ -129,7 +130,7 @@ final class ServerMcp implements HttpRequestHandler {
                 .build();
         this.serverPrecedente = io.modelcontextprotocol.server.McpServer.sync(precedente)
                 .serverInfo(new io.modelcontextprotocol.spec.McpSchema.Implementation("picus", "PICUS", versione,
-                        "Richieste di aiuto alimentare del Banco Alimentare", null, null))
+                        "Misure di accompagnamento del Banco Alimentare", null, null))
                 .instructions(ISTRUZIONI)
                 .capabilities(io.modelcontextprotocol.spec.McpSchema.ServerCapabilities.builder().tools(false)
                         .build())
