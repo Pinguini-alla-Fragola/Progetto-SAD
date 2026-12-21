@@ -48,7 +48,6 @@
 
 /* Riepilogo */
 .pratica-riepilogo { min-width: 0; padding: 1.375rem; border-radius: var(--radius-panel); background: var(--color-ground); }
-.pratica .request-future { margin-top: .5rem; padding-top: .5rem; border-top: 1px solid var(--color-line); font-size: .875rem; }
 
 /* Prossimo passo */
 .pratica-passo { display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: .75rem 1rem; min-height: 3.5rem; margin-bottom: 1.5rem; padding: .625rem .75rem; border-radius: var(--radius-panel); background: var(--color-chrome-primary); color: var(--color-on-chrome); }
@@ -313,12 +312,6 @@
     .pratica-passo > .passo-testo { flex: 1 1 calc(100% - 3.25rem); }
     .pratica-passo #coordinamento-azioni { margin-left: auto; }
 }
-
-.pratica .request-future .picus-form { margin: .25rem 0 0; }
-.pratica .request-future .form-control { min-height: 7rem; }
-.pratica .request-future .future-actions { margin: .75rem 0 0; }
-.pratica .request-future .future-actions .btn { width: 100%; min-height: 2.5rem; }
-.pratica .request-future > form > .picus-actions:not(:has(> :not([hidden]))) { display: none; }
 
 /* Strade caricate con lo zoom */
 #mappa-strato-strade-vista path { vector-effect: non-scaling-stroke; }

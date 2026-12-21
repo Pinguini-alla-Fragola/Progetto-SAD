@@ -1,9 +1,4 @@
 /* Stili locali per la cartografia dei candidati nel dettaglio Banco (#253), conformi a CSP default-src 'self'. */
-.request-facts-grid dd .dettaglio-territorio {
-    display: block;
-    margin-top: .1875rem;
-    font-weight: 400;
-}
 
 .mappa-controlli {
     display: flex;

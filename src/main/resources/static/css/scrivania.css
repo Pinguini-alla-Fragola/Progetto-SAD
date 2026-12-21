@@ -336,7 +336,7 @@ body[data-area] { --sidebar-width: 14rem; --workspace-gutter: 1.5rem; }
 /* ---------------------------------------------------------------- 4 elenchi e stati */
 
 /* La stessa barra di ricerca ovunque: campo con lente, filtri con il nome dentro, «Cancella filtri» solo quando serve. */
-.list-tools, .request-coordination .list-tools { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin: 0 0 .75rem; padding: 0; border-radius: 0; background: transparent; }
+.list-tools { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin: 0 0 .75rem; padding: 0; border-radius: 0; background: transparent; }
 .list-tools .list-search { display: block; flex: 1 1 16rem; }
 .list-search .form-control { min-height: 2.625rem; padding-left: 2.5rem; border-color: transparent; background: var(--color-ground); }
 .list-search .form-control:hover { border-color: var(--color-slate-300); }

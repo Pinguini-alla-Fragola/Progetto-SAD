@@ -715,7 +715,7 @@ body[data-area] { background: var(--color-ground); }
 #richieste-mie > .list-columns, .request-row-own { grid-template-columns: minmax(12rem, 1.6fr) minmax(7rem, .8fr) minmax(9rem, 1fr); }
 #richieste-mie > .list-columns { padding: .75rem 1rem; }
 #coda > .list-columns > :last-child { text-align: right; }
-#archivio-esiti > .list-columns, .request-row-archive { grid-template-columns: minmax(12rem, 1.5fr) minmax(9rem, 1.1fr) minmax(8rem, .8fr) minmax(9rem, .9fr); }
+#archivio-esiti > .list-columns { grid-template-columns: minmax(12rem, 1.5fr) minmax(9rem, 1.1fr) minmax(8rem, .8fr) minmax(9rem, .9fr); }
 #archivio-esiti > .list-columns { padding: .75rem 1rem; }
 .request-status .picus-meta { display: block; margin-top: .25rem; font-size: .8125rem; }
 .request-row .request-actions { justify-content: flex-end; }
@@ -777,42 +777,11 @@ body[data-area] { background: var(--color-ground); }
 
 /* Request detail: summary, information and coordination have distinct roles. */
 .request-detail { width: min(74rem, calc(100% - 2 * var(--gutter))); margin: clamp(1.5rem, 4vw, 3rem) auto; }
-.request-heading { display: flex; align-items: start; justify-content: space-between; gap: 1.5rem; margin-bottom: 1.5rem; }
-.request-heading h1 { font: 400 clamp(2rem, 3.5vw, 3rem)/1.12 var(--font-display); letter-spacing: -.025em; color: var(--color-primary); }
-.request-heading p { margin-top: .625rem; color: var(--color-slate-600); }
-.request-heading .badge-stato { flex-shrink: 0; margin-top: .5rem; padding: .5rem .75rem; }
-.request-state-message { margin-bottom: 1.5rem; padding: 1rem 1.25rem; border-radius: var(--radius-sm); background: var(--color-mist); color: var(--color-primary); line-height: 1.6; }
 #coordinamento-esito:empty { display: none; }
-.request-state-message #coordinamento-azioni { margin: 0; }
-#registra-accordo, #titolo-candidati, #sezione-mappa-erogatori { scroll-margin-top: 5rem; }
-.request-layout { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 1.5rem; }
-.request-information { min-width: 0; padding: clamp(1.25rem, 3vw, 2rem); border: 1px solid var(--color-line); border-radius: var(--radius-panel); background: var(--color-white); }
+#titolo-candidati, #sezione-mappa-erogatori { scroll-margin-top: 5rem; }
 .request-detail h2 { margin-bottom: 1.25rem; font-size: 1.1875rem; line-height: 1.35; font-weight: 650; }
-.request-facts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.5rem; }
-.request-facts-grid dt { margin-bottom: .375rem; font-size: .875rem; font-weight: 600; color: var(--color-slate-600); }
-.request-facts-grid dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.request-section { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--color-line); }
 .request-description { max-width: 65ch; line-height: 1.7; overflow-wrap: anywhere; }
-.request-section a { overflow-wrap: anywhere; }
-.request-coordination { min-width: 0; padding: clamp(1.25rem, 3vw, 1.75rem); border-radius: var(--radius-panel); background: var(--color-mist); }
-.request-coordination .picus-esito { color: var(--color-primary); font-weight: 400; line-height: 1.65; }
-.request-coordination .picus-errore { color: var(--color-danger); }
-.request-coordination h3 { margin-top: 1.75rem; font-size: 1rem; }
-.request-coordination .list-tools { padding: .875rem; background: var(--color-paper); }
-.request-coordination .picus-list-row { align-items: start; padding-block: 1rem; }
-.request-coordination .picus-list-row .picus-meta { margin-top: .5rem; line-height: 1.6; }
-.agreement-fields { margin-top: 1rem; }
-.agreement-contact { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-block: 1rem; }
 #esito-recupero { margin-top: 1rem; }
-.request-reference { grid-column: 1 / -1; min-width: 0; padding-top: 1.5rem; border-top: 1px solid var(--color-line); }
-.request-reference h2 { margin-bottom: .75rem; font-size: 1rem; }
-.request-reference > p { display: flex; flex-wrap: wrap; gap: .5rem 1rem; color: var(--color-slate-600); font-size: .875rem; }
-.request-reference code { overflow-wrap: anywhere; }
-.request-future { margin-top: 1rem; color: var(--color-slate-600); font-size: .875rem; }
-.request-future summary { cursor: pointer; width: fit-content; min-height: 2.75rem; align-content: center; font-weight: 600; }
-.request-future .future-actions { margin-top: .5rem; }
-.request-back { margin-top: 1.5rem; }
-.appointment-date { font-weight: 650; margin-bottom: .75rem; }
 /* Dialoghi di conferma, uno schema per tutta l'app: domanda, una riga sulle conseguenze, «Indietro» e l'azione col suo
    nome. L'azione è rossa e piena solo per ciò che toglie qualcosa. Sul telefono il dialog sale dal fondo come un
    foglio, con l'azione sopra «Indietro». */
@@ -854,11 +823,7 @@ body[data-area] { background: var(--color-ground); }
     .list-tools { padding: .75rem; }
     .request-row { padding: 1rem .75rem; }
     .request-actions .btn { flex-grow: 1; }
-    .request-heading { flex-direction: column; gap: .75rem; }
-    .request-heading .badge-stato { margin-top: 0; }
-    .request-facts-grid { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
     .request-detail { margin-block: 1.25rem; }
-    .agreement-contact { grid-template-columns: minmax(0, 1fr); }
     .confirmation-dialog { width: 100%; max-width: none; margin: auto 0 0; padding: 1.25rem 1rem max(1.5rem, env(safe-area-inset-bottom) + 1rem); border-radius: 1rem 1rem 0 0; }
     .confirmation-dialog .picus-actions { flex-direction: column-reverse; align-items: stretch; }
 }
