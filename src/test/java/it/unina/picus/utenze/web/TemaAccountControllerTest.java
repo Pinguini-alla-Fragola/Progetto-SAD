@@ -91,7 +91,7 @@ class TemaAccountControllerTest {
         UtenzaNonTrovataException lanciata =
             catchThrowableOfType(UtenzaNonTrovataException.class, () -> controller.leggi(sessione));
         assertThat(lanciata).isNotNull();
-        ResponseEntity<ErroreApi> risposta = controller.accountNonTrovato(lanciata);
+        ResponseEntity<ErroreApi> risposta = new ErroriUtenze().nonTrovata(lanciata);
 
         assertThat(risposta.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(risposta.getBody().messaggio()).isEqualTo("Account non trovato.");
@@ -107,7 +107,7 @@ class TemaAccountControllerTest {
         UtenzaNonTrovataException lanciata =
             catchThrowableOfType(UtenzaNonTrovataException.class, () -> controller.scegli(sessione, corpo));
         assertThat(lanciata).isNotNull();
-        ResponseEntity<ErroreApi> risposta = controller.accountNonTrovato(lanciata);
+        ResponseEntity<ErroreApi> risposta = new ErroriUtenze().nonTrovata(lanciata);
 
         assertThat(risposta.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         assertThat(risposta.getBody().messaggio()).isEqualTo("Account non trovato.");

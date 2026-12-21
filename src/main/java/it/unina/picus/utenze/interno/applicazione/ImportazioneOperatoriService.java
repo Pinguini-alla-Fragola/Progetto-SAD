@@ -72,25 +72,8 @@ public class ImportazioneOperatoriService {
         RegoleAccessoUtenze.verificaBanco(attore);
         var traduzione = traduzione();
         PassoRiga crea = (numero, dati, misure) -> crea(attore, numero, dati, misure);
-        List<RisultatoRiga> esiti = new ArrayList<>();
-        Long rigaInErrore = null;
-        for (Riga riga : TracciatoCsvOperatori.leggi(file)) {
-            if (rigaInErrore != null) {
-                esiti.add(ElaborazioneRigaOperatore.scartata(riga.numero(),
-                        List.of("Riga non elaborata: l'importazione si è interrotta alla riga " + rigaInErrore + ".")));
-                continue;
-            }
-            try {
-                esiti.add(traduzione.elabora(riga, crea));
-            } catch (RuntimeException ex) {
-                // Solo il tipo di errore: il messaggio di un errore del database può contenere i valori della riga.
-                LOG.error("Importazione operatori interrotta alla riga {} (causa={})", riga.numero(),
-                        ex.getClass().getSimpleName());
-                rigaInErrore = riga.numero();
-                esiti.add(ElaborazioneRigaOperatore.scartata(riga.numero(),
-                        List.of(ImportazioneOptService.ERRORE_IMPREVISTO)));
-            }
-        }
+        List<RisultatoRiga> esiti = CicloImportazione.elabora(TracciatoCsvOperatori.leggi(file), Riga::numero,
+                riga -> traduzione.elabora(riga, crea), LOG, "Importazione operatori");
         if (esiti.stream().anyMatch(esito -> esito.esito() == Esito.CREATA)) {
             eventi.publishEvent(AccountAggiornato.diversi());
         }

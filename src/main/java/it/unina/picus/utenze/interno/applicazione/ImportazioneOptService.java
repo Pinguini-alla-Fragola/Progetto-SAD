@@ -68,24 +68,8 @@ public class ImportazioneOptService {
         var righe = csv.righe();
         Map<Long, String> sedi = avvisi == null ? Map.of() : avvisi.per(attore.accountId(), csv.impronta());
         PassoRiga conferma = (numero, dati) -> elaborazione.applica(attore.accountId(), numero, dati, sedi.get(numero));
-        List<RisultatoRiga> esiti = new ArrayList<>(righe.size());
-        Long rigaInErrore = null;
-        for (Riga riga : righe) {
-            if (rigaInErrore != null) {
-                esiti.add(new RisultatoRiga(riga.numero(), Esito.SCARTATA,
-                        List.of("Riga non elaborata: l'importazione si è interrotta alla riga " + rigaInErrore + ".")));
-                continue;
-            }
-            try {
-                esiti.add(elabora(riga, conferma));
-            } catch (RuntimeException ex) {
-                // Solo il tipo di errore: il messaggio di un errore del database può contenere i valori della riga.
-                LOG.error("Importazione OPT interrotta alla riga {} (causa={})", riga.numero(),
-                        ex.getClass().getSimpleName());
-                rigaInErrore = riga.numero();
-                esiti.add(new RisultatoRiga(riga.numero(), Esito.SCARTATA, List.of(ERRORE_IMPREVISTO)));
-            }
-        }
+        List<RisultatoRiga> esiti = CicloImportazione.elabora(righe, Riga::numero, riga -> elabora(riga, conferma), LOG,
+                "Importazione OPT");
         // Ogni riga ha la sua transazione, già confermata: un solo segnale per tutto l'elenco.
         if (esiti.stream().anyMatch(esito -> esito.esito() == Esito.CREATA || esito.esito() == Esito.AGGIORNATA)) {
             eventi.publishEvent(AccountAggiornato.diversi());
