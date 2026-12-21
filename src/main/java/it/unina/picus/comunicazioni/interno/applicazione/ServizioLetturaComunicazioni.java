@@ -3,13 +3,9 @@ package it.unina.picus.comunicazioni.interno.applicazione;
 import java.time.Clock;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
-import java.util.Arrays;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Function;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,10 +36,6 @@ class ServizioLetturaComunicazioni implements LetturaComunicazioni {
     private static final Pattern FORMA_CODICE = Pattern.compile("[0-9a-f]{64}");
     private static final Pattern FORMA_MESE = Pattern.compile("\\d{4}-\\d{2}");
 
-    private static final Map<String, TipoDestinatari> DESTINATARI = Arrays.stream(TipoDestinatari.values())
-            .collect(Collectors.toUnmodifiableMap(tipo -> tipo.name().toLowerCase(Locale.ROOT), Function.identity()));
-    private static final Map<String, GenereComunicazione> GENERE =
-            Map.of("comunicazioni", GenereComunicazione.COMUNICAZIONE, "promemoria", GenereComunicazione.PROMEMORIA);
     private static final Map<String, OrdineLettura> ORDINE = Map.of("recenti", OrdineLettura.RECENTI,
             "meno-lette", OrdineLettura.MENO_LETTE, "meno-aperte-email", OrdineLettura.MENO_APERTE_EMAIL);
 
@@ -64,8 +56,9 @@ class ServizioLetturaComunicazioni implements LetturaComunicazioni {
         String testo = parametri.testo(richiesta.testo());
         YearMonth mese = mese(parametri, richiesta.mese());
         TipoDestinatari destinatari = parametri.scelta(NormalizzatoreFiltro.CAMPO_DESTINATARI,
-                richiesta.destinatari(), DESTINATARI);
-        GenereComunicazione genere = parametri.scelta(NormalizzatoreFiltro.CAMPO_GENERE, richiesta.genere(), GENERE);
+                richiesta.destinatari(), NormalizzatoreFiltro.DESTINATARI);
+        GenereComunicazione genere = parametri.scelta(NormalizzatoreFiltro.CAMPO_GENERE, richiesta.genere(),
+                NormalizzatoreFiltro.GENERE);
         OrdineLettura ordine = parametri.scelta(CAMPO_ORDINE, richiesta.ordine(), ORDINE);
         Paginazione paginazione = parametri.paginazione(richiesta.pagina(), richiesta.dimensione());
         parametri.verifica();
