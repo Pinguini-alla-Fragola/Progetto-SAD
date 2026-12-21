@@ -202,6 +202,8 @@ services:
   # verso l'esterno. Si attiva con COMPOSE_PROFILES=oscuramento in .env.
   picus-oscuramento:
     profiles: [oscuramento]
+    # Senza, dopo un riavvio dell'host o un arresto per memoria le richieste con descrizione riceverebbero 503.
+    restart: unless-stopped
     build:
       context: ./oscuramento
       additional_contexts:
