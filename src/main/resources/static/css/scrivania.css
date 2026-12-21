@@ -1,4 +1,4 @@
-/* PICUS · Scrivania. Ordine dei fogli in ogni pagina: base (picus.css), componenti (integrazione-ui, anteprime-ui,
+/* PICUS · Scrivania. Ordine dei fogli in ogni pagina: base (picus.css), componenti (integrazione-ui,
    mappa-erogatori), scrivania, poi i fogli della singola pagina (monitoraggio, calendario, pratica, aiuto), che la
    completano e possono ridefinirne qualche regola. Usa solo i token di picus.css; le regole di picus.css che la
    scrivania ridefinisce stanno solo qui.
