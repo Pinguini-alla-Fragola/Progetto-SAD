@@ -5,7 +5,7 @@
  */
 import { iscrivi } from './aggiornamenti.js';
 import { collegaOcchio } from './campo-password.js';
-import { el, elSvg } from './dom.js';
+import { el, icona } from './dom.js';
 import { mostraAttesa, mostraErroreSuControllo, mostraEsito, pulisciErroriForm } from './esiti-form.js';
 import { EVENTI, ascolta } from './eventi-area.js';
 import { ilGiorno } from './formato-data.js';
@@ -37,12 +37,6 @@ function uso(istante, ora) {
     if (giorno === CALENDARIO.format(ora)) return 'usata oggi';
     if (giorno === CALENDARIO.format(new Date(ora.getTime() - UN_GIORNO))) return 'usata ieri';
     return `usata ${ilGiorno(GIORNO.format(usata))}`;
-}
-
-function icona(nome) {
-    const svg = elSvg('svg', { class: 'icon', 'aria-hidden': 'true' });
-    svg.append(elSvg('use', { href: `/img/icons.svg#${nome}` }));
-    return svg;
 }
 
 /** Mostra o nasconde un campo della finestra: un campo nascosto è anche disattivato, così non conta nell'invio. */

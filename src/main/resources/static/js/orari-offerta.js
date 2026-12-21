@@ -2,7 +2,7 @@
  * Orari settimanali per misura: riepilogo compatto, griglia della settimana e pannello laterale che la contiene.
  * Giorni ISO (1 = lunedì) e orari di Roma in HH:mm, senza conversioni di fuso.
  */
-import { el, elSvg, pulsante } from './dom.js';
+import { el, icona, pulsante } from './dom.js';
 
 export const GIORNI = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
 const BREVI = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
@@ -61,13 +61,6 @@ export function riepilogoOrari(fasce, { vuoto = 'Orari da inserire' } = {}) {
         elenco.append(voce);
     }
     return elenco;
-}
-
-/** Icona dello sprite comune, decorativa. */
-export function icona(nome) {
-    const svg = elSvg('svg', { class: 'icon', 'aria-hidden': 'true' });
-    svg.append(elSvg('use', { href: '/img/icons.svg#' + nome }));
-    return svg;
 }
 
 function conIcona(nome, testo, azione, etichetta) {

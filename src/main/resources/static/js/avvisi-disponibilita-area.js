@@ -1,5 +1,5 @@
 import { mostraErroreLista, opzioniLista } from './richieste-area.js';
-import { el as elemento } from './dom.js';
+import { el as elemento, icona } from './dom.js';
 import { renderList, listRow } from './list-view.js';
 import { api } from './area-client.js';
 import { iscrivi } from './aggiornamenti.js';
@@ -88,16 +88,6 @@ export function quandoChiesta(iso, adesso = new Date()) {
     const giorni = Math.round((giornoDiRoma(adesso) - giornoDiRoma(data)) / UN_GIORNO);
     const giorno = giorni === 0 ? 'oggi' : giorni === 1 ? 'ieri' : ilGiorno(GIORNO_MESE.format(data));
     return `chiesta ${giorno} alle ${ORA.format(data)}`;
-}
-
-function icona(nome) {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('class', 'icon');
-    svg.setAttribute('aria-hidden', 'true');
-    const uso = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-    uso.setAttribute('href', '/img/icons.svg#' + nome);
-    svg.append(uso);
-    return svg;
 }
 
 function dove(dettaglio, comuni) {

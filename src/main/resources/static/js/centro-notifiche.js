@@ -3,7 +3,7 @@ import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { caricaComuni } from './catalogo-condiviso.js';
 import { inSerie, numeroMostrato } from './contatori.js';
-import { el, elSvg } from './dom.js';
+import { el, icona } from './dom.js';
 import { EVENTO_AZIONI_ASSISTENTI } from './eventi-area.js';
 import { delGiorno, formattaDataOra, formattaOra } from './formato-data.js';
 import { LetturaRecente } from './lettura-recente.js';
@@ -139,12 +139,6 @@ function testoLette(numero) {
 /** Clic che apre il collegamento nella stessa scheda, senza tasti che lo mandino altrove. */
 function clicSemplice(evento) {
     return evento.button === 0 && !(evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey);
-}
-
-function icona(nome) {
-    const svg = elSvg('svg', { class: 'icon', 'aria-hidden': 'true' });
-    svg.append(elSvg('use', { href: '/img/icons.svg#' + nome }));
-    return svg;
 }
 
 /** {@return indirizzo di una pagina dell'elenco con i filtri scelti} */

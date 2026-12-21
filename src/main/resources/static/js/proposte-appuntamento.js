@@ -1,12 +1,11 @@
 import { api, ErroreHttp } from './area-client.js';
 import { impostaOrariCampo } from './campo-data.js';
-import { el } from './dom.js';
+import { el, icona } from './dom.js';
 import { LetturaRecente } from './lettura-recente.js';
 import { OrariAppuntamento } from './orari-appuntamento.js';
 import { messaggioErrore, mostraAttesa, mostraErroriForm, mostraEsito, pulisciErroriForm } from './esiti-form.js';
 import { formattaDataOra, ilGiorno } from './formato-data.js';
 import { daIsoAOraDiRoma } from './fuso-roma.js';
-import { icona } from './pannello-contenuti.js';
 
 const DI_PARTE = Object.freeze({ BANCO: 'del Banco', EROGATORE: 'dell’erogatore' });
 const NON_DISPONIBILI = 'Proposte non disponibili. Ricarica la pagina per riprovare.';

@@ -5,7 +5,7 @@
 import { iscrivi, rileggiAModuloFermo } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { collegaCampoComune } from './campo-comune.js';
-import { el, elSvg } from './dom.js';
+import { el, icona } from './dom.js';
 import { mostraFatto } from './attesa-pulsante.js';
 import { mostraAttesa, mostraErroriForm, mostraEsito, mostraSchedaDelPrimoErrore, pulisciErroriForm } from './esiti-form.js';
 
@@ -52,9 +52,7 @@ function pillolaComune(codice, nome) {
     const togli = el('button', null, 'comune-lavoro-togli');
     togli.type = 'button';
     togli.setAttribute('aria-label', 'Togli ' + nome);
-    const icona = elSvg('svg', { class: 'icon', 'aria-hidden': 'true' });
-    icona.append(elSvg('use', { href: '/img/icons.svg#close' }));
-    togli.append(icona);
+    togli.append(icona('close'));
     voce.append(el('span', nome), togli);
     return voce;
 }

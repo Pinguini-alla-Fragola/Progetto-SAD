@@ -1,13 +1,13 @@
 import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { corpoAnnullamento } from './avvisi-annullamento-area.js';
-import { el } from './dom.js';
-import { mostraAttesa } from './esiti-form.js';
+import { el, icona } from './dom.js';
+import { destinatario, formato, riepilogoInAttesa, riepilogoMancante } from './esito-richiesta.js';
 import { ElencoPaginato } from './elenco-paginato.js';
 import { ascolta, EVENTI } from './eventi-area.js';
 import { ilGiorno } from './formato-data.js';
 import {
-    appuntamentoPannello, datiPannello, esitoPannello, fattiPannello, icona, rigaCompatta, sezionePannello
+    appuntamentoPannello, datiPannello, esitoPannello, fattiPannello, rigaCompatta, sezionePannello
 } from './pannello-contenuti.js';
 import { PannelloLaterale } from './pannello-laterale.js';
 import { registraErrore } from './registro-errori.js';
@@ -21,9 +21,8 @@ import { etichetta, linkRichiesta } from './richieste-area.js';
 
 /** Pallino di ogni esito: verde la conferma, rosso il rifiuto, grigio l'annullamento. */
 const PUNTI = Object.freeze({ CONFERMATA: 'ok', RIFIUTATA: 'no', ANNULLATA: 'spento' });
-const DESTINATARI = Object.freeze({ PERSONA: 'Persona', NUCLEO: 'Nucleo familiare' });
+const NON_CONSULTABILE = 'Il dettaglio di questa richiesta non è consultabile.';
 
-const formato = opzioni => new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', ...opzioni });
 const GIORNO = formato({ day: 'numeric', month: 'short', year: 'numeric' });
 const ORA = formato({ hour: '2-digit', minute: '2-digit' });
 const NUMERO_GIORNO = formato({ day: 'numeric' });
@@ -83,12 +82,6 @@ function titoloEsito({ stato, etichettaStato, esitoIl }) {
     return nome + ' ' + ilGiorno(GIORNO.format(data)) + ' alle ' + ORA.format(data);
 }
 
-function destinatario({ tipoDestinatario, personeNucleo }) {
-    const testo = DESTINATARI[tipoDestinatario];
-    if (tipoDestinatario !== 'NUCLEO' || !personeNucleo) return testo;
-    return testo + ', ' + personeNucleo + (personeNucleo === 1 ? ' persona' : ' persone');
-}
-
 function referente(dati) {
     return dati && [dati.nome, dati.telefono].filter(Boolean).join(' · ');
 }
@@ -119,27 +112,6 @@ export function corpoEsito(riepilogo) {
     }
     corpo.push(datiPannello([['Erogatore', riepilogo.erogatore], ['Referente', referente(riepilogo.referente)]]));
     return corpo;
-}
-
-function inAttesa() {
-    const attesa = el('p', null, 'picus-meta');
-    attesa.setAttribute('role', 'status');
-    mostraAttesa(attesa, 'Caricamento del dettaglio');
-    return attesa;
-}
-
-/** Messaggio del pannello quando il riepilogo non si legge: un accesso negato non si risolve riprovando. */
-function riepilogoMancante(causa, riprova) {
-    const definitivo = [403, 404, 409].includes(causa?.stato);
-    const messaggio = el('p', definitivo
-        ? 'Il dettaglio di questa richiesta non è consultabile.'
-        : 'Dettaglio non disponibile. Riprova tra poco.', 'picus-esito picus-errore');
-    messaggio.setAttribute('role', 'alert');
-    if (definitivo) return [messaggio];
-    const pulsante = el('button', 'Riprova', 'btn btn-secondary btn-sm');
-    pulsante.type = 'button';
-    pulsante.addEventListener('click', riprova);
-    return [messaggio, pulsante];
 }
 
 /**
@@ -271,7 +243,7 @@ export class ArchivioEsiti {
         if (precedente === undefined || precedente === firma) return;
         this.#riepiloghi.delete(id);
         if (this.#mostrata !== id) return;
-        this.#pannello.aggiorna({ corpo: [inAttesa()] });
+        this.#pannello.aggiorna({ corpo: [riepilogoInAttesa()] });
         void this.#leggiRiepilogo(voce, firma, opzioni);
     }
 
@@ -287,7 +259,7 @@ export class ArchivioEsiti {
         const { id } = voce.richiesta;
         this.#riepiloghi.delete(id);
         this.#firme.set(id, null);
-        this.#pannello.aggiorna({ corpo: [inAttesa()] });
+        this.#pannello.aggiorna({ corpo: [riepilogoInAttesa()] });
         void this.#leggiRiepilogo(voce, null, opzioni);
     }
 
@@ -332,7 +304,7 @@ export class ArchivioEsiti {
         const noto = this.#riepilogoNoto(voce);
         this.pannello.apri({
             titolo: nomeMisura || 'Richiesta conclusa',
-            corpo: noto ? corpoEsito(noto) : [inAttesa()],
+            corpo: noto ? corpoEsito(noto) : [riepilogoInAttesa()],
             piede: this.#piede(voce),
             origine
         });
@@ -364,8 +336,8 @@ export class ArchivioEsiti {
         } catch (causa) {
             registraErrore('Riepilogo dell’esito non disponibile', causa);
             if (this.#mostrata !== id || !attuale()) return;
-            this.#pannello.aggiorna({ corpo: riepilogoMancante(causa, () => {
-                this.#pannello.aggiorna({ corpo: [inAttesa()] });
+            this.#pannello.aggiorna({ corpo: riepilogoMancante(causa, NON_CONSULTABILE, () => {
+                this.#pannello.aggiorna({ corpo: [riepilogoInAttesa()] });
                 void this.#leggiRiepilogo(voce, firma);
             }) });
         }

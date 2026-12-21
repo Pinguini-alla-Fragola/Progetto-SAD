@@ -1,13 +1,13 @@
 import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
-import { el } from './dom.js';
+import { el, icona } from './dom.js';
 import { mostraAttesa, mostraEsito } from './esiti-form.js';
 import { ElencoPaginato } from './elenco-paginato.js';
 import { ilGiorno } from './formato-data.js';
 import { aggiornaOptOfferteBanco } from './offerte-opt.js';
 import { confermaOperazione } from './conferma.js';
 import { PannelloLaterale } from './pannello-laterale.js';
-import { datiPannello, esitoPannello, fattiPannello, icona, rigaCompatta } from './pannello-contenuti.js';
+import { datiPannello, esitoPannello, fattiPannello, rigaCompatta } from './pannello-contenuti.js';
 import {
     collegaModificaEmail, confermaRiattivazione, descriviConservazione, sezioneModificaEmail
 } from './azioni-account-banco.js';

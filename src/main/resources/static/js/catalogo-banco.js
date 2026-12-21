@@ -2,7 +2,7 @@ import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { leggiElenco, ricordaElenco } from './catalogo-condiviso.js';
-import { el } from './dom.js';
+import { el, icona } from './dom.js';
 import {
     messaggioErrore, messaggioRete, mostraAttesa, mostraEsito as mostraEsitoNodo, mostraErroriForm, pulisciErroriForm
 } from './esiti-form.js';
@@ -40,16 +40,6 @@ function creaCampoInput(etichetta, nome, valore, maxLength, tipo = 'text', estes
     control.value = valore ?? '';
     label.append(control);
     return { label, control };
-}
-
-function icona(nome) {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('class', 'icon');
-    svg.setAttribute('aria-hidden', 'true');
-    const uso = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-    uso.setAttribute('href', '/img/icons.svg#' + nome);
-    svg.append(uso);
-    return svg;
 }
 
 /** Una scelta sì/no del pannello: titolo e spiegazione a sinistra, interruttore a destra. */
