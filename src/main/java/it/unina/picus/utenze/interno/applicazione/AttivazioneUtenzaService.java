@@ -209,7 +209,7 @@ public class AttivazioneUtenzaService {
      * @param tokenInChiaro token del link, può essere nullo
      * @return l'account, vuoto se il link è scaduto, già usato, inventato o l'account non è più da attivare
      */
-    @Transactional(readOnly = true)
+    @Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
     public Optional<AccountDaAttivare> daAttivare(String tokenInChiaro) {
         return consumo.leggiValido(tokenInChiaro, tokens, AccountJpa::isInAttesaDiAttivazione)
                 .map(account -> new AccountDaAttivare(account.getEmail(), consensiRichiesti(account.getRuolo())));

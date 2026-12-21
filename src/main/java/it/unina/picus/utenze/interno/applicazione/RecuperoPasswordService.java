@@ -190,7 +190,7 @@ public class RecuperoPasswordService {
      * @param tokenInChiaro token letto dall'indirizzo del link
      * @return vero se il link è valido in questo momento
      */
-    @Transactional(readOnly = true)
+    @Transactional(propagation = Propagation.SUPPORTS, readOnly = true)
     public boolean isLinkValido(String tokenInChiaro) {
         return consumo.leggiValido(tokenInChiaro, tokens, AccountJpa::isAttivo).isPresent();
     }
