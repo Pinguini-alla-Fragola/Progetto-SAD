@@ -32,6 +32,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -359,6 +361,65 @@ class AzioniAssistentiPostgresTest {
         assertThat(confermataIl(comunicazione, operatore)).isNull();
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @DisplayName("Con l'assistente disattivato o tolto dal Banco l'azione già preparata non si conferma ma si annulla; "
+            + "riammesso, si conferma di nuovo")
+    void assistenteDisattivatoDopoLaPreparazione(boolean tolto) throws Exception {
+        UUID richiesta = invia();
+        String token = collega(banco);
+        UUID azione = prepara(token, "prendi_in_carico", Map.of("richiesta", richiesta.toString()));
+        UUID daAnnullare = prepara(token, "prendi_in_carico", Map.of("richiesta", richiesta.toString()));
+
+        if (tolto) {
+            come(banco).delete("/api/assistenti/impostazioni/domini/{host}", DOMINIO)
+                    .andExpect(status().is2xxSuccessful());
+        } else {
+            come(banco).put("/api/assistenti/impostazioni/ammessi/{host}", "{\"attivo\": false}", DOMINIO)
+                    .andExpect(status().is2xxSuccessful());
+        }
+
+        pagina(banco, azione).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Il Banco ha disattivato")));
+        conferma(banco, azione, Map.of()).andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("select stato from agenti_azioni where id = ?", String.class, azione))
+                .isEqualTo("IN_ATTESA");
+        assertThat(stato(richiesta)).isEqualTo("CREATA");
+        annulla(banco, daAnnullare).andExpect(status().isSeeOther());
+
+        if (tolto) {
+            come(banco).post("/api/assistenti/impostazioni/domini", "{\"dominio\": \"" + DOMINIO + "\"}")
+                    .andExpect(status().isOk());
+        } else {
+            come(banco).put("/api/assistenti/impostazioni/ammessi/{host}", "{\"attivo\": true}", DOMINIO)
+                    .andExpect(status().is2xxSuccessful());
+        }
+        conferma(banco, azione, Map.of()).andExpect(status().isSeeOther());
+        assertThat(stato(richiesta)).isEqualTo("PRESA_IN_CARICO");
+    }
+
+    @Test
+    @DisplayName("Il dominio disattivato dopo la lettura iniziale impedisce la presa in carico")
+    void dominioDisattivatoPrimaDiAvviare() throws Exception {
+        UUID richiesta = invia();
+        UUID azione = prepara(collega(banco), "prendi_in_carico", Map.of("richiesta", richiesta.toString()));
+
+        // Transazione distinta, dopo il controllo della vista: il Banco spegne solo questo assistente.
+        var modifica = new TransactionTemplate(transazioni);
+        modifica.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        Mockito.doAnswer(chiamata -> {
+            modifica.executeWithoutResult(tx -> assertThat(jdbc.update(
+                    "update agenti_client_ammessi set attivo = false where host = ?", DOMINIO)).isOne());
+            return chiamata.callRealMethod();
+        }).when(archivio).avvia(Mockito.eq(azione), Mockito.eq(banco), Mockito.eq(RuoloUtente.BANCO),
+                Mockito.eq(DOMINIO), Mockito.any());
+
+        conferma(banco, azione, Map.of()).andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("select stato from agenti_azioni where id = ?", String.class, azione))
+                .isEqualTo("IN_ATTESA");
+        assertThat(stato(richiesta)).isEqualTo("CREATA");
+    }
+
     @Test
     @DisplayName("Lo spegnimento salvato dopo la lettura iniziale impedisce la presa in carico")
     void spegnimentoPrimaDiAvviare() throws Exception {
@@ -374,7 +435,8 @@ class AzioniAssistentiPostgresTest {
                     where ruolo = 'BANCO' and attivi
                     """)).isOne());
             return chiamata.callRealMethod();
-        }).when(archivio).avvia(Mockito.eq(azione), Mockito.eq(banco), Mockito.eq(RuoloUtente.BANCO), Mockito.any());
+        }).when(archivio).avvia(Mockito.eq(azione), Mockito.eq(banco), Mockito.eq(RuoloUtente.BANCO),
+                Mockito.eq(DOMINIO), Mockito.any());
 
         conferma(banco, azione, Map.of()).andExpect(status().isConflict());
         assertThat(jdbc.queryForObject("select attivi from agenti_ruoli where ruolo = 'BANCO'", Boolean.class))
@@ -669,7 +731,8 @@ class AzioniAssistentiPostgresTest {
             arrivati.incrementAndGet();
             allAvvio.await(10, TimeUnit.SECONDS);
             return chiamata.callRealMethod();
-        }).when(archivio).avvia(Mockito.eq(azione), Mockito.eq(banco), Mockito.eq(RuoloUtente.BANCO), Mockito.any());
+        }).when(archivio).avvia(Mockito.eq(azione), Mockito.eq(banco), Mockito.eq(RuoloUtente.BANCO),
+                Mockito.eq(DOMINIO), Mockito.any());
 
         var stati = ComandiSimultanei.esegui(
                 () -> statoConferma(primaScheda, azione), () -> statoConferma(secondaScheda, azione));
