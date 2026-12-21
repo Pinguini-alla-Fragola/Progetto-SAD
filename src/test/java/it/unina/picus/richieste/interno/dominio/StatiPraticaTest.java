@@ -61,6 +61,21 @@ class StatiPraticaTest {
     }
 
     @Test
+    void erogatoriCompatibiliVisibiliFinoAllaRicerca() {
+        assertThat(StatiPratica.codici(StatoPratica::candidatiConsultabili))
+                .containsExactlyInAnyOrder(StatoRichiesta.CREATA, StatoRichiesta.PRESA_IN_CARICO);
+        for (var stato : StatoRichiesta.values()) {
+            var consultazione = assertThatCode(pratica(stato, null)::verificaCandidatiConsultabili);
+            if (StatiPratica.di(stato).candidatiConsultabili()) {
+                consultazione.doesNotThrowAnyException();
+            } else {
+                consultazione.isInstanceOf(ConflittoRichiestaException.class)
+                        .hasMessage("La richiesta non è Presa in carico");
+            }
+        }
+    }
+
+    @Test
     void contattiRispondibiliSoloDuranteLaRicerca() {
         assertThat(StatiPratica.codici(StatoPratica::consenteRispostaAiContatti))
                 .containsExactly(StatoRichiesta.PRESA_IN_CARICO);

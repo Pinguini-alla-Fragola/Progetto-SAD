@@ -151,6 +151,7 @@ class ContattiViewController {
             modello.addAttribute("dataEsito", DATA.format(dettaglio.esitoIl()));
         }
         modello.addAttribute("banco", identita.ruolo() == RuoloUtente.BANCO);
+        modello.addAttribute("mostraErogatori", vista.candidatiConsultabili());
         modello.addAttribute("segnoPasso", segnoPasso(stato));
         // La OPT che ha inviato la richiesta ne segue l'andamento in una pagina sua (dettaglio-titolare).
         boolean vistaTitolare = identita.ruolo() == RuoloUtente.OPT

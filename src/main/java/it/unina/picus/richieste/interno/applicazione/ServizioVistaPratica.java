@@ -77,7 +77,7 @@ public class ServizioVistaPratica {
                 tappa(stato.tappa()), prima == null ? null : tappa(StatiPratica.di(prima).tappa()),
                 stato.tappa().isPresent() ? null : tappa(pratica.tappaRaggiunta()),
                 stato.motivoAnnullamentoObbligatorio(), stato.azioniAmmesse().contains(AzioneRichiesta.PRENDI_IN_CARICO),
-                pratica.giaAnnullata(), autore(pratica));
+                stato.candidatiConsultabili(), pratica.giaAnnullata(), autore(pratica));
     }
 
     /**
@@ -147,13 +147,14 @@ public class ServizioVistaPratica {
      * @param tappaChiusura tappa a cui si è fermata una pratica chiusa senza appuntamento; {@code null} altrimenti
      * @param motivoAnnullamentoObbligatorio se per annullare da questo stato serve un motivo
      * @param inCodaDaPrendere se la pratica aspetta ancora la presa in carico del Banco
+     * @param candidatiConsultabili se lo stato mostra al Banco gli erogatori compatibili
      * @param annullata se la pratica è annullata
      * @param autoreAnnullamento chi ha annullato; {@code null} se non annullata o se l'annullamento precede lo storico
      */
     public record VistaPratica(RichiestaDettaglio dettaglio, List<ContattoDisponibilita> contatti,
             Set<AzioneRichiesta> azioni, Trattativa trattativa, Integer tappa, Integer tappaAnnullamento,
             Integer tappaChiusura, boolean motivoAnnullamentoObbligatorio, boolean inCodaDaPrendere,
-            boolean annullata, AutoreAnnullamento autoreAnnullamento) {
+            boolean candidatiConsultabili, boolean annullata, AutoreAnnullamento autoreAnnullamento) {
 
         /** Copia immutabile dei contatti; le azioni arrivano già non modificabili e nell'ordine dei comandi. */
         public VistaPratica {
