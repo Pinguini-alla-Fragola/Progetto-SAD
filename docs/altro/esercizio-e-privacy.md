@@ -475,6 +475,14 @@ limite più basso e rifiuta per primo, il client riceve comunque 413, ma con un
 corpo scelto dal proxy (con nginx una pagina HTML): il client deve basarsi solo
 sul codice di stato e mostrare lo stesso messaggio nei due casi.
 
+Una richiesta che arriva a pezzi tiene occupato un thread di Tomcat finché il
+corpo non è completo. Conviene che il proxy riceva prima tutto il corpo e
+chiuda presto le connessioni ferme: con nginx `proxy_request_buffering on`
+(predefinito) e un `client_body_timeout` breve, per esempio 10 secondi; con
+Caddy, che di norma inoltra il corpo mentre arriva, `request_buffers` nella
+direttiva `reverse_proxy` e `read_body_idle` (predefinito 1 minuto) tra i
+`timeouts` del server.
+
 ## Aggiornamenti automatici
 
 `GET /api/eventi` apre il flusso SSE degli aggiornamenti
