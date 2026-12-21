@@ -62,7 +62,8 @@ services:
       # client e HTTPS si leggono dalle sue intestazioni, altrimenti tutti i client condividono il limite per IP.
       PICUS_FORWARD_HEADERS: "${PICUS_FORWARD_HEADERS:-native}"
       # Senza valore: Compose passa quello del file .env, se c'è; altrimenti vale il predefinito di application.yml.
-      # Variabili email opzionali: se PICUS_MAIL_HOST è vuoto i link non partono e restano solo nel log
+      # Variabili email opzionali: se PICUS_MAIL_HOST è vuoto i link non partono; il log registra solo che non sono
+      # stati inviati.
       PICUS_MAIL_HOST:
       PICUS_MAIL_PORT:
       PICUS_MAIL_USERNAME:
