@@ -122,6 +122,28 @@ class AssistentiDelBancoPostgresTest {
     }
 
     @Test
+    @DisplayName("Un account tiene in sospeso al più cinque tentativi: il sesto dominio non si legge e non si registra")
+    void troppiTentativi() throws Exception {
+        for (int i = 1; i <= 5; i++) {
+            bloccato(assistente("nuovo-" + i + ".example"), opt);
+        }
+
+        assertThat(bloccato(assistente("nuovo-6.example"), opt)).contains("bloccato=non-ammesso");
+        assertThat(documenti.letture(URI.create(clientId("nuovo-6.example")))).isZero();
+        assertThat(tentativiInSospeso("nuovo-6.example")).isZero();
+
+        bloccato(assistente("nuovo-5.example"), opt);
+        assertThat(tentativiInSospeso("nuovo-5.example")).as("un dominio già in sospeso si aggiorna").isOne();
+        bloccato(assistente("nuovo-6.example"), operatore);
+        assertThat(tentativiInSospeso("nuovo-6.example")).as("il limite è del singolo account").isOne();
+    }
+
+    private int tentativiInSospeso(String host) {
+        return jdbc.queryForObject("select count(*) from agenti_tentativi where host = ? and deciso_il is null",
+                Integer.class, host);
+    }
+
+    @Test
     @DisplayName("Un assistente spento resta in elenco ma non si collega, e non crea tentativi")
     void ammessoSpento() throws Exception {
         banco.put("/api/assistenti/impostazioni/ammessi/{h}", "{\"attivo\": false}", DOMINIO)

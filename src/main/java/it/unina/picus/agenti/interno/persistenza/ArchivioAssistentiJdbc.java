@@ -255,6 +255,15 @@ class ArchivioAssistentiJdbc implements ArchivioAssistenti {
     }
 
     @Override
+    public int altriTentativiInSospeso(UUID accountId, String host) {
+        return jdbc.sql("""
+                select count(*) from agenti_tentativi
+                where account_id = :account and deciso_il is null and host <> :host
+                """)
+                .param("account", accountId).param("host", host).query(Integer.class).single();
+    }
+
+    @Override
     public int decidiTentativi(String host, Instant istante) {
         return jdbc.sql("update agenti_tentativi set deciso_il = :istante where host = :host and deciso_il is null")
                 .param("istante", tempo(istante)).param("host", host).update();

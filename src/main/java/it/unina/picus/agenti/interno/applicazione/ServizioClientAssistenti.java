@@ -93,6 +93,7 @@ public class ServizioClientAssistenti {
      * Registra per il Banco il tentativo di collegare un assistente da un dominio non ammesso. Il nome viene dal
      * documento custodito, se c'è; altrimenti si legge dal documento del client solo per il primo tentativo in sospeso
      * da quel dominio, con le stesse protezioni dei documenti ammessi; se non si legge resta il dominio.
+     * Oltre il limite di tentativi in sospeso dell'account non si legge e non si registra nulla.
      *
      * @param attore account che ha provato a collegarlo
      * @param clientId indirizzo del documento del client
@@ -108,6 +109,9 @@ public class ServizioClientAssistenti {
             host = DominiAmmessi.normalizza(indirizzo.getHost());
         } catch (IllegalArgumentException e) {
             return false;
+        }
+        if (impostazioni.troppiTentativi(attore, host)) {
+            return true;
         }
         String nome = custoditi.documento(indirizzo).map(DocumentoClient::nome)
                 .orElseGet(() -> nomeLetto(indirizzo, host));

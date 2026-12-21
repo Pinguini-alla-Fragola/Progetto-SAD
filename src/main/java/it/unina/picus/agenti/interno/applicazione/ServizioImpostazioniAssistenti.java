@@ -48,6 +48,8 @@ public class ServizioImpostazioniAssistenti {
     private static final Duration VALIDITA_COPIA = Duration.ofSeconds(2);
     /** Tentativi in sospeso mostrati al Banco. */
     private static final int TENTATIVI_MOSTRATI = 50;
+    /** Tentativi in sospeso di un account: gli altri aspettano che il Banco decida i primi. */
+    static final int TENTATIVI_PER_ACCOUNT = 5;
     private static final int NOME_MASSIMO = 120;
 
     private final ArchivioAssistenti archivio;
@@ -223,6 +225,19 @@ public class ServizioImpostazioniAssistenti {
     @Transactional(readOnly = true)
     public boolean tentativoInSospeso(String host) {
         return archivio.tentativoInSospeso(host);
+    }
+
+    /**
+     * Se l'account ha già troppi tentativi in sospeso per aggiungerne uno da un altro dominio: allora non si legge il
+     * documento e non si avvisa il Banco, così un account non riempie «Da decidere» né fa partire letture a volontà.
+     *
+     * @param attore account che prova a collegare l'assistente
+     * @param host dominio normalizzato
+     * @return vero se il tentativo non va registrato
+     */
+    @Transactional(readOnly = true)
+    public boolean troppiTentativi(IdentitaAutenticata attore, String host) {
+        return archivio.altriTentativiInSospeso(attore.accountId(), host) >= TENTATIVI_PER_ACCOUNT;
     }
 
     /**
