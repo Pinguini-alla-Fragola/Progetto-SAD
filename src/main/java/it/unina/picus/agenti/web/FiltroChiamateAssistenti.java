@@ -199,7 +199,7 @@ final class FiltroChiamateAssistenti extends OncePerRequestFilter {
                 + Ambito.LETTURA.valore() + " " + Ambito.AZIONI.valore() + "\", resource_metadata=\""
                 + indirizzi.metadatiRisorsa() + "\", error_description=\"Serve il permesso di preparare azioni.\"");
         errore(risposta, HttpStatus.FORBIDDEN, "insufficient_scope",
-                "Per questo strumento serve il permesso di preparare azioni da confermare in PICUS.");
+                "Per questo strumento serve il permesso di preparare azioni.");
     }
 
     private void errore(HttpServletResponse risposta, HttpStatus stato, String codice, String descrizione)

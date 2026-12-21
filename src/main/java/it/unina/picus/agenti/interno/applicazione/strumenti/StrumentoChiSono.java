@@ -82,7 +82,7 @@ class StrumentoChiSono implements StrumentoAssistente {
      * @param ruolo ruolo dell'account
      * @param descrizioneRuolo cosa fa quel ruolo in PICUS
      * @param permessi permessi concessi all'assistente
-     * @param azioniPreparabili se l'assistente può preparare azioni da confermare in PICUS
+     * @param azioniPreparabili se l'assistente può preparare azioni che l'utente conferma
      * @param oggi data di oggi a Roma
      * @param fusoOrario fuso delle date e degli orari di PICUS
      */

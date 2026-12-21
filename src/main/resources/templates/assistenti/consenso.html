@@ -72,8 +72,10 @@
                         </label>
                         <label class="picus-check interruttore" th:unless="${permesso.obbligatorio}">
                             <input type="checkbox" name="scope" th:value="${permesso.valore}" checked>
-                            <span><th:block th:text="${permesso.descrizione}">Preparare azioni che confermi tu in PICUS</th:block>
-                                <small>Facoltativo. L’assistente prepara l’azione; la fai partire tu da PICUS, entro 10 minuti.</small></span>
+                            <span><th:block th:text="${permesso.descrizione}">Preparare azioni che confermi tu</th:block>
+                                <small>Facoltativo. L’assistente prepara l’azione, che parte solo se la confermi entro 10 minuti, nella sua chat o in PICUS.
+                                    La conferma nella chat passa dall’assistente: concedi questo permesso solo a uno di cui ti fidi.
+                                    Può segnare come lette le tue notifiche senza conferma.</small></span>
                         </label>
                     </th:block>
                 </fieldset>

@@ -221,6 +221,8 @@ class CollegamentoAssistentiPostgresTest {
         AssistenteDiProva.Richiesta richiesta = assistente.chiedi(browserOpt, LETTURA + " " + AZIONI);
 
         browserOpt.esegui(get(URI.create(richiesta.consenso())))
+                .andExpect(content().string(containsString("nella sua chat o in PICUS")))
+                .andExpect(content().string(containsString("La conferma nella chat passa dall’assistente")))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Security-Policy",
                         containsString("form-action 'self' https://" + DOMINIO + ";")))
