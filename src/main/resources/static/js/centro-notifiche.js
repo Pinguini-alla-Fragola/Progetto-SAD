@@ -46,9 +46,6 @@ const RITORNI = Object.freeze({
     PROPOSTA_APPUNTAMENTO: 'assegnazioni', PROPOSTA_ACCETTATA: 'assegnazioni'
 });
 
-/** Tipo della notifica di un'azione preparata da un assistente AI, che si conferma o si annulla dalla notifica. */
-export const TIPO_AZIONE_ASSISTENTE = 'AZIONE_ASSISTENTE';
-
 /** {@return il testo con la prima lettera minuscola, per metterlo dopo «Da confermare:»} */
 const minuscola = testo => (testo ? testo.charAt(0).toLocaleLowerCase('it-IT') + testo.slice(1) : '');
 
