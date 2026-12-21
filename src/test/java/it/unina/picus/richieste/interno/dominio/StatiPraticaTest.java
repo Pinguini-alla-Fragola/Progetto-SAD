@@ -1,6 +1,8 @@
 package it.unina.picus.richieste.interno.dominio;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -18,10 +20,12 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import it.unina.picus.richieste.api.ConflittoRichiestaException;
 import it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
+import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 
 /** Tabella di verità delle proprietà di stato: gli insiemi devono restare quelli scritti prima a mano. */
 @Tag("unit")
@@ -55,6 +59,45 @@ class StatiPraticaTest {
     void contattiRispondibiliSoloDuranteLaRicerca() {
         assertThat(StatiPratica.codici(StatoPratica::consenteRispostaAiContatti))
                 .containsExactly(StatoRichiesta.PRESA_IN_CARICO);
+    }
+
+    @ParameterizedTest(name = "da {0}")
+    @EnumSource(value = StatoRichiesta.class, mode = EnumSource.Mode.EXCLUDE, names = "PRESA_IN_CARICO")
+    void rispostaAlContattoInConflittoFuoriDallaRicerca(StatoRichiesta stato) {
+        var pratica = pratica(stato, UUID.randomUUID());
+
+        assertThatExceptionOfType(ConflittoRichiestaException.class).isThrownBy(pratica::verificaRispostaContatto)
+                .withMessage("La richiesta non è Presa in carico");
+    }
+
+    @Test
+    void rispostaAlContattoAmmessaDuranteLaRicerca() {
+        assertThatCode(pratica(StatoRichiesta.PRESA_IN_CARICO, null)::verificaRispostaContatto)
+                .doesNotThrowAnyException();
+    }
+
+    @ParameterizedTest(name = "da {0}")
+    @EnumSource(value = StatoRichiesta.class, mode = EnumSource.Mode.EXCLUDE, names = "IN_PROGRAMMAZIONE")
+    void proposteInConflittoFuoriDallaProgrammazione(StatoRichiesta stato) {
+        verificaTrattativaChiusa(pratica(stato, UUID.randomUUID()));
+    }
+
+    @Test
+    void proposteSoloConUnErogatoreAssegnato() {
+        verificaTrattativaChiusa(pratica(StatoRichiesta.IN_PROGRAMMAZIONE, null));
+        assertThatCode(pratica(StatoRichiesta.IN_PROGRAMMAZIONE, UUID.randomUUID())::verificaTrattativaAperta)
+                .doesNotThrowAnyException();
+    }
+
+    private static void verificaTrattativaChiusa(RichiestaDiMisura pratica) {
+        assertThatExceptionOfType(ConflittoRichiestaException.class).isThrownBy(pratica::verificaTrattativaAperta)
+                .withMessage("Le proposte si scambiano solo con la richiesta In programmazione");
+    }
+
+    private static RichiestaDiMisura pratica(StatoRichiesta stato, UUID erogatoreId) {
+        return new RichiestaDiMisura(UUID.randomUUID(), UUID.randomUUID(), 1L, TipoDestinatario.PERSONA, "napoli",
+                "Descrizione sintetica", Instant.parse("2026-11-01T09:00:00Z"), stato, erogatoreId, null, null,
+                erogatoreId == null ? null : AmbitoContatto.STESSO_COMUNE);
     }
 
     /** Archi del ciclo di vita (ADR-002): ogni coppia stato × stato fuori da questa tabella è vietata. */

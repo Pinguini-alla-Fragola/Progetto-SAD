@@ -95,6 +95,15 @@ public record RichiestaDiMisura(
     }
 
     /**
+     * Impone lo stato in cui l'erogatore interpellato può rispondere al contatto.
+     *
+     * @throws ConflittoRichiestaException se la pratica non è Presa in carico
+     */
+    public void verificaRispostaContatto() {
+        statoPratica().verificaRispostaContatto();
+    }
+
+    /**
      * Verifica che gli erogatori compatibili si possano consultare: da Creata in sola lettura, da Presa in carico.
      *
      * @throws it.unina.picus.richieste.api.ConflittoRichiestaException se lo stato non li mostra
@@ -236,9 +245,7 @@ public record RichiestaDiMisura(
      * @throws ConflittoRichiestaException se la richiesta non è In programmazione con erogatore assegnato
      */
     public void verificaTrattativaAperta() {
-        if (!trattativaAperta()) {
-            throw new ConflittoRichiestaException("Le proposte si scambiano solo con la richiesta In programmazione");
-        }
+        statoPratica().verificaTrattativa(this);
     }
 
     /** {@return se l'accordo si tiene a distanza: solo con il Centro PICUS assegnato a distanza (#49)} */
