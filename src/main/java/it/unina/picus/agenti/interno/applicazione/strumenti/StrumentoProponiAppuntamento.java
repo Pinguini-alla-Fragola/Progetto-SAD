@@ -63,7 +63,8 @@ class StrumentoProponiAppuntamento extends StrumentoDiAzione {
             Riferimenti riferimenti) {
         super(TipoAzione.PROPONI_APPUNTAMENTO, "Proporre un appuntamento",
                 "Prepara una proposta di appuntamento per una richiesta in programmazione (vedi "
-                        + "proposte_appuntamento: serve l'azione PROPONI). Sostituisce la proposta corrente. La "
+                        + "proposte_appuntamento o, per il Banco, dettaglio_richiesta: serve l'azione "
+                        + "PROPONI). Sostituisce la proposta corrente. La "
                         + "modalità è quella dell'assegnazione; luogo e preferenze li scrive l'utente in PICUS.",
                 SchemaArgomenti.oggetto()
                         .identificativo(RICHIESTA, "Identificativo della richiesta.", true)
