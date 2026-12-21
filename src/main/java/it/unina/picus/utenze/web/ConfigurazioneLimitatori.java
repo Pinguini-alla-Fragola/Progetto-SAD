@@ -43,7 +43,6 @@ class ConfigurazioneLimitatori {
     static final Duration USO_LINK_FINESTRA = Duration.ofMinutes(5);
     static final Duration FOTO_FINESTRA = Duration.ofMinutes(5);
     static final Duration INDIRIZZI_FINESTRA = Duration.ofMinutes(5);
-    static final Duration INGRESSI_FINESTRA = Duration.ofMinutes(5);
     static final Duration GESTIONE_PASSKEY_FINESTRA = Duration.ofMinutes(5);
 
     /** Al massimo 3 richieste di recupero ogni 5 minuti per email e origine (soglia da validare con il PO). */
@@ -137,7 +136,8 @@ class ConfigurazioneLimitatori {
     @Bean(INGRESSI_PER_IP)
     LimitatoreRichieste limitatoreIngressiPerIp(Clock clock,
             @Value("${picus.utenze.ingressi.max-richieste:60}") int maxRichieste) {
-        return new LimitatoreRichieste(clock, maxRichieste, INGRESSI_FINESTRA, MAX_INDIRIZZI_RICORDATI);
+        return new LimitatoreRichieste(clock, maxRichieste, LimitatoreIngressiFilter.FINESTRA,
+                MAX_INDIRIZZI_RICORDATI);
     }
 
     /**
