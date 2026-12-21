@@ -2,6 +2,7 @@ package it.unina.picus.richieste.interno.applicazione;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
@@ -15,6 +16,7 @@ import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Trattativa;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
+import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.interno.dominio.AutoreAnnullamento;
@@ -67,13 +69,7 @@ public class ServizioVistaPratica {
      */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public VistaPratica vista(IdentitaAutenticata attore, UUID richiestaId) {
-        RegoleAccessoRichiesta.verificaIdentita(attore);
-        if (richiestaId == null) {
-            throw new DatiRichiestaNonValidiException(Map.of("richiestaId", "Identificativo obbligatorio"));
-        }
-        RichiestaDiMisura pratica = richieste.cercaPerId(richiestaId)
-                .orElseThrow(RisorsaRichiesteNonTrovataException::new);
-        RegoleAccessoRichiesta.verificaConsultazione(attore, pratica.soggetti());
+        var pratica = consultabile(attore, richiestaId);
         var stato = pratica.statoPratica();
         var prima = pratica.statoPrimaAnnullamento();
         return new VistaPratica(proiezioni.dettaglio(attore, pratica),
@@ -83,6 +79,34 @@ public class ServizioVistaPratica {
                 stato.tappa().isPresent() ? null : tappa(pratica.tappaRaggiunta()),
                 stato.motivoAnnullamentoObbligatorio(), stato.azioniAmmesse().contains(AzioneRichiesta.PRENDI_IN_CARICO),
                 pratica.giaAnnullata(), autore(pratica));
+    }
+
+    /**
+     * Appuntamento confermato e ancora valido, per il file di calendario, con gli stessi filtri della consultazione.
+     *
+     * @param attore identità verificata della sessione
+     * @param richiestaId identificativo della richiesta
+     * @return misura e accordo; vuoto prima della conferma e dopo l'annullamento
+     * @throws SecurityException se l'attore non può consultare la richiesta
+     * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
+     */
+    @Transactional(readOnly = true)
+    public Optional<AppuntamentoConfermato> appuntamentoConfermato(IdentitaAutenticata attore, UUID richiestaId) {
+        var pratica = consultabile(attore, richiestaId);
+        return pratica.appuntamentoInVigore()
+                ? Optional.of(new AppuntamentoConfermato(proiezioni.sintesi(pratica).nomeMisura(), pratica.accordo()))
+                : Optional.empty();
+    }
+
+    private RichiestaDiMisura consultabile(IdentitaAutenticata attore, UUID richiestaId) {
+        RegoleAccessoRichiesta.verificaIdentita(attore);
+        if (richiestaId == null) {
+            throw new DatiRichiestaNonValidiException(Map.of("richiestaId", "Identificativo obbligatorio"));
+        }
+        RichiestaDiMisura pratica = richieste.cercaPerId(richiestaId)
+                .orElseThrow(RisorsaRichiesteNonTrovataException::new);
+        RegoleAccessoRichiesta.verificaConsultazione(attore, pratica.soggetti());
+        return pratica;
     }
 
     /** Le proposte riguardano solo il Banco e l'erogatore assegnato, finché la trattativa è aperta (#398). */
@@ -102,6 +126,14 @@ public class ServizioVistaPratica {
     private static Integer tappa(OptionalInt tappa) {
         return tappa.isPresent() ? tappa.getAsInt() : null;
     }
+
+    /**
+     * Appuntamento confermato che vale ancora.
+     *
+     * @param nomeMisura nome della misura da erogare
+     * @param accordo dettagli concordati
+     */
+    public record AppuntamentoConfermato(String nomeMisura, DettagliAccordo accordo) {}
 
     /**
      * Pagina di una richiesta.

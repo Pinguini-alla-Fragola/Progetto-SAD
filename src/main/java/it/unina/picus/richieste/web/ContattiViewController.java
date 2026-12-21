@@ -45,7 +45,6 @@ import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.utenze.api.NomiAccountApi;
 import it.unina.picus.utenze.api.UtenzeApi;
-import it.unina.picus.richieste.api.ConsultazioneRichiesteApi;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Trattativa;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
@@ -58,7 +57,6 @@ import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.richieste.interno.applicazione.DisponibilitaService;
 import it.unina.picus.richieste.interno.applicazione.EtichetteStato;
-import it.unina.picus.richieste.interno.dominio.StatiPratica;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
 import it.unina.picus.richieste.interno.applicazione.ServizioVistaPratica;
 import it.unina.picus.richieste.interno.applicazione.ServizioVistaPratica.VistaPratica;
@@ -71,7 +69,6 @@ import it.unina.picus.shared.OraDiRoma;
 @Controller
 class ContattiViewController {
 
-    private final ConsultazioneRichiesteApi richieste;
     private final ConsultazioneCatalogoApi catalogo;
     private final UtenzeApi utenze;
     private final ServizioVistaPratica viste;
@@ -79,9 +76,8 @@ class ContattiViewController {
     private final NomiAccountApi nomi;
     private final Clock orologio;
 
-    ContattiViewController(ConsultazioneRichiesteApi richieste, ConsultazioneCatalogoApi catalogo, UtenzeApi utenze,
-            ServizioVistaPratica viste, DisponibilitaService disponibilita, NomiAccountApi nomi, Clock orologio) {
-        this.richieste = richieste;
+    ContattiViewController(ConsultazioneCatalogoApi catalogo, UtenzeApi utenze, ServizioVistaPratica viste,
+            DisponibilitaService disponibilita, NomiAccountApi nomi, Clock orologio) {
         this.catalogo = catalogo;
         this.utenze = utenze;
         this.viste = viste;
@@ -247,12 +243,10 @@ class ContattiViewController {
      */
     @GetMapping("/richieste/{richiestaId}/appuntamento.ics")
     ResponseEntity<byte[]> calendario(@PathVariable UUID richiestaId, IdentitaAutenticata identita) {
-        var dettaglio = richieste.consultaRichiesta(identita, richiestaId);
-        if (!StatiPratica.di(dettaglio.richiesta().stato()).appuntamentoInVigore() || dettaglio.accordo() == null) {
-            throw new RisorsaRichiesteNonTrovataException();
-        }
-        byte[] evento = CalendarioAppuntamento.evento(richiestaId, dettaglio.richiesta().nomeMisura(),
-                dettaglio.accordo(), orologio.instant()).getBytes(StandardCharsets.UTF_8);
+        var appuntamento = viste.appuntamentoConfermato(identita, richiestaId)
+                .orElseThrow(RisorsaRichiesteNonTrovataException::new);
+        byte[] evento = CalendarioAppuntamento.evento(richiestaId, appuntamento.nomeMisura(),
+                appuntamento.accordo(), orologio.instant()).getBytes(StandardCharsets.UTF_8);
         return ResponseEntity.ok()
                 .contentType(new MediaType("text", "calendar", StandardCharsets.UTF_8))
                 .contentLength(evento.length)

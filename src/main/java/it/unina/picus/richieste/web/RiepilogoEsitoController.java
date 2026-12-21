@@ -21,7 +21,6 @@ import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.richieste.interno.dominio.AutoreAnnullamento;
-import it.unina.picus.richieste.interno.dominio.StatiPratica;
 import it.unina.picus.richieste.web.RiepilogoAnnullamentoController.Appuntamento;
 import it.unina.picus.shared.ControlloAccesso;
 import it.unina.picus.shared.OraDiRoma;
@@ -59,7 +58,7 @@ class RiepilogoEsitoController {
         var vista = viste.vista(attore, id);
         var dettaglio = vista.dettaglio();
         var sintesi = dettaglio.richiesta();
-        if (!StatiPratica.di(sintesi.stato()).esito()) {
+        if (!sintesi.esito()) {
             throw new ConflittoRichiestaException("La richiesta non è ancora conclusa");
         }
         long erogatori = vista.contatti().stream().map(ContattoDisponibilita::erogatoreId).distinct().count();
