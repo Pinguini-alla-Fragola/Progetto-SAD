@@ -50,7 +50,7 @@ class RiepilogoAnnullamentoController {
         var vista = viste.vista(attore, id);
         var dettaglio = vista.dettaglio();
         var sintesi = dettaglio.richiesta();
-        if (sintesi.stato() != StatoRichiesta.ANNULLATA) {
+        if (!vista.annullata()) {
             throw new ConflittoRichiestaException("La richiesta non è annullata");
         }
         return new RiepilogoAnnullamento(sintesi.id(), sintesi.nomeMisura(), comune(dettaglio.comuneCodice()),

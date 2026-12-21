@@ -97,7 +97,7 @@ public class ServizioAnnullamentoRichieste {
     boolean registraIlMotivo(IdentitaAutenticata attore, UUID richiestaId, Set<StatoRichiesta> statiVisti) {
         var richiesta = richieste.cercaPerId(richiestaId).orElseThrow(RisorsaRichiesteNonTrovataException::new);
         RegoleAccessoRichiesta.richiedi(AzioneRichiesta.ANNULLA, attore, richiesta.soggetti());
-        if (richiesta.stato() == StatoRichiesta.ANNULLATA) {
+        if (richiesta.giaAnnullata()) {
             return false;
         }
         richiesta.verificaStatoVisto(statiVisti);
@@ -168,7 +168,7 @@ public class ServizioAnnullamentoRichieste {
         var soggetti = richiesta.soggetti();
         RegoleAccessoRichiesta.richiedi(AzioneRichiesta.ANNULLA, attore, soggetti);
         // La ripetizione dopo un annullamento riuscito risponde con l'esito, qualunque stato avesse visto.
-        if (richiesta.stato() != StatoRichiesta.ANNULLATA) {
+        if (!richiesta.giaAnnullata()) {
             richiesta.verificaStatoVisto(statiVisti);
             if (daRicontrollare && impostazioniPrivacy.bloccaPerRegistrazione().oscuramentoAttivo()) {
                 throw new OscuramentoRiattivatoException();

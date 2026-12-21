@@ -204,6 +204,11 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
         return true;
     }
 
+    /** {@return se la pratica è già annullata: ripetere l'annullamento non cambia nulla} */
+    default boolean giaAnnullata() {
+        return false;
+    }
+
     /** {@return se la pratica è ancora in lavorazione e compare nella coda del Banco} */
     default boolean inCodaBanco() {
         return false;

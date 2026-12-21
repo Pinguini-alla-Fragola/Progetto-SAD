@@ -224,6 +224,11 @@ public record RichiestaDiMisura(
         }
     }
 
+    /** {@return se la pratica è già annullata: ripetere l'annullamento non cambia nulla} */
+    public boolean giaAnnullata() {
+        return statoPratica().giaAnnullata();
+    }
+
     /** {@return se la pratica ha un appuntamento confermato che vale ancora} */
     public boolean appuntamentoInVigore() {
         return statoPratica().appuntamentoInVigore() && accordo != null;

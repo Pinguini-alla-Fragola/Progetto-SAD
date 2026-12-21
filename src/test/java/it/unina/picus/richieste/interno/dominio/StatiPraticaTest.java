@@ -56,6 +56,11 @@ class StatiPraticaTest {
     }
 
     @Test
+    void soloAnnullataRisultaGiaAnnullata() {
+        assertThat(StatiPratica.codici(StatoPratica::giaAnnullata)).containsExactly(StatoRichiesta.ANNULLATA);
+    }
+
+    @Test
     void contattiRispondibiliSoloDuranteLaRicerca() {
         assertThat(StatiPratica.codici(StatoPratica::consenteRispostaAiContatti))
                 .containsExactly(StatoRichiesta.PRESA_IN_CARICO);

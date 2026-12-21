@@ -55,7 +55,6 @@ import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.EsitoContatto;
-import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.richieste.interno.applicazione.DisponibilitaService;
 import it.unina.picus.richieste.interno.applicazione.EtichetteStato;
@@ -177,7 +176,7 @@ class ContattiViewController {
         modello.addAttribute("annullamentoDisponibile", vista.azioni().contains(AzioneRichiesta.ANNULLA));
         modello.addAttribute("motivoAnnullamentoObbligatorio", vista.motivoAnnullamentoObbligatorio());
         aggiungiDate(dettaglio.esitoIl(), dettaglio.accordo(), modello);
-        if (vistaTitolare && stato == StatoRichiesta.ANNULLATA) {
+        if (vistaTitolare && vista.annullata()) {
             modello.addAttribute("titoloAnnullata", titoloAnnullata(vista.autoreAnnullamento()));
         }
         aggiungiImpronta(scambio, modello);

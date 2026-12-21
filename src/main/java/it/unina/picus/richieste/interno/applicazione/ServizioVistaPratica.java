@@ -16,7 +16,6 @@ import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Trattativa;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
-import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.interno.dominio.AutoreAnnullamento;
 import it.unina.picus.richieste.interno.dominio.ContattiRepository;
@@ -83,7 +82,7 @@ public class ServizioVistaPratica {
                 tappa(stato.tappa()), prima == null ? null : tappa(StatiPratica.di(prima).tappa()),
                 stato.tappa().isPresent() ? null : tappa(pratica.tappaRaggiunta()),
                 stato.motivoAnnullamentoObbligatorio(), stato.azioniAmmesse().contains(AzioneRichiesta.PRENDI_IN_CARICO),
-                autore(pratica));
+                pratica.giaAnnullata(), autore(pratica));
     }
 
     /** Le proposte riguardano solo il Banco e l'erogatore assegnato, finché la trattativa è aperta (#398). */
@@ -93,10 +92,10 @@ public class ServizioVistaPratica {
     }
 
     private AutoreAnnullamento autore(RichiestaDiMisura pratica) {
-        if (pratica.stato() != StatoRichiesta.ANNULLATA) {
+        if (!pratica.giaAnnullata()) {
             return null;
         }
-        return richieste.origineIngresso(pratica.id(), StatoRichiesta.ANNULLATA)
+        return richieste.origineIngresso(pratica.id(), pratica.stato())
                 .map(origine -> AutoreAnnullamento.di(origine, pratica.soggetti())).orElse(null);
     }
 
@@ -117,12 +116,13 @@ public class ServizioVistaPratica {
      * @param tappaChiusura tappa a cui si è fermata una pratica chiusa senza appuntamento; {@code null} altrimenti
      * @param motivoAnnullamentoObbligatorio se per annullare da questo stato serve un motivo
      * @param inCodaDaPrendere se la pratica aspetta ancora la presa in carico del Banco
+     * @param annullata se la pratica è annullata
      * @param autoreAnnullamento chi ha annullato; {@code null} se non annullata o se l'annullamento precede lo storico
      */
     public record VistaPratica(RichiestaDettaglio dettaglio, List<ContattoDisponibilita> contatti,
             Set<AzioneRichiesta> azioni, Trattativa trattativa, Integer tappa, Integer tappaAnnullamento,
             Integer tappaChiusura, boolean motivoAnnullamentoObbligatorio, boolean inCodaDaPrendere,
-            AutoreAnnullamento autoreAnnullamento) {
+            boolean annullata, AutoreAnnullamento autoreAnnullamento) {
 
         /** Copia immutabile dei contatti; le azioni arrivano già non modificabili e nell'ordine dei comandi. */
         public VistaPratica {
