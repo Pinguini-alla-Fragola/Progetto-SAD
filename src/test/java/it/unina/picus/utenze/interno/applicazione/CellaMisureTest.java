@@ -7,6 +7,7 @@ import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 @DisplayName("Cella delle misure nel CSV degli operatori")
 class CellaMisureTest {
@@ -51,6 +52,23 @@ class CellaMisureTest {
         assertThat(CellaMisure.leggi("M01, M04").ambigui(noti)).as("la coppia come la scrive l'esportazione").isEmpty();
         assertThat(CellaMisure.leggi("M01\\,M04").ambigui(noti)).isEmpty();
         assertThat(CellaMisure.leggi("M04, M01").ambigui(noti)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Un codice con più virgole si riconosce ovunque nella cella, anche se una è protetta")
+    void ambiguitaConPiuVirgole() {
+        var noti = List.of("A,B,C", "B,C");
+
+        assertThat(CellaMisure.leggi("M01,A,B,C").ambigui(noti)).containsExactly("A,B,C", "B,C");
+        assertThat(CellaMisure.leggi("A\\,B,C").ambigui(noti)).containsExactly("A,B,C");
+        assertThat(CellaMisure.leggi("A,B,M01,C").ambigui(noti)).isEmpty();
+    }
+
+    @Test
+    @Timeout(10)
+    @DisplayName("Una cella con migliaia di virgole si controlla in breve tempo")
+    void cellaMoltoLunga() {
+        assertThat(CellaMisure.leggi("M01,".repeat(20_000)).ambigui(List.of("X01,X04"))).isEmpty();
     }
 
     @Test
