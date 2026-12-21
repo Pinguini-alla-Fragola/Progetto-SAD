@@ -1,13 +1,9 @@
 package it.unina.picus.agenti.web;
 
 import java.security.KeyPair;
-import java.security.KeyPairGenerator;
 import java.security.interfaces.ECPrivateKey;
 import java.security.interfaces.ECPublicKey;
-import java.security.spec.ECGenParameterSpec;
-import java.security.GeneralSecurityException;
 import java.util.List;
-import java.util.UUID;
 
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
@@ -25,10 +21,13 @@ import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
 import com.nimbusds.jose.jwk.source.JWKSource;
 import com.nimbusds.jose.proc.SecurityContext;
 
+import it.unina.picus.agenti.interno.applicazione.ChiaviFirma;
+
 /**
- * Chiave ES256 che firma i token di accesso degli assistenti. È effimera, nuova a ogni avvio, e non lascia mai il
- * processo: i token di accesso durano dieci minuti e dopo un riavvio il client li rinnova con il token di rinnovo, che
- * vive nel database. Così non c'è una chiave da custodire; con più istanze di PICUS servirebbe una chiave condivisa.
+ * Chiave ES256 che firma i token di accesso degli assistenti. La fornisce {@link ChiaviFirma}: con
+ * {@code picus.agenti.chiave-firma} è conservata nel database, cifrata, così i token restano validi dopo un riavvio;
+ * chi ha sia il database (o un backup) sia quella impostazione può firmare token. Senza l'impostazione è nuova a ogni
+ * avvio.
  */
 final class ChiaviAssistenti {
 
@@ -36,17 +35,6 @@ final class ChiaviAssistenti {
 
     private ChiaviAssistenti(ECKey chiave) {
         this.chiave = chiave;
-    }
-
-    /** {@return una chiave P-256 nuova} */
-    static ChiaviAssistenti nuove() {
-        try {
-            KeyPairGenerator generatore = KeyPairGenerator.getInstance("EC");
-            generatore.initialize(new ECGenParameterSpec("secp256r1"));
-            return da(UUID.randomUUID().toString(), generatore.generateKeyPair());
-        } catch (GeneralSecurityException e) {
-            throw new IllegalStateException("Chiave EC P-256 non disponibile", e);
-        }
     }
 
     /**
