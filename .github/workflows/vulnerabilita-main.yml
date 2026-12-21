@@ -94,7 +94,8 @@ jobs:
           category: osv-maven
 
   # Le immagini da analizzare, lette da `docker compose config` con tutti i profili: i servizi con `build`
-  # (webapp, servizio di stato, oscuramento dal sorgente fissato a commit) si costruiscono come in esercizio,
+  # (webapp, Rendicontazione, servizio di stato, oscuramento dal sorgente fissato a commit) si costruiscono come
+  # in esercizio,
   # quelle esterne seguono i digest aggiornati con Dependabot.
   # Le password sono fittizie: servono solo a interpolare i file.
   elenco-immagini:
