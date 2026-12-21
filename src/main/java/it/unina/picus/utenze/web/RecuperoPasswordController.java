@@ -17,6 +17,7 @@ import it.unina.picus.shared.ErroreApi;
 import it.unina.picus.shared.FormatoJson;
 import it.unina.picus.shared.JsonRigoroso;
 import it.unina.picus.shared.ModelloEmailLink;
+import it.unina.picus.shared.OrigineRichiesta;
 import it.unina.picus.utenze.interno.applicazione.LinkRecuperoNonValidoException;
 import it.unina.picus.utenze.interno.applicazione.PasswordNonValidaException;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService;
@@ -93,7 +94,7 @@ class RecuperoPasswordController {
      */
     @PostMapping("/api/auth/recupera/verifica")
     ResponseEntity<?> verificaLink(@RequestBody VerificaLink corpo, HttpServletRequest richiestaHttp) {
-        if (limitatoreLink.ammetti(richiestaHttp.getRemoteAddr()).isEmpty()) {
+        if (limitatoreLink.ammetti(OrigineRichiesta.di(richiestaHttp.getRemoteAddr())).isEmpty()) {
             return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_TENTATIVI);
         }
         boolean valido = corpo.token() instanceof String token && !token.isBlank()
@@ -132,7 +133,7 @@ class RecuperoPasswordController {
     @PostMapping("/api/auth/recupera/conferma")
     ResponseEntity<?> cambiaPassword(@RequestBody RichiestaCambioPassword corpo,
             HttpServletRequest richiestaHttp, HttpServletResponse rispostaHttp) {
-        if (limitatoreLink.ammetti(richiestaHttp.getRemoteAddr()).isEmpty()) {
+        if (limitatoreLink.ammetti(OrigineRichiesta.di(richiestaHttp.getRemoteAddr())).isEmpty()) {
             return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_TENTATIVI);
         }
         if (corpo.token() == null) {

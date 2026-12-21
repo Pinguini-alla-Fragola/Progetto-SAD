@@ -13,6 +13,7 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import it.unina.picus.shared.ErroreApi;
+import it.unina.picus.shared.OrigineRichiesta;
 import it.unina.picus.shared.RichiestaApi;
 
 import jakarta.servlet.FilterChain;
@@ -65,7 +66,7 @@ class LimitatoreIngressiFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        if (limitatore.ammetti(request.getRemoteAddr()).isPresent()) {
+        if (limitatore.ammetti(OrigineRichiesta.di(request.getRemoteAddr())).isPresent()) {
             chain.doFilter(request, response);
             return;
         }

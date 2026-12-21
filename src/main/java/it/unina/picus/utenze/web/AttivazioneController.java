@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import it.unina.picus.shared.ErroreApi;
 import it.unina.picus.shared.FormatoJson;
 import it.unina.picus.shared.JsonRigoroso;
+import it.unina.picus.shared.OrigineRichiesta;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.SceltaAttivazione;
 import it.unina.picus.utenze.interno.applicazione.PasswordNonValidaException;
@@ -71,7 +72,7 @@ class AttivazioneController {
      */
     @PostMapping("/api/auth/attiva/verifica")
     ResponseEntity<?> verificaLink(@RequestBody VerificaLink corpo, HttpServletRequest richiestaHttp) {
-        if (limitatoreLink.ammetti(richiestaHttp.getRemoteAddr()).isEmpty()) {
+        if (limitatoreLink.ammetti(OrigineRichiesta.di(richiestaHttp.getRemoteAddr())).isEmpty()) {
             return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_TENTATIVI);
         }
         String token = corpo.token() instanceof String testo ? testo : null;
