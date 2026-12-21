@@ -48,4 +48,13 @@ public record ModuloScheda(TipoScheda tipo, Trimestre trimestre, Anagrafica anag
         figure = List.copyOf(figure);
         inviati = List.copyOf(inviati);
     }
+
+    /**
+     * @param letta anagrafica data da Utenze; {@code null} se non risponde
+     * @return lo stesso modulo con l'anagrafica dell'operatore
+     */
+    ModuloScheda conAnagrafica(Anagrafica letta) {
+        return new ModuloScheda(tipo, trimestre, letta, letta != null, inquadramento, figure, inviata, rettifica,
+                ultimoConcluso, inviati);
+    }
 }
