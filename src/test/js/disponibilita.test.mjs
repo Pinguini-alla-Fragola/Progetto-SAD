@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { NodoFinto } from './supporto/dom-finto.mjs';
-import { rispostaInSospeso, sostituisciGlobale } from './supporto/ambiente.mjs';
+import { attendiGiri, rispostaInSospeso, seguiSubito, sostituisciGlobale } from './supporto/ambiente.mjs';
+import { ACCORPAMENTO, creaAggiornamenti } from '../../main/resources/static/js/aggiornamenti.js';
+import { FlussoFinto } from './supporto/flusso-finto.mjs';
 
 /**
  * Pagina della disponibilità con il DOM finto condiviso: ogni nodo cercato per id nasce nascosto alla prima
@@ -10,7 +12,7 @@ import { rispostaInSospeso, sostituisciGlobale } from './supporto/ambiente.mjs';
  */
 async function schermata(t, esito = 'IN_ATTESA', {
     assegnata = false, errorePost = false, rispondibile = esito === 'IN_ATTESA', letturaLenta = false, erroreLettura = 0,
-    invioLento = false
+    invioLento = false, segui = null
 } = {}) {
     const elementi = new Map();
     const nodo = id => {
@@ -39,6 +41,7 @@ async function schermata(t, esito = 'IN_ATTESA', {
     const avvioLettura = rispostaInSospeso();
     const invio = rispostaInSospeso();
     let letture = 0;
+    const contate = [];
     t.mock.method(globalThis, 'fetch', async (url, options) => {
         if (url.endsWith('/csrf')) return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
         if (options.method === 'POST') {
@@ -53,6 +56,7 @@ async function schermata(t, esito = 'IN_ATTESA', {
             : Response.json({}, { status: 403 });
         if (url === '/api/catalogo/comuni') return Response.json([{ codice: 'napoli', nome: 'Napoli' }]);
         letture += 1;
+        contate.push(url);
         const prima = letture === 1;
         if (prima) avvioLettura.consegna();
         // La lettura lenta risponde con il contatto com'era quando è partita.
@@ -65,15 +69,15 @@ async function schermata(t, esito = 'IN_ATTESA', {
     const { avviaDisponibilita } = await import('../../main/resources/static/js/disponibilita.js?test=' + crypto.randomUUID());
     const iscrizioni = [];
     const avvio = avviaDisponibilita(undefined, {
-        segui: (argomento, aggiorna, opzioni) => iscrizioni.push({ argomento, aggiorna, opzioni })
+        segui: segui ?? seguiSubito((argomento, aggiorna, opzioni) => iscrizioni.push({ argomento, aggiorna, opzioni }))
     });
     // Con la lettura lenta si torna appena è partita: è la prima, quella che la pagina fa all'apertura.
-    await (letturaLenta ? avvioLettura.risposta : avvio);
+    if (!segui) await (letturaLenta ? avvioLettura.risposta : avvio);
     const concludi = async () => {
         primaLettura.consegna();
         await avvio;
     };
-    return { nodo, pulsanti, documento, contatto, iscrizioni, concludi, concludiInvio: invio.consegna, invia: async disponibile => {
+    return { avvio, contate, nodo, pulsanti, documento, contatto, iscrizioni, concludi, concludiInvio: invio.consegna, invia: async disponibile => {
         await pulsanti[disponibile ? 0 : 1].dispatch('click');
         return duranteInvio;
     } };
@@ -275,3 +279,24 @@ for (const riuscito of [true, false]) {
         assert.equal(ui.nodo('messaggio-conferma').dataset.esito, riuscito ? 'NON_DISPONIBILE' : undefined);
     });
 }
+
+test('all’apertura il contatto si legge una volta sola, anche se la pagina segue contatto e richiesta', async t => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+    const flusso = new FlussoFinto();
+    const documento = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+    const aggiornamenti = creaAggiornamenti({ documento, apri: () => flusso, verifica: async () => ({}), casuale: () => 0 });
+    const ui = await schermata(t, 'IN_ATTESA', { segui: aggiornamenti.iscrivi });
+    aggiornamenti.avvia();
+    assert.equal(ui.contate.length, 0, 'la prima lettura aspetta il flusso');
+
+    flusso.invia('pronto');
+    await ui.avvio;
+    t.mock.timers.tick(ACCORPAMENTO);
+    await attendiGiri();
+    assert.equal(ui.contate.length, 1);
+
+    flusso.invia('richieste', { id: 'richiesta' });
+    t.mock.timers.tick(ACCORPAMENTO);
+    await attendiGiri();
+    assert.equal(ui.contate.length, 2, 'un segnale sulla richiesta rilegge il contatto');
+});

@@ -5,7 +5,7 @@
  * chi l'ha ricevuta: la conferma all'apertura, predefinita, oppure «Confermo la lettura» se il Banco ha scelto la
  * conferma esplicita.
  */
-import { iscrivi } from './aggiornamenti.js';
+import { iscrivi, iscriviELeggi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { avvisiEmail } from './avvisi-email.js';
 import { el } from './dom.js';
@@ -223,8 +223,7 @@ function avviaComunicazioneInviata(pagina, id, segui) {
         elenco.disegna();
     };
     sollecito.addEventListener('click', () => void sollecita());
-    segui('comunicazioni', aggiornaRiscontri, { id });
-    return carica();
+    return iscriviELeggi(segui, 'comunicazioni', aggiornaRiscontri, carica, { id });
 }
 
 /**

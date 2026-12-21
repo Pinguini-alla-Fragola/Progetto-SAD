@@ -250,11 +250,18 @@ async function mostraLettura({ automatica = false, primaDelRidisegno = null } = 
 
 async function aggiornaPanoramica() {
     // L'elenco della lettura mostra da sé un problema di lettura, con «Riprova».
-    const esiti = await Promise.allSettled([mostraRichieste(), mostraAccount(), mostraLettura()]);
-    for (const [indice, contenitore] of [byId('pan-stati'), byId('pan-utenze')].entries()) {
-        if (esiti[indice].status === 'rejected') {
-            contenitore.replaceChildren(el('p', 'Dati non disponibili. Riapri la panoramica per riprovare.', 'picus-esito picus-errore'));
-        }
+    await Promise.allSettled([conProblema('pan-stati', mostraRichieste), conProblema('pan-utenze', mostraAccount),
+        mostraLettura()]);
+}
+
+/** Legge una parte della panoramica; se non riesce lo scrive al suo posto e rilancia l'errore. */
+async function conProblema(contenitore, mostra) {
+    try {
+        await mostra();
+    } catch (causa) {
+        byId(contenitore).replaceChildren(
+            el('p', 'Dati non disponibili. Riapri la panoramica per riprovare.', 'picus-esito picus-errore'));
+        throw causa;
     }
 }
 
@@ -280,7 +287,8 @@ async function rileggiPanoramica(contenitori, mostra, occasione) {
 
 /**
  * Segue i segnali del server per la panoramica (#441). Sullo schermo rilegge subito la parte cambiata; nascosta non
- * legge nulla e si rilegge tutta quando torna in vista, anche con «Indietro» del browser.
+ * legge nulla e si rilegge tutta quando torna in vista, anche con «Indietro» del browser. Anche la prima lettura di ogni
+ * parte la fanno gli aggiornamenti, così all'apertura ogni dato si legge una volta.
  *
  * @param {HTMLElement} panoramica sezione della panoramica
  * @param {{segui?: typeof iscrivi, rileggi?: typeof rileggiPanoramica, aggiornaTutta?: () => Promise<void>,
@@ -290,14 +298,16 @@ export function seguiPanoramica(panoramica, {
     segui = iscrivi, rileggi = rileggiPanoramica, aggiornaTutta = aggiornaPanoramica, documento = document
 } = {}) {
     let indietro = false;
-    const seInVista = (contenitori, mostra) => occasione => {
-        if (!panoramica.hidden) return rileggi(contenitori, mostra, occasione);
+    const seInVista = leggi => occasione => {
+        if (!panoramica.hidden) return leggi(occasione);
         indietro = true;
         return undefined;
     };
-    segui('richieste', seInVista(['pan-stati', 'pan-lista'], mostraRichieste));
-    segui('comunicazioni', seInVista(['pan-lettura-righe'], mostraLettura));
-    segui('utenze', seInVista(['pan-utenze'], mostraAccount));
+    const segue = (argomento, contenitori, mostra, prima) => segui(argomento,
+        seInVista(occasione => rileggi(contenitori, mostra, occasione)), { primaLettura: seInVista(prima) });
+    segue('richieste', ['pan-stati', 'pan-lista'], mostraRichieste, () => conProblema('pan-stati', mostraRichieste));
+    segue('comunicazioni', ['pan-lettura-righe'], mostraLettura, () => mostraLettura());
+    segue('utenze', ['pan-utenze'], mostraAccount, () => conProblema('pan-utenze', mostraAccount));
     ascolta(EVENTI.SEZIONE_MOSTRATA, dettaglio => {
         if (dettaglio?.pannello !== panoramica || !indietro) return;
         indietro = false;
@@ -310,7 +320,6 @@ function collegaPanoramica() {
     lettura = elencoLettura(byId('pan-lettura'));
     document.querySelector('.area-nav a[href="#panoramica"]').addEventListener('click', aggiornaPanoramica);
     seguiPanoramica(byId('panoramica'));
-    void aggiornaPanoramica();
 }
 
 /* ---------------------------------------------------------------- offerte: elenco a sinistra, offerta a destra */

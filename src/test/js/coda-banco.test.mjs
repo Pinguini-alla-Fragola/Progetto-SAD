@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NodoFinto } from './supporto/dom-finto.mjs';
-import { attendiGiri } from './supporto/ambiente.mjs';
+import { attendiGiri, seguiSubito } from './supporto/ambiente.mjs';
 import { conEventi } from './supporto/documento-eventi.mjs';
 import {
     ACCORPAMENTO, CHIUSURA_NASCOSTA, PRIMA_LETTURA_ENTRO, creaAggiornamenti
@@ -110,7 +110,7 @@ function dashboard({ sezioneVisibile = true, codaVisibile = true } = {}) {
         primaDiMostrare({});
     };
     const segna = async documento => { aperture.push(documento); };
-    return { doc, sezione, coda, letture, aperture, carica, segna, mostraPagina: () => mostra({}) };
+    return { doc, sezione, coda, letture, aperture, carica, segna, segui: seguiSubito(), mostraPagina: () => mostra({}) };
 }
 
 test('la Coda sullo schermo azzera il contatore a ogni pagina mostrata; nascosta no', async () => {
@@ -166,7 +166,7 @@ test('un segnale sulle richieste rilegge la Coda solo se è sullo schermo', asyn
     await seguiCodaBanco(d.doc, {
         ...d,
         aggiorna: async area => { riletture.push(area); },
-        segui: (argomenti, aggiorna) => iscrizioni.push({ argomenti, aggiorna })
+        segui: seguiSubito((argomenti, aggiorna) => iscrizioni.push({ argomenti, aggiorna }))
     });
     assert.deepEqual(iscrizioni.map(({ argomenti }) => argomenti), ['richieste']);
     const [{ aggiorna }] = iscrizioni;
@@ -237,7 +237,7 @@ async function codaConAggiornamenti(t) {
         if (risposte.shift() === 'errore') throw new Error('rete');
         primaDiMostrare({}, { automatica });
     };
-    await seguiCodaBanco(d.doc, {
+    const prima = seguiCodaBanco(d.doc, {
         carica: async (area, opzioni) => {
             primaDiMostrare = opzioni.primaDiMostrare;
             leggi();
@@ -256,8 +256,11 @@ async function codaConAggiornamenti(t) {
         d.doc.dispatchEvent({ type: 'visibilitychange' });
         await attendiGiri();
     };
+    assert.deepEqual(chiamate, [], 'la prima lettura aspetta il flusso');
     flussi.at(-1).invia('pronto');
+    await prima;
     await avanza(ACCORPAMENTO);
+    assert.deepEqual(chiamate, ['GET', 'POST'], 'all’apertura la Coda si legge una volta sola');
     chiamate.length = 0;
     return { ...d, flussi, chiamate, risposte, avanza, visibilita };
 }
@@ -324,7 +327,7 @@ test('con il flusso chiuso o sostituito, il ritorno sulla scheda rilegge la Coda
 test('un’apertura non registrata resta un errore nel registro, senza fermare la Coda', async t => {
     const d = dashboard();
     const avvisi = t.mock.method(console, 'warn', () => {});
-    await seguiCodaBanco(d.doc, { carica: d.carica, segna: async () => { throw new Error('rete'); } });
+    await seguiCodaBanco(d.doc, { ...d, segna: async () => { throw new Error('rete'); } });
     await attendiGiri();
     assert.deepEqual(d.letture, ['banco']);
     assert.equal(avvisi.mock.callCount(), 1);
@@ -342,7 +345,7 @@ test('la Coda riletta da un segnale lo dice anche alla registrazione dell’aper
         carica: async (area, opzioni) => { primaDiMostrare = opzioni.primaDiMostrare; },
         segna: async (documento, opzioni) => { segnate.push(opzioni); },
         aggiorna: async (area, occasione) => { riletture.push(occasione); },
-        segui: (argomenti, aggiorna) => iscrizioni.push(aggiorna)
+        segui: seguiSubito((argomenti, aggiorna) => iscrizioni.push(aggiorna))
     });
     await iscrizioni[0]({ chiesta: false, automatica: true });
     assert.deepEqual(riletture, [{ chiesta: false, automatica: true }]);

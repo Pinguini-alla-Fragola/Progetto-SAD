@@ -12,7 +12,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { prossimoGiro, rispostaInSospeso } from './supporto/ambiente.mjs';
+import { prossimoGiro, rispostaInSospeso, seguiSubito } from './supporto/ambiente.mjs';
 import { AGGANCI_BANCO, preparaPaginaComunicazione } from './supporto/pagina-comunicazione.mjs';
 import {
     DESTINATARI_PER_PAGINA, avviaComunicazione, azioneSollecito, testoDaSollecitare, testoSollecito
@@ -98,7 +98,7 @@ test('AC2 · la pagina dice quanti hanno confermato e distingue la conferma data
     const parti = prepara(t, server([
         riscontro(1, '2026-12-01T09:00:00Z'), riscontro(2), riscontro(3, '2026-12-02T15:30:00Z')
     ]));
-    await avviaComunicazione();
+    await avviaComunicazione(undefined, { segui: seguiSubito() });
 
     assert.equal(parti.numero.textContent, '2 di 3');
     assert.equal(parti.testo.textContent, 'hanno confermato la lettura');
@@ -122,7 +122,7 @@ test('AC2 · la pagina dice quanti hanno confermato e distingue la conferma data
 
 test('AC3 · nessuno ha ancora letto: zero conferme, barra vuota e nessuna data', async t => {
     const parti = prepara(t, server([riscontro(1), riscontro(2)]));
-    await avviaComunicazione();
+    await avviaComunicazione(undefined, { segui: seguiSubito() });
     assert.equal(parti.numero.textContent, '0 di 2');
     assert.equal(parti.barra.style.width, '0%');
     assert.deepEqual(righe(parti).map(({ stato }) => stato), ['Non ancora', 'Non ancora']);
@@ -132,7 +132,7 @@ test('AC3 · nessuno ha ancora letto: zero conferme, barra vuota e nessuna data'
 
 test('se hanno letto tutti il promemoria non si offre', async t => {
     const parti = prepara(t, server([riscontro(1, '2026-12-01T09:00:00Z')]));
-    await avviaComunicazione();
+    await avviaComunicazione(undefined, { segui: seguiSubito() });
     assert.equal(parti.numero.textContent, '1 di 1');
     assert.equal(parti.barra.style.width, '100%');
     assert.equal(parti.barraSollecito.hidden, true);
@@ -144,7 +144,7 @@ test('AC2 · omonimi: l’identificativo dell’account compare solo per i nomi 
         riscontro(2, null, 'associazione aurora'),
         riscontro(3, null, 'Mensa unica', { tipo: null, comune: null })
     ]));
-    await avviaComunicazione();
+    await avviaComunicazione(undefined, { segui: seguiSubito() });
     assert.deepEqual(righe(parti).map(({ sotto }) => sotto), [
         ['OPT · ID account 00000000-0000-4000-8000-000000000101'],
         ['OPT · Comune sintetico · ID account 00000000-0000-4000-8000-000000000102'],
@@ -154,7 +154,7 @@ test('AC2 · omonimi: l’identificativo dell’account compare solo per i nomi 
 
 test('il filtro per lettura conta i destinatari e mostra solo quelli scelti', async t => {
     const parti = prepara(t, server([riscontro(1, '2026-12-01T09:00:00Z'), riscontro(2), riscontro(3, '2026-12-02T09:00:00Z')]));
-    await avviaComunicazione();
+    await avviaComunicazione(undefined, { segui: seguiSubito() });
     assert.equal(parti.filtro.getAttribute('aria-label'), 'Filtra per lettura');
     assert.deepEqual(pillole(parti), [
         { testo: 'Tutti 3', premuto: 'true' }, { testo: 'Hanno letto 2', premuto: 'false' },
@@ -173,7 +173,7 @@ test('il filtro per lettura conta i destinatari e mostra solo quelli scelti', as
 
 test('un filtro senza destinatari lo dice', async t => {
     const parti = prepara(t, server([riscontro(1)]));
-    await avviaComunicazione();
+    await avviaComunicazione(undefined, { segui: seguiSubito() });
     await pillola(parti, 'Hanno letto').dispatch('click');
     assert.equal(parti.righe.hidden, true);
     assert.equal(parti.esito.textContent, 'Nessun destinatario con questi filtri.');
@@ -185,7 +185,7 @@ test('la ricerca per nome ignora maiuscole e accenti, e i conteggi delle pillole
         riscontro(1, null, 'Parrocchia San Nicolò'), riscontro(2, '2026-12-01T09:00:00Z', 'Nicola Esposito'),
         riscontro(3, null, 'Mensa unica')
     ]));
-    await avviaComunicazione();
+    await avviaComunicazione(undefined, { segui: seguiSubito() });
 
     parti.ricerca.value = 'NICOLO';
     await parti.ricerca.dispatch('input');
@@ -197,7 +197,7 @@ test('la ricerca per nome ignora maiuscole e accenti, e i conteggi delle pillole
 
 test('il comune si scrive e si sceglie tra quelli dei destinatari, con quanti sono', async t => {
     const parti = prepara(t, server(CASERTA));
-    await avviaComunicazione();
+    await avviaComunicazione(undefined, { segui: seguiSubito() });
     assert.deepEqual(parti.comune.options.map(opzione => [opzione.value, opzione.dataset.territorio]),
         [['', undefined], ['Aversa', '2'], ['Caserta', '3']]);
 
@@ -218,7 +218,7 @@ test('il comune si scrive e si sceglie tra quelli dei destinatari, con quanti so
 
 test('il tipo si filtra solo se la comunicazione è andata a OPT e operatori insieme', async t => {
     const parti = prepara(t, server(CASERTA));
-    await avviaComunicazione();
+    await avviaComunicazione(undefined, { segui: seguiSubito() });
     assert.equal(parti.tipo.parentElement.hidden, false);
 
     parti.tipo.value = 'OPERATORE';
@@ -233,7 +233,7 @@ test('il tipo si filtra solo se la comunicazione è andata a OPT e operatori ins
 test('i destinatari si sfogliano dieci alla volta; il fuoco va al conteggio e il filtro riparte dalla prima pagina', async t => {
     const tutti = Array.from({ length: 23 }, (_, i) => riscontro(i + 1, i % 2 ? null : '2026-12-01T09:00:00Z'));
     const parti = prepara(t, server(tutti));
-    await avviaComunicazione();
+    await avviaComunicazione(undefined, { segui: seguiSubito() });
     assert.equal(DESTINATARI_PER_PAGINA, 10);
     assert.equal(parti.righe.children.length, 10);
     assert.equal(parti.pagine.hidden, false);
@@ -263,7 +263,7 @@ test('se i riscontri non arrivano la pagina lo dice e invita a ricaricare', asyn
     const parti = prepara(t, (url, metodo) => (url === RISCONTRI
         ? Response.json({ codice: 'SERVICE_UNAVAILABLE', messaggio: 'Servizio non disponibile', campi: {} }, { status: 503 })
         : server([])(url, metodo)));
-    await avviaComunicazione();
+    await avviaComunicazione(undefined, { segui: seguiSubito() });
     assert.equal(parti.testo.textContent, 'Conferme di lettura non disponibili. Ricarica la pagina per riprovare.');
     assert.ok(parti.esito.classList.contains('picus-errore'));
     assert.ok(parti.esito.textContent.length > 0);
@@ -276,7 +276,7 @@ test('senza filtri il promemoria va a tutti quelli che non hanno letto, senza el
     const parti = prepara(t, server([riscontro(1), riscontro(2, '2026-12-01T09:00:00Z'), riscontro(3)], {
         sollecito: () => Response.json({ sollecitati: 2 })
     }));
-    await avviaComunicazione();
+    await avviaComunicazione(undefined, { segui: seguiSubito() });
 
     await parti.sollecito.dispatch('click');
     await prossimoGiro();
@@ -292,7 +292,7 @@ test('senza filtri il promemoria va a tutti quelli che non hanno letto, senza el
 
 test('con i filtri il promemoria va solo a chi non ha letto tra i filtrati; poi agli altri, una volta per visita', async t => {
     const parti = prepara(t, server(CASERTA, { sollecito: () => Response.json({ sollecitati: 2 }) }));
-    await avviaComunicazione();
+    await avviaComunicazione(undefined, { segui: seguiSubito() });
     await scegliComune(parti, 'Caserta', 'Caserta');
 
     await parti.sollecito.dispatch('click');
@@ -317,7 +317,7 @@ test('un promemoria rifiutato mostra l’errore e lascia riprovare', async t => 
     const parti = prepara(t, server([riscontro(1)], {
         sollecito: () => Response.json({ codice: 'FORBIDDEN', messaggio: 'Operazione non consentita', campi: {} }, { status: 403 })
     }));
-    await avviaComunicazione();
+    await avviaComunicazione(undefined, { segui: seguiSubito() });
     await parti.sollecito.dispatch('click');
     await prossimoGiro();
     assert.ok(parti.esitoSollecito.classList.contains('picus-errore'));
@@ -344,7 +344,7 @@ test('le email non partite compaiono nella riga del destinatario e sotto le conf
         { destinatarioId: primo.destinatarioId, stato: 'NON_RIUSCITO', tentativi: 3 },
         { destinatarioId: secondo.destinatarioId, stato: 'INVIATO', tentativi: 1 }
     ] }));
-    await avviaComunicazione();
+    await avviaComunicazione(undefined, { segui: seguiSubito() });
     assert.deepEqual(righe(parti).map(({ sotto }) => sotto),
         [['OPT · Comune sintetico', 'Email di avviso non inviata'], ['OPT · Comune sintetico']]);
     assert.equal(parti.avvisoEmail.hidden, false, '«Avviso anche via email»');
@@ -355,7 +355,7 @@ test('le email non partite compaiono nella riga del destinatario e sotto le conf
 
 test('senza posta configurata la pagina non dice che l’avviso è partito anche via email', async t => {
     const parti = prepara(t, server([riscontro(1)], { avvisi: [{ destinatarioId: riscontro(1).destinatarioId, stato: 'SIMULATO' }] }));
-    await avviaComunicazione();
+    await avviaComunicazione(undefined, { segui: seguiSubito() });
     assert.equal(parti.avvisoEmail.hidden, true);
     assert.equal(parti.conferme.querySelector('.avvisi-email').hidden, true);
 });
@@ -364,7 +364,9 @@ test('una conferma arrivata compare da sola, con lo stesso filtro e il fuoco sul
     const elenco = [riscontro(1, '2026-12-01T09:00:00Z'), riscontro(2), riscontro(3)];
     const parti = prepara(t, server(elenco));
     const iscrizioni = [];
-    await avviaComunicazione(document, { segui: (argomento, aggiorna, opzioni) => iscrizioni.push({ argomento, aggiorna, opzioni }) });
+    await avviaComunicazione(document, {
+        segui: seguiSubito((argomento, aggiorna, opzioni) => iscrizioni.push({ argomento, aggiorna, opzioni }))
+    });
     assert.deepEqual(iscrizioni.map(({ argomento, opzioni }) => [argomento, opzioni.id]), [['comunicazioni', ID]]);
     await parti.filtro.children[2].dispatch('click');
     parti.filtro.children[2].focus();
@@ -384,7 +386,7 @@ test('una rilettura automatica tiene comune e chi ha già avuto il promemoria, s
     const elenco = [...CASERTA];
     const parti = prepara(t, server(elenco, { sollecito: () => Response.json({ sollecitati: 2 }) }));
     const iscrizioni = [];
-    await avviaComunicazione(document, { segui: (argomento, aggiorna) => iscrizioni.push(aggiorna) });
+    await avviaComunicazione(document, { segui: seguiSubito((argomento, aggiorna) => iscrizioni.push(aggiorna)) });
     await scegliComune(parti, 'Caserta', 'Caserta');
     await parti.sollecito.dispatch('click');
     await prossimoGiro();
@@ -410,7 +412,7 @@ test('una rilettura automatica tiene tipo e pagina dell’elenco', async t => {
         riscontro(24, null, 'Lucia Ferraro', { tipo: 'OPERATORE' })];
     const parti = prepara(t, server(elenco));
     const iscrizioni = [];
-    await avviaComunicazione(document, { segui: (argomento, aggiorna) => iscrizioni.push(aggiorna) });
+    await avviaComunicazione(document, { segui: seguiSubito((argomento, aggiorna) => iscrizioni.push(aggiorna)) });
     parti.tipo.value = 'OPT';
     await parti.tipo.dispatch('change');
     await parti.successivi.dispatch('click');
@@ -433,7 +435,7 @@ test('la prima lettura, finita dopo una rilettura più recente perché aspettava
         throw new Error('richiesta non prevista dal test: ' + metodo + ' ' + url);
     });
     const iscrizioni = [];
-    const avvio = avviaComunicazione(document, { segui: (argomento, aggiorna) => iscrizioni.push(aggiorna) });
+    const avvio = avviaComunicazione(document, { segui: seguiSubito((argomento, aggiorna) => iscrizioni.push(aggiorna)) });
     await prossimoGiro();
     assert.equal(letture.length, 1, 'la prima lettura dei riscontri è arrivata, gli avvisi email no');
 
@@ -452,7 +454,7 @@ test('una rilettura non cancella il comune che si sta scrivendo, anche se i comu
     const elenco = [...CASERTA];
     const parti = prepara(t, server(elenco));
     const iscrizioni = [];
-    await avviaComunicazione(document, { segui: (argomento, aggiorna) => iscrizioni.push(aggiorna) });
+    await avviaComunicazione(document, { segui: seguiSubito((argomento, aggiorna) => iscrizioni.push(aggiorna)) });
     const suggerimenti = () => parti.destinatari.querySelector('.comune-elenco');
     const proposti = () => suggerimenti().children.map(voce => voce.children[0]?.textContent);
     parti.campoComune.value = 'Cas';
@@ -480,7 +482,7 @@ test('una rilettura che cambia solo i conteggi lascia evidenziato il comune scel
     const elenco = [...CASERTA, riscontro(6, null, 'Mensa sintetica', { comune: 'Casapulla' })];
     const parti = prepara(t, server(elenco));
     const iscrizioni = [];
-    await avviaComunicazione(document, { segui: (argomento, aggiorna) => iscrizioni.push(aggiorna) });
+    await avviaComunicazione(document, { segui: seguiSubito((argomento, aggiorna) => iscrizioni.push(aggiorna)) });
     const suggerimenti = () => parti.destinatari.querySelector('.comune-elenco');
     const evidenziato = () => suggerimenti().children.find(voce => voce.getAttribute('aria-selected') === 'true')
         ?.children[0].textContent;

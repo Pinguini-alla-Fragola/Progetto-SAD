@@ -67,3 +67,15 @@ export function rispostaInSospeso() {
     const risposta = new Promise(risolvi => { consegna = risolvi; });
     return { risposta, consegna };
 }
+
+/**
+ * Iscrizione agli aggiornamenti che fa subito la prima lettura, come con il flusso già attivo.
+ *
+ * @param {(argomenti: string | string[], aggiorna: Function, opzioni: object) => unknown} [registra] vede ogni iscrizione
+ */
+export const seguiSubito = (registra = () => {}) => (argomenti, aggiorna, opzioni = {}) => {
+    registra(argomenti, aggiorna, opzioni);
+    const { primaLettura } = opzioni;
+    if (primaLettura) void (primaLettura === true ? aggiorna : primaLettura)({});
+    return () => {};
+};
