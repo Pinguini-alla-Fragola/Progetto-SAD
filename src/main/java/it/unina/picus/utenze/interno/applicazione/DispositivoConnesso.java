@@ -6,7 +6,8 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Dispositivo su cui l'utente ha scelto di restare connesso (#532), come lo conserva l'{@link ArchivioDispositivi}:
+ * Dispositivo connesso (#532), come lo conserva l'{@link ArchivioDispositivi}. Ogni accesso riuscito registra il
+ * proprio, senza una scelta dell'utente:
  * solo l'impronta del segreto del cookie, mai il segreto. Dopo una rotazione l'impronta di prima resta in
  * {@code improntaPrecedente}, con l'istante della rotazione.
  *

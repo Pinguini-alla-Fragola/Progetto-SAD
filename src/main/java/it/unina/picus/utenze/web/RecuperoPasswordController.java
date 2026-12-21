@@ -36,8 +36,8 @@ import jakarta.servlet.http.HttpServletResponse;
  * secondo piano ({@link RichiestaRecuperoPassword}) e il numero di richieste per indirizzo è limitato. Se la
  * coda del lavoro in secondo piano è piena rispondono {@code 503} tutti gli indirizzi, allo stesso modo.</p>
  *
- * <p>La scelta della nuova password non ha un limite di richieste: il link è un valore casuale di 256 bit e il
- * lavoro costoso, l'hash della password, parte solo dopo aver verificato che il link sia valido.</p>
+ * <p>La verifica del link e la scelta della nuova password condividono un limite di richieste per indirizzo IP. Il
+ * link è un valore casuale di 256 bit e il lavoro costoso, l'hash della password, parte solo con un link valido.</p>
  */
 @RestController
 class RecuperoPasswordController {

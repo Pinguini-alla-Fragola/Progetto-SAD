@@ -204,7 +204,7 @@ public class AttivazioneUtenzaService {
 
     /**
      * Account che il link attiva, se il link si può ancora usare: la pagina mostra l'email e, a OPT e operatori, i
-     * testi da leggere con le due caselle e le loro versioni, che tornano con le scelte.
+     * Termini da leggere con la casella da spuntare e la loro versione, che torna con la scelta.
      *
      * @param tokenInChiaro token del link, può essere nullo
      * @return l'account, vuoto se il link è scaduto, già usato, inventato o l'account non è più da attivare
