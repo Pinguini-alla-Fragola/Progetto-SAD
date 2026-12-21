@@ -18,14 +18,6 @@ import it.unina.picus.utenze.interno.dominio.SedeOptNonValidaException;
 public interface SediOptApi {
 
     /**
-     * Legge sede e foto dell'OPT autenticata.
-     *
-     * @param opt identità ricavata dal server
-     * @return sede corrente, con campi vuoti se non è ancora indicata
-     */
-    SedeOpt consultaSede(IdentitaAutenticata opt);
-
-    /**
      * Sostituisce la foto profilo dell'OPT autenticata con l'immagine indicata, ridimensionata.
      *
      * @param opt identità ricavata dal server
@@ -60,10 +52,7 @@ public interface SediOptApi {
      * @param longitudine longitudine WGS84 della sede
      * @param fotoVersione versione della foto profilo, vuota senza foto
      */
-    record SedeOpt(String indirizzo, Double latitudine, Double longitudine, Long fotoVersione) {
-        /** Sede non ancora indicata e senza foto. */
-        public static final SedeOpt VUOTA = new SedeOpt(null, null, null, null);
-    }
+    record SedeOpt(String indirizzo, Double latitudine, Double longitudine, Long fotoVersione) {}
 
     /**
      * Posizione di un'OPT sulla mappa.
