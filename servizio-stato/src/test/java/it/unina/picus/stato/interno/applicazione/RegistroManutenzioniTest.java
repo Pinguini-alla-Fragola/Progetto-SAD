@@ -15,6 +15,9 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import it.unina.picus.stato.api.ManutenzioneNonTrovataException;
 import it.unina.picus.stato.api.ManutenzioniNonDisponibiliException;
@@ -228,6 +231,18 @@ class RegistroManutenzioniTest {
     }
 
     @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    @DisplayName("Archivio illeggibile: la causa è nel log al primo tentativo, poi resta il solo messaggio")
+    void causaNelLog(CapturedOutput log) {
+        archivio.illeggibile(true);
+        var illeggibile = new RegistroManutenzioni(archivio, PROPRIETA, orologio);
+        illeggibile.riprova();
+
+        assertThat(log.getOut()).containsOnlyOnce("Caused by: java.io.IOException: permesso negato")
+                .contains("non disponibile: Archivio di prova illeggibile");
+    }
+
+    @Test
     @DisplayName("Archivio illeggibile: nessuna manutenzione pubblica, disponibilità falsa e scritture rifiutate")
     void archivioIlleggibile() {
         archivio.illeggibile(true);
@@ -279,7 +294,8 @@ class RegistroManutenzioniTest {
 
         @Override
         public List<Manutenzione> carica() {
-            if (illeggibile) throw new IllegalStateException("Archivio di prova illeggibile");
+            if (illeggibile) throw new IllegalStateException("Archivio di prova illeggibile",
+                    new IOException("permesso negato"));
             return List.copyOf(contenuto);
         }
 
