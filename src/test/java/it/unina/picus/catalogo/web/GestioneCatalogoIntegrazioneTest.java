@@ -139,6 +139,21 @@ class GestioneCatalogoIntegrazioneTest {
         }
 
         @Test
+        @DisplayName("Senza codice la nuova misura prende il successivo della serie, contando anche le disattivate")
+        void codiceAssegnato() throws Exception {
+            String senzaCodice = "{\"nome\":\"Misura di prova\",\"descrizione\":\"Descrizione\"}";
+            long id = idMisura(crea(banco, "BANCO", senzaCodice)
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.dati.codice").value("M13"))
+                    .andReturn());
+            jdbc.update("update catalogo_misure set attiva = false where id = ?", id);
+
+            crea(banco, "BANCO", senzaCodice)
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.dati.codice").value("M14"));
+        }
+
+        @Test
         @DisplayName("Senza erogabileADistanza la nuova misura non è erogabile a distanza")
         void erogabilitaPredefinita() throws Exception {
             long id = idMisura(crea(banco, "BANCO",
@@ -513,7 +528,6 @@ class GestioneCatalogoIntegrazioneTest {
             String lungo11 = "A".repeat(11);
             String lungo256 = "a".repeat(256);
             return Stream.of(
-                    Arguments.of("codice mancante", "{\"nome\":\"Nome\",\"descrizione\":\"Descrizione\"}", "codice"),
                     Arguments.of("nome mancante", "{\"codice\":\"T01\",\"descrizione\":\"Descrizione\"}", "nome"),
                     Arguments.of("descrizione mancante", "{\"codice\":\"T01\",\"nome\":\"Nome\"}", "descrizione"),
                     Arguments.of("codice vuoto",
@@ -552,7 +566,7 @@ class GestioneCatalogoIntegrazioneTest {
                     Arguments.of("campo non previsto",
                             "{\"codice\":\"T01\",\"nome\":\"Nome\",\"descrizione\":\"Descrizione\",\"attiva\":false}",
                             "misura"),
-                    Arguments.of("corpo vuoto", "{}", "codice"));
+                    Arguments.of("corpo vuoto", "{}", "nome"));
         }
 
         @ParameterizedTest(name = "{0}")

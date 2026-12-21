@@ -77,38 +77,6 @@ function confermaDisattivazione(codice) {
     });
 }
 
-/** Il codice resta entro i 10 caratteri che il server ammette: la M e al massimo nove cifre. */
-const NUMERO_MASSIMO = 999_999_999;
-
-/**
- * Il codice dopo il più alto della serie M01, M02…, contando anche le misure disattivate. Se il più alto è già
- * M999999999, il primo della serie ancora libero (#488).
- */
-export function prossimoCodice(misure) {
-    const numeri = misure.map(misura => /^M(\d+)$/i.exec(misura.dati.codice)?.[1]).filter(Boolean).map(Number);
-    const codice = numero => 'M' + String(numero).padStart(2, '0');
-    const successivo = Math.max(0, ...numeri) + 1;
-    if (successivo <= NUMERO_MASSIMO) return codice(successivo);
-    const usati = new Set(misure.map(misura => String(misura.dati.codice).toUpperCase()));
-    let libero = 1;
-    while (usati.has(codice(libero))) libero++;
-    return codice(libero);
-}
-
-const TENTATIVI_CODICE = 3;
-
-/** Crea la misura con il prossimo codice. Se un altro utente lo ha appena usato, rilegge il catalogo e riprova. */
-export async function creaMisuraConCodice(dati, chiama = api) {
-    for (let tentativo = 1; ; tentativo++) {
-        const codice = prossimoCodice(await chiama('/api/catalogo/misure/tutte'));
-        try {
-            return await chiama('/api/catalogo/misure', { method: 'POST', body: { codice, ...dati } });
-        } catch (causa) {
-            if (causa?.stato !== 409 || tentativo === TENTATIVI_CODICE) throw causa;
-        }
-    }
-}
-
 /** Codice, titolo, descrizione, modalità e stato di una misura, nella riga dell'elenco. */
 function intestazioneMisura(misura) {
     const codice = el('span', misura.dati.codice, 'misura-codice');
@@ -560,7 +528,7 @@ class CatalogoBanco {
             erogabileADistanza: Boolean(formNuova.elements.remoto.checked)
         };
         try {
-            const creata = await creaMisuraConCodice(payload);
+            const creata = await api('/api/catalogo/misure', { method: 'POST', body: payload });
             formNuova.reset();
             this.applicaAggiornamento(creata);
             // Il codice lo assegna PICUS: la conferma lo dice, una volta sola, accanto al modulo.

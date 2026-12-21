@@ -46,7 +46,7 @@ function paginaCatalogo(t) {
         fetch: async (url, opzioni = {}) => {
             if (url === '/api/auth/csrf') return Response.json({ headerName: 'X-CSRF-TOKEN', token: 'csrf' });
             chiamate.push({
-                url, metodo: opzioni.method ?? 'GET', automatica: new Headers(opzioni.headers).get('X-Lettura-Automatica')
+                url, metodo: opzioni.method ?? 'GET', corpo: opzioni.body, automatica: new Headers(opzioni.headers).get('X-Lettura-Automatica')
             });
             if (url === '/api/catalogo/misure/tutte') return rispostaElenco();
             if (opzioni.method === 'PUT') return rispostaPut();
@@ -246,6 +246,23 @@ test('con il salvataggio riuscito la rilettura rinviata compare e il pannello si
     assert.deepEqual(pannelloAperto(pagina.lista), []);
     assert.deepEqual(pagina.righe(), ['1', '2']);
     assert.equal(pagina.chiamate.filter(({ metodo }) => metodo === 'PUT').length, 1);
+});
+
+test('una nuova misura parte senza codice: lo assegna il server, e la conferma lo riporta', async t => {
+    const pagina = paginaCatalogo(t);
+    await pagina.avvia();
+    pagina.servi([M01, M02]);
+    pagina.serviPost(() => Response.json(M02, { status: 201 }));
+    pagina.form.elements = { titolo: { value: 'Orientamento' }, descrizione: { value: 'Ai servizi' }, remoto: { checked: false } };
+    pagina.form.reset = () => {};
+    await pagina.form.dispatch('submit', { preventDefault() {} });
+    await attendi();
+
+    const creazioni = pagina.chiamate.filter(({ metodo }) => metodo === 'POST');
+    assert.equal(creazioni.length, 1);
+    const corpo = typeof creazioni[0].corpo === 'string' ? JSON.parse(creazioni[0].corpo) : creazioni[0].corpo;
+    assert.deepEqual(corpo, { nome: 'Orientamento', descrizione: 'Ai servizi', erogabileADistanza: false });
+    assert.deepEqual(pagina.righe(), ['1', '2']);
 });
 
 test('una misura creata durante il salvataggio compare solo dopo la risposta, nello stesso pannello', async t => {
