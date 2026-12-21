@@ -321,7 +321,7 @@ class AccessoLoginPostgresTest {
     }
 
     @Test
-    @DisplayName("Revoca: una pagina HTML rimanda a /login?error e chiude la sessione")
+    @DisplayName("Revoca: una pagina HTML rimanda a /login?sessione e chiude la sessione")
     void revocaChiudeLaSessioneSuPaginaHtml() throws Exception {
         Account account = nuovoAccount("OPT", "ATTIVO");
         MockHttpSession sessione = accedi(account);
@@ -329,7 +329,7 @@ class AccessoLoginPostgresTest {
 
         mvc.perform(get("/opt/dashboard").session(sessione))
                 .andExpect(status().isFound())
-                .andExpect(redirectedUrl("/login?error"));
+                .andExpect(redirectedUrl("/login?sessione"));
         assertThat(sessione.isInvalid()).isTrue();
     }
 
@@ -359,7 +359,7 @@ class AccessoLoginPostgresTest {
 
         mvc.perform(get("/banco/dashboard").session(sessione))
                 .andExpect(status().isFound())
-                .andExpect(redirectedUrl("/login?error"));
+                .andExpect(redirectedUrl("/login?sessione"));
     }
 
     //CSRF

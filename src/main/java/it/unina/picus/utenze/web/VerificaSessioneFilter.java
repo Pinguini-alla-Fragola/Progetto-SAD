@@ -28,7 +28,8 @@ import jakarta.servlet.http.HttpSession;
 /**
  * A ogni richiesta conferma che l'account della sessione esista ancora, sia attivo e abbia la stessa password
  * dell'accesso: una revoca o un cambio di password chiude la sessione alla richiesta successiva (302 al login per le pagine HTML, 401 per le API,
- * come in {@link RichiestaApi}). Fa parte della catena di Spring Security, subito dopo il caricamento
+ * come in {@link RichiestaApi}). Il login dice solo che la sessione è terminata, con lo stesso testo per ogni causa,
+ * così non rivela lo stato dell'account. Fa parte della catena di Spring Security, subito dopo il caricamento
  * della sessione e prima di CSRF e dei permessi di ruolo. Solo le due informative pubbliche di collaudo
  * restano consultabili come anonimo dopo la chiusura della sessione.
  *
@@ -176,7 +177,7 @@ class VerificaSessioneFilter extends OncePerRequestFilter implements ControlloSe
         } else if (RichiestaApi.chiedeJson(request)) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED); // API: 401, nessun redirect
         } else {
-            response.sendRedirect(request.getContextPath() + "/login?error");
+            response.sendRedirect(request.getContextPath() + "/login?sessione");
         }
     }
 }

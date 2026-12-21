@@ -132,7 +132,7 @@ class RevocaManualeOptPostgresTest {
         // Pagina HTML: rimando al login e sessione invalidata.
         mvc.perform(get("/opt/dashboard").session(secondaSessione))
                 .andExpect(status().isFound())
-                .andExpect(redirectedUrl("/login?error"));
+                .andExpect(redirectedUrl("/login?sessione"));
         assertThat(secondaSessione.isInvalid()).isTrue();
     }
 

@@ -52,7 +52,7 @@ class StatoServiziDalLoginTest {
     }
 
     @ParameterizedTest(name = "GET {0}")
-    @ValueSource(strings = {"/login", "/login?error", "/login?logout"})
+    @ValueSource(strings = {"/login", "/login?error", "/login?sessione", "/login?logout"})
     @DisplayName("Senza sessione la pagina di accesso mostra un solo link «Stato dei servizi», all'indirizzo configurato")
     void linkNellaPaginaDiAccesso(String percorso) {
         HttpResponse<String> accesso = browser.apri(picus(percorso));
