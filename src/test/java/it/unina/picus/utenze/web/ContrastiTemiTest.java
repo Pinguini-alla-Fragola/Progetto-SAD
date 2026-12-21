@@ -241,8 +241,7 @@ class ContrastiTemiTest {
             assertThat(effettivi.regola(".workspace-navbar").orElseThrow()).as(pagina)
                 .containsEntry("background", "var(--color-white)");
         }
-        assertThat(PICUS.regola("body[data-area]").orElseThrow()).as("solo picus.css")
-            .containsEntry("background", "var(--color-ground)");
+        assertThat(PICUS.regola("body[data-area]")).as("picus.css non ne dichiara un altro").isEmpty();
     }
 
     @Test
