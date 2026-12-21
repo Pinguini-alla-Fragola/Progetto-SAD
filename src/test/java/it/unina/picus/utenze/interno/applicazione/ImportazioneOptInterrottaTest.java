@@ -55,7 +55,7 @@ class ImportazioneOptInterrottaTest {
                 + "OPT-C,Ente C,napoli,ente-c@picus.test\n";
 
         ReportImportazioneOpt report = importazione.importa(BANCO,
-                new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)));
+                new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)), null);
 
         assertThat(report.righe())
                 .extracting(RisultatoRiga::numeroRiga, RisultatoRiga::esito, RisultatoRiga::motivi)

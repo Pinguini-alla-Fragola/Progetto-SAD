@@ -82,7 +82,7 @@ Gli attori dei dinieghi sono utenti registrati come in produzione: le OPT con Re
 con il profilo, e gli Operatori con la creazione del Banco. Solo il Banco nasce direttamente sul
 database, perché non ha un flusso di registrazione.
 
-Un link "invalidato" si controlla sulla colonna usato_il e non solo con isTokenValido/isLinkValido, che
+Un link "invalidato" si controlla sulla colonna usato_il e non solo con daAttivare/isLinkValido, che
 rifiutano già qualunque account non nello stato atteso.
 
 Le schede trimestrali si inviano dalla sessione dell'Operatore e il Banco le legge, insieme al quadro del
@@ -220,7 +220,7 @@ class RevocaManualeAccountPostgresTest {
     void revocaOperatoreInAttesa_invalidaIlLinkDiAttivazione(String tipologia) throws Exception {
         Operatore operatore = operatoreInAttesa(tipologia);
         assertThat(statoAccount(operatore.id())).isEqualTo("IN_ATTESA_DI_ATTIVAZIONE");
-        assertThat(attivazione.isTokenValido(operatore.tokenAttivazione())).isTrue();
+        assertThat(attivazione.daAttivare(operatore.tokenAttivazione()).isPresent()).isTrue();
         assertThat(linkDiAttivazioneAperti(operatore.id())).isEqualTo(1);
 
         revocaDalBanco(operatore.id())
@@ -229,7 +229,7 @@ class RevocaManualeAccountPostgresTest {
 
         assertThat(statoAccount(operatore.id())).isEqualTo("REVOCATO");
         assertThat(linkDiAttivazioneAperti(operatore.id())).isEqualTo(0);
-        assertThat(attivazione.isTokenValido(operatore.tokenAttivazione())).isFalse();
+        assertThat(attivazione.daAttivare(operatore.tokenAttivazione()).isPresent()).isFalse();
     }
 
     //AC2 – accesso negato dopo la revoca
@@ -478,7 +478,7 @@ class RevocaManualeAccountPostgresTest {
         assertThat(statoDi(get(SCHEDE + "/mie"), sessioneBersaglio)).isEqualTo(200);
         assertThat(sessioneBersaglio.isInvalid()).isFalse();
         assertThat(recupero.isLinkValido(link.tokenInChiaro())).isTrue();
-        assertThat(attivazione.isTokenValido(inAttesa.tokenAttivazione())).isTrue();
+        assertThat(attivazione.daAttivare(inAttesa.tokenAttivazione()).isPresent()).isTrue();
         assertThat(login(bersaglio.email(), PASSWORD).getResponse().getStatus()).isEqualTo(204);
     }
 

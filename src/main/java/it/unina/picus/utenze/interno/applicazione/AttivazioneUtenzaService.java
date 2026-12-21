@@ -203,26 +203,6 @@ public class AttivazioneUtenzaService {
     }
 
     /**
-     * Verifica che un token esista, non sia scaduto e non sia già stato usato.
-     */
-    @Transactional(readOnly = true)
-    public boolean isTokenValido(String tokenInChiaro) {
-        return emailDaAttivare(tokenInChiaro).isPresent();
-    }
-
-    /**
-     * Email dell'account che il link attiva, se il link si può ancora usare: la pagina la mostra in sola lettura sopra
-     * la scelta della password. Chi ha il link ha ricevuto l'email a quell'indirizzo.
-     *
-     * @param tokenInChiaro token del link, può essere nullo
-     * @return l'email, vuota se il link è scaduto, già usato, inventato o l'account non è più da attivare
-     */
-    @Transactional(readOnly = true)
-    public Optional<String> emailDaAttivare(String tokenInChiaro) {
-        return daAttivare(tokenInChiaro).map(AccountDaAttivare::email);
-    }
-
-    /**
      * Account che il link attiva, se il link si può ancora usare: la pagina mostra l'email e, a OPT e operatori, i
      * testi da leggere con le due caselle e le loro versioni, che tornano con le scelte.
      *

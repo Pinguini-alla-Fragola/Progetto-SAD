@@ -172,7 +172,7 @@ class RiattivazioneUtenzePostgresTest {
                 .andExpect(jsonPath("$.stato").value("IN_ATTESA_DI_ATTIVAZIONE"))
                 .andExpect(jsonPath("$.messaggio").value(org.hamcrest.Matchers.containsString("Nuovo link di attivazione")));
 
-        assertThat(attivazione.isTokenValido(registrata.datiInvio().tokenInChiaro())).isFalse();
+        assertThat(attivazione.daAttivare(registrata.datiInvio().tokenInChiaro()).isPresent()).isFalse();
         assertThat(jdbc.queryForObject("""
                 select count(*) from utenze_token_attivazione
                 where account_id = ? and usato_il is null and scadenza > now()

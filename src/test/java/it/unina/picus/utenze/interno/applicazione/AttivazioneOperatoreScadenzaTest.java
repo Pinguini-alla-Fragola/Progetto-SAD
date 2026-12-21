@@ -131,7 +131,7 @@ class AttivazioneOperatoreScadenzaTest {
             String link = emettiAlle(id, EMISSIONE);
             Instant istante = SCADENZA.minus(UN_MILLISECONDO);
 
-            assertThat(alle(istante).isTokenValido(link)).isTrue();
+            assertThat(alle(istante).daAttivare(link).isPresent()).isTrue();
             transazioni.executeWithoutResult(stato -> alle(istante).attivaAccount(link, PASSWORD, SOLO_TERMINI));
 
             assertThat(operatori.stato(id)).isEqualTo("ATTIVO");
@@ -150,9 +150,9 @@ class AttivazioneOperatoreScadenzaTest {
             UUID id = creaOperatore("validita@picus.test", CF_A, INTERNO);
             String link = emettiAlle(id, EMISSIONE);
 
-            assertThat(alle(SCADENZA.minus(UN_MILLISECONDO)).isTokenValido(link)).isTrue();
-            assertThat(alle(SCADENZA).isTokenValido(link)).isFalse();
-            assertThat(alle(SCADENZA.plus(UN_MILLISECONDO)).isTokenValido(link)).isFalse();
+            assertThat(alle(SCADENZA.minus(UN_MILLISECONDO)).daAttivare(link).isPresent()).isTrue();
+            assertThat(alle(SCADENZA).daAttivare(link).isPresent()).isFalse();
+            assertThat(alle(SCADENZA.plus(UN_MILLISECONDO)).daAttivare(link).isPresent()).isFalse();
         }
 
         @Test

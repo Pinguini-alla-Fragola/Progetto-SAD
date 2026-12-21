@@ -156,8 +156,6 @@ public class AccountJpa {
     public long getVersioneCredenziali() { return versioneCredenziali; }
     public Instant getRevocatoIl() { return revocatoIl; }
     public Instant getDatiScadutiFinoA() { return datiScadutiFinoA; }
-    public Instant getCreatoIl() { return creatoIl; }
-    public UUID getCreatoDa() { return creatoDa; }
 
     /** @return vero se l'account può accedere */
     public boolean isAttivo() {
