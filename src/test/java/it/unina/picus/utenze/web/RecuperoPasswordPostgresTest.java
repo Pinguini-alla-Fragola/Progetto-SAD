@@ -1,6 +1,7 @@
 package it.unina.picus.utenze.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import it.unina.picus.shared.IntegrazionePostgresql;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -184,9 +185,9 @@ class RecuperoPasswordPostgresTest {
         assertThat(linkValido(token)).isFalse();
         assertThat(statoLogin(account.email(), PASSWORD_NUOVA)).isEqualTo(204);
 
-        // Il titolare riceve l'avviso del cambio, senza link d'azione
-        assertThat(posta.avvisiA(account.email()))
-                .isEqualTo(List.of(new PostaDiProva.Avviso(account.email(), AvvisoSicurezza.PASSWORD_REIMPOSTATA)));
+        // Il titolare riceve l'avviso del cambio, senza link d'azione; parte in secondo piano
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> assertThat(posta.avvisiA(account.email()))
+                .isEqualTo(List.of(new PostaDiProva.Avviso(account.email(), AvvisoSicurezza.PASSWORD_REIMPOSTATA))));
     }
 
     @Test

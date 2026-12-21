@@ -15,7 +15,8 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Lavoro in secondo piano delle richieste fatte senza sessione che mandano un link per email (recupero della
- * password, nuovo link di attivazione).
+ * password, nuovo link di attivazione). La usano anche gli avvisi di sicurezza ({@link AvvisiCambioCredenziali}), che
+ * partono dopo un'operazione già conclusa: se la coda è piena si perde solo l'avviso.
  *
  * <p>La richiesta accoda il lavoro e ritorna subito, così la risposta ha gli stessi tempi per ogni indirizzo. Il
  * lavoro gira su un esecutore con pochi thread e una coda limitata: un server di posta lento non può far crescere la
