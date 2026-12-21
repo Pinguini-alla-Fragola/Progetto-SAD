@@ -68,7 +68,8 @@ class AttivazioneController {
     /**
      * Dice se il link di attivazione si può ancora usare, senza consumarlo. Un link valido risponde anche con l'email
      * dell'account, che la pagina mostra in sola lettura; un link scaduto, già usato o inventato risponde allo stesso
-     * modo, {@code valido: false}, senza altri dati. Le verifiche sono limitate per indirizzo IP.
+     * modo, {@code valido: false}, senza altri dati. Verifiche e attivazioni condividono il limite per
+     * indirizzo IP.
      */
     @PostMapping("/api/auth/attiva/verifica")
     ResponseEntity<?> verificaLink(@RequestBody VerificaLink corpo, HttpServletRequest richiestaHttp) {
@@ -123,7 +124,10 @@ class AttivazioneController {
     }
 
     @PostMapping("/api/auth/attiva/conferma")
-    ResponseEntity<?> confermaAttivazione(@RequestBody RichiestaAttivazione body) {
+    ResponseEntity<?> confermaAttivazione(@RequestBody RichiestaAttivazione body, HttpServletRequest richiestaHttp) {
+        if (limitatoreLink.ammetti(OrigineRichiesta.di(richiestaHttp.getRemoteAddr())).isEmpty()) {
+            return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_TENTATIVI);
+        }
         try {
             attivazioneService.attivaAccount(body.token(), body.nuovaPassword(), body.scelte());
             return ResponseEntity.ok(new MessaggioJson("Account attivato con successo. Ora puoi accedere da Accedi."));

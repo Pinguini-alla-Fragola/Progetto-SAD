@@ -240,7 +240,9 @@ public class AttivazioneUtenzaService {
      * {@link ConsumoTokenMonouso}), imposta l'hash BCrypt della nuova password e attiva l'account.
      *
      * <p>L'hash si calcola prima di aprire la transazione: BCrypt dura centinaia di millisecondi e non deve tenere
-     * una connessione né il lock dell'account.</p>
+     * una connessione né il lock dell'account. Si calcola solo se il link si può usare, così un link inventato non
+     * costa nulla; il controllo che vale resta quello sotto lock. Va chiamato fuori da una transazione: altrimenti la
+     * prima lettura lascerebbe il link in memoria e quella sotto lock non vedrebbe un uso concorrente.</p>
      *
      * <p>OPT e operatori attivano solo accettando i Termini: senza, il link resta valido e l'account in attesa.
      * L'accettazione si registra nella transazione dell'attivazione e vale solo sul testo mostrato: se i Termini non
@@ -253,7 +255,7 @@ public class AttivazioneUtenzaService {
     public void attivaAccount(String tokenInChiaro, String nuovaPassword, SceltaAttivazione scelte) {
         Objects.requireNonNull(scelte, "scelte obbligatorie");
         PoliticaPassword.verifica(nuovaPassword);
-        String hash = passwordEncoder.encode(nuovaPassword);
+        String hash = daAttivare(tokenInChiaro).isPresent() ? passwordEncoder.encode(nuovaPassword) : null;
         transazione.executeWithoutResult(stato -> {
             var link = consumo.blocca(tokenInChiaro, tokens, AccountJpa::isInAttesaDiAttivazione,
                     AttivazioneUtenzaService::linkNonValido);
@@ -267,6 +269,10 @@ public class AttivazioneUtenzaService {
             }
             // Le parole del contesto sono dell'account: si controllano quando il link dice quale è.
             PoliticaPassword.verifica(nuovaPassword, account.getEmail(), account.getNome());
+            if (hash == null) {
+                // Un link non torna mai valido fra i due controlli: senza hash non si attiva nulla.
+                throw linkNonValido(ConsumoTokenMonouso.Rifiuto.SCONOSCIUTO);
+            }
             ConsumoTokenMonouso.consuma(link, tokens);
             account.attivaConPassword(hash);
             accounts.saveAndFlush(account);

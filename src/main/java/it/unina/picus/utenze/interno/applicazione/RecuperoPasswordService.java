@@ -145,7 +145,9 @@ public class RecuperoPasswordService {
      *
      * <p>La password si controlla dopo il link: con un link valido e una password da correggere la transazione
      * non cambia nulla, quindi l'utente può riprovare con lo stesso link. L'hash si calcola prima della transazione,
-     * così BCrypt non tiene una connessione né il lock dell'account.</p>
+     * così BCrypt non tiene una connessione né il lock dell'account, e solo se il link si può usare: un link inventato
+     * non costa nulla. Il controllo che vale resta quello sotto lock. Va chiamato fuori da una transazione: altrimenti
+     * la prima lettura lascerebbe il link in memoria e quella sotto lock non vedrebbe un uso concorrente.</p>
      *
      * @param tokenInChiaro token letto dall'indirizzo del link
      * @param nuovaPassword password scelta dall'utente
@@ -155,7 +157,8 @@ public class RecuperoPasswordService {
     @Transactional(propagation = Propagation.SUPPORTS)
     public void cambiaPassword(String tokenInChiaro, String nuovaPassword) {
         // Oltre i 72 byte BCrypt rifiuta la password: la regola lo dirà dopo il controllo del link.
-        String hash = PoliticaPassword.confrontabile(nuovaPassword) ? passwordEncoder.encode(nuovaPassword) : null;
+        String hash = PoliticaPassword.confrontabile(nuovaPassword) && isLinkValido(tokenInChiaro)
+                ? passwordEncoder.encode(nuovaPassword) : null;
         transazione.executeWithoutResult(stato -> sostituisciPassword(tokenInChiaro, nuovaPassword, hash));
     }
 
@@ -163,6 +166,10 @@ public class RecuperoPasswordService {
         var link = consumo.blocca(tokenInChiaro, tokens, AccountJpa::isAttivo,
                 rifiuto -> new LinkRecuperoNonValidoException());
         PoliticaPassword.verifica(nuovaPassword, link.account().getEmail(), link.account().getNome());
+        if (hash == null) {
+            // Un link non torna mai valido fra i due controlli: senza hash non si cambia nulla.
+            throw new LinkRecuperoNonValidoException();
+        }
 
         // Link consumato e nuova password nella stessa transazione; poi si chiudono gli altri link aperti
         ConsumoTokenMonouso.consuma(link, tokens);
