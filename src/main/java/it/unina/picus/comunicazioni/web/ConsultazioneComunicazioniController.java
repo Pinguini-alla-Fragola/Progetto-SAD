@@ -43,7 +43,8 @@ public class ConsultazioneComunicazioniController {
      *
      * @param id identificativo della comunicazione
      * @param titolo oggetto, se indicato
-     * @param contenuto testo della comunicazione, come l'ha scritto il Banco (Markdown)
+     * @param contenuto testo della comunicazione, come l'ha scritto il Banco (Markdown): solo nella lettura di una
+     *                  comunicazione, assente negli elenchi, che mostrano l'anteprima
      * @param anteprima testo senza i segni della formattazione, su una riga, per le righe degli elenchi
      * @param inviataIl istante dell'invio
      * @param destinatariTipo tipo di destinatari scelto
@@ -54,13 +55,24 @@ public class ConsultazioneComunicazioniController {
      * @param confermate destinatari che hanno confermato la ricezione: solo nell'elenco delle inviate del Banco,
      *                   assente altrove
      */
-    public record ComunicazioneJson(UUID id, String titolo, String contenuto, String anteprima, Instant inviataIl,
+    public record ComunicazioneJson(UUID id, String titolo,
+            @JsonInclude(JsonInclude.Include.NON_NULL) String contenuto, String anteprima, Instant inviataIl,
             String destinatariTipo, int destinatari, List<UUID> allegati, List<AllegatoJson> dettagliAllegati,
             Instant confermataIl, @JsonInclude(JsonInclude.Include.NON_NULL) Integer confermate) {
 
+        /** La comunicazione completa. */
         static ComunicazioneJson da(ComunicazioneSalvata comunicazione) {
+            return con(comunicazione, comunicazione.contenuto());
+        }
+
+        /** Una riga degli elenchi: fino a cento per pagina, ciascuna senza il testo completo. */
+        static ComunicazioneJson perElenco(ComunicazioneSalvata comunicazione) {
+            return con(comunicazione, null);
+        }
+
+        private static ComunicazioneJson con(ComunicazioneSalvata comunicazione, String contenuto) {
             String anteprima = TestoComunicazione.anteprima(comunicazione.contenuto(), comunicazione.formato());
-            return new ComunicazioneJson(comunicazione.id(), comunicazione.titolo(), comunicazione.contenuto(),
+            return new ComunicazioneJson(comunicazione.id(), comunicazione.titolo(), contenuto,
                     anteprima, comunicazione.inviataIl(), comunicazione.tipo().name(), comunicazione.destinatari(),
                     comunicazione.allegati().stream().map(InfoAllegato::id).toList(),
                     comunicazione.allegati().stream().map(AllegatoJson::da).toList(),
@@ -101,7 +113,7 @@ public class ConsultazioneComunicazioniController {
             @RequestParam(required = false) String pagina, @RequestParam(required = false) String dimensione) {
         return consultazione.inviate(attore,
                 new RichiestaElenco(testo, destinatari, allegati, null, genere, pagina, dimensione))
-                .map(ComunicazioneJson::da);
+                .map(ComunicazioneJson::perElenco);
     }
 
     /** Pagina delle comunicazioni ricevute, con gli stessi parametri delle inviate più lo stato di ricezione. */
@@ -112,7 +124,7 @@ public class ConsultazioneComunicazioniController {
             @RequestParam(required = false) String pagina, @RequestParam(required = false) String dimensione) {
         return consultazione.ricevute(attore,
                 new RichiestaElenco(testo, destinatari, allegati, ricezione, null, pagina, dimensione))
-                .map(ComunicazioneJson::da);
+                .map(ComunicazioneJson::perElenco);
     }
 
     @GetMapping("/{comunicazioneId}")
