@@ -150,6 +150,17 @@ public class StrumentiAssistenti {
     }
 
     /**
+     * Annota la chiamata a uno strumento respinta prima di arrivare a {@link #esegui}.
+     *
+     * @param chiamata chi chiama
+     * @param nome nome di uno strumento di PICUS; {@code null} se non esiste, mai il testo ricevuto
+     * @param stato stato HTTP del rifiuto
+     */
+    public void annotaRifiuto(ChiamataAssistente chiamata, String nome, int stato) {
+        annota(chiamata, nome, stato);
+    }
+
+    /**
      * Esegue la risposta che la persona ha dato nella chat alla domanda di conferma.
      *
      * @param chiamata chiamata dell'assistente che riporta la risposta

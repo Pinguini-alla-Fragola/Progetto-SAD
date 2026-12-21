@@ -163,7 +163,7 @@ final class ServerMcp implements HttpRequestHandler {
             return;
         }
         var messaggio = new RichiestaTrasportoMcp(richiesta);
-        boolean usaModerno = VERSIONE_MODERNA.equals(messaggio.getHeader(INTESTAZIONE_VERSIONE));
+        boolean usaModerno = moderna(messaggio);
         Servlet trasporto = usaModerno ? moderno : precedente;
         String protocollo = usaModerno ? "moderno" : "precedente";
         try {
@@ -173,6 +173,11 @@ final class ServerMcp implements HttpRequestHandler {
             LOG.error("MCP trasporto={} errore di trasporto", protocollo);
             throw errore;
         }
+    }
+
+    /** {@return se la richiesta va al server nuovo} */
+    static boolean moderna(HttpServletRequest richiesta) {
+        return VERSIONE_MODERNA.equals(richiesta.getHeader(INTESTAZIONE_VERSIONE));
     }
 
     /** Chiude i due server all'arresto, lasciando finire le chiamate in corso. */

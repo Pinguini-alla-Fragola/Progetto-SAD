@@ -675,7 +675,10 @@ dove serve, l'identificativo della risorsa coinvolta (migrazione V55). Le normal
 Ogni chiamata a uno [strumento MCP](../adr/ADR-022-assistenti-ai-mcp.md) lascia
 invece una voce, anche quando l’assistente si limita a leggere dati.
 PICUS annota lo strumento e l’esito, senza salvare argomenti o risultati
-nel registro. Traccia anche i collegamenti, le conferme, gli annullamenti
+nel registro. La voce resta anche se manca il permesso (Negata) o se lo
+strumento non esiste o non è del ruolo: in quel caso non riporta il nome
+ricevuto. Le chiamate fermate dal limite di frequenza o perché il Banco ha
+spento gli assistenti del ruolo non si annotano. Traccia anche i collegamenti, le conferme, gli annullamenti
 e gli scollegamenti disposti dal Banco.
 
 Il registro non contiene mai dati degli assistiti, descrizioni, testi,

@@ -750,6 +750,10 @@ class CollegamentoAssistentiPostgresTest {
         assistente.strumento(token.accesso(), "non_esiste", "{}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.message").exists());
+
+        assertThat(jdbc.queryForList("""
+                select risorsa from registro_operazioni where operazione = 'ASSISTENTE_STRUMENTO'
+                """, String.class)).as("due voci, senza il nome ricevuto").hasSize(2).containsOnlyNulls();
     }
 
     @Test

@@ -300,6 +300,10 @@ class AzioniAssistentiPostgresTest {
                 .andExpect(status().isForbidden())
                 .andExpect(header().string("WWW-Authenticate", containsString("insufficient_scope")));
         assertThat(jdbc.queryForObject("select count(*) from agenti_azioni", Integer.class)).isZero();
+        assertThat(jdbc.queryForList("""
+                select esito || ':' || risorsa from registro_operazioni
+                where account_id = ? and operazione = 'ASSISTENTE_STRUMENTO'
+                """, String.class, banco)).containsExactly("NEGATA:prendi_in_carico");
     }
 
     @Test
