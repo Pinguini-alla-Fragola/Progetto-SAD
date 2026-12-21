@@ -89,7 +89,7 @@ anche subito prima di ogni aggiornamento di PICUS, in particolare quelli con le
 
 **Ripristino insieme dei due database.** Con webapp e servizio fermi,
 `scripts/db/ripristina.sh` sostituisce entrambi i database con i dump dello
-stesso istante, ognuno in una sola transazione, e chiede di scrivere
+stesso backup, fatti a pochi secondi di distanza, ognuno in una sola transazione, e chiede di scrivere
 `RIPRISTINA` prima di cambiare qualcosa. Prima di toccare il primo database
 controlla la cartella `backup-AAAAMMGGThhmmssZ/`: il manifest deve esserci,
 ogni dump elencato deve esistere con la stessa impronta ed essere leggibile da
