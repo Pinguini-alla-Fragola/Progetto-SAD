@@ -1,8 +1,6 @@
 package it.unina.picus.utenze.interno.applicazione;
 
-import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -64,30 +62,4 @@ public interface SediOptApi {
      * @param fotoVersione versione della foto profilo, vuota senza foto
      */
     record PosizioneOpt(UUID accountId, String indirizzo, Double latitudine, Double longitudine, Long fotoVersione) {}
-
-    /**
-     * Foto profilo già ridimensionata.
-     *
-     * @param tipoMime {@code image/png} oppure {@code image/jpeg}
-     * @param contenuto byte dell'immagine
-     * @param versione versione corrente della foto
-     */
-    record FotoOpt(String tipoMime, byte[] contenuto, long versione) {
-        @Override
-        public boolean equals(Object altro) {
-            return altro instanceof FotoOpt foto && versione == foto.versione
-                    && Objects.equals(tipoMime, foto.tipoMime) && Arrays.equals(contenuto, foto.contenuto);
-        }
-
-        @Override
-        public int hashCode() {
-            return Objects.hash(tipoMime, Arrays.hashCode(contenuto), versione);
-        }
-
-        @Override
-        public String toString() {
-            return "FotoOpt[tipoMime=" + tipoMime + ", byte=" + (contenuto == null ? 0 : contenuto.length)
-                    + ", versione=" + versione + "]";
-        }
-    }
 }

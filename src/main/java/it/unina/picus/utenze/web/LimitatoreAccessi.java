@@ -29,9 +29,9 @@ import org.springframework.stereotype.Component;
  * soglia larga, che ferma chi cambia origine a ogni tentativo; quelli fuori dalla finestra si liberano quando ne
  * superano {@value ContatoriTentativi#MAX_CHIAVI}. Le email che non appartengono a un account restano invece al
  * massimo {@value ContatoriTentativi#MAX_CHIAVI}: a mappa piena si dimenticano prima le scadute, poi la meno usata
- * di recente, e una chiave nuova è sempre ammessa, perché nessuna ondata deve bloccare il login di tutti. Dimenticare il contatore di
- * un'email senza account non protegge meno nessun account; chi prova molte email dallo stesso indirizzo è fermato
- * prima, dal limite per IP ({@link LimitatoreIngressiFilter}).</p>
+ * di recente, e una chiave nuova è sempre ammessa, perché nessuna ondata deve bloccare il login di tutti.
+ * Dimenticare il contatore di un'email senza account non protegge meno nessun account; chi prova molte email dallo
+ * stesso indirizzo è fermato prima, dal limite per IP ({@link LimitatoreIngressiFilter}).</p>
  *
  * <p>Conteggio, pulizia e rimozione avvengono sotto un unico lock: una pulizia non può togliere la
  * coda di una chiave mentre un tentativo sta per registrarvisi. La verifica BCrypt avviene

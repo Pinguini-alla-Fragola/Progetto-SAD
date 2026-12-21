@@ -14,7 +14,7 @@ import org.springframework.boot.hibernate.autoconfigure.HibernatePropertiesCusto
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
-import it.unina.picus.utenze.interno.applicazione.EventiAccountAggiornato;
+import it.unina.picus.utenze.interno.dominio.AccountDaSegnalare;
 
 /**
  * Trova, in ogni transazione, gli account OPT e operatore di cui cambia qualcosa che i servizi esterni replicano:
@@ -32,9 +32,9 @@ class ModificheAccountIntercettate implements Interceptor, HibernatePropertiesCu
     private static final Set<String> CAMPI_PROFILO_OPT = Set.of("codiceStruttura");
     private static final Set<String> CAMPI_PROFILO_OPERATORE = Set.of("tipologia");
 
-    private final EventiAccountAggiornato eventi;
+    private final AccountDaSegnalare eventi;
 
-    ModificheAccountIntercettate(@Lazy EventiAccountAggiornato eventi) {
+    ModificheAccountIntercettate(@Lazy AccountDaSegnalare eventi) {
         this.eventi = eventi;
     }
 

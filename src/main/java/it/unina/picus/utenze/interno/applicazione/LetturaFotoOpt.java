@@ -10,7 +10,8 @@ import org.springframework.transaction.annotation.Transactional;
 import it.unina.picus.shared.ControlloAccesso;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
-import it.unina.picus.utenze.interno.applicazione.SediOptApi.FotoOpt;
+import it.unina.picus.utenze.interno.dominio.ArchivioFotoOpt;
+import it.unina.picus.utenze.interno.dominio.FotoOpt;
 
 /** Foto profilo di un'OPT per la mappa degli erogatori, visibile al Banco e all'OPT stessa. */
 @Service

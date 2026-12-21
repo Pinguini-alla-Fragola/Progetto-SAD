@@ -6,9 +6,9 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Repository;
 
-import it.unina.picus.utenze.interno.applicazione.ArchivioFotoOpt;
-import it.unina.picus.utenze.interno.applicazione.SediOptApi.FotoOpt;
+import it.unina.picus.utenze.interno.dominio.ArchivioFotoOpt;
 import it.unina.picus.utenze.interno.dominio.FinestraRipristino;
+import it.unina.picus.utenze.interno.dominio.FotoOpt;
 
 /** Foto delle OPT in {@code utenze_foto_opt}, con la versione del profilo e la data di revoca dell'account. */
 @Repository

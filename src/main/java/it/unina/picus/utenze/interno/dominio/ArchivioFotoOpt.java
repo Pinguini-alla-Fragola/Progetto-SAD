@@ -1,10 +1,8 @@
-package it.unina.picus.utenze.interno.applicazione;
+package it.unina.picus.utenze.interno.dominio;
 
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
-
-import it.unina.picus.utenze.interno.applicazione.SediOptApi.FotoOpt;
 
 /** Dove si conservano le foto profilo delle OPT. Partecipa alla transazione di chi lo chiama. */
 public interface ArchivioFotoOpt {
