@@ -261,11 +261,12 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
 
     @Override
     @Transactional(readOnly = true)
-    public Set<UUID> destinatari(UUID comunicazioneId) {
+    public Set<UUID> destinatarioTra(UUID comunicazioneId, UUID accountId) {
         return Set.copyOf(entityManager.createQuery("""
                 select d.id.destinatarioId from DestinatarioComunicazioneJpa d
-                where d.id.comunicazioneId = :comunicazione
-                """, UUID.class).setParameter("comunicazione", comunicazioneId).getResultList());
+                where d.id.comunicazioneId = :comunicazione and d.id.destinatarioId = :account
+                """, UUID.class).setParameter("comunicazione", comunicazioneId).setParameter("account", accountId)
+                .getResultList());
     }
 
     /**
