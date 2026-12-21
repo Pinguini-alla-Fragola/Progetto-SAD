@@ -3,7 +3,6 @@ package it.unina.picus.utenze.interno.applicazione;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -52,15 +51,6 @@ public interface SediOptApi {
      * @return una voce per ogni OPT attiva tra quelle indicate
      */
     List<PosizioneOpt> posizioniOpt(IdentitaAutenticata banco, Set<UUID> ids);
-
-    /**
-     * Foto profilo di un'OPT, visibile al Banco e all'OPT stessa.
-     *
-     * @param attore identità ricavata dal server
-     * @param optId OPT di cui leggere la foto
-     * @return foto, se l'OPT ne ha una
-     */
-    Optional<FotoOpt> foto(IdentitaAutenticata attore, UUID optId);
 
     /**
      * Sede di un'OPT.
