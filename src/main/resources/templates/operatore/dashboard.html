@@ -118,7 +118,7 @@
                         <li class="comune-lavoro comune-lavoro-fisso" th:attr="data-codice=${profiloOperatore.comuneBanco.codice}"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#pin"></use></svg><span th:text="${profiloOperatore.comuneBanco.nome}">Napoli</span><small>scelto dal Banco</small></li>
                         <li class="comune-lavoro" th:each="comune : ${profiloOperatore.altriComuni}" th:attr="data-codice=${comune.codice}"><span th:text="${comune.nome}">Casoria</span><button type="button" class="comune-lavoro-togli" th:attr="aria-label=|Togli ${comune.nome}|"><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#close"></use></svg></button></li>
                     </ul>
-                    <div class="campo campo-esteso campo-aggiungi-comune" data-comuni>
+                    <div class="campo campo-esteso campo-aggiungi-comune" data-comuni data-massimo="15">
                         <label for="profilo-comune-nuovo">Aggiungi un comune</label>
                         <select id="profilo-comune-nuovo" class="form-control" data-campo-comune aria-describedby="profilo-comuni-aiuto">
                             <option value="">Scrivi il comune</option>

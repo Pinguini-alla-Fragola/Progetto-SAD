@@ -6,8 +6,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { prossimoGiro, rispostaInSospeso, sostituisciGlobale } from './supporto/ambiente.mjs';
 import { NodoFinto, OpzioneFinta } from './supporto/dom-finto.mjs';
-import { collegaProfiloOperatore, iniziali, MASSIMO_COMUNI } from '../../main/resources/static/js/profilo-operatore.js';
+import { collegaProfiloOperatore, iniziali } from '../../main/resources/static/js/profilo-operatore.js';
 import { ErroreHttp } from '../../main/resources/static/js/area-client.js';
+
+const MASSIMO_COMUNI = 4;
+const AIUTO_COMUNI = 'Fino a 4 comuni oltre a quello scelto dal Banco.';
 
 function documento(t) {
     sostituisciGlobale(t, 'document', {
@@ -173,6 +176,7 @@ function sezioneComuni(p, { salvati = [['portici', 'Portici']], catalogo = ['nap
     }
     const gruppo = new NodoFinto('div', { classe: 'campo-aggiungi-comune' });
     gruppo.dataset.comuni = '';
+    gruppo.dataset.massimo = String(MASSIMO_COMUNI);
     const riquadro = new NodoFinto('div', { classe: 'comune-box' });
     const testo = new NodoFinto('input');
     riquadro.append(testo);
@@ -185,6 +189,7 @@ function sezioneComuni(p, { salvati = [['portici', 'Portici']], catalogo = ['nap
     }
     select.previousElementSibling = riquadro;
     const aiuto = new NodoFinto('span', { classe: 'campo-aiuto' });
+    aiuto.textContent = AIUTO_COMUNI;
     gruppo.append(riquadro, select, aiuto);
     const annuncio = new NodoFinto('p');
     annuncio.dataset.annuncioComuni = '';
@@ -365,7 +370,7 @@ test('dopo un salvataggio i comuni salvati diventano il riferimento; dopo un err
     ]);
 });
 
-test(`con ${MASSIMO_COMUNI} comuni aggiunti il campo si ferma e dice come aggiungerne un altro`, t => {
+test('con tutti i comuni che la pagina ammette il campo si ferma e dice come aggiungerne un altro', t => {
     const p = pagina(t);
     const catalogo = ['napoli', ...Array.from({ length: MASSIMO_COMUNI + 1 }, (_, i) => 'c' + i)];
     const salvati = Array.from({ length: MASSIMO_COMUNI - 1 }, (_, i) => ['c' + i, 'Comune ' + i]);
@@ -381,7 +386,7 @@ test(`con ${MASSIMO_COMUNI} comuni aggiunti il campo si ferma e dice come aggiun
 
     c.togli('c0');
     assert.equal(c.testo.disabled, false);
-    assert.equal(c.aiuto.textContent, `Fino a ${MASSIMO_COMUNI} comuni oltre a quello scelto dal Banco.`);
+    assert.equal(c.aiuto.textContent, AIUTO_COMUNI);
 });
 
 test('un profilo cambiato da un altro dispositivo si rilegge da solo, ma non sopra quello che si sta scrivendo', async t => {

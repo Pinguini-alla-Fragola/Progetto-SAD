@@ -137,7 +137,8 @@ const somma = valori => valori.reduce((totale, valore) => totale + valore, 0);
 const noti = valori => valori.every(Number.isInteger);
 
 /**
- * Le quadrature del modello sui numeri letti finora, per gli avvisi accanto ai campi.
+ * Le quadrature del modello sui numeri letti finora, per gli avvisi accanto ai campi. Decide il server, in
+ * {@code RegoleScheda}: se la regola cambia lì, cambia anche qui.
  *
  * @param {Record<string, Record<string, number|null>>} attivita numeri per gruppo e campo
  * @returns {{destinatari: number|null, eta: number|null}} totale dei destinatari e somma delle fasce, se noti

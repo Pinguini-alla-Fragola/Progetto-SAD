@@ -13,9 +13,6 @@ const URL_PROFILO = '/api/operatore/profilo';
 const CAMPI = { nome: 'Indica il tuo nome', cognome: 'Indica il tuo cognome' };
 /** Campo dei comuni di lavoro negli errori del server. */
 const CAMPO_COMUNI = 'comuni';
-/** Comuni che l'operatore può aggiungere a quello del Banco, come sul server. */
-export const MASSIMO_COMUNI = 15;
-const AIUTO_COMUNI = `Fino a ${MASSIMO_COMUNI} comuni oltre a quello scelto dal Banco.`;
 
 /**
  * Iniziali del nome come nel menu dell'account: prima lettera o cifra della prima e dell'ultima parola.
@@ -77,7 +74,10 @@ function collegaComuniLavoro(modulo, esito, collegaComune) {
     const select = gruppo?.querySelector('select');
     const elenco = modulo.querySelector('.comuni-lavoro');
     if (!select || !elenco) return null;
+    // Quanti comuni si possono aggiungere lo dicono la pagina e il suo aiuto, come sul server.
+    const massimo = Number(gruppo.dataset.massimo);
     const aiuto = gruppo.querySelector('.campo-aiuto');
+    const testoAiuto = aiuto?.textContent;
     const annuncio = modulo.querySelector('[data-annuncio-comuni]');
     const opzioni = [...select.options];
     const vuota = opzioni.find(opzione => !opzione.value);
@@ -101,10 +101,10 @@ function collegaComuniLavoro(modulo, esito, collegaComune) {
             select.replaceChildren(...[vuota].filter(Boolean), ...tutte.filter(opzione => !scelti.includes(opzione.value)));
             select.value = '';
         }
-        const pieno = codici().length >= MASSIMO_COMUNI;
+        const pieno = codici().length >= massimo;
         const testo = campoTesto();
         if (testo) testo.disabled = bloccati || pieno;
-        if (aiuto) aiuto.textContent = pieno ? `Hai ${MASSIMO_COMUNI} comuni: per aggiungerne un altro togline uno.` : AIUTO_COMUNI;
+        if (aiuto) aiuto.textContent = pieno ? `Hai ${massimo} comuni: per aggiungerne un altro togline uno.` : testoAiuto;
         for (const togli of elenco.querySelectorAll('.comune-lavoro-togli')) togli.disabled = bloccati;
     };
     const modificato = messaggio => {
@@ -113,7 +113,7 @@ function collegaComuniLavoro(modulo, esito, collegaComune) {
 
     select.addEventListener('change', () => {
         const codice = select.value;
-        if (!codice || bloccati || codici().length >= MASSIMO_COMUNI) return;
+        if (!codice || bloccati || codici().length >= massimo) return;
         elenco.append(pillolaComune(codice, nomi.get(codice) ?? codice));
         select.value = '';
         select.dispatchEvent(new Event('change'));
