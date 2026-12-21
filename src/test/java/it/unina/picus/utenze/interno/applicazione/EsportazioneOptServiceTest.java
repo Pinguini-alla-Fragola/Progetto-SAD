@@ -22,7 +22,8 @@ import it.unina.picus.shared.AccessoNegatoException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RiferimentiCatalogo;
 import it.unina.picus.utenze.api.RuoloUtente;
-import it.unina.picus.utenze.interno.applicazione.ArchivioAnagraficaOpt.AnagraficaCsv;
+import it.unina.picus.utenze.interno.dominio.ArchivioAnagraficaOpt;
+import it.unina.picus.utenze.interno.dominio.ArchivioAnagraficaOpt.AnagraficaCsv;
 
 /** #669 · Andata e ritorno tra esportazione e lettore con lo stesso tracciato del modello. */
 @Tag("unit")

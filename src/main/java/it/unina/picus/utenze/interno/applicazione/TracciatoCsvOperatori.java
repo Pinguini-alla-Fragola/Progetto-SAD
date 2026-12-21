@@ -14,8 +14,8 @@ import java.util.stream.IntStream;
 import org.apache.commons.csv.CSVRecord;
 
 import it.unina.picus.utenze.api.UtenzeApi.TipoErogatore;
-import it.unina.picus.utenze.interno.applicazione.ArchivioAnagraficaOperatori.AnagraficaOperatore;
 import it.unina.picus.utenze.interno.applicazione.TracciatoCsv.Univoca;
+import it.unina.picus.utenze.interno.dominio.ArchivioAnagraficaOperatori.AnagraficaOperatore;
 import it.unina.picus.utenze.interno.dominio.CampoOperatore;
 
 /**

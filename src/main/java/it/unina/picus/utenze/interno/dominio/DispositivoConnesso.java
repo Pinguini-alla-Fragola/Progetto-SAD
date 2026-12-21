@@ -1,4 +1,4 @@
-package it.unina.picus.utenze.interno.applicazione;
+package it.unina.picus.utenze.interno.dominio;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -34,25 +34,25 @@ public record DispositivoConnesso(UUID id, UUID accountId, String impronta, Stri
     }
 
     /** Un dispositivo appena registrato, senza rotazioni. */
-    static DispositivoConnesso nuovo(UUID accountId, String impronta, long versioneCredenziali, Instant ora,
+    public static DispositivoConnesso nuovo(UUID accountId, String impronta, long versioneCredenziali, Instant ora,
             Duration durata) {
         return new DispositivoConnesso(UUID.randomUUID(), accountId, impronta, null, null, versioneCredenziali, ora,
                 ora, ora.plus(durata));
     }
 
     /** Lo stesso dispositivo con un nuovo segreto e la scadenza spostata in avanti. */
-    DispositivoConnesso ruotato(String nuovaImpronta, Instant ora, Duration durata) {
+    public DispositivoConnesso ruotato(String nuovaImpronta, Instant ora, Duration durata) {
         return new DispositivoConnesso(id, accountId, nuovaImpronta, impronta, ora, versioneCredenziali, creatoIl, ora,
                 ora.plus(durata));
     }
 
     /** Lo stesso dispositivo valido con la nuova versione delle credenziali. */
-    DispositivoConnesso riallineato(long nuovaVersione) {
+    public DispositivoConnesso riallineato(long nuovaVersione) {
         return new DispositivoConnesso(id, accountId, impronta, improntaPrecedente, ruotatoIl, nuovaVersione, creatoIl,
                 usatoIl, scadenza);
     }
 
-    boolean scaduto(Instant ora) {
+    public boolean scaduto(Instant ora) {
         return !scadenza.isAfter(ora);
     }
 

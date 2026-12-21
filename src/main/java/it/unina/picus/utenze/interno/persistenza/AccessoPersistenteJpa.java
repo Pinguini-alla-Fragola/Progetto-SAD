@@ -7,7 +7,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-import it.unina.picus.utenze.interno.applicazione.DispositivoConnesso;
+import it.unina.picus.utenze.interno.dominio.DispositivoConnesso;
 
 /** Riga di un dispositivo connesso (#532): vedi {@link DispositivoConnesso}. */
 @Entity
