@@ -45,7 +45,7 @@ class RecuperoPasswordController {
     static final String MESSAGGIO_CONFERMA = "Se l'email è registrata, ti arriva un link valido "
             + ModelloEmailLink.inParole(RecuperoPasswordService.DURATA_VALIDITA) + ".";
     static final String MESSAGGIO_TROPPE_RICHIESTE =
-            "Hai fatto troppe richieste per questo indirizzo. Riprova tra qualche minuto.";
+            "Hai fatto troppe richieste per questo indirizzo. Riprova più tardi.";
     static final String MESSAGGIO_SERVIZIO_OCCUPATO =
             "Il servizio è momentaneamente occupato. Riprova tra qualche minuto.";
     static final String MESSAGGIO_INSERISCI_PASSWORD = "Inserisci la nuova password.";
@@ -72,10 +72,11 @@ class RecuperoPasswordController {
             @Qualifier(ConfigurazioneLimitatori.RECUPERO_PASSWORD) LimitatoreRichieste limitatore,
             @Qualifier(ConfigurazioneLimitatori.EMAIL_SENZA_SESSIONE_GIORNALIERE)
             LimitatoreRichieste limitatoreGiornaliero,
+            @Qualifier(ConfigurazioneLimitatori.EMAIL_SENZA_SESSIONE_TOTALE) LimitatoreRichieste limitatoreTotale,
             @Qualifier(ConfigurazioneLimitatori.USO_LINK_RECUPERO) LimitatoreRichieste limitatoreLink) {
         this.recupero = recupero;
         this.richiesta = richiesta;
-        this.limitatore = new LimitiPerEmail(limitatore, limitatoreGiornaliero);
+        this.limitatore = new LimitiPerEmail(limitatore, limitatoreGiornaliero, limitatoreTotale);
         this.limitatoreLink = limitatoreLink;
     }
 
@@ -164,13 +165,14 @@ class RecuperoPasswordController {
     }
 
     @PostMapping("/api/auth/recupera")
-    ResponseEntity<?> richiediLink(@RequestBody RichiestaRecupero corpo) {
+    ResponseEntity<?> richiediLink(@RequestBody RichiestaRecupero corpo, HttpServletRequest richiestaHttp) {
         Optional<String> email = EmailDigitata.leggi(corpo.email());
         if (email.isEmpty()) {
             return ErroreApi.risposta(HttpStatus.BAD_REQUEST, EmailDigitata.MESSAGGIO_NON_VALIDA,
                     Map.of("email", EmailDigitata.MESSAGGIO_NON_VALIDA));
         }
-        Optional<LimitiPerEmail.Ammissioni> ammissione = limitatore.ammetti(email.get());
+        Optional<LimitiPerEmail.Ammissioni> ammissione = limitatore.ammetti(email.get(),
+                OrigineRichiesta.di(richiestaHttp.getRemoteAddr()));
         if (ammissione.isEmpty()) {
             return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPE_RICHIESTE);
         }

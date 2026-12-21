@@ -193,7 +193,7 @@ for (const [caso, risposta, atteso] of [
     ['errore del server (500)', () => Response.json({}, { status: 500 }), NON_INVIATA],
     ['connessione assente', reteAssente, NON_INVIATA],
     ['oltre il limite (429)', () => Response.json({ messaggio: 'dal server' }, { status: 429 }),
-        'Richiesta non inviata: hai fatto troppe richieste per questo indirizzo. Riprova tra qualche minuto.'],
+        'Richiesta non inviata: hai fatto troppe richieste per questo indirizzo. Riprova più tardi.'],
     ['email rifiutata dal server (400)',
         () => Response.json({ messaggio: 'Inserisci un indirizzo email valido.' }, { status: 400 }),
         'Inserisci un indirizzo email valido.']

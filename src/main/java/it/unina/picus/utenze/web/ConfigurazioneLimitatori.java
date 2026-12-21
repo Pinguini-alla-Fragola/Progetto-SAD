@@ -29,6 +29,7 @@ class ConfigurazioneLimitatori {
     static final String USO_LINK_ATTIVAZIONE = "limitatoreUsoLinkAttivazione";
     static final String REINVIO_ATTIVAZIONE = "limitatoreReinvioAttivazione";
     static final String EMAIL_SENZA_SESSIONE_GIORNALIERE = "limitatoreEmailSenzaSessioneGiornaliere";
+    static final String EMAIL_SENZA_SESSIONE_TOTALE = "limitatoreEmailSenzaSessioneTotale";
     static final String FOTO_PROFILO = "limitatoreFotoProfilo";
     static final String INDIRIZZI_PROFILO = "limitatoreIndirizziProfilo";
     static final String INGRESSI_PER_IP = "limitatoreIngressiPerIp";
@@ -45,21 +46,32 @@ class ConfigurazioneLimitatori {
     static final Duration INGRESSI_FINESTRA = Duration.ofMinutes(5);
     static final Duration GESTIONE_PASSKEY_FINESTRA = Duration.ofMinutes(5);
 
-    /** Al massimo 3 richieste di recupero ogni 5 minuti per indirizzo (soglia da validare con il PO). */
+    /** Al massimo 3 richieste di recupero ogni 5 minuti per email e origine (soglia da validare con il PO). */
     @Bean(RECUPERO_PASSWORD)
     LimitatoreRichieste limitatoreRecuperoPassword(Clock clock) {
         return new LimitatoreRichieste(clock, RECUPERI_MAX_RICHIESTE, RECUPERI_FINESTRA, MAX_INDIRIZZI_RICORDATI);
     }
 
     /**
-     * Email che chi non ha una sessione può far arrivare allo stesso indirizzo nelle 24 ore, fra recupero della
-     * password e nuovi link di attivazione: un solo contatore per i due flussi, accanto ai rispettivi limiti di 5
-     * minuti. La chiave è l'email normalizzata, quindi il passaggio da invitato ad attivo non azzera il conto. Oltre
-     * {@code maxAlGiorno} la risposta resta quella del limite breve, così non si capisce se l'account esiste.
+     * Email che la stessa origine, senza una sessione, può far arrivare allo stesso indirizzo nelle 24 ore, fra
+     * recupero della password e nuovi link di attivazione: un solo contatore per i due flussi, accanto ai rispettivi
+     * limiti di 5 minuti. La chiave è l'email normalizzata con l'origine, quindi il passaggio da invitato ad attivo non
+     * azzera il conto. Oltre {@code maxAlGiorno} la risposta resta quella del limite breve, così non si capisce se
+     * l'account esiste.
      */
     @Bean(EMAIL_SENZA_SESSIONE_GIORNALIERE)
     LimitatoreRichieste limitatoreEmailSenzaSessioneGiornaliere(Clock clock,
             @Value("${picus.utenze.email-senza-sessione.max-al-giorno}") int maxAlGiorno) {
+        return new LimitatoreRichieste(clock, maxAlGiorno, GIORNO, MAX_INDIRIZZI_RICORDATI);
+    }
+
+    /**
+     * Come {@link #limitatoreEmailSenzaSessioneGiornaliere}, ma da tutte le origini insieme: il numero massimo di email
+     * che arrivano a un indirizzo nelle 24 ore, anche se chi le chiede cambia origine.
+     */
+    @Bean(EMAIL_SENZA_SESSIONE_TOTALE)
+    LimitatoreRichieste limitatoreEmailSenzaSessioneTotale(Clock clock,
+            @Value("${picus.utenze.email-senza-sessione.max-al-giorno-totale}") int maxAlGiorno) {
         return new LimitatoreRichieste(clock, maxAlGiorno, GIORNO, MAX_INDIRIZZI_RICORDATI);
     }
 
@@ -75,7 +87,7 @@ class ConfigurazioneLimitatori {
     }
 
     /**
-     * Verifica del link di attivazione aperto dalla pagina: al massimo {@code maxRichieste} ogni 5 minuti per
+     * Verifica del link di attivazione e scelta della password: al massimo {@code maxRichieste} ogni 5 minuti per
      * indirizzo IP, come per i link di recupero.
      */
     @Bean(USO_LINK_ATTIVAZIONE)
@@ -86,7 +98,7 @@ class ConfigurazioneLimitatori {
 
     /**
      * Nuovo link di attivazione chiesto senza sessione: al massimo {@code maxRichieste} ogni 5 minuti per email
-     * digitata, esista o no l'account. Ogni nuovo link sostituisce il precedente: senza limite chiunque conosca
+     * digitata e origine, esista o no l'account. Ogni nuovo link sostituisce il precedente: senza limite chiunque conosca
      * l'indirizzo potrebbe riempirne la casella o rendere inutilizzabile ogni link appena ricevuto.
      */
     @Bean(REINVIO_ATTIVAZIONE)

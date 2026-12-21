@@ -126,8 +126,10 @@ picus:
       validita: PT72H
     email-senza-sessione:
       # Email che arrivano allo stesso indirizzo nelle 24 ore fra recupero della password e nuovi link di attivazione
-      # chiesti senza sessione, in tutto (oltre ai limiti di 3 ogni 5 minuti di ciascuno dei due flussi).
+      # chiesti senza sessione, oltre ai limiti di 3 ogni 5 minuti di ciascuno dei due flussi: dalla stessa origine e da
+      # tutte insieme. Il totale è più alto, così chi esaurisce il proprio limite non blocca il titolare.
       max-al-giorno: 10
+      max-al-giorno-totale: 30
     banco-iniziale:
       # Primo account Banco di un'installazione nuova: riceve il link di attivazione solo se non esiste ancora un Banco.
       email: "${PICUS_BANCO_INIZIALE_EMAIL:}"

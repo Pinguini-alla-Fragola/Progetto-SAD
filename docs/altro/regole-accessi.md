@@ -26,11 +26,11 @@ Ogni account sceglie dal menu dell'account (#379, #380) il tema dell'interfaccia
 | Password | Almeno 12 caratteri; stessa policy per attivazione e recupero |
 | Attivazione | Link email monouso valido 72 ore; l’utente sceglie la password |
 | Reinvio attivazione | Solo account in attesa; nuovo link invalida il precedente |
-| Reinvio richiesto dall’utente | Con la propria email, senza sessione; al massimo 3 richieste in 5 minuti per indirizzo, soglia da validare |
+| Reinvio richiesto dall’utente | Con la propria email, senza sessione; stessi limiti delle richieste di recupero |
 | Recupero | Solo account attivo, link monouso di 15 minuti |
 | Password cambiata | Nuova password valida, precedente non più utilizzabile |
 | Tentativi ripetuti | Dopo cinque fallimenti in cinque minuti si attendono 60 secondi |
-| Richieste di recupero | Con la propria email, senza sessione; al massimo 3 richieste in 5 minuti per indirizzo, soglia da validare; un nuovo link invalida il precedente |
+| Richieste di recupero | Con la propria email, senza sessione; per ogni email, al massimo 3 richieste in 5 minuti e 10 nelle 24 ore dalla stessa origine (indirizzo IPv4 o rete IPv6 /64) e 30 nelle 24 ore da tutte; i limiti di 24 ore sono in comune con il reinvio dell’attivazione; soglie da validare; un nuovo link invalida il precedente |
 | Cambio password dal link | Stessa regola della password iniziale; il link si consuma insieme al cambio e chiude gli altri link aperti dell’account. Password da correggere: nessun cambio e link ancora valido. Link scaduto o già usato: nessun cambio e invito a una nuova richiesta |
 | Messaggi pubblici | Stesso riscontro per email esistente o non abilitata, senza rivelare l’account |
 | Logout | Sessione terminata sul server; successivo riuso della sessione negato |

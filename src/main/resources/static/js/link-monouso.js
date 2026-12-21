@@ -5,8 +5,9 @@ import { messaggioErrore, mostraEsito } from './esiti-form.js';
  * token, verifica del link all'apertura, messaggi d'errore ed esito della pagina.
  */
 
-const ATTESA = 'Riprova tra qualche minuto.';
-const RICHIESTA_NON_INVIATA = `Richiesta non inviata. ${ATTESA}`;
+/** Il limite superato può essere quello di pochi minuti o quello di un giorno: il testo non promette un tempo. */
+const ATTESA_LIMITE = 'Riprova più tardi.';
+const RICHIESTA_NON_INVIATA = 'Richiesta non inviata. Riprova tra qualche minuto.';
 const VERIFICA_NON_CONFERMATA = 'Verifica del link non confermata. Riprova.';
 
 /**
@@ -36,7 +37,7 @@ export function leggiTokenDelLink(posizione = location, cronologia = history) {
 export function messaggiDelLink(limite) {
     return {
         descriviErrore(causa) {
-            if (causa?.stato === 429) return `${limite[0].toUpperCase()}${limite.slice(1)}. ${ATTESA}`;
+            if (causa?.stato === 429) return `${limite[0].toUpperCase()}${limite.slice(1)}. ${ATTESA_LIMITE}`;
             return messaggioErrore(causa);
         },
         /**
@@ -44,7 +45,7 @@ export function messaggiDelLink(limite) {
          * servizio occupato, errore del server o rete basta dire che la richiesta non è stata inviata.
          */
         descriviRichiestaNonInviata(causa) {
-            if (causa?.stato === 429) return `Richiesta non inviata: ${limite}. ${ATTESA}`;
+            if (causa?.stato === 429) return `Richiesta non inviata: ${limite}. ${ATTESA_LIMITE}`;
             if (causa?.stato === 400) return messaggioErrore(causa);
             return RICHIESTA_NON_INVIATA;
         }
