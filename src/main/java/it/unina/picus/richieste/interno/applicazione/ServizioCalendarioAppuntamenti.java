@@ -17,7 +17,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.richieste.api.CalendarioAppuntamentiApi;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Modalita;
@@ -55,15 +54,15 @@ class ServizioCalendarioAppuntamenti implements CalendarioAppuntamentiApi {
      *
      * @param richieste persistenza delle richieste
      * @param proposte persistenza delle proposte di appuntamento
-     * @param catalogo nomi delle misure
+     * @param proiezioni sintesi e dettagli mostrati, con i nomi delle misure
      * @param conservazione OPT con i dati oltre il periodo di conservazione
      * @param clock istante della consultazione
      */
     public ServizioCalendarioAppuntamenti(RichiestaRepository richieste, ProposteRepository proposte,
-            ConsultazioneCatalogoApi catalogo, ConservazioneTitolari conservazione, Clock clock) {
+            ProiezioniRichiesta proiezioni, ConservazioneTitolari conservazione, Clock clock) {
         this.richieste = richieste;
         this.proposte = proposte;
-        this.proiezioni = new ProiezioniRichiesta(catalogo);
+        this.proiezioni = proiezioni;
         this.conservazione = conservazione;
         this.clock = clock;
     }

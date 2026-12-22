@@ -7,6 +7,7 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
 
 import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.richieste.api.ArchivioEsitiApi.VoceArchivio;
@@ -22,7 +23,8 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  * Compone sintesi e dettagli delle pratiche: risolve i nomi delle misure in blocco e nasconde all'attore
  * i dati riservati al titolare e al Banco.
  */
-final class ProiezioniRichiesta {
+@Component
+class ProiezioniRichiesta {
     private static final Logger LOG = LoggerFactory.getLogger(ProiezioniRichiesta.class);
 
     /** Etichetta della riga quando il catalogo non risolve più la misura: l'elenco resta consultabile. */

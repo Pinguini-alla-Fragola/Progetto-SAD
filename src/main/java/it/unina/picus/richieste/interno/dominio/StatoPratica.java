@@ -73,13 +73,15 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
     }
 
     /**
-     * Gli erogatori compatibili si consultano finché la ricerca è aperta; lo stato Creata li mostra in sola lettura.
+     * Impone uno stato che mostra al Banco gli erogatori compatibili.
      *
      * @param pratica pratica su cui si verifica la consultazione
      * @throws ConflittoRichiestaException se lo stato non mostra più gli erogatori compatibili
      */
     default void verificaCandidatiConsultabili(RichiestaDiMisura pratica) {
-        verificaRicercaAperta(pratica);
+        if (!candidatiConsultabili()) {
+            verificaRicercaAperta(pratica);
+        }
     }
 
     /**
@@ -176,13 +178,50 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
                 : pratica;
     }
 
+    /**
+     * Impone lo stato in cui l'erogatore interpellato può rispondere al contatto (#51).
+     *
+     * @throws ConflittoRichiestaException se la pratica non è Presa in carico
+     */
+    default void verificaRispostaContatto() {
+        if (!consenteRispostaAiContatti()) {
+            throw new ConflittoRichiestaException("La richiesta non è Presa in carico");
+        }
+    }
+
+    /**
+     * Impone lo stato in cui Banco ed erogatore assegnato si scambiano le proposte di appuntamento (#398).
+     *
+     * @param pratica pratica nello stato corrente
+     * @throws ConflittoRichiestaException se la pratica non è In programmazione con erogatore assegnato
+     */
+    default void verificaTrattativa(RichiestaDiMisura pratica) {
+        if (!pratica.trattativaAperta()) {
+            throw new ConflittoRichiestaException("Le proposte si scambiano solo con la richiesta In programmazione");
+        }
+    }
+
     /** {@return se per annullare partendo da questo stato serve un motivo} */
     default boolean motivoAnnullamentoObbligatorio() {
         return true;
     }
 
+    /** {@return se la pratica è già annullata: ripetere l'annullamento non cambia nulla} */
+    default boolean giaAnnullata() {
+        return false;
+    }
+
     /** {@return se la pratica è ancora in lavorazione e compare nella coda del Banco} */
     default boolean inCodaBanco() {
+        return false;
+    }
+
+    /**
+     * Gli erogatori compatibili si consultano finché la ricerca è aperta; lo stato Creata li mostra in sola lettura.
+     *
+     * @return se la pagina del Banco mostra la mappa e gli erogatori compatibili
+     */
+    default boolean candidatiConsultabili() {
         return false;
     }
 
