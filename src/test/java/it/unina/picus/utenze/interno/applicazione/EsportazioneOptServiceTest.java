@@ -56,7 +56,7 @@ class EsportazioneOptServiceTest {
         var righe = LettoreCsvOpt.leggi(new ByteArrayInputStream(file));
         assertThat(righe).hasSize(1);
         assertThat(righe.getFirst().errori()).isEmpty();
-        var dati = ValidazioneAnagraficaOpt.valida(righe.getFirst().dati());
+        var dati = RegistrazioneOptService.DatiOpt.valida(righe.getFirst().dati());
         assertThat(dati.nome()).isEqualTo(nome);
         assertThat(dati.codiceStruttura()).isEqualTo(opt.codiceStruttura());
         assertThat(dati.email()).isEqualTo(opt.email());

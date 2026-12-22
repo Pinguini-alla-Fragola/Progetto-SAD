@@ -114,7 +114,7 @@ public class ImportazioneOptService {
     private static RisultatoRiga elabora(Riga riga, PassoRiga passo) {
         var motivi = new ArrayList<>(riga.errori());
         try {
-            DatiOpt dati = ValidazioneAnagraficaOpt.valida(riga.dati());
+            DatiOpt dati = DatiOpt.valida(riga.dati());
             if (motivi.isEmpty()) {
                 return passo.esegui(riga.numero(), dati);
             }

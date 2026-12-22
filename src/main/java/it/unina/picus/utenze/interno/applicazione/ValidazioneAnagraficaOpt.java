@@ -1,7 +1,6 @@
 package it.unina.picus.utenze.interno.applicazione;
 
 import java.util.Locale;
-import java.util.Objects;
 import java.util.function.UnaryOperator;
 
 import jakarta.mail.internet.AddressException;
@@ -9,8 +8,6 @@ import jakarta.mail.internet.InternetAddress;
 
 import it.unina.picus.shared.Testo;
 import it.unina.picus.shared.Testo.Impaginazione;
-import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.ComandoRegistrazioneOpt;
-import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt;
 import it.unina.picus.utenze.interno.dominio.FormatoEmail;
 
 /**
@@ -46,19 +43,14 @@ final class ValidazioneAnagraficaOpt {
     }
 
     /**
-     * Applica le regole condivise della registrazione manuale e dell'importazione.
+     * Controlla e normalizza il codice struttura di un'OPT.
      *
-     * @param comando anagrafica di ingresso
-     * @return anagrafica normalizzata
-     * @throws DatiOptNonValidiException se un campo è invalido
+     * @param valore codice inserito dal Banco o letto dal file
+     * @return codice in maiuscolo, senza spazi ai lati
+     * @throws DatiOptNonValidiException se manca, è troppo lungo o contiene caratteri non ammessi
      */
-    static DatiOpt valida(ComandoRegistrazioneOpt comando) {
-        Objects.requireNonNull(comando, "comando obbligatorio");
-        String codiceStruttura = CODICE_STRUTTURA.applica(comando.codiceStruttura());
-        String nome = NOME.applica(comando.nome());
-        String comuneCodice = COMUNE.applica(comando.comuneCodice());
-        String email = email(comando.email());
-        return new DatiOpt(codiceStruttura, nome, comuneCodice, email);
+    static String codiceStruttura(String valore) {
+        return CODICE_STRUTTURA.applica(valore);
     }
 
     /**
