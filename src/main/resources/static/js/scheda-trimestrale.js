@@ -5,7 +5,7 @@ import { el } from './dom.js';
 import { ElencoPaginato } from './elenco-paginato.js';
 import { messaggioErrore, mostraAttesa, mostraErroriForm, mostraEsito, pulisciErroriForm } from './esiti-form.js';
 import { ascolta, EVENTI } from './eventi-area.js';
-import { formattaDataOra } from './formato-data.js';
+import { formattaDataOra, ilGiorno } from './formato-data.js';
 import { linkScarica } from './monitoraggio-dom.js';
 import { descriviDisponibilita } from './rettifiche-disponibilita.js';
 import {
@@ -21,14 +21,14 @@ const TESTI = Object.freeze({
         titolo: 'Scheda del', invia: 'Invia la scheda', oggetto: 'la scheda inviata',
         chiusa: 'Il Banco non ha aperto le rettifiche: la scheda inviata resta com’è.',
         nota: 'Dopo l’invio puoi correggerla solo quando il Banco apre le rettifiche.',
-        inviata: 'Scheda inviata.', ricevuta: 'La tua scheda è stata ricevuta il', nomi: ['scheda', 'schede'],
+        inviata: 'Scheda inviata.', ricevuta: 'La tua scheda è stata ricevuta', nomi: ['scheda', 'schede'],
         vuoto: 'Non hai ancora inviato schede: dopo il primo invio le trovi qui.'
     },
     OPT: {
         titolo: 'Conteggi del', invia: 'Invia i conteggi', oggetto: 'i conteggi inviati',
         chiusa: 'Il Banco non ha aperto le rettifiche: i conteggi inviati restano come sono.',
         nota: 'Dopo l’invio puoi correggerli solo quando il Banco apre le rettifiche.',
-        inviata: 'Conteggi inviati.', ricevuta: 'I tuoi conteggi sono stati ricevuti il', nomi: ['invio', 'invii'],
+        inviata: 'Conteggi inviati.', ricevuta: 'I tuoi conteggi sono stati ricevuti', nomi: ['invio', 'invii'],
         vuoto: 'Non hai ancora inviato conteggi: dopo il primo invio li trovi qui.'
     }
 });
@@ -304,8 +304,8 @@ class ModuloScheda {
         nodi.inviata.hidden = !inviata;
         if (inviata) {
             const disponibilita = descriviDisponibilita(modulo.rettifica, testi);
-            nodi.quando.textContent = `Inviata il ${formattaDataOra(inviata.inviataIl)}`
-                + (inviata.rettificataIl ? `, rettificata il ${formattaDataOra(inviata.rettificataIl)}` : '');
+            nodi.quando.textContent = `Inviata ${ilGiorno(formattaDataOra(inviata.inviataIl))}`
+                + (inviata.rettificataIl ? `, rettificata ${ilGiorno(formattaDataOra(inviata.rettificataIl))}` : '');
             nodi.testoRettifica.textContent = this.rettifica
                 ? 'Correggi i dati e salva: la rettifica sostituisce quelli inviati.' : disponibilita.testo;
             nodi.inviata.dataset.stato = disponibilita.stato;
@@ -497,7 +497,7 @@ class ModuloScheda {
         this.mostra({ ...modulo, inviata: scheda });
         if (conflitto) {
             mostraEsito(nodi.esito, messaggioErrore(conflitto, { preferisciServerSu409: true }), { errore: true });
-        } else mostraEsito(nodi.esito, `${this.testi.ricevuta} ${formattaDataOra(scheda.inviataIl)}`);
+        } else mostraEsito(nodi.esito, `${this.testi.ricevuta} ${ilGiorno(formattaDataOra(scheda.inviataIl))}`);
         nodi.esito.focus();
     }
 
@@ -521,8 +521,8 @@ function rigaInviata(scheda, apri) {
     const titolo = el('button', nome, 'riga-apri');
     titolo.type = 'button';
     titolo.addEventListener('click', () => apri(scheda.trimestre));
-    const quando = scheda.rettificataIl ? `Rettificata il ${formattaDataOra(scheda.rettificataIl)}`
-        : `Inviata il ${formattaDataOra(scheda.inviataIl)}`;
+    const quando = scheda.rettificataIl ? `Rettificata ${ilGiorno(formattaDataOra(scheda.rettificataIl))}`
+        : `Inviata ${ilGiorno(formattaDataOra(scheda.inviataIl))}`;
     testo.append(titolo, el('span', quando, 'picus-meta'));
     riga.append(testo, linkScarica(`${SCHEDE}/${encodeURIComponent(scheda.id)}/excel`, `Scarica in Excel: ${nome}`));
     return riga;

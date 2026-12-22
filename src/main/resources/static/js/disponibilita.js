@@ -1,4 +1,4 @@
-import { iscrivi } from './aggiornamenti.js';
+import { iscrivi, iscriviELeggi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { contattoRispondibile } from './avvisi-operativi.js';
 import { etichettaDiAttesa } from './attesa-contatto.js';
@@ -176,9 +176,10 @@ const SENZA_RISPOSTA = [401, 403, 404, 409];
 
 /**
  * I pulsanti della risposta li rende già la pagina: si collegano prima di rileggere il contatto, così un clic durante la
- * lettura, o dopo una lettura non riuscita, invia comunque la risposta. Gli aggiornamenti automatici partono subito.
+ * lettura, o dopo una lettura non riuscita, invia comunque la risposta. La prima lettura la fanno gli aggiornamenti
+ * automatici.
  */
-async function collegaRisposta(contattoId, richiestaId, segui) {
+function collegaRisposta(contattoId, richiestaId, segui) {
     const percorso = '/api/contatti-disponibilita/' + encodeURIComponent(contattoId);
     const azioni = perId('sezione-azioni');
     const pulsanti = [...azioni.querySelectorAll('button')];
@@ -213,19 +214,25 @@ async function collegaRisposta(contattoId, richiestaId, segui) {
     }
     // Il contatto cambia con il ritiro; l'assegnazione arriva come cambiamento della pratica.
     const aggiorna = aggiornamentoContatto(percorso, azioni, pulsanti, nuovoTurno);
-    segui('contatti', aggiorna, { id: contattoId });
-    segui('richieste', aggiorna, { id: richiestaId });
-    const turno = nuovoTurno();
-    try {
-        // Misura, comune e destinatario li scrive la pagina; qui contano l'esito e se si può ancora rispondere.
-        const dettaglio = await api(percorso);
-        if (!turno.applica()) return;
-        mostraRisposta(dettaglio.contatto, { rispondibile: contattoRispondibile(dettaglio), assegnato: dettaglio.assegnato });
-        await mostraAssegnazione(dettaglio.contatto, { superato: turno.superato });
-    } catch (causa) {
-        // Un errore temporaneo lascia i pulsanti: riprovare è rispondere di nuovo.
-        if (turno.applica()) mostraErroreContatto(causa, azioni);
-    }
+    const leggi = async () => {
+        // Una risposta già in invio la mostra chi l'ha inviata.
+        if (pulsanti.some(pulsante => pulsante.disabled)) return;
+        const turno = nuovoTurno();
+        try {
+            // Misura, comune e destinatario li scrive la pagina; qui contano l'esito e se si può ancora rispondere.
+            const dettaglio = await api(percorso);
+            if (!turno.applica()) return;
+            mostraRisposta(dettaglio.contatto, { rispondibile: contattoRispondibile(dettaglio), assegnato: dettaglio.assegnato });
+            await mostraAssegnazione(dettaglio.contatto, { superato: turno.superato });
+        } catch (causa) {
+            // Un errore temporaneo lascia i pulsanti: riprovare è rispondere di nuovo.
+            if (turno.applica()) mostraErroreContatto(causa, azioni);
+        }
+    };
+    const letta = iscriviELeggi(segui, 'contatti', aggiorna, leggi, { id: contattoId });
+    // Legge lo stesso contatto: ai riallineamenti pensa già l'iscrizione qui sopra.
+    segui('richieste', aggiorna, { id: richiestaId, riallinea: false });
+    return letta;
 }
 
 /** Errore di lettura o di invio: le azioni restano, salvo che il contatto non accetti più risposte da qui. */
@@ -276,7 +283,7 @@ export function avviaDisponibilita(pagina = perId('contenuto'), { segui = iscriv
     if (contattoId && passoIniziale) disegnaPasso(passoIniziale);
     if (contattoId) return collegaRisposta(contattoId, richiestaId, segui);
     // Ogni contatto cambiato arriva al Banco come cambiamento della sua richiesta.
-    segui('richieste', ({ automatica } = {}) => caricaStorico(richiestaId, { rilettura: true, automatica }),
-        { id: richiestaId });
-    return caricaStorico(richiestaId);
+    return iscriviELeggi(segui, 'richieste',
+        ({ automatica } = {}) => caricaStorico(richiestaId, { rilettura: true, automatica }),
+        () => caricaStorico(richiestaId), { id: richiestaId });
 }

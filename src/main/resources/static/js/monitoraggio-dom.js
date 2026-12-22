@@ -1,11 +1,4 @@
-import { el, elSvg } from './dom.js';
-
-/** Icona dello sprite, nascosta ai lettori di schermo: il testo del controllo dice già che cosa fa. */
-export function icona(nome) {
-    const svg = elSvg('svg', { class: 'icon', 'aria-hidden': 'true' });
-    svg.append(elSvg('use', { href: '/img/icons.svg#' + nome }));
-    return svg;
-}
+import { el, icona } from './dom.js';
 
 /**
  * Collegamento che scarica un file del monitoraggio. Il nome del file lo dà il server; senza {@code testo} il

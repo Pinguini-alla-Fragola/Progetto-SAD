@@ -9,7 +9,7 @@
  * pagina.
  */
 import { api } from './area-client.js';
-import { el, elSvg } from './dom.js';
+import { el, icona } from './dom.js';
 
 /** Caratteri di un file di testo mostrati nell'anteprima: un file più lungo si legge intero scaricandolo. */
 export const TESTO_MOSTRATO = 100_000;
@@ -90,12 +90,6 @@ export function collegaAnteprimeAllegati(radice = document, { finestra = globalT
         new VisoreAllegati(allegati, { origine: collegamento, finestra }).apri(indice);
     }));
     return collegamenti.length;
-}
-
-function icona(nome) {
-    const svg = elSvg('svg', { class: 'icon', 'aria-hidden': 'true' });
-    svg.append(elSvg('use', { href: '/img/icons.svg#' + nome }));
-    return svg;
 }
 
 /** Pulsante tondo con solo l'icona: il nome accessibile è anche il suggerimento al passaggio del mouse. */

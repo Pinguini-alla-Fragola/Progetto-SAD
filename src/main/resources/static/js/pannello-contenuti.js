@@ -1,17 +1,10 @@
-import { el, elSvg } from './dom.js';
+import { el, icona } from './dom.js';
 
 /**
  * Pezzi comuni degli elenchi con pannello laterale: la riga compatta che apre il dettaglio e i blocchi del dettaglio
  * (fatti in testa, esito, tappe, appuntamento, dati). Gli elenchi degli avvisi, dell'archivio e degli account li
  * compongono allo stesso modo, così le pagine si somigliano.
  */
-
-/** Icona dello sprite comune, decorativa: il testo accanto dice già cosa significa. */
-export function icona(nome) {
-    const svg = elSvg('svg', { class: 'icon', 'aria-hidden': 'true' });
-    svg.append(elSvg('use', { href: '/img/icons.svg#' + nome }));
-    return svg;
-}
 
 const testoONodo = contenuto => typeof contenuto === 'string' ? el('span', contenuto) : contenuto;
 

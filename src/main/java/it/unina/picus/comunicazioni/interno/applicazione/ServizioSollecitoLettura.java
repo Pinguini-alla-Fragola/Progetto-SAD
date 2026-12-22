@@ -13,6 +13,9 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import it.unina.picus.aggiornamenti.api.Argomento;
+import it.unina.picus.aggiornamenti.api.Destinatari;
+import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni.NonConfermati;
@@ -44,14 +47,16 @@ class ServizioSollecitoLettura implements SollecitoLettura {
     private final ArchivioAvvisi notifiche;
     private final CodaAvvisiEmail codaEmail;
     private final ApplicationEventPublisher eventi;
+    private final SegnalazioniApi segnalazioni;
     private final Clock clock;
 
     ServizioSollecitoLettura(ArchivioComunicazioni archivio, ArchivioAvvisi notifiche, CodaAvvisiEmail codaEmail,
-            ApplicationEventPublisher eventi, Clock clock) {
+            ApplicationEventPublisher eventi, SegnalazioniApi segnalazioni, Clock clock) {
         this.archivio = archivio;
         this.notifiche = notifiche;
         this.codaEmail = codaEmail;
         this.eventi = eventi;
+        this.segnalazioni = segnalazioni;
         this.clock = clock;
     }
 
@@ -80,6 +85,8 @@ class ServizioSollecitoLettura implements SollecitoLettura {
         if (sollecitati > 0) {
             eventi.publishEvent(new AvvisiEmailAccodati(comunicazioneId));
             eventi.publishEvent(NotificheRegistrate.EVENTO);
+            // La notifica torna da leggere: chi ha PICUS aperto rilegge la campanella.
+            segnalazioni.segnala(Argomento.NOTIFICHE, null, Destinatari.account(destinatariOra));
         }
         return sollecitati;
     }

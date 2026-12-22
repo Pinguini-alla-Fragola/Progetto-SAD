@@ -8,10 +8,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { NodoFinto, OpzioneFinta } from './supporto/dom-finto.mjs';
-import { rispostaInSospeso, sostituisciGlobale } from './supporto/ambiente.mjs';
+import { attendiGiri, rispostaInSospeso, sostituisciGlobale } from './supporto/ambiente.mjs';
 import {
     elencoLettura, nomeMese, percentualeConferme, rigaLettura, seguiPanoramica
 } from '../../main/resources/static/js/area-banco.js';
+import { ACCORPAMENTO, creaAggiornamenti } from '../../main/resources/static/js/aggiornamenti.js';
+import { FlussoFinto } from './supporto/flusso-finto.mjs';
 import { EVENTI, pubblica } from '../../main/resources/static/js/eventi-area.js';
 
 const DASHBOARD = new URL('../../main/resources/templates/banco/dashboard.html', import.meta.url);
@@ -264,4 +266,64 @@ test('uno stato senza account vale 0', async t => {
     await gestori.get('utenze')({ automatica: true });
 
     assert.deepEqual(parti['pan-utenze'].children.map(voce => voce.querySelector('dd').textContent), ['4', '0', '0']);
+});
+
+/** Panoramica con aggiornamenti veri e un server finto che conta le letture. */
+function panoramicaSeguita(t, rispondi) {
+    t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+    const parti = Object.fromEntries(['panoramica', 'pan-stati', 'pan-lista', 'pan-utenze']
+        .map(id => [id, new NodoFinto('div', { id })]));
+    const body = new NodoFinto('body');
+    sostituisciGlobale(t, 'document', {
+        activeElement: body, body, createElement: creaElemento, getElementById: id => parti[id] ?? null
+    });
+    const lette = [];
+    t.mock.method(globalThis, 'fetch', async indirizzo => {
+        lette.push(String(indirizzo).split('?')[0]);
+        return rispondi();
+    });
+    const documento = Object.assign(new EventTarget(), { visibilityState: 'visible' });
+    const flusso = new FlussoFinto();
+    const aggiornamenti = creaAggiornamenti({ documento, apri: () => flusso, verifica: async () => ({}), casuale: () => 0 });
+    return {
+        parti, lette, documento,
+        apri: async () => {
+            seguiPanoramica(parti.panoramica, { documento, segui: aggiornamenti.iscrivi });
+            aggiornamenti.avvia();
+            await attendiGiri();
+            assert.deepEqual(lette, [], 'la prima lettura aspetta il flusso');
+            flusso.invia('pronto');
+            await attendiGiri();
+            t.mock.timers.tick(ACCORPAMENTO);
+            await attendiGiri();
+        }
+    };
+}
+
+test('all’apertura ogni parte della panoramica si legge una volta sola', async t => {
+    const p = panoramicaSeguita(t, () => Response.json({ elementi: [], perStato: {} }));
+    await p.apri();
+    assert.ok(p.lette.length >= 2);
+    assert.equal(new Set(p.lette).size, p.lette.length, 'nessuna lettura ripetuta: ' + p.lette);
+});
+
+test('se la prima lettura non riesce la panoramica lo dice nella parte che manca', async t => {
+    t.mock.method(console, 'warn', () => {});
+    const p = panoramicaSeguita(t, () => Response.json({}, { status: 500 }));
+    await p.apri();
+    for (const id of ['pan-stati', 'pan-utenze']) {
+        assert.match(p.parti[id].children[0].textContent, /^Dati non disponibili/, id);
+    }
+});
+
+test('aperta su un’altra sezione la panoramica non legge finché non la si mostra', async t => {
+    const p = panoramicaSeguita(t, () => Response.json({ elementi: [], perStato: {} }));
+    p.parti.panoramica.hidden = true;
+    await p.apri();
+    assert.deepEqual(p.lette, []);
+
+    p.parti.panoramica.hidden = false;
+    pubblica(EVENTI.SEZIONE_MOSTRATA, { pannello: p.parti.panoramica }, p.documento);
+    await attendiGiri();
+    assert.ok(p.lette.length >= 2, 'mostrandola si legge tutta');
 });

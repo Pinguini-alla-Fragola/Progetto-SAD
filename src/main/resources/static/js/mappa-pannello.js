@@ -3,21 +3,10 @@
  * dell'elenco (chiedere la disponibilità, assegnare). Sul telefono è un foglio che sale dal basso, sul computer una
  * scheda in basso a sinistra: in entrambi i casi la mappa resta visibile e si può continuare a spostarla.
  */
-import { el, mantieniComandoVisibile, riordinaFigli } from './dom.js';
+import { el, icona, mantieniComandoVisibile, riordinaFigli } from './dom.js';
 import { guidaCarico, mostraCarico } from './carico-erogatori.js';
 
 const SIMBOLI = { banco: 'building', municipio: 'building', opt: 'people', gruppo: 'people' };
-
-function simbolo(nome) {
-    const ns = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(ns, 'svg');
-    svg.setAttribute('class', 'icon');
-    svg.setAttribute('aria-hidden', 'true');
-    const uso = document.createElementNS(ns, 'use');
-    uso.setAttribute('href', '/img/icons.svg#' + nome);
-    svg.append(uso);
-    return svg;
-}
 
 /**
  * @param {HTMLElement} contenitore riquadro della mappa in cui inserire il pannello
@@ -83,7 +72,7 @@ export function creaPannelloSede(contenitore, { descriviVoce, azioniVoce, carich
             foto.decoding = 'async';
             segno.append(foto);
         } else {
-            segno.append(simbolo(SIMBOLI[sede.tipo] || 'pin'));
+            segno.append(icona(SIMBOLI[sede.tipo] || 'pin'));
         }
         const testi = el('div', null, 'mappa-pannello-testi');
         const titolo = el('h3', sede.titolo);
@@ -96,7 +85,7 @@ export function creaPannelloSede(contenitore, { descriviVoce, azioniVoce, carich
         const chiudiBtn = el('button', null, 'mappa-pannello-chiudi');
         chiudiBtn.type = 'button';
         chiudiBtn.setAttribute('aria-label', 'Chiudi');
-        chiudiBtn.append(simbolo('close'));
+        chiudiBtn.append(icona('close'));
         chiudiBtn.addEventListener('click', () => chiudi());
         testata.append(segno, testi, chiudiBtn);
 

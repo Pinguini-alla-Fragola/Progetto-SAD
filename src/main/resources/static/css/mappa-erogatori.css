@@ -1,9 +1,4 @@
 /* Stili locali per la cartografia dei candidati nel dettaglio Banco (#253), conformi a CSP default-src 'self'. */
-.request-facts-grid dd .dettaglio-territorio {
-    display: block;
-    margin-top: .1875rem;
-    font-weight: 400;
-}
 
 .mappa-controlli {
     display: flex;
@@ -78,9 +73,6 @@
     opacity: 0.65;
 }
 
-.comune-forma.comune-selezionato {
-    fill-opacity: 0.76;
-}
 
 .comune-forma.comune-interattivo {
     cursor: pointer;
@@ -124,11 +116,7 @@
     stroke-width: 2.8;
 }
 
-.comune-forma.comune-selezionato {
-    stroke: var(--color-deep);
-    stroke-width: 3;
-    stroke-dasharray: none;
-}
+.comune-forma.comune-selezionato { fill-opacity: 0.76; stroke: var(--color-deep); stroke-width: 3; stroke-dasharray: none; }
 
 .comune-forma:focus {
     outline: none;
@@ -220,7 +208,7 @@
 }
 
 .mappa-etichetta-strada {
-    font-family: var(--font-sans, system-ui, sans-serif);
+    font-family: var(--font-ui);
     font-size: 9.75px;
     font-weight: 500;
     fill: var(--mappa-etichetta-strada);

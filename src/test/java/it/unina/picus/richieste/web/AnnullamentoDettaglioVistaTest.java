@@ -221,7 +221,7 @@ class AnnullamentoDettaglioVistaTest {
                     """, Timestamp.class, id).toInstant();
 
             assertThat(pagina(new Attore(banco, "BANCO"), id))
-                    .contains("<span class=\"passo-nota\">Il <time datetime=\"" + annullataIl + "\"");
+                    .containsPattern("<span class=\"passo-nota\">(?:Il |L’)<time datetime=\"" + annullataIl + "\"");
         }
 
         private static String etichetta(Partenza partenza) {

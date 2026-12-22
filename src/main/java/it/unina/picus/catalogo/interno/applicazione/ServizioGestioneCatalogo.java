@@ -3,6 +3,7 @@ package it.unina.picus.catalogo.interno.applicazione;
 import it.unina.picus.catalogo.api.CatalogoApi;
 import it.unina.picus.catalogo.api.CatalogoApi.DatiMisura;
 import it.unina.picus.catalogo.api.CatalogoApi.Misura;
+import it.unina.picus.catalogo.interno.dominio.CodiceMisura;
 import it.unina.picus.catalogo.interno.dominio.CodiceMisuraDuplicatoException;
 import it.unina.picus.catalogo.interno.dominio.MisuraDiCatalogo;
 import it.unina.picus.catalogo.interno.dominio.MisuraNonTrovataException;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Gestisce l'elenco amministrativo, la creazione, la modifica e la disattivazione delle misure (#163).
@@ -26,6 +28,9 @@ import java.util.List;
 @Service
 @Transactional(readOnly = true)
 public class ServizioGestioneCatalogo {
+
+    /** Codici provati per una misura senza codice prima di arrendersi alle creazioni concorrenti. */
+    static final int TENTATIVI_CODICE = 10;
 
     private final MisuraRepository misure;
     private final SegnaliCatalogo segnali;
@@ -54,10 +59,11 @@ public class ServizioGestioneCatalogo {
     }
 
     /**
-     * Crea una nuova misura attiva dopo aver verificato permessi, validità e unicità del codice.
+     * Crea una nuova misura attiva dopo aver verificato permessi, validità e unicità del codice. Senza codice le
+     * assegna il successivo della serie: se una creazione concorrente lo ha appena preso, passa a quello dopo.
      *
      * @param attore identità verificata del Banco di coordinamento
-     * @param dati dati descrittivi e di modalità della nuova misura
+     * @param dati dati descrittivi e di modalità della nuova misura; codice {@code null} per farlo assegnare
      * @return misura registrata completa dell'identificativo stabile
      * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
      * @throws it.unina.picus.catalogo.interno.dominio.DatiMisuraNonValidiException se i dati sono incompleti o invalidi
@@ -66,12 +72,22 @@ public class ServizioGestioneCatalogo {
     @Transactional
     public Misura creaMisura(IdentitaAutenticata attore, DatiMisura dati) {
         RegoleAccessoCatalogo.verificaBanco(attore);
-        MisuraDiCatalogo nuova = MisuraDiCatalogo.nuova(dati);
-        Misura creata = misure.salvaNuova(nuova)
-                .orElseThrow(CodiceMisuraDuplicatoException::new)
-                .aDto();
+        Optional<MisuraDiCatalogo> salvata = dati.codice() == null ? salvaConCodiceAssegnato(dati)
+                : misure.salvaNuova(MisuraDiCatalogo.nuova(dati));
+        Misura creata = salvata.orElseThrow(CodiceMisuraDuplicatoException::new).aDto();
         segnali.misure();
         return creata;
+    }
+
+    private Optional<MisuraDiCatalogo> salvaConCodiceAssegnato(DatiMisura dati) {
+        Optional<MisuraDiCatalogo> salvata = Optional.empty();
+        for (int tentativo = 0; salvata.isEmpty() && tentativo < TENTATIVI_CODICE; tentativo++) {
+            // Un codice preso nel frattempo è già confermato: la nuova lettura lo vede e la serie avanza.
+            String codice = CodiceMisura.successivo(misure.trovaTutte().stream().map(MisuraDiCatalogo::codice).toList());
+            salvata = misure.salvaNuova(MisuraDiCatalogo.nuova(
+                    new DatiMisura(codice, dati.nome(), dati.descrizione(), dati.erogabileADistanza())));
+        }
+        return salvata;
     }
 
     /**

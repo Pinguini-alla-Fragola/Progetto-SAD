@@ -1,4 +1,4 @@
-import { iscrivi } from './aggiornamenti.js';
+import { iscrivi, iscriviELeggi } from './aggiornamenti.js';
 import { registraErrore } from './registro-errori.js';
 import { ascolta, EVENTI } from './eventi-area.js';
 import { aggiornaRichieste, caricaRichieste } from './richieste-area.js';
@@ -45,7 +45,7 @@ export function seguiCodaBanco(documento = document, {
     };
     for (const nome of [EVENTI.SEZIONE_MOSTRATA, EVENTI.SCHEDA_MOSTRATA]) ascolta(nome, controlla, { documento });
     // Tornare sulla scheda del browser è aprire la Coda: si rilegge a ogni ritorno, non solo dopo un segnale.
-    segui('richieste', occasione => (codaInVista(documento) ? aggiorna('banco', occasione) : undefined),
-        { alRitorno: true });
-    return carica('banco', { primaDiMostrare });
+    return iscriviELeggi(segui, 'richieste',
+        occasione => (codaInVista(documento) ? aggiorna('banco', occasione) : undefined),
+        ({ rilancia } = {}) => carica('banco', { primaDiMostrare, rilancia }), { alRitorno: true });
 }

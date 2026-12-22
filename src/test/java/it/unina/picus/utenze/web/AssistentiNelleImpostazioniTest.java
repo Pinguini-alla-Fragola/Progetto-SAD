@@ -1,6 +1,7 @@
 package it.unina.picus.utenze.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -64,16 +65,30 @@ class AssistentiNelleImpostazioniTest {
     @Test
     @DisplayName("Le impostazioni del Banco includono il suo assistente e la scheda dei collegati nei Logs")
     void inclusaNelBanco() {
-        assertThat(risorsa("templates/fragments/anteprime.html")).contains("fragments/assistenti-account :: banco",
+        assertThat(risorsa("templates/fragments/impostazioni-e-profilo.html")).contains("fragments/assistenti-account :: banco",
             "data-vista=\"assistenti-collegati\"");
     }
 
     @ParameterizedTest(name = "{0}")
-    @ValueSource(strings = {"templates/fragments/anteprime.html", "templates/operatore/dashboard.html"})
+    @ValueSource(strings = {"templates/fragments/impostazioni-e-profilo.html", "templates/operatore/dashboard.html"})
     @DisplayName("Il profilo delle OPT e quello degli operatori hanno la scheda «Assistenti AI»")
     void schedaNelProfilo(String template) {
         assertThat(risorsa(template)).contains("id=\"profilo-tab-assistenti\"", "data-vista=\"assistenti\"",
-            "fragments/assistenti-account :: scheda");
+            "fragments/impostazioni-e-profilo :: accessoEAssistenti");
+    }
+
+    @Test
+    @DisplayName("Le schede comuni del profilo sono «Accesso all'account» e «Assistenti AI», con la scheda completa")
+    void schedeComuniDelProfilo() {
+        DocumentoHtml schede = DocumentoHtml.di(MOTORE.process("fragments/impostazioni-e-profilo",
+            Set.of("accessoEAssistenti"), contesto(Map.of())));
+
+        assertThat(schede.tutti("section").stream().filter(s -> "tabpanel".equals(s.getAttributeValue("role"))))
+            .extracting(s -> s.getAttributeValue("id"), s -> s.getAttributeValue("aria-labelledby"))
+            .containsExactly(tuple("profilo-accesso", "profilo-tab-accesso"),
+                tuple("profilo-assistenti", "profilo-tab-assistenti"));
+        assertThat(schede.tutti("h3")).extracting(h -> DocumentoHtml.testo(h).strip())
+            .contains("Da confermare", "Collega il tuo assistente", "I tuoi assistenti");
     }
 
     private static WebContext contesto(Map<String, Object> variabili) {

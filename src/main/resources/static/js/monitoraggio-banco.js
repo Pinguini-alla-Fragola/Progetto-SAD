@@ -4,6 +4,7 @@ import { el } from './dom.js';
 import { ElencoPaginato } from './elenco-paginato.js';
 import { messaggioErrore, mostraAttesa, mostraEsito } from './esiti-form.js';
 import { ascolta, EVENTI } from './eventi-area.js';
+import { ilGiorno } from './formato-data.js';
 import { linkScarica } from './monitoraggio-dom.js';
 import { PannelloLaterale } from './pannello-laterale.js';
 import { annullata, LetturaRecente } from './lettura-recente.js';
@@ -185,8 +186,8 @@ function rigaInvio(invio, tipo, apri) {
 
 /** Quando la scheda è stata inviata o rettificata, nel colore del suo stato. */
 function chipScheda(invio) {
-    const chip = el('p', invio.rettificataIl ? `Rettificata il ${formattaGiorno(invio.rettificataIl)}`
-        : `Inviata il ${formattaGiorno(invio.inviataIl)}`, `chip chip-${statoInvio(invio).stato}`);
+    const chip = el('p', invio.rettificataIl ? `Rettificata ${ilGiorno(formattaGiorno(invio.rettificataIl))}`
+        : `Inviata ${ilGiorno(formattaGiorno(invio.inviataIl))}`, `chip chip-${statoInvio(invio).stato}`);
     chip.dataset.pannelloStato = '';
     return chip;
 }

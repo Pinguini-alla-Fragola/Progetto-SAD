@@ -24,7 +24,7 @@
         <p class="consenso-client">
             <span class="assistente-segno" aria-hidden="true"><svg class="icon"><use href="/img/icons.svg#assistente"></use></svg></span>
             <span><span>Preparata da <strong th:text="${azione.assistente}">Assistente</strong></span>
-                <span class="picus-meta" th:text="|il ${preparataIl}|">il 13 dic 2026, 10:00</span></span>
+                <span class="picus-meta" th:text="${(preparataIl matches '(8|11) .*' ? 'l’' : 'il ') + preparataIl}">il 13 dic 2026, 10:00</span></span>
         </p>
 
         <!--/* Com'è andata: eseguita, non riuscita, annullata, scaduta o ancora in corso. */-->
@@ -33,7 +33,7 @@
             <p th:if="${azione.esito != null}" th:text="${azione.esito}">Richiesta presa in carico.</p>
             <p th:if="${stato == 'SCADUTA'}">Non è stata confermata entro dieci minuti: chiedi all’assistente di prepararla di nuovo.</p>
             <p th:if="${inCorso}">PICUS la sta eseguendo. Ricarica la pagina tra qualche secondo.</p>
-            <p class="picus-meta" th:if="${esitoIl != null}" th:text="|Il ${esitoIl}|">Il 13 dic 2026, 10:02</p>
+            <p class="picus-meta" th:if="${esitoIl != null}" th:text="${(esitoIl matches '(8|11) .*' ? 'L’' : 'Il ') + esitoIl}">Il 13 dic 2026, 10:02</p>
         </div>
 
         <dl class="azione-dati" th:if="${descrizione != null and !descrizione.dati.isEmpty()}">

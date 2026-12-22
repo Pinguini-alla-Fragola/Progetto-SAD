@@ -1,6 +1,6 @@
 import { api } from './area-client.js';
 import { iscrivi } from './aggiornamenti.js';
-import { el, elSvg } from './dom.js';
+import { el, icona } from './dom.js';
 import { daIsoAOraDiRoma } from './fuso-roma.js';
 import { LetturaRecente } from './lettura-recente.js';
 import { registraErrore } from './registro-errori.js';
@@ -148,12 +148,6 @@ export const filtrati = (appuntamenti, filtro) => appuntamenti.filter(FILTRI[fil
  */
 export const ancoraDaVenire = (appuntamenti, mese, oggi) =>
     appuntamenti.filter(appuntamento => appuntamento.giorno.startsWith(mese) && appuntamento.giorno >= oggi);
-
-function icona(nome) {
-    const svg = elSvg('svg', { class: 'icon', 'aria-hidden': 'true' });
-    svg.append(elSvg('use', { href: '/img/icons.svg#' + nome }));
-    return svg;
-}
 
 function riga(nomeIcona, testo) {
     const nodo = el('span', null, 'appuntamento-riga');

@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>en</string>
+	<string>it</string>
 	<key>CFBundleDisplayName</key>
         <string>PICUS</string>
 	<key>CFBundleExecutable</key>
@@ -22,6 +22,10 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>PICUS usa la fotocamera solo quando scegli di scattare una foto da caricare.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>PICUS salva nelle tue foto solo le immagini che scegli di salvare.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -7,7 +7,6 @@ const LOCALE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/;
 const PARTI = new Intl.DateTimeFormat('en-GB', {
     timeZone: FUSO, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
 });
-const FORMATO_ESTESO = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', timeStyle: 'short', timeZone: FUSO });
 const UN_ORA = 3600000;
 
 const dueCifre = n => String(n).padStart(2, '0');
@@ -59,10 +58,4 @@ export function daIsoAOraDiRoma(iso) {
     if (Number.isNaN(data.getTime())) return '';
     const p = partiDiRoma(data);
     return `${String(p.anno).padStart(4, '0')}-${dueCifre(p.mese)}-${dueCifre(p.giorno)}T${dueCifre(p.ora)}:${dueCifre(p.minuto)}`;
-}
-
-/** «14 marzo 2026 alle ore 10:30», da una data e ora di Roma scritte come in un campo datetime-local. */
-export function descriviOraDiRoma(locale) {
-    const istante = istanteDaOraDiRoma(locale);
-    return istante ? FORMATO_ESTESO.format(istante) : '';
 }

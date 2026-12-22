@@ -1,6 +1,7 @@
+import { icona } from './dom.js';
 import { daIsoAOraDiRoma } from './fuso-roma.js';
 import {
-    apriPannello, chiudiPannello, creaPannello, icona, nascondiOriginale, nuovoId, osservaValore, scriviValore,
+    apriPannello, chiudiPannello, creaPannello, nascondiOriginale, nuovoId, osservaValore, scriviValore,
     testoEtichetta
 } from './pannello-scelta.js';
 
@@ -220,7 +221,7 @@ class CampoData {
         apri.setAttribute('aria-label', `Scegli dal calendario: ${titolo}`);
         apri.setAttribute('aria-haspopup', 'dialog');
         apri.setAttribute('aria-expanded', 'false');
-        apri.append(icona(documento, 'calendar'));
+        apri.append(icona('calendar', 'icon', documento));
         contenitore.append(testo, apri, aiuto);
         originale.after(contenitore);
         nascondiOriginale(originale, () => testo);
@@ -544,7 +545,7 @@ class CampoData {
             pulsante.type = 'button';
             pulsante.dataset.comando = mesi < 0 ? 'precedente' : 'successivo';
             pulsante.setAttribute('aria-label', etichetta);
-            pulsante.append(icona(documento, 'arrow'));
+            pulsante.append(icona('arrow', 'icon', documento));
             const vicino = spostaMesi({ ...mostrato, giorno: 1 }, mesi);
             const { minimo, massimo } = this.limiti();
             const fuori = mesi < 0
@@ -562,7 +563,7 @@ class CampoData {
         const scritta = documento.createElement('span');
         scritta.setAttribute('aria-live', 'polite');
         scritta.textContent = this.vista === 'anni' ? 'Scegli l’anno' : `${MESI[mostrato.mese - 1]} ${mostrato.anno}`;
-        mese.append(scritta, icona(documento, 'chevron'));
+        mese.append(scritta, icona('chevron', 'icon', documento));
         mese.addEventListener('click', () => {
             this.vista = this.vista === 'anni' ? 'giorni' : 'anni';
             this.disegna();
@@ -726,7 +727,7 @@ class CampoData {
         apri.id = nuovoId('cal-altri');
         const testo = documento.createElement('span');
         testo.textContent = this.orari.altriOrari;
-        apri.append(icona(documento, 'chevron'), testo);
+        apri.append(icona('chevron', 'icon', documento), testo);
         fuori.setAttribute('aria-labelledby', apri.id);
         apri.setAttribute('aria-controls', fuori.id = nuovoId('cal-ore-altre'));
         const sceltaFuori = Boolean(data && this.oraScelta && !this.orari.inFascia(data, this.oraScelta));

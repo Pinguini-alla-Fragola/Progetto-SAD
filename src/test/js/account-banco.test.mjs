@@ -300,7 +300,7 @@ test('rinvio del link: conferma, una sola POST, esito nel dettaglio e rilettura 
     assert.deepEqual(ui.chiamate.map(chiamata => [chiamata.url, chiamata.metodo]), [['/api/opt/opt-1/reinvia-invito', 'POST']]);
     assert.deepEqual({ ...ui.esito().dataset, testo: ui.esito().textContent },
         { esito: 'ok', testo: 'Nuovo link inviato a alfa@picus.test.' });
-    assert.match(ui.pannello().querySelector('.pannello-esito').textContent, /Link inviato il 8 dic alle 11:00\. Scade il 15 dic\./,
+    assert.match(ui.pannello().querySelector('.pannello-esito').textContent, /Link inviato l’8 dic alle 11:00\. Scade il 15 dic\./,
         'la rilettura porta la nuova scadenza');
     assert.equal(ui.pulsante(RINVIA).disabled, false, 'finito l’invio si può rinviare');
 });

@@ -102,7 +102,8 @@ public class CatalogoController {
 
     /**
      * Crea una nuova misura attiva nel catalogo persistente su comando del Banco.
-     * Il campo facoltativo {@code erogabileADistanza} assume il valore {@code false} se omesso.
+     * Il campo facoltativo {@code erogabileADistanza} assume il valore {@code false} se omesso; senza {@code codice}
+     * la misura prende il successivo della serie M01, M02 e così via.
      *
      * @param attore identità verificata del Banco di coordinamento
      * @param corpo proprietà JSON della nuova misura

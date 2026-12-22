@@ -88,6 +88,23 @@ export function elSvg(tag, attributi = {}, testo) {
 }
 
 /**
+ * Icona dello sprite comune, decorativa: il testo accanto, o il nome del controllo, dice già che cosa significa.
+ *
+ * @param {string} nome simbolo di {@code icons.svg}
+ * @param {string} [classe] classi dell'icona
+ * @param {Document} [documento] documento in cui crearla
+ */
+export function icona(nome, classe = 'icon', documento = document) {
+    const svg = documento.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('class', classe);
+    svg.setAttribute('aria-hidden', 'true');
+    const uso = documento.createElementNS(SVG_NS, 'use');
+    uso.setAttribute('href', '/img/icons.svg#' + nome);
+    svg.append(uso);
+    return svg;
+}
+
+/**
  * Crea un pulsante che non invia moduli e chiama {@code azione} al clic.
  *
  * @param {unknown} testo testo del pulsante; null lo lascia vuoto

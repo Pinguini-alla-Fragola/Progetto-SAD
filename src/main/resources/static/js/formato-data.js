@@ -25,9 +25,24 @@ export function dalGiorno(data) {
     return GIORNO_CON_VOCALE.test(data) ? `dall’${data}` : `dal ${data}`;
 }
 
+/** «al 5 dic 2026» ma «all’8 dic 2026»: la data comincia con il giorno. */
+export function alGiorno(data) {
+    return GIORNO_CON_VOCALE.test(data) ? `all’${data}` : `al ${data}`;
+}
+
+/** «del 5 dic 2026» ma «dell’11 dic 2026»: la data comincia con il giorno. */
+export function delGiorno(data) {
+    return GIORNO_CON_VOCALE.test(data) ? `dell’${data}` : `del ${data}`;
+}
+
+/** {@return il solo articolo davanti alla data, «il » o «l’», quando la data sta in un elemento a parte} */
+export function articoloGiorno(data) {
+    return GIORNO_CON_VOCALE.test(data) ? 'l’' : 'il ';
+}
+
 /** «il 5 dic 2026, 10:15» ma «l’11 dic 2026, 10:15»: la data comincia con il giorno. */
 export function ilGiorno(data) {
-    return GIORNO_CON_VOCALE.test(data) ? `l’${data}` : `il ${data}`;
+    return articoloGiorno(data) + data;
 }
 
 // Data e ora si formattano a parte: con il mese per esteso Intl unirebbe le due con «alle ore».
