@@ -88,7 +88,7 @@ class PagineAiutoTest {
 
     @ParameterizedTest(name = "{1}")
     @CsvSource({"cookie-policy, Cookie policy, /aiuto/privacy-policy, 2026-12-14",
-        "privacy-policy, Privacy policy, /aiuto/cookie-policy, 2026-12-21"})
+        "privacy-policy, Privacy policy, /aiuto/cookie-policy, 2026-12-22"})
     @DisplayName("Le informative indicano data e stato di prova e rimandano agli altri testi anche senza account")
     void informativa(String nome, String titolo, String altra, String data) {
         DocumentoHtml pagina = contenuto(nome, new ExtendedModelMap());
@@ -155,7 +155,8 @@ class PagineAiutoTest {
 
         assertThat(DocumentoHtml.testo(pagina.tutti("main").getFirst()))
             .contains("Partono solo se le confermi entro 10 minuti, in PICUS o, quando è permesso, nella chat "
-                + "dell’assistente. La conferma nella chat passa dal servizio esterno.");
+                + "dell’assistente. La conferma nella chat passa dal servizio esterno. "
+                + "L’assistente può segnare come lette le tue notifiche senza conferma.");
     }
 
     @Nested
