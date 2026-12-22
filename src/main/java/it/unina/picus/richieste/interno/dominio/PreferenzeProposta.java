@@ -18,7 +18,7 @@ import it.unina.picus.shared.Testo.Impaginazione;
  */
 public final class PreferenzeProposta {
     /** Lunghezza massima delle preferenze scritte. */
-    static final int LUNGHEZZA_MASSIMA = ValidazioneProposta.LUNGHEZZA_MASSIMA;
+    static final int LUNGHEZZA_MASSIMA = 500;
     private static final String CAMPO = "preferenze";
     private static final String FORMA = "Indica le preferenze in testo semplice, fino a " + LUNGHEZZA_MASSIMA
             + " caratteri";

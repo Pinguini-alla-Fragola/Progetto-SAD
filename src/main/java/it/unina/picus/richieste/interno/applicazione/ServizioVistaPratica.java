@@ -2,6 +2,7 @@ package it.unina.picus.richieste.interno.applicazione;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
@@ -10,13 +11,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
-import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Trattativa;
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
+import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaDettaglio;
-import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RisorsaRichiesteNonTrovataException;
 import it.unina.picus.richieste.interno.dominio.AutoreAnnullamento;
 import it.unina.picus.richieste.interno.dominio.ContattiRepository;
@@ -47,14 +47,14 @@ public class ServizioVistaPratica {
      * @param richieste lettura delle pratiche
      * @param contatti storico dei contatti, che il Banco vede
      * @param proposte trattativa tra Banco ed erogatore assegnato
-     * @param catalogo nomi delle misure
+     * @param proiezioni sintesi e dettagli mostrati, con i nomi delle misure
      */
     public ServizioVistaPratica(RichiestaRepository richieste, ContattiRepository contatti,
-            ProposteConOscuramento proposte, ConsultazioneCatalogoApi catalogo) {
+            ProposteConOscuramento proposte, ProiezioniRichiesta proiezioni) {
         this.richieste = richieste;
         this.contatti = contatti;
         this.proposte = proposte;
-        this.proiezioni = new ProiezioniRichiesta(catalogo);
+        this.proiezioni = proiezioni;
     }
 
     /**
@@ -68,13 +68,7 @@ public class ServizioVistaPratica {
      */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public VistaPratica vista(IdentitaAutenticata attore, UUID richiestaId) {
-        RegoleAccessoRichiesta.verificaIdentita(attore);
-        if (richiestaId == null) {
-            throw new DatiRichiestaNonValidiException(Map.of("richiestaId", "Identificativo obbligatorio"));
-        }
-        RichiestaDiMisura pratica = richieste.cercaPerId(richiestaId)
-                .orElseThrow(RisorsaRichiesteNonTrovataException::new);
-        RegoleAccessoRichiesta.verificaConsultazione(attore, pratica.soggetti());
+        var pratica = consultabile(attore, richiestaId);
         var stato = pratica.statoPratica();
         var prima = pratica.statoPrimaAnnullamento();
         return new VistaPratica(proiezioni.dettaglio(attore, pratica),
@@ -83,7 +77,35 @@ public class ServizioVistaPratica {
                 tappa(stato.tappa()), prima == null ? null : tappa(StatiPratica.di(prima).tappa()),
                 stato.tappa().isPresent() ? null : tappa(pratica.tappaRaggiunta()),
                 stato.motivoAnnullamentoObbligatorio(), stato.azioniAmmesse().contains(AzioneRichiesta.PRENDI_IN_CARICO),
-                autore(pratica));
+                stato.candidatiConsultabili(), pratica.giaAnnullata(), autore(pratica));
+    }
+
+    /**
+     * Appuntamento confermato e ancora valido, per il file di calendario, con gli stessi filtri della consultazione.
+     *
+     * @param attore identità verificata della sessione
+     * @param richiestaId identificativo della richiesta
+     * @return misura e accordo; vuoto prima della conferma e dopo l'annullamento
+     * @throws SecurityException se l'attore non può consultare la richiesta
+     * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
+     */
+    @Transactional(readOnly = true)
+    public Optional<AppuntamentoConfermato> appuntamentoConfermato(IdentitaAutenticata attore, UUID richiestaId) {
+        var pratica = consultabile(attore, richiestaId);
+        return pratica.appuntamentoInVigore()
+                ? Optional.of(new AppuntamentoConfermato(proiezioni.sintesi(pratica).nomeMisura(), pratica.accordo()))
+                : Optional.empty();
+    }
+
+    private RichiestaDiMisura consultabile(IdentitaAutenticata attore, UUID richiestaId) {
+        RegoleAccessoRichiesta.verificaIdentita(attore);
+        if (richiestaId == null) {
+            throw new DatiRichiestaNonValidiException(Map.of("richiestaId", "Identificativo obbligatorio"));
+        }
+        RichiestaDiMisura pratica = richieste.cercaPerId(richiestaId)
+                .orElseThrow(RisorsaRichiesteNonTrovataException::new);
+        RegoleAccessoRichiesta.verificaConsultazione(attore, pratica.soggetti());
+        return pratica;
     }
 
     /** Le proposte riguardano solo il Banco e l'erogatore assegnato, finché la trattativa è aperta (#398). */
@@ -93,16 +115,24 @@ public class ServizioVistaPratica {
     }
 
     private AutoreAnnullamento autore(RichiestaDiMisura pratica) {
-        if (pratica.stato() != StatoRichiesta.ANNULLATA) {
+        if (!pratica.giaAnnullata()) {
             return null;
         }
-        return richieste.origineIngresso(pratica.id(), StatoRichiesta.ANNULLATA)
+        return richieste.origineIngresso(pratica.id(), pratica.stato())
                 .map(origine -> AutoreAnnullamento.di(origine, pratica.soggetti())).orElse(null);
     }
 
     private static Integer tappa(OptionalInt tappa) {
         return tappa.isPresent() ? tappa.getAsInt() : null;
     }
+
+    /**
+     * Appuntamento confermato che vale ancora.
+     *
+     * @param nomeMisura nome della misura da erogare
+     * @param accordo dettagli concordati
+     */
+    public record AppuntamentoConfermato(String nomeMisura, DettagliAccordo accordo) {}
 
     /**
      * Pagina di una richiesta.
@@ -117,12 +147,14 @@ public class ServizioVistaPratica {
      * @param tappaChiusura tappa a cui si è fermata una pratica chiusa senza appuntamento; {@code null} altrimenti
      * @param motivoAnnullamentoObbligatorio se per annullare da questo stato serve un motivo
      * @param inCodaDaPrendere se la pratica aspetta ancora la presa in carico del Banco
+     * @param candidatiConsultabili se lo stato mostra al Banco gli erogatori compatibili
+     * @param annullata se la pratica è annullata
      * @param autoreAnnullamento chi ha annullato; {@code null} se non annullata o se l'annullamento precede lo storico
      */
     public record VistaPratica(RichiestaDettaglio dettaglio, List<ContattoDisponibilita> contatti,
             Set<AzioneRichiesta> azioni, Trattativa trattativa, Integer tappa, Integer tappaAnnullamento,
             Integer tappaChiusura, boolean motivoAnnullamentoObbligatorio, boolean inCodaDaPrendere,
-            AutoreAnnullamento autoreAnnullamento) {
+            boolean candidatiConsultabili, boolean annullata, AutoreAnnullamento autoreAnnullamento) {
 
         /** Copia immutabile dei contatti; le azioni arrivano già non modificabili e nell'ordine dei comandi. */
         public VistaPratica {

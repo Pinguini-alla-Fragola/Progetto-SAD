@@ -8,17 +8,13 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
-import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.richieste.interno.applicazione.ServizioVistaPratica;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
-import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
-import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
-import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.richieste.interno.dominio.AutoreAnnullamento;
+import it.unina.picus.richieste.web.NomiPratica.Appuntamento;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
-import it.unina.picus.utenze.api.UtenzeApi;
 
 /**
  * Riepilogo di una richiesta annullata per il pannello dell'avviso: chi l'ha annullata e quando, fin dove era arrivata
@@ -28,13 +24,11 @@ import it.unina.picus.utenze.api.UtenzeApi;
 @RestController
 class RiepilogoAnnullamentoController {
     private final ServizioVistaPratica viste;
-    private final UtenzeApi utenze;
-    private final ConsultazioneCatalogoApi catalogo;
+    private final NomiPratica nomi;
 
-    RiepilogoAnnullamentoController(ServizioVistaPratica viste, UtenzeApi utenze, ConsultazioneCatalogoApi catalogo) {
+    RiepilogoAnnullamentoController(ServizioVistaPratica viste, NomiPratica nomi) {
         this.viste = viste;
-        this.utenze = utenze;
-        this.catalogo = catalogo;
+        this.nomi = nomi;
     }
 
     /**
@@ -50,32 +44,14 @@ class RiepilogoAnnullamentoController {
         var vista = viste.vista(attore, id);
         var dettaglio = vista.dettaglio();
         var sintesi = dettaglio.richiesta();
-        if (sintesi.stato() != StatoRichiesta.ANNULLATA) {
+        if (!vista.annullata()) {
             throw new ConflittoRichiestaException("La richiesta non è annullata");
         }
-        return new RiepilogoAnnullamento(sintesi.id(), sintesi.nomeMisura(), comune(dettaglio.comuneCodice()),
+        return new RiepilogoAnnullamento(sintesi.id(), sintesi.nomeMisura(), nomi.comune(dettaglio.comuneCodice()),
                 dettaglio.tipoDestinatario(), dettaglio.personeNucleo(), sintesi.inviataIl(), dettaglio.esitoIl(),
                 vista.autoreAnnullamento(), dettaglio.motivoAnnullamento(),
-                dettaglio.statoPrimaAnnullamento(), nome(dettaglio.titolareId()),
-                nome(dettaglio.erogatoreAssegnatoId()), appuntamento(dettaglio.accordo()), sintesi.tappa());
-    }
-
-    /** {@return nome del comune con la sigla della provincia, oppure il codice se il catalogo non lo risolve} */
-    private String comune(String codice) {
-        return catalogo.cercaComune(codice).map(PresentazionePratica::comuneConProvincia).orElse(codice);
-    }
-
-    private String nome(UUID accountId) {
-        return accountId == null ? null
-                : utenze.cercaAccount(accountId).map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse(null);
-    }
-
-    private static Appuntamento appuntamento(DettagliAccordo accordo) {
-        return switch (accordo) {
-            case AccordoInPresenza presenza -> new Appuntamento(presenza.dataOra(), presenza.luogo(), false);
-            case AccordoADistanza distanza -> new Appuntamento(distanza.dataOra(), null, true);
-            case null -> null;
-        };
+                dettaglio.statoPrimaAnnullamento(), nomi.account(dettaglio.titolareId()),
+                nomi.account(dettaglio.erogatoreAssegnatoId()), Appuntamento.di(dettaglio.accordo()), sintesi.tappa());
     }
 
     /**
@@ -100,13 +76,4 @@ class RiepilogoAnnullamentoController {
             Integer personeNucleo, Instant inviataIl, Instant annullataIl, AutoreAnnullamento autore, String motivo,
             StatoRichiesta statoPrimaAnnullamento, String optRichiedente, String erogatore, Appuntamento appuntamento,
             Integer tappa) {}
-
-    /**
-     * Appuntamento concordato.
-     *
-     * @param dataOra istante concordato
-     * @param luogo luogo dell'incontro in presenza, {@code null} a distanza
-     * @param aDistanza {@code true} per un incontro a distanza
-     */
-    public record Appuntamento(Instant dataOra, String luogo, boolean aDistanza) {}
 }

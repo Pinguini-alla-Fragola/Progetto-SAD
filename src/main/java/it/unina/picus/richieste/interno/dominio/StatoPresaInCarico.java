@@ -100,6 +100,11 @@ record StatoPresaInCarico() implements StatoPratica {
     }
 
     @Override
+    public boolean candidatiConsultabili() {
+        return true;
+    }
+
+    @Override
     public boolean consenteRispostaAiContatti() {
         return true;
     }

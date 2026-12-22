@@ -32,8 +32,8 @@ record StatoCreata() implements StatoPratica {
 
     /** Prima della presa in carico il Banco vede già chi potrebbe erogare la misura, senza poterlo interpellare. */
     @Override
-    public void verificaCandidatiConsultabili(RichiestaDiMisura pratica) {
-        // Consultazione in sola lettura: interpello e assegnazione restano riservati alla presa in carico.
+    public boolean candidatiConsultabili() {
+        return true;
     }
 
     /** Il motivo è facoltativo: nessuno ha ancora lavorato la pratica. */

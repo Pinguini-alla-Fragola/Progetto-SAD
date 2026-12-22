@@ -120,6 +120,30 @@ Ripetere il controllo finché non restituisce zero righe, poi aggiornare la
 copia e infine il database condiviso. Non modificare V43 e non usare
 `flyway repair` per aggirare il controllo.
 
+## Storico dei cambi di stato (V97)
+
+Da V97 lo storico delle richieste accetta solo i passaggi del
+[ciclo di vita](../adr/ADR-002-ciclo-di-vita-richiesta.md). L'applicazione li
+verifica già prima di salvare: una riga diversa può venire solo da uno script
+eseguito sul database. Se ne trova una, la migrazione si ferma e conserva i dati.
+
+Prima dell'upgrade eseguire questo controllo in sola lettura, utilizzabile da
+V36 in poi. Deve restituire zero righe:
+
+```sql
+select stato_da, stato_a, count(*) from richieste_transizioni
+where stato_da is not null and (stato_da, stato_a) not in (
+    ('CREATA', 'PRESA_IN_CARICO'), ('CREATA', 'ANNULLATA'),
+    ('PRESA_IN_CARICO', 'IN_PROGRAMMAZIONE'), ('PRESA_IN_CARICO', 'RIFIUTATA'), ('PRESA_IN_CARICO', 'ANNULLATA'),
+    ('IN_PROGRAMMAZIONE', 'CONFERMATA'), ('IN_PROGRAMMAZIONE', 'RIFIUTATA'), ('IN_PROGRAMMAZIONE', 'ANNULLATA'),
+    ('CONFERMATA', 'ANNULLATA'), ('RIFIUTATA', 'ANNULLATA'))
+group by stato_da, stato_a;
+```
+
+Se restituisce righe, rinviare l'upgrade e ricostruire con il Banco i passaggi
+reali della richiesta. Non cancellare righe dello storico per superare il
+controllo.
+
 ## Migrazioni che eliminano dati
 
 Queste migrazioni cancellano tabelle o colonne e i dati che contengono non si

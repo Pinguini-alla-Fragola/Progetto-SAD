@@ -89,9 +89,10 @@ class ServizioInvioRichiesteTest {
 
     @BeforeEach
     void crea() {
-        servizio = new ServizioInvioRichieste(repository, catalogo, selezioneMisure,
+        var proiezioni = new ProiezioniRichiesta(catalogo);
+        servizio = new ServizioInvioRichieste(repository, catalogo, selezioneMisure, proiezioni,
                 mock(SegnaliRichieste.class), Clock.fixed(ORA, ZoneOffset.UTC));
-        consultazione = new ServizioConsultazioneRichieste(repository, catalogo, nomiAccount,
+        consultazione = new ServizioConsultazioneRichieste(repository, catalogo, nomiAccount, proiezioni,
                 Clock.fixed(ORA, ZoneOffset.UTC));
     }
 

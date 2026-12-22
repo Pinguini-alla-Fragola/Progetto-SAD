@@ -11,6 +11,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
@@ -115,6 +116,18 @@ class StoricoTransizioniTest extends BlackBoxPostgresTest {
         jdbc.update("update richieste set esito_il = null where id = ?", id);
 
         assertThat(scenario.istantanea(id).esitoIl()).isNull();
+    }
+
+    @Test
+    @DisplayName("il database rifiuta un passaggio che il ciclo di vita non prevede")
+    void passaggioNonPrevisto() {
+        UUID id = scenario.richiestaRifiutata(scenario.optRichiedente());
+
+        assertThatThrownBy(() -> jdbc.update("""
+                insert into richieste_transizioni (id, richiesta_id, stato_da, stato_a, avvenuta_il)
+                values (gen_random_uuid(), ?, 'CREATA', 'CONFERMATA', now())
+                """, id)).isInstanceOf(DataIntegrityViolationException.class)
+                .hasMessageContaining("ck_richieste_transizioni_arco");
     }
 
     private List<Riga> storico(UUID richiestaId) {
