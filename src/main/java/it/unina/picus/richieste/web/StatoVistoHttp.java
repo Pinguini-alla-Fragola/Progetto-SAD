@@ -1,6 +1,7 @@
 package it.unina.picus.richieste.web;
 
 import java.util.EnumSet;
+import java.util.Optional;
 import java.util.Set;
 
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
@@ -16,7 +17,8 @@ import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 final class StatoVistoHttp {
     static final String INTESTAZIONE = "If-Match";
     private static final String DEBOLE = "W/";
-    private static final char VIRGOLETTE = '"';
+    private static final String VIRGOLETTE = "\"";
+    private static final String JOLLY = "*";
 
     private StatoVistoHttp() {}
 
@@ -32,46 +34,64 @@ final class StatoVistoHttp {
             return null;
         }
         String intestazione = valore.strip();
-        if (intestazione.equals("*")) {
+        if (intestazione.equals(JOLLY)) {
             return null;
         }
         Set<StatoRichiesta> forti = EnumSet.noneOf(StatoRichiesta.class);
-        int i = 0;
+        int i = prossimoTag(intestazione, 0);
         while (i < intestazione.length()) {
-            char c = intestazione.charAt(i);
-            if (c == ',' || Character.isWhitespace(c)) {
-                i++;
-                continue;
-            }
-            boolean debole = intestazione.startsWith(DEBOLE, i);
-            int inizio = debole ? i + DEBOLE.length() : i;
-            int fine;
-            String opaco;
-            if (inizio < intestazione.length() && intestazione.charAt(inizio) == VIRGOLETTE) {
-                int chiusura = intestazione.indexOf(VIRGOLETTE, inizio + 1);
-                if (chiusura < 0) {
-                    return Set.of();
-                }
-                opaco = intestazione.substring(inizio + 1, chiusura);
-                fine = chiusura + 1;
-            } else {
-                // Forma senza virgolette, tollerata per i client che scrivono lo stato nudo.
-                fine = fineSenzaVirgolette(intestazione, inizio);
-                opaco = intestazione.substring(inizio, fine);
-                if (opaco.equals("*")) {
-                    // Il jolly vale solo come intestazione intera: dentro un elenco la rende malformata.
-                    return Set.of();
-                }
-            }
-            if (!separatoreOFine(intestazione, fine)) {
+            Optional<Tag> tag = leggiTag(intestazione, i);
+            if (tag.isEmpty()) {
                 return Set.of();
             }
-            if (!debole) {
-                aggiungiSeStato(forti, opaco);
+            if (!tag.get().debole()) {
+                aggiungiSeStato(forti, tag.get().opaco());
             }
-            i = fine;
+            i = prossimoTag(intestazione, tag.get().fine());
         }
         return Set.copyOf(forti);
+    }
+
+    /**
+     * Un entity-tag dell'elenco.
+     *
+     * @param opaco valore senza virgolette
+     * @param debole se il tag inizia con {@code W/}
+     * @param fine posizione dopo il tag
+     */
+    private record Tag(String opaco, boolean debole, int fine) {}
+
+    /** Salta spazi e virgole tra un tag e l'altro. */
+    private static int prossimoTag(String intestazione, int da) {
+        int i = da;
+        while (i < intestazione.length()
+                && (intestazione.charAt(i) == ',' || Character.isWhitespace(intestazione.charAt(i)))) {
+            i++;
+        }
+        return i;
+    }
+
+    /** {@return il tag che inizia nella posizione indicata, vuoto se rende malformata l'intestazione} */
+    private static Optional<Tag> leggiTag(String intestazione, int da) {
+        boolean debole = intestazione.startsWith(DEBOLE, da);
+        int inizio = debole ? da + DEBOLE.length() : da;
+        Tag tag;
+        if (intestazione.startsWith(VIRGOLETTE, inizio)) {
+            int chiusura = intestazione.indexOf(VIRGOLETTE, inizio + 1);
+            if (chiusura < 0) {
+                return Optional.empty();
+            }
+            tag = new Tag(intestazione.substring(inizio + 1, chiusura), debole, chiusura + 1);
+        } else {
+            // Forma senza virgolette, tollerata per i client che scrivono lo stato nudo.
+            int fine = fineSenzaVirgolette(intestazione, inizio);
+            tag = new Tag(intestazione.substring(inizio, fine), debole, fine);
+            if (tag.opaco().equals(JOLLY)) {
+                // Il jolly vale solo come intestazione intera: dentro un elenco la rende malformata.
+                return Optional.empty();
+            }
+        }
+        return separatoreOFine(intestazione, tag.fine()) ? Optional.of(tag) : Optional.empty();
     }
 
     /** Dopo un tag possono seguire solo spazi e poi una virgola o la fine dell'intestazione. */

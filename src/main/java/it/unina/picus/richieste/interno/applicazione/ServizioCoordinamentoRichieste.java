@@ -1,6 +1,5 @@
 package it.unina.picus.richieste.interno.applicazione;
 
-import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.catalogo.api.RicercaErogatoriApi;
 import it.unina.picus.comunicazioni.api.AvvisiOperativiApi;
 import it.unina.picus.comunicazioni.api.RiferimentoPratica;
@@ -63,23 +62,25 @@ class ServizioCoordinamentoRichieste implements CoordinamentoRichiesteApi {
      * @param contatti accesso alle richieste di disponibilità
      * @param proposte proposte di appuntamento, per confermare solo lo scambio visto
      * @param catalogo ricerca di erogatori compatibili
-     * @param misure nomi delle misure riportati nelle risposte e nei contatti
+     * @param proiezioni sintesi e dettagli mostrati, con i nomi delle misure
      * @param avvisi registrazione degli avvisi operativi e delle notifiche di rifiuto e accordo
      * @param segnali segnali di aggiornamento per i browser collegati
+     * @param transizioni salvataggio dei cambi di stato, con lo storico e i segnali
      * @param utenze stato dell'account dell'erogatore assegnato
      * @param clock orologio dei contatti e dello storico dei cambi di stato
      */
     public ServizioCoordinamentoRichieste(RichiestaRepository richieste, ContattiRepository contatti,
-            ProposteRepository proposte, RicercaErogatoriApi catalogo, ConsultazioneCatalogoApi misure, AvvisiOperativiApi avvisi,
-            SegnaliRichieste segnali, UtenzeApi utenze, Clock clock) {
+            ProposteRepository proposte, RicercaErogatoriApi catalogo, ProiezioniRichiesta proiezioni,
+            AvvisiOperativiApi avvisi, SegnaliRichieste segnali, TransizioniPratica transizioni,
+            UtenzeApi utenze, Clock clock) {
         this.richieste = richieste;
         this.contatti = contatti;
         this.proposte = proposte;
         this.catalogo = catalogo;
-        this.proiezioni = new ProiezioniRichiesta(misure);
+        this.proiezioni = proiezioni;
         this.avvisi = avvisi;
         this.segnali = segnali;
-        this.transizioni = new TransizioniPratica(richieste, segnali);
+        this.transizioni = transizioni;
         this.utenze = utenze;
         this.clock = clock;
     }

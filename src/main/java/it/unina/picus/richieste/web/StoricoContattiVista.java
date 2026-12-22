@@ -25,6 +25,9 @@ import it.unina.picus.shared.OraDiRoma;
  */
 public record StoricoContattiVista(List<Voce> voci, int erogatori, List<Conteggio> conteggi) {
 
+    /** Nome mostrato al posto di un account non più risolto. */
+    static final String EROGATORE_NON_RISOLTO = "Erogatore";
+
     private static final DateTimeFormatter GIORNO = DateTimeFormatter.ofPattern("d MMM 'alle' HH:mm", Locale.ITALIAN)
             .withZone(OraDiRoma.FUSO);
     private static final Map<EsitoContatto, String[]> NOMI = new EnumMap<>(Map.of(
@@ -70,7 +73,7 @@ public record StoricoContattiVista(List<Voce> voci, int erogatori, List<Conteggi
         List<Voce> voci = new ArrayList<>();
         for (ContattoDisponibilita contatto : contatti) {
             ultimi.put(contatto.erogatoreId() + "|" + contatto.ambito(), contatto.esito());
-            voci.addFirst(new Voce(nomi.getOrDefault(contatto.erogatoreId(), "Erogatore"), contatto.esito(),
+            voci.addFirst(new Voce(nomi.getOrDefault(contatto.erogatoreId(), EROGATORE_NON_RISOLTO), contatto.esito(),
                     "Chiesta il " + GIORNO.format(contatto.inviatoIl()), ESITI.get(contatto.esito()),
                     contatto.inviatoIl()));
         }

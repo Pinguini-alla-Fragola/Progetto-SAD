@@ -11,23 +11,19 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
-import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.richieste.interno.applicazione.ServizioVistaPratica;
 import it.unina.picus.richieste.api.ConflittoRichiestaException;
-import it.unina.picus.richieste.api.RichiesteApi.AccordoADistanza;
 import it.unina.picus.richieste.api.RichiesteApi.AccordoInPresenza;
 import it.unina.picus.richieste.api.RichiesteApi.ContattoDisponibilita;
 import it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.TipoDestinatario;
 import it.unina.picus.richieste.interno.dominio.AutoreAnnullamento;
-import it.unina.picus.richieste.interno.dominio.StatiPratica;
-import it.unina.picus.richieste.web.RiepilogoAnnullamentoController.Appuntamento;
+import it.unina.picus.richieste.web.NomiPratica.Appuntamento;
 import it.unina.picus.shared.ControlloAccesso;
 import it.unina.picus.shared.OraDiRoma;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
-import it.unina.picus.utenze.api.UtenzeApi;
 
 /**
  * Riepilogo di una richiesta conclusa per il pannello dell'archivio del Banco: com'è finita, dopo quanto e con quanti
@@ -36,13 +32,11 @@ import it.unina.picus.utenze.api.UtenzeApi;
 @RestController
 class RiepilogoEsitoController {
     private final ServizioVistaPratica viste;
-    private final UtenzeApi utenze;
-    private final ConsultazioneCatalogoApi catalogo;
+    private final NomiPratica nomi;
 
-    RiepilogoEsitoController(ServizioVistaPratica viste, UtenzeApi utenze, ConsultazioneCatalogoApi catalogo) {
+    RiepilogoEsitoController(ServizioVistaPratica viste, NomiPratica nomi) {
         this.viste = viste;
-        this.utenze = utenze;
-        this.catalogo = catalogo;
+        this.nomi = nomi;
     }
 
     /**
@@ -59,28 +53,17 @@ class RiepilogoEsitoController {
         var vista = viste.vista(attore, id);
         var dettaglio = vista.dettaglio();
         var sintesi = dettaglio.richiesta();
-        if (!StatiPratica.di(sintesi.stato()).esito()) {
+        if (!sintesi.esito()) {
             throw new ConflittoRichiestaException("La richiesta non è ancora conclusa");
         }
         long erogatori = vista.contatti().stream().map(ContattoDisponibilita::erogatoreId).distinct().count();
         return new RiepilogoEsito(sintesi.id(), sintesi.nomeMisura(), sintesi.stato(),
-                comuneConProvincia(dettaglio.comuneCodice()), dettaglio.tipoDestinatario(), dettaglio.personeNucleo(),
-                nomeAccount(dettaglio.titolareId()), sintesi.inviataIl(), dettaglio.esitoIl(),
+                nomi.comune(dettaglio.comuneCodice()), dettaglio.tipoDestinatario(), dettaglio.personeNucleo(),
+                nomi.account(dettaglio.titolareId()), sintesi.inviataIl(), dettaglio.esitoIl(),
                 giorniTra(sintesi.inviataIl(), dettaglio.esitoIl()), erogatori,
-                nomeAccount(dettaglio.erogatoreAssegnatoId()), appuntamentoDi(dettaglio.accordo()),
+                nomi.account(dettaglio.erogatoreAssegnatoId()), Appuntamento.di(dettaglio.accordo()),
                 referenteDi(dettaglio.accordo()), vista.autoreAnnullamento(), dettaglio.motivoAnnullamento(),
                 dettaglio.statoPrimaAnnullamento(), sintesi.etichettaStato(), sintesi.tappa());
-    }
-
-    private String comuneConProvincia(String codice) {
-        return catalogo.cercaComune(codice).map(PresentazionePratica::comuneConProvincia).orElse(codice);
-    }
-
-    private String nomeAccount(UUID accountId) {
-        if (accountId == null) {
-            return null;
-        }
-        return utenze.cercaAccount(accountId).map(UtenzeApi.AccountSintetico::nomeVisualizzato).orElse(null);
     }
 
     /** {@return giorni di calendario a Roma tra invio ed esito, {@code null} se l'esito non ha data} */
@@ -90,16 +73,6 @@ class RiepilogoEsitoController {
         }
         return ChronoUnit.DAYS.between(invio.atZone(OraDiRoma.FUSO).toLocalDate(),
                 esito.atZone(OraDiRoma.FUSO).toLocalDate());
-    }
-
-    private static Appuntamento appuntamentoDi(DettagliAccordo accordo) {
-        if (accordo instanceof AccordoInPresenza presenza) {
-            return new Appuntamento(presenza.dataOra(), presenza.luogo(), false);
-        }
-        if (accordo instanceof AccordoADistanza distanza) {
-            return new Appuntamento(distanza.dataOra(), null, true);
-        }
-        return null;
     }
 
     private static Referente referenteDi(DettagliAccordo accordo) {
