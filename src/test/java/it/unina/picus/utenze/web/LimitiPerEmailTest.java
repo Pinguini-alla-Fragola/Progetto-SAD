@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 
 /** Limite breve e limite giornaliero sulla stessa email digitata (SEC-110). */
 @Tag("unit")
-@DisplayName("Limiti per email: 3 ogni 5 minuti e 10 nelle 24 ore da ogni origine, 30 nelle 24 ore in tutto")
+@DisplayName("Limiti per email: 3 ogni 5 minuti e 10 nelle 24 ore da ogni origine, 100 nelle 24 ore in tutto")
 class LimitiPerEmailTest {
 
     private static final String EMAIL = "vittima@picus.test";
@@ -25,7 +25,7 @@ class LimitiPerEmailTest {
     private final ConfigurazioneLimitatori configurazione = new ConfigurazioneLimitatori();
     private final LimitiPerEmail limiti = new LimitiPerEmail(configurazione.limitatoreRecuperoPassword(orologio),
             configurazione.limitatoreEmailSenzaSessioneGiornaliere(orologio, 10),
-            configurazione.limitatoreEmailSenzaSessioneTotale(orologio, 30));
+            configurazione.limitatoreEmailSenzaSessioneTotale(orologio, 100));
 
     @Test
     @DisplayName("L'undicesima richiesta nelle 24 ore è rifiutata anche se il limite breve la ammetterebbe")
@@ -86,26 +86,27 @@ class LimitiPerEmailTest {
     @Test
     @DisplayName("Oltre il totale delle 24 ore l'email è ferma da ogni origine e i rifiuti non consumano gli altri limiti")
     void totaleDaTutteLeOrigini() {
-        esaurisci("198.51.100.1");
-        esaurisci("198.51.100.2");
-        esaurisci("198.51.100.3");
+        for (int i = 1; i <= 10; i++) {
+            esaurisci("198.51.100." + i);
+        }
 
         for (int i = 0; i < 20; i++) {
-            assertThat(limiti.ammetti(EMAIL, ORIGINE)).as("trentunesima email del giorno").isEmpty();
+            assertThat(limiti.ammetti(EMAIL, ORIGINE)).as("centunesima email del giorno").isEmpty();
         }
         assertThat(limiti.ammetti("altra@picus.test", ORIGINE)).as("un'altra email").isPresent();
 
-        orologio.avanza(Duration.ofHours(23).plusMinutes(1));
+        orologio.avanza(Duration.ofHours(20).plusMinutes(41));
         assertThat(limiti.ammetti(EMAIL, ORIGINE)).as("la prima richiesta è uscita dalle 24 ore").isPresent();
     }
 
     @Test
     @DisplayName("Una richiesta non presa in carico restituisce il posto anche nel totale")
     void rilascioDelTotale() {
-        esaurisci("198.51.100.1");
-        esaurisci("198.51.100.2");
+        for (int i = 1; i <= 9; i++) {
+            esaurisci("198.51.100." + i);
+        }
         for (int i = 0; i < 9; i++) {
-            assertThat(limiti.ammetti(EMAIL, "198.51.100.3")).isPresent();
+            assertThat(limiti.ammetti(EMAIL, "198.51.100.10")).isPresent();
             orologio.avanza(Duration.ofMinutes(2));
         }
 

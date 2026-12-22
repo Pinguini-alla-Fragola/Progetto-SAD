@@ -129,7 +129,7 @@ picus:
       # chiesti senza sessione, oltre ai limiti di 3 ogni 5 minuti di ciascuno dei due flussi: dalla stessa origine e da
       # tutte insieme. Il totale è più alto, così chi esaurisce il proprio limite non blocca il titolare.
       max-al-giorno: 10
-      max-al-giorno-totale: 30
+      max-al-giorno-totale: 100
     banco-iniziale:
       # Primo account Banco di un'installazione nuova: riceve il link di attivazione solo se non esiste ancora un Banco.
       email: "${PICUS_BANCO_INIZIALE_EMAIL:}"
