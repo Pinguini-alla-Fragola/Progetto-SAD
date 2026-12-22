@@ -92,9 +92,38 @@ class ProposteConOscuramento implements ProposteAppuntamentoApi {
                         + "registrarle");
             }
         }
-        var oscurate = PreferenzeProposta.oscurate(testo,
+        return proposte.proponi(attore, richiestaId, proposta, oscura(testo), false);
+    }
+
+    @Override
+    public PropostaPronta prepara(IdentitaAutenticata attore, UUID richiestaId, NuovaProposta proposta) {
+        String testo = proposta == null ? null : proposta.preferenze();
+        var scritte = PreferenzeProposta.scritte(testo);
+        if (scritte.vuote()) {
+            return () -> proposte.proponi(attore, richiestaId, proposta, scritte, false);
+        }
+        proposte.verificaProposta(attore, richiestaId, proposta);
+        if (!privacy.oscuramentoAttivo()) {
+            return () -> registraScritte(attore, richiestaId, proposta, scritte);
+        }
+        var oscurate = oscura(testo);
+        return () -> proposte.proponi(attore, richiestaId, proposta, oscurate, false);
+    }
+
+    /** Oscurare qui terrebbe aperta la transazione di chi registra: la proposta va preparata di nuovo. */
+    private Trattativa registraScritte(IdentitaAutenticata attore, UUID richiestaId, NuovaProposta proposta,
+            PreferenzeProposta scritte) {
+        try {
+            return proposte.proponi(attore, richiestaId, proposta, scritte, true);
+        } catch (OscuramentoRiattivatoException e) {
+            LOG.info("Oscuramento riattivato dopo la preparazione di una proposta: la proposta non si registra");
+            throw new OscuramentoNonDisponibileException();
+        }
+    }
+
+    private PreferenzeProposta oscura(String testo) {
+        return PreferenzeProposta.oscurate(testo,
                 scritto -> DescrizioneOscurata.componi(riconoscimento.scomponi(scritto)));
-        return proposte.proponi(attore, richiestaId, proposta, oscurate, false);
     }
 
     @Override

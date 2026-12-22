@@ -1,14 +1,17 @@
 package it.unina.picus.agenti.interno.applicazione;
 
+import java.net.URI;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,6 +20,7 @@ import org.springframework.transaction.support.TransactionOperations;
 
 import it.unina.picus.agenti.interno.applicazione.EsecutoreAzione.CampoAzione;
 import it.unina.picus.agenti.interno.applicazione.EsecutoreAzione.DescrizioneAzione;
+import it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti.StatoClient;
 import it.unina.picus.agenti.interno.dominio.AzionePreparata;
 import it.unina.picus.agenti.interno.dominio.Collegamento;
 import it.unina.picus.agenti.interno.dominio.StatoAzione;
@@ -31,13 +35,14 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
  * Conferma e annullamento delle azioni preparate dagli assistenti: nella sessione di PICUS (notifica «Da confermare» o
  * pagina dell'azione) oppure nella chat, quando la persona risponde alla domanda di PICUS. Un'azione si vede e si
  * conferma solo dall'account e dal ruolo per cui è stata preparata, prima della scadenza, una volta sola, se
- * l'assistente è ancora collegato e il Banco non ha spento gli assistenti del ruolo. Dalla chat la conferma vale solo
- * se arriva dallo stesso collegamento che ha preparato l'azione. Ogni esito aggiorna la notifica, se c'è.
+ * l'assistente è ancora collegato e il Banco non ha spento gli assistenti del ruolo né disattivato o tolto il dominio
+ * dell'assistente. Dalla chat la conferma vale solo se arriva dallo stesso collegamento che ha preparato l'azione. Ogni
+ * esito aggiorna la notifica, se c'è.
  *
  * <p>La riserva della conferma, l'effetto del modulo e il suo esito
  * condividono una transazione. Se la scrittura dell'esito fallisce, anche l'effetto viene annullato prima di
- * registrare il fallimento. Una risposta tardiva conserva avviso e rifiuto insieme. L'assistente
- * riceve solo frasi prestabilite.</p>
+ * registrare il fallimento. Le attese di servizi esterni stanno prima della transazione. Una risposta tardiva conserva
+ * avviso e rifiuto insieme. L'assistente riceve solo frasi prestabilite.</p>
  */
 @Service
 public class ConfermaAzioni {
@@ -53,6 +58,8 @@ public class ConfermaAzioni {
             + "più confermare.";
     private static final String SPENTI = "Il Banco ha spento gli assistenti AI per il tuo ruolo: l'azione non si può "
             + "confermare.";
+    private static final String ASSISTENTE_SPENTO = "Il Banco ha disattivato l'assistente che l'ha preparata: l'azione "
+            + "non si può confermare. Puoi annullarla.";
     private static final String NON_CONSULTABILE = "I dati di questa azione non sono più consultabili dal tuo account.";
     private static final String DA_COMPLETARE = "Questa azione va completata nella sua pagina prima di confermarla.";
 
@@ -190,8 +197,14 @@ public class ConfermaAzioni {
         if (propria(attore, id).isEmpty()) {
             return EsitoConferma.nonTrovata();
         }
-        if (archivio.annulla(id, attore.accountId(), ANNULLATA, clock.instant())) {
-            notifiche.concludiAzione(id, EsitoAzioneNotificata.ANNULLATA);
+        boolean annullata = Boolean.TRUE.equals(transazioni.execute(tx -> {
+            boolean riuscita = archivio.annulla(id, attore.accountId(), ANNULLATA, clock.instant());
+            if (riuscita) {
+                notifiche.concludiAzione(id, EsitoAzioneNotificata.ANNULLATA);
+            }
+            return riuscita;
+        }));
+        if (annullata) {
             return new EsitoConferma(EsitoConferma.Tipo.ANNULLATA, 200, ANNULLATA, null);
         }
         return EsitoConferma.nonConfermabile("L'azione non è più in attesa: non si può annullare.");
@@ -219,7 +232,8 @@ public class ConfermaAzioni {
 
     private EsitoConferma esegui(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
         try {
-            return transazioni.execute(stato -> applica(attore, azione, campi));
+            Supplier<EsecutoreAzione.Esito> esecuzione = esecutori.get(azione.tipo()).predisponi(attore, azione, campi);
+            return transazioni.execute(stato -> applica(attore, azione, esecuzione));
         } catch (CampiAzioneNonValidiException e) {
             return EsitoConferma.daCorreggere(e.campo(), e.getMessage());
         } catch (AzioneRespintaException e) {
@@ -237,11 +251,14 @@ public class ConfermaAzioni {
     }
 
     /** L’UPDATE condizionato mantiene la riserva solo fino al commit o al rollback dell’intera conferma. */
-    private EsitoConferma applica(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi) {
-        if (!archivio.avvia(azione.id(), attore.accountId(), attore.ruolo(), clock.instant())) {
+    private EsitoConferma applica(IdentitaAutenticata attore, AzionePreparata azione,
+            Supplier<EsecutoreAzione.Esito> esecuzione) {
+        String host = assistenti.collegamento(azione.collegamentoId())
+                .map(collegamento -> collegamento.clientHost().toLowerCase(Locale.ROOT)).orElse("");
+        if (!archivio.avvia(azione.id(), attore.accountId(), attore.ruolo(), host, clock.instant())) {
             return EsitoConferma.nonConfermabile("L’azione non può più essere confermata. Ricarica la pagina.");
         }
-        var esito = esecutori.get(azione.tipo()).esegui(attore, azione, campi);
+        var esito = esecuzione.get();
         var stato = esito.riuscita() ? StatoAzione.ESEGUITA : StatoAzione.NON_RIUSCITA;
         archivio.concludi(azione.id(), stato, esito.frase(), clock.instant());
         notifiche.concludiAzione(azione.id(), esito.riuscita() ? EsitoAzioneNotificata.ESEGUITA
@@ -292,6 +309,8 @@ public class ConfermaAzioni {
                 motivo = SCOLLEGATO;
             } else if (!impostazioni.attivi(attore.ruolo())) {
                 motivo = SPENTI;
+            } else if (impostazioni.statoClient(URI.create(collegamento.get().clientId())) != StatoClient.AMMESSO) {
+                motivo = ASSISTENTE_SPENTO;
             } else if (descrizione == null) {
                 motivo = NON_CONSULTABILE;
             }
@@ -386,7 +405,7 @@ public class ConfermaAzioni {
             NON_RIUSCITA,
             /** Un campo va corretto: l'azione resta in attesa. */
             DA_CORREGGERE,
-            /** Non è in attesa, è scaduta, l'assistente è scollegato o il ruolo è spento. */
+            /** Non è in attesa, è scaduta, l'assistente è scollegato o disattivato, o il ruolo è spento. */
             NON_CONFERMABILE,
             /** Non esiste o non è dell'account. */
             NON_TROVATA

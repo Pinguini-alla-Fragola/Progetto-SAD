@@ -255,9 +255,40 @@ class ArchivioAssistentiJdbc implements ArchivioAssistenti {
     }
 
     @Override
+    public List<String> dominiInSospeso(UUID accountId) {
+        return jdbc.sql("select host from agenti_tentativi where account_id = :account and deciso_il is null")
+                .param("account", accountId).query(String.class).list();
+    }
+
+    @Override
+    public void bloccaTentativi(UUID accountId) {
+        jdbc.sql("select 1 from pg_advisory_xact_lock(hashtextextended(:chiave, 0))")
+                .param("chiave", "agenti_tentativi:" + accountId).query(Integer.class).single();
+    }
+
+    @Override
     public int decidiTentativi(String host, Instant istante) {
         return jdbc.sql("update agenti_tentativi set deciso_il = :istante where host = :host and deciso_il is null")
                 .param("istante", tempo(istante)).param("host", host).update();
+    }
+
+    @Override
+    public int eliminaCollegamentiChiusiPrimaDi(Instant limite, int lotto) {
+        return jdbc.sql("""
+                delete from agenti_collegamenti where id in (
+                    select id from agenti_collegamenti
+                    where coalesce(revocato_il, refresh_scade_il) < :limite limit :lotto)
+                """)
+                .param("limite", tempo(limite)).param("lotto", lotto).update();
+    }
+
+    @Override
+    public int eliminaTentativiDecisiPrimaDi(Instant limite, int lotto) {
+        return jdbc.sql("""
+                delete from agenti_tentativi where id in (
+                    select id from agenti_tentativi where deciso_il < :limite limit :lotto)
+                """)
+                .param("limite", tempo(limite)).param("lotto", lotto).update();
     }
 
     @Override

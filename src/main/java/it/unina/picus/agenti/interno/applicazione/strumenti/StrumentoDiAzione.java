@@ -15,7 +15,6 @@ import it.unina.picus.agenti.interno.applicazione.ConfermaInChat;
 import it.unina.picus.agenti.interno.applicazione.EsecutoreAzione;
 import it.unina.picus.agenti.interno.applicazione.PreparazioneAzioni;
 import it.unina.picus.agenti.interno.applicazione.SchemaArgomenti;
-import it.unina.picus.agenti.interno.applicazione.StrumentoAssistente;
 import it.unina.picus.agenti.interno.dominio.Ambito;
 import it.unina.picus.agenti.interno.dominio.AzionePreparata;
 import it.unina.picus.agenti.interno.dominio.TipoAzione;
@@ -29,7 +28,7 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * PICUS: in quel caso lo strumento restituisce il link della pagina e la persona riceve la notifica «Da confermare».
  * Lo stesso componente descrive l'azione nella pagina e la esegue dopo la conferma, con l'identità della persona.
  */
-abstract class StrumentoDiAzione implements StrumentoAssistente, EsecutoreAzione {
+abstract class StrumentoDiAzione extends StrumentoBase implements EsecutoreAzione {
 
     /** Percorso della pagina di conferma, seguito dall'identificativo. */
     static final String PAGINA_CONFERMA = "/assistenti/azioni/";
@@ -42,54 +41,23 @@ abstract class StrumentoDiAzione implements StrumentoAssistente, EsecutoreAzione
             + "esito_azione dice com'è andata.";
 
     private final TipoAzione tipo;
-    private final String titolo;
-    private final String descrizione;
-    private final Map<String, Object> schema;
-    private final Set<RuoloUtente> ruoli;
     private final PreparazioneAzioni preparazione;
     private final Riferimenti riferimenti;
 
     StrumentoDiAzione(TipoAzione tipo, String titolo, String descrizione, SchemaArgomenti schema,
             Set<RuoloUtente> ruoli, PreparazioneAzioni preparazione, Riferimenti riferimenti) {
-        this.tipo = tipo;
-        this.titolo = titolo;
-        this.descrizione = descrizione + (tipo.immediata() ? ""
+        super(tipo.strumento(), titolo, descrizione + (tipo.immediata() ? ""
                 : " Non esegue nulla finché l'utente non conferma, entro dieci minuti: PICUS gli chiede conferma "
-                        + "nella chat, se il client lo permette, altrimenti in PICUS con una notifica e un link.");
-        this.schema = schema.mappa();
-        this.ruoli = Set.copyOf(ruoli);
+                        + "nella chat, se il client lo permette, altrimenti in PICUS con una notifica e un link."),
+                schema, ruoli);
+        this.tipo = tipo;
         this.preparazione = preparazione;
         this.riferimenti = riferimenti;
     }
 
     @Override
-    public final String nome() {
-        return tipo.strumento();
-    }
-
-    @Override
-    public final String titolo() {
-        return titolo;
-    }
-
-    @Override
-    public final String descrizione() {
-        return descrizione;
-    }
-
-    @Override
-    public final Map<String, Object> schemaArgomenti() {
-        return schema;
-    }
-
-    @Override
     public final Ambito ambito() {
         return Ambito.AZIONI;
-    }
-
-    @Override
-    public final Set<RuoloUtente> ruoli() {
-        return ruoli;
     }
 
     @Override

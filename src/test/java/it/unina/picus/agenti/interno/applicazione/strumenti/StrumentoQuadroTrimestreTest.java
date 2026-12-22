@@ -55,7 +55,6 @@ class StrumentoQuadroTrimestreTest {
                     new ArgomentiStrumento(Map.of()));
             assertThat(quadro.periodo()).isEqualTo(new Periodo(2026, 4));
             assertThat(quadro.operatori().ricevute()).isEqualTo(ricevute);
-            assertThat(quadro.oreECosto()).isNull();
             assertThat(quadro.nota()).contains("rettifiche");
         }
     }
@@ -72,9 +71,8 @@ class StrumentoQuadroTrimestreTest {
         var quadro = (StrumentoQuadroTrimestre.Quadro) strumento.esegui(chiamata, new ArgomentiStrumento(Map.of()));
 
         assertThat(quadro.operatori().ricevute()).as("numero di schede comunicabile").isEqualTo(schede);
-        assertThat(quadro.oreECosto()).as("totali rettificabili").isNull();
         assertThat(json.writeValueAsString(quadro)).as("dati visibili al client")
-                .doesNotContain(ore, costo, "\"ore\"", "\"costo\"");
+                .doesNotContain(ore, costo, "oreECosto", "\"ore\"", "\"costo\"");
     }
 
     private static QuadroTrimestre totali(long schede, String ore, String costo) {

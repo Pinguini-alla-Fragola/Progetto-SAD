@@ -18,8 +18,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Pseudonimi degli operatori per gli assistenti: «Operatore 7F3A2C», ricavato con un HMAC dell'account e una chiave
- * che resta nel server. Lo stesso account ha sempre lo stesso pseudonimo, così l'assistente può dire «l'Operatore
- * 7F3A2C non ha risposto», ma solo PICUS sa chi è: il nome vero si vede aprendo la pagina in PICUS.
+ * che resta nel server. Per chi legge, lo stesso account ha sempre lo stesso pseudonimo, così l'assistente può dire
+ * «l'Operatore 7F3A2C non ha risposto», ma solo PICUS sa chi è: il nome vero si vede aprendo la pagina in PICUS.
  */
 @Component
 class Pseudonimi {
@@ -52,17 +52,9 @@ class Pseudonimi {
 
     /**
      * @param accountId account dell'operatore
-     * @return pseudonimo stabile, per esempio «Operatore 7F3A2C»
-     */
-    String operatore(UUID accountId) {
-        return "Operatore " + codice(accountId);
-    }
-
-    /**
-     * @param accountId account dell'operatore
      * @param lettore account per cui l'assistente legge
-     * @return pseudonimo stabile per quel lettore e diverso per un altro: due assistenti di account diversi non
-     *         possono confrontare gli pseudonimi per riconoscere lo stesso operatore
+     * @return pseudonimo, per esempio «Operatore 7F3A2C», stabile per quel lettore e diverso per un altro: due
+     *         assistenti di account diversi non possono confrontare gli pseudonimi per riconoscere lo stesso operatore
      */
     String operatore(UUID accountId, UUID lettore) {
         return "Operatore " + codice(accountId, lettore);
@@ -70,27 +62,17 @@ class Pseudonimi {
 
     /**
      * @param accountId account
+     * @param lettore account per cui l'assistente legge
      * @return sei cifre esadecimali maiuscole: con qualche centinaio di operatori due pseudonimi uguali sono molto
      *         improbabili
-     */
-    String codice(UUID accountId) {
-        return codice(accountId, null);
-    }
-
-    /**
-     * @param accountId account
-     * @param lettore account per cui l'assistente legge; {@code null} per uno pseudonimo uguale per tutti
-     * @return sei cifre esadecimali maiuscole
      */
     String codice(UUID accountId, UUID lettore) {
         try {
             Mac mac = Mac.getInstance(ALGORITMO);
             mac.init(chiave);
-            ByteBuffer dati = ByteBuffer.allocate(lettore == null ? 16 : 32)
-                    .putLong(accountId.getMostSignificantBits()).putLong(accountId.getLeastSignificantBits());
-            if (lettore != null) {
-                dati.putLong(lettore.getMostSignificantBits()).putLong(lettore.getLeastSignificantBits());
-            }
+            ByteBuffer dati = ByteBuffer.allocate(32)
+                    .putLong(accountId.getMostSignificantBits()).putLong(accountId.getLeastSignificantBits())
+                    .putLong(lettore.getMostSignificantBits()).putLong(lettore.getLeastSignificantBits());
             byte[] impronta = mac.doFinal(dati.array());
             return ESADECIMALE.formatHex(impronta, 0, CIFRE / 2);
         } catch (NoSuchAlgorithmException | InvalidKeyException e) {

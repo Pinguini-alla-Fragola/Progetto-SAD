@@ -2,6 +2,7 @@ package it.unina.picus.agenti.interno.applicazione;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 import it.unina.picus.agenti.interno.dominio.AzionePreparata;
 import it.unina.picus.agenti.interno.dominio.TipoAzione;
@@ -35,6 +36,21 @@ public interface EsecutoreAzione {
      * @throws CampiAzioneNonValidiException se un campo va corretto: l'azione torna in attesa
      */
     Esito esegui(IdentitaAutenticata attore, AzionePreparata azione, Map<String, String> campi);
+
+    /**
+     * Prepara l'esecuzione di un'azione confermata, prima della transazione della conferma. Chi deve attendere un
+     * servizio esterno lo fa qui, così l'attesa non tiene occupata una connessione al database.
+     *
+     * @param attore account della sessione
+     * @param azione azione preparata
+     * @param campi valori dei campi della pagina di conferma
+     * @return esecuzione da avviare nella transazione della conferma, con le stesse regole di {@link #esegui}
+     * @throws CampiAzioneNonValidiException se un campo va corretto: l'azione resta in attesa
+     */
+    default Supplier<Esito> predisponi(IdentitaAutenticata attore, AzionePreparata azione,
+            Map<String, String> campi) {
+        return () -> esegui(attore, azione, campi);
+    }
 
     /**
      * Risultato che il modulo vuole conservare anche quando l’operazione è stata respinta.

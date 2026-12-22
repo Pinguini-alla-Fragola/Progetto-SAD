@@ -39,11 +39,13 @@ public interface ArchivioAzioni {
 
     /**
      * Passa un'azione da in attesa a in corso se appartiene all'account e al ruolo indicati, è ancora valida
-     * e l'assistente è collegato. Verifica nella stessa operazione che il ruolo sia attivo nel database.
+     * e l'assistente è collegato. Verifica nella stessa operazione che nel database il ruolo sia attivo e il dominio
+     * dell'assistente ancora ammesso e acceso.
      *
+     * @param host dominio del client che ha preparato l'azione, in minuscolo
      * @return falso se una di queste condizioni non vale, anche perché un'altra conferma è arrivata prima
      */
-    boolean avvia(UUID id, UUID accountId, RuoloUtente ruolo, Instant adesso);
+    boolean avvia(UUID id, UUID accountId, RuoloUtente ruolo, String host, Instant adesso);
 
     /** Registra l'esito di un'azione in corso: eseguita o non riuscita. */
     void concludi(UUID id, StatoAzione stato, String esito, Instant istante);

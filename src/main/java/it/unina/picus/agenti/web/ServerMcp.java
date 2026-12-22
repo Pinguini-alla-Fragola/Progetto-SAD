@@ -70,21 +70,18 @@ final class ServerMcp implements HttpRequestHandler {
 
     private static final Logger LOG = LoggerFactory.getLogger(ServerMcp.class);
 
-    /** Attributo della richiesta con la {@link ChiamataAssistente} verificata. */
-    static final String ATTRIBUTO_CHIAMATA = ChiamataAssistente.class.getName();
     /** Versione del protocollo servita dal server nuovo. */
     static final String VERSIONE_MODERNA = McpSchema.LATEST_PROTOCOL_VERSION;
-    /** Intestazione con la versione del protocollo. */
-    static final String INTESTAZIONE_VERSIONE = "MCP-Protocol-Version";
 
     /** Generatore della chiave del sigillo, uno per tutto il processo. */
     private static final SecureRandom CASUALE = new SecureRandom();
     private static final String ISTRUZIONI = """
             PICUS è la piattaforma con cui il Banco Alimentare, le organizzazioni partner territoriali (OPT) e gli \
-            operatori dei servizi sociali coordinano le richieste di aiuto alimentare. Lavori per un solo account e \
+            operatori del Banco coordinano le misure di accompagnamento. Lavori per un solo account e \
             vedi solo quello che quell'account vede in PICUS. Non ricevi dati personali di persone: richieste e \
-            appuntamenti hanno solo stati, date, enti e conteggi. Le azioni non partono senza l'utente: uno strumento \
-            di azione prepara una proposta che l'utente conferma entro dieci minuti, nella chat se PICUS glielo chiede \
+            appuntamenti hanno solo stati, date, enti e conteggi. Le azioni non partono senza l'utente, tranne \
+            segnare come lette le notifiche, che parte subito: ogni altro strumento di azione prepara una proposta che \
+            l'utente conferma entro dieci minuti, nella chat se PICUS glielo chiede \
             o in PICUS. Rispondi in italiano e chiama chi_sono prima degli altri strumenti.""";
     /** Chiave della domanda di conferma nella chat. */
     static final String CONFERMA = "conferma";
@@ -107,7 +104,7 @@ final class ServerMcp implements HttpRequestHandler {
                 .allowedOrigin(OrigineAssistenti.di(indirizzi.emittente())).build();
         this.serverModerno = McpServer.builder()
                 .serverInfo(new McpSchema.Implementation("picus", "PICUS", versione,
-                        "Richieste di aiuto alimentare del Banco Alimentare", null, null))
+                        "Misure di accompagnamento del Banco Alimentare", null, null))
                 .instructions(ISTRUZIONI)
                 .jsonMapper(mapper)
                 .requestStateCodec(statoDelleRichieste(mapper))
@@ -118,18 +115,18 @@ final class ServerMcp implements HttpRequestHandler {
                 .endpoint(IndirizziAssistenti.PERCORSO_MCP)
                 .contextExtractor(ServerMcp::contesto)
                 .httpHeaderValidator(origine)
-                .maxRequestSize(FiltroChiamateAssistenti.DIMENSIONE_MASSIMA)
+                .maxRequestSize(ProtocolloMcp.DIMENSIONE_MASSIMA)
                 .build();
         this.precedente = HttpServletStatelessServerTransport.builder()
                 .jsonMapper(mapper)
                 .messageEndpoint(IndirizziAssistenti.PERCORSO_MCP)
                 .contextExtractor(ServerMcp::contesto)
                 .httpHeaderValidator(origine)
-                .maxRequestSize(FiltroChiamateAssistenti.DIMENSIONE_MASSIMA)
+                .maxRequestSize(ProtocolloMcp.DIMENSIONE_MASSIMA)
                 .build();
         this.serverPrecedente = io.modelcontextprotocol.server.McpServer.sync(precedente)
                 .serverInfo(new io.modelcontextprotocol.spec.McpSchema.Implementation("picus", "PICUS", versione,
-                        "Richieste di aiuto alimentare del Banco Alimentare", null, null))
+                        "Misure di accompagnamento del Banco Alimentare", null, null))
                 .instructions(ISTRUZIONI)
                 .capabilities(io.modelcontextprotocol.spec.McpSchema.ServerCapabilities.builder().tools(false)
                         .build())
@@ -163,7 +160,7 @@ final class ServerMcp implements HttpRequestHandler {
             return;
         }
         var messaggio = new RichiestaTrasportoMcp(richiesta);
-        boolean usaModerno = VERSIONE_MODERNA.equals(messaggio.getHeader(INTESTAZIONE_VERSIONE));
+        boolean usaModerno = moderna(messaggio);
         Servlet trasporto = usaModerno ? moderno : precedente;
         String protocollo = usaModerno ? "moderno" : "precedente";
         try {
@@ -173,6 +170,11 @@ final class ServerMcp implements HttpRequestHandler {
             LOG.error("MCP trasporto={} errore di trasporto", protocollo);
             throw errore;
         }
+    }
+
+    /** {@return se la richiesta va al server nuovo} */
+    static boolean moderna(HttpServletRequest richiesta) {
+        return VERSIONE_MODERNA.equals(richiesta.getHeader(ProtocolloMcp.INTESTAZIONE_VERSIONE));
     }
 
     /** Chiude i due server all'arresto, lasciando finire le chiamate in corso. */
@@ -198,13 +200,13 @@ final class ServerMcp implements HttpRequestHandler {
     }
 
     private static McpTransportContext contesto(HttpServletRequest richiesta) {
-        Object chiamata = richiesta.getAttribute(ATTRIBUTO_CHIAMATA);
+        Object chiamata = richiesta.getAttribute(ProtocolloMcp.ATTRIBUTO_CHIAMATA);
         return chiamata == null ? McpTransportContext.EMPTY
-                : McpTransportContext.create(Map.of(ATTRIBUTO_CHIAMATA, chiamata));
+                : McpTransportContext.create(Map.of(ProtocolloMcp.ATTRIBUTO_CHIAMATA, chiamata));
     }
 
     private static Optional<ChiamataAssistente> chiamata(McpTransportContext contesto) {
-        return contesto != null && contesto.get(ATTRIBUTO_CHIAMATA) instanceof ChiamataAssistente chiamata
+        return contesto != null && contesto.get(ProtocolloMcp.ATTRIBUTO_CHIAMATA) instanceof ChiamataAssistente chiamata
                 ? Optional.of(chiamata) : Optional.empty();
     }
 
