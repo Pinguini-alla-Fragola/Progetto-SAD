@@ -97,26 +97,25 @@ public class ServizioClientAssistenti {
      *
      * @param attore account che ha provato a collegarlo
      * @param clientId indirizzo del documento del client
-     * @return {@code false} se l'indirizzo non è quello di un documento
+     * @return se il Banco ha il tentativo da decidere, o perché non ce l'ha
      */
-    public boolean registraTentativo(IdentitaAutenticata attore, String clientId) {
+    public EsitoTentativo registraTentativo(IdentitaAutenticata attore, String clientId) {
         URI indirizzo = indirizzo(clientId);
         if (indirizzo == null) {
-            return false;
+            return EsitoTentativo.INDIRIZZO_NON_VALIDO;
         }
         String host;
         try {
             host = DominiAmmessi.normalizza(indirizzo.getHost());
         } catch (IllegalArgumentException e) {
-            return false;
+            return EsitoTentativo.INDIRIZZO_NON_VALIDO;
         }
         if (impostazioni.troppiTentativi(attore, host)) {
-            return true;
+            return EsitoTentativo.LIMITE_RAGGIUNTO;
         }
         String nome = custoditi.documento(indirizzo).map(DocumentoClient::nome)
                 .orElseGet(() -> nomeLetto(indirizzo, host));
-        impostazioni.registraTentativo(attore, host, nome);
-        return true;
+        return impostazioni.registraTentativo(attore, host, nome);
     }
 
     /** Nome dal documento pubblicato, solo al primo tentativo in sospeso dal dominio; {@code null} se non si legge. */

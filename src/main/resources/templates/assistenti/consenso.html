@@ -28,6 +28,17 @@
         <a class="btn btn-secondary btn-block" th:href="${ritorno}" href="/">Torna all’area di lavoro</a>
     </div>
 
+    <div class="auth-content consenso" th:if="${bloccato == 'limite'}">
+        <p class="etichetta-sezione">Collegamento di un assistente AI</p>
+        <h1>Richiesta non inviata</h1>
+        <p class="auth-intro">
+            <th:block th:text="|Hai già ${tentativiMassimi} richieste in attesa del Banco|">Hai già 5 richieste in attesa del Banco</th:block>,
+            il massimo per un account: questa non è stata inviata. Quando il Banco ne ha decisa una, torna al tuo
+            assistente e ricomincia il collegamento.
+        </p>
+        <a class="btn btn-secondary btn-block" th:href="${ritorno}" href="/">Torna all’area di lavoro</a>
+    </div>
+
     <div class="auth-content consenso" th:if="${bloccato == 'spento'}">
         <p class="etichetta-sezione">Collegamento di un assistente AI</p>
         <h1>Assistente spento dal Banco</h1>

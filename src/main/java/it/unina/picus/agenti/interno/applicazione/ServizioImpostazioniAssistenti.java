@@ -50,7 +50,7 @@ public class ServizioImpostazioniAssistenti {
     /** Tentativi in sospeso mostrati al Banco. */
     private static final int TENTATIVI_MOSTRATI = 50;
     /** Tentativi in sospeso di un account: gli altri aspettano che il Banco decida i primi. */
-    static final int TENTATIVI_PER_ACCOUNT = 5;
+    public static final int TENTATIVI_PER_ACCOUNT = 5;
     private static final int NOME_MASSIMO = 120;
 
     private final ArchivioAssistenti archivio;
@@ -204,9 +204,10 @@ public class ServizioImpostazioniAssistenti {
      * @param attore account che ha provato a collegarlo
      * @param host dominio normalizzato del documento del client
      * @param nome nome dichiarato dal documento; {@code null} se non letto
+     * @return registrato, oppure limite raggiunto se il dominio è nuovo e l'account ne ha già troppi in sospeso
      */
     @Transactional(isolation = Isolation.READ_COMMITTED)
-    public void registraTentativo(IdentitaAutenticata attore, String host, String nome) {
+    public EsitoTentativo registraTentativo(IdentitaAutenticata attore, String host, String nome) {
         String pulito = nome == null || nome.isBlank() ? null : nome.strip();
         if (pulito != null && pulito.length() > NOME_MASSIMO) {
             pulito = pulito.substring(0, NOME_MASSIMO);
@@ -214,13 +215,14 @@ public class ServizioImpostazioniAssistenti {
         // Prima il blocco, poi il conteggio: così la lettura vede anche i tentativi appena confermati dagli altri.
         archivio.bloccaTentativi(attore.accountId());
         if (limiteRaggiunto(attore, host)) {
-            return;
+            return EsitoTentativo.LIMITE_RAGGIUNTO;
         }
         if (archivio.registraTentativo(host, pulito, attore.accountId(), attore.ruolo(), clock.instant())) {
             segnalazioni.segnala(Argomento.IMPOSTAZIONI, null, Destinatari.ruolo(RuoloUtente.BANCO));
             LOG.info("Tentativo di collegare un assistente dal dominio non ammesso {} dall'account {}", host,
                     attore.accountId());
         }
+        return EsitoTentativo.REGISTRATO;
     }
 
     /**

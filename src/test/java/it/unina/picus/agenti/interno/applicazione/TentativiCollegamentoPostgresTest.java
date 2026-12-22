@@ -82,10 +82,10 @@ class TentativiCollegamentoPostgresTest {
             return documento(indirizzo);
         });
 
-        Future<?> primo = esecutore.submit(() -> client.registraTentativo(attore, clientId("nuovo-a.example")));
-        Future<?> secondo = esecutore.submit(() -> client.registraTentativo(attore, clientId("nuovo-b.example")));
-        primo.get(ATTESA_SECONDI, TimeUnit.SECONDS);
-        secondo.get(ATTESA_SECONDI, TimeUnit.SECONDS);
+        Future<EsitoTentativo> primo = esecutore.submit(() -> client.registraTentativo(attore, clientId("nuovo-a.example")));
+        Future<EsitoTentativo> secondo = esecutore.submit(() -> client.registraTentativo(attore, clientId("nuovo-b.example")));
+        assertThat(List.of(primo.get(ATTESA_SECONDI, TimeUnit.SECONDS), secondo.get(ATTESA_SECONDI, TimeUnit.SECONDS)))
+                .containsExactlyInAnyOrder(EsitoTentativo.REGISTRATO, EsitoTentativo.LIMITE_RAGGIUNTO);
 
         assertThat(domini()).hasSize(5).contains("sospeso-1.example", "sospeso-4.example")
                 .containsAnyOf("nuovo-a.example", "nuovo-b.example");
@@ -106,7 +106,7 @@ class TentativiCollegamentoPostgresTest {
             primoRegistrato.countDown();
             attendi(rilascia);
         }));
-        Future<?> secondo;
+        Future<EsitoTentativo> secondo;
         try {
             assertThat(primoRegistrato.await(ATTESA_SECONDI, TimeUnit.SECONDS)).as("il primo ha registrato").isTrue();
             secondo = esecutore.submit(() -> client.registraTentativo(attore, clientId("nuovo-b.example")));
@@ -116,7 +116,7 @@ class TentativiCollegamentoPostgresTest {
             rilascia.countDown();
         }
         primo.get(ATTESA_SECONDI, TimeUnit.SECONDS);
-        secondo.get(ATTESA_SECONDI, TimeUnit.SECONDS);
+        assertThat(secondo.get(ATTESA_SECONDI, TimeUnit.SECONDS)).isEqualTo(EsitoTentativo.LIMITE_RAGGIUNTO);
 
         assertThat(domini()).hasSize(5).contains("nuovo-a.example").doesNotContain("nuovo-b.example");
     }
@@ -129,12 +129,23 @@ class TentativiCollegamentoPostgresTest {
             jdbc.update("delete from agenti_tentativi");
             inSospeso(presenti);
 
-            client.registraTentativo(attore, clientId("sospeso-1.example"));
+            assertThat(client.registraTentativo(attore, clientId("sospeso-1.example")))
+                    .isEqualTo(EsitoTentativo.REGISTRATO);
 
             assertThat(domini()).hasSize(presenti);
             assertThat(jdbc.queryForObject("select tentato_il from agenti_tentativi where host = 'sospeso-1.example'",
                     Timestamp.class).toInstant()).as("con %d tentativi in sospeso", presenti).isAfter(IERI);
         }
+    }
+
+    @Test
+    @DisplayName("Un indirizzo che non è quello di un documento non lascia tentativi")
+    void indirizzoNonValido() {
+        ServizioClientAssistenti client = client(TentativiCollegamentoPostgresTest::documento);
+
+        assertThat(client.registraTentativo(attore, "http://nuovo.example/client.json"))
+                .isEqualTo(EsitoTentativo.INDIRIZZO_NON_VALIDO);
+        assertThat(domini()).isEmpty();
     }
 
     private ServizioClientAssistenti client(Function<URI, DocumentoClient> lettura) {
