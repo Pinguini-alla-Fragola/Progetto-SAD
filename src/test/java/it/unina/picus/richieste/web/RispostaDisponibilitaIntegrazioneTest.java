@@ -558,6 +558,12 @@ class RispostaDisponibilitaIntegrazioneTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].esito").value("NON_DISPONIBILE"));
+        come(banco).get("/banco/richieste/{id}/storico-contatti", richiestaId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contatti", hasSize(1)))
+                .andExpect(jsonPath("$.contatti[0].esito").value("NON_DISPONIBILE"));
+        come(banco).get("/banco/richieste/{id}/storico-contatti", UUID.randomUUID()).andExpect(status().isNotFound());
+        opt.get("/banco/richieste/{id}/storico-contatti", richiestaId).andExpect(status().isForbidden());
         assertEsitoVisibileEPersistito(richiestaId, contattoId, "NON_DISPONIBILE");
     }
 

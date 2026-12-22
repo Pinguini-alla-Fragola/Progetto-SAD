@@ -9,11 +9,14 @@ import it.unina.picus.richieste.interno.dominio.Transizione;
 import java.time.Instant;
 import java.util.Optional;
 
+import org.springframework.stereotype.Component;
+
 /**
  * Unico punto che salva un cambio di stato: verifica l'arco, scrive stato e storico se la pratica bloccata è ancora
  * nello stato letto, altrimenti risponde con un conflitto, e prepara il segnale per i browser collegati.
  */
-final class TransizioniPratica {
+@Component
+class TransizioniPratica {
     private final RichiestaRepository richieste;
     private final SegnaliRichieste segnali;
 

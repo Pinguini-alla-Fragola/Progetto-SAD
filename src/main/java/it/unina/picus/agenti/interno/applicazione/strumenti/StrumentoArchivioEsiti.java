@@ -17,6 +17,7 @@ import it.unina.picus.richieste.api.ArchivioEsitiApi;
 import it.unina.picus.richieste.api.ArchivioEsitiApi.ConteggiArchivio;
 import it.unina.picus.richieste.api.ArchivioEsitiApi.RicercaArchivio;
 import it.unina.picus.richieste.api.ArchivioEsitiApi.VoceArchivio;
+import it.unina.picus.richieste.api.CicloRichiestaApi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.utenze.api.RuoloUtente;
 
@@ -24,31 +25,30 @@ import it.unina.picus.utenze.api.RuoloUtente;
 @Component
 class StrumentoArchivioEsiti extends StrumentoDiLettura {
 
-    private static final Set<StatoRichiesta> ESITI = EnumSet.of(StatoRichiesta.CONFERMATA, StatoRichiesta.RIFIUTATA,
-            StatoRichiesta.ANNULLATA);
-
     private final ArchivioEsitiApi archivio;
     private final Riferimenti riferimenti;
+    private final Set<String> esiti;
 
-    StrumentoArchivioEsiti(ArchivioEsitiApi archivio, Riferimenti riferimenti) {
+    StrumentoArchivioEsiti(ArchivioEsitiApi archivio, CicloRichiestaApi ciclo, Riferimenti riferimenti) {
         super("archivio_esiti", "Archivio degli esiti",
                 "Elenca le richieste concluse (Confermata, Rifiutata, Annullata) con i conteggi di ogni esito per le "
                         + "stesse parole e lo stesso periodo. Per ogni richiesta: misura, comune, OPT richiedente, "
                         + "esito e data dell'esito. I motivi di rifiuto e annullamento non sono mai inclusi.",
                 conPagina(conOrdine(SchemaArgomenti.oggetto()
-                        .scelta("esito", "Solo le richieste con questo esito.", ProiezioniRichieste.nomiStati(ESITI),
-                                false)
+                        .scelta("esito", "Solo le richieste con questo esito.",
+                                ProiezioniRichieste.nomiStati(ciclo.esiti()), false)
                         .data("dal", "Primo giorno dell'esito, AAAA-MM-GG.", false)
                         .data("al", "Ultimo giorno dell'esito, AAAA-MM-GG.", false)
                         .ricerca("cerca", "Parole da cercare nel nome della misura, dell'OPT o del comune."), true)),
                 EnumSet.of(RuoloUtente.BANCO));
         this.archivio = archivio;
         this.riferimenti = riferimenti;
+        this.esiti = Set.copyOf(ProiezioniRichieste.nomiStati(ciclo.esiti()));
     }
 
     @Override
     public Object esegui(ChiamataAssistente chiamata, ArgomentiStrumento argomenti) {
-        StatoRichiesta esito = argomenti.scelta("esito", Set.copyOf(ProiezioniRichieste.nomiStati(ESITI)))
+        StatoRichiesta esito = argomenti.scelta("esito", esiti)
                 .map(ProiezioniRichieste.STATI::get).orElse(null);
         LocalDate dal = argomenti.data("dal").orElse(null);
         LocalDate al = argomenti.data("al").orElse(null);

@@ -23,14 +23,14 @@
 <main id="contenuto" class="mobile-wrapper" tabindex="-1" th:attr="data-richiesta-id=${richiestaId}">
     <header class="mobile-header"><h1>Storico dei contatti</h1></header>
     <div class="mobile-body">
-        <p class="picus-meta">Richiesta <code th:text="${richiestaId}"></code></p>
+        <p id="misura-storico" class="picus-meta" hidden></p>
         <p id="caricamento" class="picus-meta" role="status">Caricamento dello storico…</p>
         <p id="errore-contatto" class="alert alert-danger" role="alert" hidden></p>
         <p id="nessun-contatto" class="picus-meta" role="status" hidden>Nessun contatto registrato per la richiesta.</p>
         <ul id="storico-contatti" class="picus-list contatto-storico"></ul>
         <template id="modello-contatto">
             <li class="picus-list-row contatto-riga">
-                <div class="contatto-erogatore">Account erogatore <code data-campo="erogatore"></code></div>
+                <strong class="contatto-erogatore" data-campo="erogatore"></strong>
                 <p data-campo="ambito" class="picus-meta"></p>
                 <span data-campo="esito" class="badge-stato"></span>
             </li>

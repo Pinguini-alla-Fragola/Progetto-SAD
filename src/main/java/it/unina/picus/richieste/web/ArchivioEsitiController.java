@@ -3,7 +3,10 @@ package it.unina.picus.richieste.web;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,6 +18,7 @@ import it.unina.picus.richieste.api.ArchivioEsitiApi;
 import it.unina.picus.richieste.api.ArchivioEsitiApi.ConteggiArchivio;
 import it.unina.picus.richieste.api.ArchivioEsitiApi.RicercaArchivio;
 import it.unina.picus.richieste.api.ArchivioEsitiApi.VoceArchivio;
+import it.unina.picus.richieste.api.CicloRichiestaApi;
 import it.unina.picus.richieste.api.RichiesteApi.RichiestaSintesi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.shared.ControlloAccesso;
@@ -27,19 +31,22 @@ import it.unina.picus.utenze.api.RuoloUtente;
 /** Archivio degli esiti delle richieste, riservato al Banco (#394). */
 @RestController
 class ArchivioEsitiController {
-    private static final Map<String, StatoRichiesta> ESITI = Map.of("confermata", StatoRichiesta.CONFERMATA,
-            "rifiutata", StatoRichiesta.RIFIUTATA, "annullata", StatoRichiesta.ANNULLATA);
     /** Ordini ammessi: dall'esito più recente, il predefinito, oppure dal meno recente. */
     private static final Map<String, Boolean> ORDINI = Map.of("recenti", true, "meno-recenti", false);
 
     private final ArchivioEsitiApi archivio;
     private final NomiAccountApi utenze;
     private final ConsultazioneCatalogoApi catalogo;
+    /** Esiti ammessi nel filtro, per nome in minuscolo. */
+    private final Map<String, StatoRichiesta> esiti;
 
-    ArchivioEsitiController(ArchivioEsitiApi archivio, NomiAccountApi utenze, ConsultazioneCatalogoApi catalogo) {
+    ArchivioEsitiController(ArchivioEsitiApi archivio, CicloRichiestaApi ciclo, NomiAccountApi utenze,
+            ConsultazioneCatalogoApi catalogo) {
         this.archivio = archivio;
         this.utenze = utenze;
         this.catalogo = catalogo;
+        this.esiti = ciclo.esiti().stream().collect(Collectors.toUnmodifiableMap(
+                stato -> stato.name().toLowerCase(Locale.ROOT), Function.identity()));
     }
 
     /**
@@ -64,7 +71,7 @@ class ArchivioEsitiController {
         ControlloAccesso.richiedi(attore.ruolo() == RuoloUtente.BANCO, "Archivio riservato al Banco");
         ParametriElenco parametri = new ParametriElenco();
         String cercato = parametri.testo(testo);
-        StatoRichiesta filtroEsito = parametri.scelta("esito", esito, ESITI);
+        StatoRichiesta filtroEsito = parametri.scelta("esito", esito, esiti);
         LocalDate primoGiorno = parametri.data("dal", dal);
         LocalDate ultimoGiorno = parametri.data("al", al);
         if (primoGiorno != null && ultimoGiorno != null && ultimoGiorno.isBefore(primoGiorno)) {

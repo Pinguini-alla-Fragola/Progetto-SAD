@@ -39,16 +39,18 @@ class ServizioArchivioEsiti implements ArchivioEsitiApi {
      * Crea il caso d'uso dell'archivio.
      *
      * @param repository persistenza delle richieste
-     * @param catalogo nomi di misure e comuni, per la ricerca e le righe
+     * @param catalogo nomi di misure e comuni, per la ricerca
      * @param nomiAccount ricerca delle OPT per nome
+     * @param proiezioni sintesi e dettagli mostrati, con i nomi delle misure
      * @param conservazione OPT con i dati oltre il periodo di conservazione
      * @param clock istante della consultazione
      */
     public ServizioArchivioEsiti(RichiestaRepository repository, ConsultazioneCatalogoApi catalogo,
-            NomiAccountApi nomiAccount, ConservazioneTitolari conservazione, Clock clock) {
+            NomiAccountApi nomiAccount, ProiezioniRichiesta proiezioni, ConservazioneTitolari conservazione,
+            Clock clock) {
         this.repository = repository;
         this.paroleCercate = new ParoleCercate(catalogo, nomiAccount);
-        this.proiezioni = new ProiezioniRichiesta(catalogo);
+        this.proiezioni = proiezioni;
         this.conservazione = conservazione;
         this.clock = clock;
     }

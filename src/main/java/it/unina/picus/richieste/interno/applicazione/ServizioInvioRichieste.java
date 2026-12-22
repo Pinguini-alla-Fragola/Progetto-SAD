@@ -50,6 +50,7 @@ class ServizioInvioRichieste {
      * @param repository persistenza delle richieste
      * @param catalogo consultazione storica e attiva di misure e comuni
      * @param selezioneMisure verifica transazionale sotto lock condiviso della misura selezionata
+     * @param proiezioni sintesi e dettagli mostrati, con i nomi delle misure
      * @param impostazioniPrivacy impostazione del Banco, ricontrollata prima di salvare una descrizione in chiaro
      * @param segnali segnali di aggiornamento per i browser collegati
      * @param clock sorgente dell'istante di invio
@@ -59,10 +60,11 @@ class ServizioInvioRichieste {
             RichiestaRepository repository,
             ConsultazioneCatalogoApi catalogo,
             SelezioneMisureApi selezioneMisure,
+            ProiezioniRichiesta proiezioni,
             ImpostazioniPrivacyRepository impostazioniPrivacy,
             SegnaliRichieste segnali,
             Clock clock) {
-        this(repository, catalogo, selezioneMisure, segnali, clock,
+        this(repository, catalogo, selezioneMisure, proiezioni, segnali, clock,
                 () -> impostazioniPrivacy.bloccaPerRegistrazione().oscuramentoAttivo());
     }
 
@@ -73,6 +75,7 @@ class ServizioInvioRichieste {
      * @param repository persistenza delle richieste
      * @param catalogo consultazione storica e attiva di misure e comuni
      * @param selezioneMisure verifica transazionale sotto lock condiviso della misura selezionata
+     * @param proiezioni sintesi e dettagli mostrati, con i nomi delle misure
      * @param segnali segnali di aggiornamento per i browser collegati
      * @param clock sorgente dell'istante di invio
      */
@@ -80,18 +83,19 @@ class ServizioInvioRichieste {
             RichiestaRepository repository,
             ConsultazioneCatalogoApi catalogo,
             SelezioneMisureApi selezioneMisure,
+            ProiezioniRichiesta proiezioni,
             SegnaliRichieste segnali,
             Clock clock) {
-        this(repository, catalogo, selezioneMisure, segnali, clock, () -> true);
+        this(repository, catalogo, selezioneMisure, proiezioni, segnali, clock, () -> true);
     }
 
     private ServizioInvioRichieste(RichiestaRepository repository, ConsultazioneCatalogoApi catalogo,
-            SelezioneMisureApi selezioneMisure, SegnaliRichieste segnali, Clock clock,
+            SelezioneMisureApi selezioneMisure, ProiezioniRichiesta proiezioni, SegnaliRichieste segnali, Clock clock,
             BooleanSupplier oscuramentoAttivoInScrittura) {
         this.repository = repository;
         this.catalogo = catalogo;
         this.selezioneMisure = selezioneMisure;
-        this.proiezioni = new ProiezioniRichiesta(catalogo);
+        this.proiezioni = proiezioni;
         this.segnali = segnali;
         this.clock = clock;
         this.oscuramentoAttivoInScrittura = oscuramentoAttivoInScrittura;

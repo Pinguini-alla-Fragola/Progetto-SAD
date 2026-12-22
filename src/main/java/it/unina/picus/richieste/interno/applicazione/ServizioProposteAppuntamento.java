@@ -64,19 +64,21 @@ class ServizioProposteAppuntamento {
      * @param proposte accesso alle proposte
      * @param abilitazioni abilitazione della misura all'erogazione a distanza
      * @param catalogo nomi delle misure riportati nelle notifiche e abilitazione a distanza letta senza lock
+     * @param proiezioni sintesi e dettagli mostrati, con i nomi delle misure
      * @param avvisi notifiche all'altra parte
      * @param segnali segnali di aggiornamento per i browser collegati
      * @param impostazioniPrivacy impostazione dell'oscuramento, ricontrollata prima di salvare preferenze in chiaro
      * @param clock istante delle proposte e degli assensi
      */
     public ServizioProposteAppuntamento(RichiestaRepository richieste, ProposteRepository proposte,
-            RicercaErogatoriApi abilitazioni, ConsultazioneCatalogoApi catalogo, AvvisiOperativiApi avvisi,
-            SegnaliRichieste segnali, ImpostazioniPrivacyRepository impostazioniPrivacy, Clock clock) {
+            RicercaErogatoriApi abilitazioni, ConsultazioneCatalogoApi catalogo, ProiezioniRichiesta proiezioni,
+            AvvisiOperativiApi avvisi, SegnaliRichieste segnali,
+            ImpostazioniPrivacyRepository impostazioniPrivacy, Clock clock) {
         this.richieste = richieste;
         this.proposte = proposte;
         this.abilitazioni = abilitazioni;
         this.catalogo = catalogo;
-        this.proiezioni = new ProiezioniRichiesta(catalogo);
+        this.proiezioni = proiezioni;
         this.avvisi = avvisi;
         this.segnali = segnali;
         this.impostazioniPrivacy = impostazioniPrivacy;
