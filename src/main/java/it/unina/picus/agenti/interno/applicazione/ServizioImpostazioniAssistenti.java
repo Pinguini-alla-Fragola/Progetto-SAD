@@ -18,6 +18,7 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -197,17 +198,23 @@ public class ServizioImpostazioniAssistenti {
 
     /**
      * Registra il tentativo di collegare un assistente il cui dominio non è ammesso, per il Banco. Un nuovo tentativo
-     * dallo stesso account e dominio aggiorna quello in sospeso.
+     * dallo stesso account e dominio aggiorna quello in sospeso. Il limite dell'account si ricontrolla qui, una
+     * registrazione alla volta: due richieste insieme possono aver superato entrambe {@link #troppiTentativi}.
      *
      * @param attore account che ha provato a collegarlo
      * @param host dominio normalizzato del documento del client
      * @param nome nome dichiarato dal documento; {@code null} se non letto
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void registraTentativo(IdentitaAutenticata attore, String host, String nome) {
         String pulito = nome == null || nome.isBlank() ? null : nome.strip();
         if (pulito != null && pulito.length() > NOME_MASSIMO) {
             pulito = pulito.substring(0, NOME_MASSIMO);
+        }
+        // Prima il blocco, poi il conteggio: così la lettura vede anche i tentativi appena confermati dagli altri.
+        archivio.bloccaTentativi(attore.accountId());
+        if (limiteRaggiunto(attore, host)) {
+            return;
         }
         if (archivio.registraTentativo(host, pulito, attore.accountId(), attore.ruolo(), clock.instant())) {
             segnalazioni.segnala(Argomento.IMPOSTAZIONI, null, Destinatari.ruolo(RuoloUtente.BANCO));
@@ -230,6 +237,7 @@ public class ServizioImpostazioniAssistenti {
     /**
      * Se l'account ha già troppi tentativi in sospeso per aggiungerne uno da un altro dominio: allora non si legge il
      * documento e non si avvisa il Banco, così un account non riempie «Da decidere» né fa partire letture a volontà.
+     * È un controllo preliminare: decide quello di {@link #registraTentativo}.
      *
      * @param attore account che prova a collegare l'assistente
      * @param host dominio normalizzato
@@ -237,7 +245,13 @@ public class ServizioImpostazioniAssistenti {
      */
     @Transactional(readOnly = true)
     public boolean troppiTentativi(IdentitaAutenticata attore, String host) {
-        return archivio.altriTentativiInSospeso(attore.accountId(), host) >= TENTATIVI_PER_ACCOUNT;
+        return limiteRaggiunto(attore, host);
+    }
+
+    /** Un dominio già in sospeso si aggiorna sempre: il limite ferma solo quelli nuovi. */
+    private boolean limiteRaggiunto(IdentitaAutenticata attore, String host) {
+        List<String> inSospeso = archivio.dominiInSospeso(attore.accountId());
+        return inSospeso.size() >= TENTATIVI_PER_ACCOUNT && !inSospeso.contains(host);
     }
 
     /**

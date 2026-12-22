@@ -107,8 +107,11 @@ public interface ArchivioAssistenti {
     /** {@return se c'è già un tentativo in sospeso per il dominio} */
     boolean tentativoInSospeso(String host);
 
-    /** {@return quanti tentativi l'account ha in sospeso da domini diversi da quello indicato} */
-    int altriTentativiInSospeso(UUID accountId, String host);
+    /** {@return i domini dei tentativi in sospeso dell'account} */
+    List<String> dominiInSospeso(UUID accountId);
+
+    /** Mette in fila, fino alla fine della transazione, le registrazioni di tentativi dello stesso account. */
+    void bloccaTentativi(UUID accountId);
 
     /**
      * Chiude i tentativi in sospeso del dominio: ammesso o ignorato, non compare più in «Da decidere».

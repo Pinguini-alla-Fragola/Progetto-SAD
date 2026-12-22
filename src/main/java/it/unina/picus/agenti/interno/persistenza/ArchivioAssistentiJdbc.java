@@ -255,12 +255,15 @@ class ArchivioAssistentiJdbc implements ArchivioAssistenti {
     }
 
     @Override
-    public int altriTentativiInSospeso(UUID accountId, String host) {
-        return jdbc.sql("""
-                select count(*) from agenti_tentativi
-                where account_id = :account and deciso_il is null and host <> :host
-                """)
-                .param("account", accountId).param("host", host).query(Integer.class).single();
+    public List<String> dominiInSospeso(UUID accountId) {
+        return jdbc.sql("select host from agenti_tentativi where account_id = :account and deciso_il is null")
+                .param("account", accountId).query(String.class).list();
+    }
+
+    @Override
+    public void bloccaTentativi(UUID accountId) {
+        jdbc.sql("select 1 from pg_advisory_xact_lock(hashtextextended(:chiave, 0))")
+                .param("chiave", "agenti_tentativi:" + accountId).query(Integer.class).single();
     }
 
     @Override
