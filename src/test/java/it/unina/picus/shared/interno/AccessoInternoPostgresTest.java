@@ -17,6 +17,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -147,16 +149,28 @@ class AccessoInternoPostgresTest {
         assertThat(letta.has("cognome")).isTrue();
         assertThat(letta.has("codiceFiscale")).isTrue();
 
-        // Senza i campi separati il nome dell'account si divide al primo spazio, come nel profilo e nel CSV.
-        UUID soloAccount = dati.operatore("Maria Grazia Rossi", "INTERNO_BANCO", "napoli", false);
-        jdbc.update("update utenze_profili_operatore set nome = null, cognome = null where account_id = ?", soloAccount);
-        JsonNode divisa = leggi(mvc.perform(get("/interno/operatori/{id}/anagrafica", soloAccount)
-                .header(HttpHeaders.AUTHORIZATION, bearer())).andExpect(status().isOk()).andReturn());
-        assertThat(divisa.get("nome").asString()).isEqualTo("Maria");
-        assertThat(divisa.get("cognome").asString()).isEqualTo("Grazia Rossi");
-
         mvc.perform(get("/interno/operatori/{id}/anagrafica", banco).header(HttpHeaders.AUTHORIZATION, bearer()))
                 .andExpect(status().isNotFound());
+    }
+
+    @ParameterizedTest(name = "«{0}», campi separati {2} / {3}: {4} / {5}")
+    @CsvSource(nullValues = "NULLO", value = {
+        "Maria Grazia Rossi, RSSMGR80A41F839X, NULLO, NULLO, Maria Grazia, Rossi",
+        "Anna De Luca, DLCNNA80A41F839X, NULLO, NULLO, Anna, De Luca",
+        "Maria Grazia Rossi, RSSMGR80A41F839X, Maria, Grazia Rossi, Maria, Grazia Rossi"})
+    @DisplayName("Nome e cognome separati hanno la precedenza; senza, il nome si divide con il codice fiscale")
+    void anagraficaDivisa(String account, String codiceFiscale, String nomeProfilo, String cognomeProfilo,
+            String nome, String cognome) throws Exception {
+        UUID operatore = dati.operatore(account, "INTERNO_BANCO", "napoli", false);
+        jdbc.update("update utenze_profili_operatore set codice_fiscale = ?, nome = ?, cognome = ? where account_id = ?",
+                codiceFiscale, nomeProfilo, cognomeProfilo, operatore);
+
+        JsonNode letta = leggi(mvc.perform(get("/interno/operatori/{id}/anagrafica", operatore)
+                .header(HttpHeaders.AUTHORIZATION, bearer())).andExpect(status().isOk()).andReturn());
+
+        assertThat(letta.get("nome").asString()).isEqualTo(nome);
+        assertThat(letta.get("cognome").asString()).isEqualTo(cognome);
+        assertThat(letta.get("codiceFiscale").asString()).isEqualTo(codiceFiscale);
     }
 
     @Test
