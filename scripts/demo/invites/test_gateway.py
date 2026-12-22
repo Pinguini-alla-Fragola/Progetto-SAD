@@ -1,7 +1,10 @@
 from concurrent.futures import ThreadPoolExecutor
+from http.client import HTTPConnection
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from threading import BoundedSemaphore
+from threading import BoundedSemaphore, Thread
+import time
 import unittest
 from unittest.mock import Mock, patch
 
@@ -169,8 +172,87 @@ class InvitiTest(unittest.TestCase):
         self.assertEqual(gateway.invite_status(row, deadline - 1), "da attivare")
         self.assertEqual(gateway.invite_status(row, deadline), "scaduto")
 
+    def test_diretto_non_si_converte_in_invito_email_e_non_si_rinnova(self):
+        link = gateway.new_invite(self.path, "valutazione", 1, self.NOW, direct=True)
+        code = link["codice"]
+        self.assertEqual(link["url"], gateway.ORIGIN + "/invito#" + code)
+        with self.assertRaises(gateway.AccessError):
+            self.start(token=code)
+        with self.assertRaises(gateway.AccessError):
+            self.start(token=code.removeprefix(gateway.DIRECT_PREFIX))
+        shared = gateway.new_invite(self.path, "gruppo", 1, self.NOW, shared=True)
+        for token in [shared["codice"], self.token]:
+            with self.assertRaises(gateway.AccessError):
+                gateway.redeem_invite(self.path, gateway.DIRECT_PREFIX + token, self.NOW)
+        sessions = [gateway.redeem_invite(self.path, code, self.NOW + 3599)
+                    for _ in range(gateway.DIRECT_SESSION_LIMIT + 1)]
+        self.assertFalse(gateway.valid_session(self.path, sessions[0].session, self.NOW + 3599))
+        for access in sessions[1:]:
+            self.assertEqual(access.expires, self.NOW + 3600)
+            self.assertTrue(gateway.valid_session(self.path, access.session, self.NOW + 3599))
+            self.assertFalse(gateway.valid_session(self.path, access.session, self.NOW + 3600))
+        with self.assertRaises(gateway.AccessError):
+            gateway.redeem_invite(self.path, code, self.NOW + 3600)
+        self.assertEqual(self.mail, [])
+        with gateway.database(self.path) as connection:
+            for table in ("visitatori", "registrazioni_demo", "invii_otp", "accessi_personali"):
+                self.assertIsNone(connection.execute("SELECT 1 FROM " + table).fetchone())
+
 
 class GatewayTest(unittest.TestCase):
+    def test_http_diretto_e_revoca_per_due_browser_senza_indebolire_gli_inviti(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "inviti.db"
+            gateway.initialize(path)
+            now = int(time.time())
+            invite = gateway.new_invite(path, "privato", 2, now, direct=True)
+            deliver = Mock()
+            with gateway.Gateway(("127.0.0.1", 0), path, deliver) as server:
+                worker = Thread(target=server.serve_forever, daemon=True)
+                worker.start()
+
+                def request(token=None, cookie="", origin=gateway.ORIGIN):
+                    client = HTTPConnection(*server.server_address, timeout=5)
+                    try:
+                        if token is None:
+                            client.request("GET", "/verifica", headers={"Cookie": cookie, "Accept": "text/html"})
+                        else:
+                            client.request("POST", "/invito/riscatta", json.dumps({"token": token}),
+                                           {"Origin": origin, "Content-Type": "application/json"})
+                        response = client.getresponse()
+                        return response.status, response.headers, response.read()
+                    finally:
+                        client.close()
+
+                try:
+                    self.assertEqual(request()[0], 303)
+                    self.assertEqual(request(invite["codice"], origin="https://altro.test")[0], 403)
+                    for shared in (False, True):
+                        ordinary = gateway.new_invite(path, "normale", 1, now, shared=shared)
+                        status, headers, _ = request(ordinary["codice"])
+                        self.assertEqual(status, 204)
+                        self.assertNotIn("Set-Cookie", headers)
+                    cookies = []
+                    for _ in range(2):
+                        status, headers, body = request(invite["codice"])
+                        self.assertEqual(status, 200)
+                        self.assertEqual(json.loads(body), {"diretto": True})
+                        self.assertEqual(headers["Cache-Control"], "no-store")
+                        for attribute in ("Secure", "HttpOnly", "SameSite=Lax", "Path=/"):
+                            self.assertIn(attribute, headers["Set-Cookie"])
+                        cookies.append(headers["Set-Cookie"].split(";")[0])
+                    self.assertNotEqual(*cookies)
+                    for cookie in cookies:
+                        self.assertEqual(request(cookie=cookie)[0], 204)
+                    gateway.revoke(path, invite["id"], now)
+                    self.assertEqual(request(invite["codice"])[0], 410)
+                    for cookie in cookies:
+                        self.assertEqual(request(cookie=cookie)[0], 303)
+                    deliver.assert_not_called()
+                finally:
+                    server.shutdown()
+                    worker.join()
+
     def test_richiesta_in_attesa_servita_quando_si_libera_un_worker(self):
         with gateway.Gateway(("127.0.0.1", 0), None) as server:
             server.workers = BoundedSemaphore(1)

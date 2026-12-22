@@ -1,6 +1,8 @@
 let token = window.location.hash.slice(1);
 let verifica = "";
-const codiceValido = (value) => /^[a-zA-Z0-9_-]{43}$/.test(value);
+const diretto = (value) => /^entra-[a-zA-Z0-9_-]{43}$/.test(value);
+const codiceValido = (value) => diretto(value) || /^[a-zA-Z0-9_-]{43}$/.test(value);
+const prefissoLink = window.location.origin + "/invito#";
 if (window.location.hash) history.replaceState(null, "", "/invito");
 window.addEventListener("hashchange", () => {
     if (window.location.hash) window.location.reload();
@@ -86,13 +88,24 @@ async function invia(form, endpoint, body) {
 
 formInvito.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const valore = codiceValido(token) ? token : codice.value.trim();
+    const testo = codice.value.trim();
+    const incollato = testo.startsWith(prefissoLink) ? testo.slice(prefissoLink.length) : testo;
+    const valore = codiceValido(token) ? token : incollato;
     if (!codiceValido(valore)) {
         status.textContent = "Il codice inserito non è valido.";
         codice.focus();
         return;
     }
-    if (await invia(formInvito, "/invito/riscatta", { token: valore })) {
+    const risultato = await invia(formInvito, "/invito/riscatta", { token: valore });
+    if (!risultato) return;
+    codice.value = "";
+    if (diretto(valore)) {
+        if (risultato.diretto === true) {
+            window.location.replace("/login#titolo-demo");
+        } else {
+            status.textContent = "Accesso diretto non disponibile. Riapri il link tra poco.";
+        }
+    } else {
         token = valore;
         apri("registrazione", "Invito valido. Inserisci email e password per accedere alla demo.");
     }
@@ -122,7 +135,13 @@ forms.login.addEventListener("submit", async (event) => {
     if (await invia(forms.login, "/invito/login", { email, password })) window.location.replace("/login");
 });
 
-if (codiceValido(token)) {
+if (token === "titolo-demo") {
+    token = "";
+    apri("invito", "Per continuare, consenti i cookie per questa demo e riapri il link.", false);
+} else if (diretto(token)) {
+    apri("invito", "Apertura dei profili dimostrativi…", false);
+    formInvito.requestSubmit();
+} else if (codiceValido(token)) {
     apri("invito", "Conferma l’invito per accedere alla demo.", false);
 } else if (token) {
     token = "";

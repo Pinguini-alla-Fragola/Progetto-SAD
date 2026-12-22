@@ -31,7 +31,7 @@ curl.exe -I https://demo.picus.strawberrypenguin.it/invito
 
 - La query DNS restituisce l'IPv4 del VPS. HTTP risponde `308` verso lo stesso percorso in HTTPS.
 - HTTPS presenta un certificato valido e `/login` risponde `303` verso `/invito` per una navigazione senza sessione. `/invito` risponde `200`.
-- Apri il link d'invito oppure inserisci il codice nella pagina `/invito`. Premi **Entra nella demo**, conserva il codice di rientro mostrato al primo accesso e accedi a PICUS con uno degli account sintetici.
+- Apri un link diretto in una finestra privata. Devi vedere **Profili dimostrativi**. Scegli **Banco di coordinamento** e premi **Accedi**. Dopo la revoca, una nuova navigazione sullo stesso browser deve rimandare a `/invito`.
 
 Se DNS è corretto ma il certificato è ancora in attesa, controlla sul VPS `rc-service caddy status` e `tail -n 50 /var/log/caddy/caddy.log`. Dopo aver corretto la causa puoi riavviare il servizio con `rc-service caddy restart`.
 
@@ -59,6 +59,20 @@ curl -fsS -o /dev/null http://127.0.0.1:8080/login
 
 Esegui i comandi via SSH sul VPS. Sostituisci `ID_INVITO` con l'identificativo restituito da `crea` o `elenca`.
 
+#### Link diretto per la valutazione
+
+```sh
+picus-inviti crea --diretto --etichetta "valutazione" --ore 720
+picus-inviti elenca
+picus-inviti revoca ID_INVITO
+```
+
+Invia il link completo in privato. Chi lo possiede può usare i profili della demo, compreso il Banco con le sue funzioni di modifica. Il link è riutilizzabile per 30 giorni dalla creazione in questo esempio. Non richiede registrazione, password personale o codice email. Se il programma di posta tronca il link, incollalo per intero in **Link o codice d’invito**. Seleziona un profilo e premi **Accedi**. I campi si compilano da soli.
+
+Il gateway rimuove il frammento dall’indirizzo, valida il codice via POST ed emette un cookie per il browser. Conserva le ultime 12 sessioni di ciascun link. Riaprirlo non sposta la scadenza. La revoca blocca il link e tutte le sue sessioni al controllo successivo. Con `--json` usa `url`, `id` e `scadenza`. Non pubblicare l’URL nei log o nel repository.
+
+#### Inviti con verifica email
+
 ```sh
 picus-inviti crea --etichetta "revisore-01" --ore 36
 picus-inviti elenca
@@ -71,7 +85,7 @@ Il visitatore conferma l’invito entro 48 ore, sceglie email e password e inser
 
 La password segue la regola di PICUS. Deve contenere almeno 12 caratteri e occupare al massimo 72 byte UTF-8. Il servizio la salva con BCrypt, costo 12. Il codice email vale 10 minuti e consente al massimo cinque tentativi. Un altro codice può essere richiesto dopo un minuto. Il gateway limita le richieste e l’invio ripetuto allo stesso indirizzo.
 
-Dopo la verifica, entra in PICUS con uno degli account sintetici `banco@picus.test`, `opt-a@picus.test`, `opt-b@picus.test` e `operatore@picus.test`. Leggi la loro password dal VPS con `sed -n 's/^PICUS_DEMO_PASSWORD=//p' /opt/picus-demo/runtime.env`.
+Dopo la verifica, seleziona uno dei **Profili dimostrativi** per compilare le credenziali di prova e premi **Accedi**.
 
 Il gateway ascolta su `127.0.0.1:8787` e usa SQLite per gli account demo e gli hash di token, codici e sessioni. Per collaudare un OTP usa un indirizzo `@picus.test` e leggi il messaggio nella Maildir locale come descritto sotto. I sorgenti del servizio e le regole Caddy si trovano in [scripts/demo/invites](../../scripts/demo/invites/).
 

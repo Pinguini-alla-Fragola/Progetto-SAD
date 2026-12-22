@@ -45,6 +45,9 @@ ATTEMPT_WINDOW_SECONDS = 60
 ATTEMPTS_PER_IP = 30
 TOTAL_ATTEMPTS = 300
 TOKEN_PATTERN = re.compile(r"[a-zA-Z0-9_-]{43}")
+DIRECT_PREFIX = "entra-"
+DIRECT_PATTERN = re.compile(DIRECT_PREFIX + TOKEN_PATTERN.pattern)
+DIRECT_SESSION_LIMIT = 12
 LAST_TIMESTAMP = 253402300799
 OTP_SECONDS = 10 * 60
 MAIL_DOMAIN = "mail.picus.strawberrypenguin.it"
@@ -153,10 +156,14 @@ def invite_url(code):
     return f"{ORIGIN}/invito#{code}"
 
 
-def new_invite(path, label, hours, now, shared=False):
+def new_invite(path, label, hours, now, shared=False, direct=False):
     token = secrets.token_urlsafe(32)
     identifier = secrets.token_hex(8)
-    if shared:
+    if shared or direct:
+        # Il prefisso fa parte del segreto di cui salviamo l'impronta. Un codice
+        # tradizionale, anche condiviso, non si può convertire aggiungendolo.
+        if direct:
+            token = DIRECT_PREFIX + token
         deadline = now + hours * 3600
         with database(path) as connection:
             connection.execute("""
@@ -211,6 +218,29 @@ def unbound_invite(connection, now, token_hash=None, identifier=None):
 def validate_invite(path, token, now):
     with database(path) as connection:
         unbound_invite(connection, now, token_hash=token_digest(token))
+
+
+def redeem_invite(path, token, now):
+    if not isinstance(token, str) or not DIRECT_PATTERN.fullmatch(token):
+        validate_invite(path, token, now)
+        return None
+    with database(path) as connection:
+        connection.execute("BEGIN IMMEDIATE")
+        invite = connection.execute("""
+            SELECT id, scadenza FROM inviti
+            WHERE hash_token = ? AND condiviso = 1 AND revocato IS NULL AND scadenza > ?
+        """, (digest(token), now)).fetchone()
+        if invite is None:
+            raise AccessError(410, "Questo link non è più valido. Chiedi un nuovo link a chi ti ha invitato.")
+        # Limita le sessioni create dalle riaperture, incluse le anteprime automatiche.
+        access = issue_session(connection, invite["id"], invite["scadenza"])
+        connection.execute("""
+            DELETE FROM sessioni_invito WHERE rowid IN (
+                SELECT rowid FROM sessioni_invito WHERE invito_id = ?
+                ORDER BY rowid DESC LIMIT -1 OFFSET ?
+            )
+        """, (invite["id"], DIRECT_SESSION_LIMIT))
+        return access
 
 
 def token_digest(token):
@@ -597,8 +627,11 @@ class InviteRequest(BaseHTTPRequestHandler):
         try:
             path = self.server.database_path
             if self.path == "/invito/riscatta":
-                validate_invite(path, body.get("token"), now)
-                self.respond(204)
+                access = redeem_invite(path, body.get("token"), now)
+                if access:
+                    self.set_access(access, now, direct=True)
+                else:
+                    self.respond(204)
             elif self.path == "/invito/registra":
                 challenge = start_registration(path, body.get("token"), body.get("email"),
                                                body.get("password"), now, self.server.deliver)
@@ -621,10 +654,13 @@ class InviteRequest(BaseHTTPRequestHandler):
     def json_response(self, code, body, **headers):
         self.respond(code, json.dumps(body).encode("utf-8"), "application/json", **headers)
 
-    def set_access(self, access, now):
+    def set_access(self, access, now, direct=False):
         cookie = (f"{COOKIE}={access.session}; Path=/; Max-Age={access.expires - now}; "
                   "Secure; HttpOnly; SameSite=Lax")
-        self.respond(204, Set_Cookie=cookie)
+        if direct:
+            self.json_response(200, {"diretto": True}, Set_Cookie=cookie)
+        else:
+            self.respond(204, Set_Cookie=cookie)
 
 
 
@@ -643,8 +679,12 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     create = commands.add_parser("crea", help="crea un invito e mostra il link una sola volta")
     create.add_argument("--etichetta", required=True)
-    create.add_argument("--ore", type=int, default=24, help="ore di validità dal primo accesso (predefinito: 24)")
-    create.add_argument("--condiviso", action="store_true", help="consente più registrazioni, con scadenza dal momento della creazione")
+    create.add_argument("--ore", type=int, default=24,
+                        help="ore dal primo accesso o, per condiviso e diretto, dalla creazione (default: 24)")
+    kind = create.add_mutually_exclusive_group()
+    kind.add_argument("--condiviso", action="store_true", help="consente più registrazioni con verifica email")
+    kind.add_argument("--diretto", action="store_true",
+                      help="link privato riutilizzabile ai profili PICUS senza registrazione e OTP")
     create.add_argument("--json", action="store_true", help="stampa il risultato in formato JSON")
     commands.add_parser("elenca", help="elenca gli inviti e il loro stato, senza i link")
     cancel = commands.add_parser("revoca", help="revoca i codici e tutte le sessioni dell'invito")
@@ -667,8 +707,8 @@ def main():
         with Gateway(("127.0.0.1", 8787), DATABASE) as server:
             server.serve_forever()
     elif args.command == "crea":
-        invite = new_invite(DATABASE, args.etichetta, args.ore, now, shared=args.condiviso)
-        if args.condiviso and not args.json:
+        invite = new_invite(DATABASE, args.etichetta, args.ore, now, shared=args.condiviso, direct=args.diretto)
+        if (args.condiviso or args.diretto) and not args.json:
             print(f"ID {invite['id']}\nScadenza: {invite['scadenza']}\n{invite['url']}")
         elif args.json:
             print(json.dumps(invite))
