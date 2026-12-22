@@ -92,7 +92,8 @@ COMPOSE_FINTO = textwrap.dedent(
                     printf '%s\n' ${FINTO_CODE-rendicontazione.utenze picus.rendicontazione altra.coda} ;;
                 *purge_queue*)
                     [ "${FINTO_BROKER:-}" != non-svuota ] || exit 1
-                    [ "${FINTO_CODA_GUASTA:-}" != "${*##* }" ] || exit 1 ;;
+                    for ultimo; do :; done
+                    [ "${FINTO_CODA_GUASTA:-}" != "$ultimo" ] || exit 1 ;;
             esac ;;
     esac
     """
