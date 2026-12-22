@@ -8,7 +8,8 @@
 # solo lascerebbe schede e avvisi della Rendicontazione disallineati dagli account di PICUS.
 # Con la Rendicontazione si svuotano anche le sue code su picus-broker, che descrivono uno stato successivo al backup,
 # e la replica degli account, che il servizio ricarica da PICUS al riavvio. Conviene quindi lasciare avviato anche
-# picus-broker: se non risponde i database si ripristinano lo stesso e lo script dice quali code svuotare a mano.
+# picus-broker: se una coda non si svuota i database restano ripristinati, ma lo script dice quali code svuotare a mano
+# ed esce con 1. Lo stack si riavvia solo dopo un'uscita con 0: ogni altro codice richiede prima un intervento.
 # Un backup è la cartella backup-ISTANTE/ che backup.sh pubblica intera con un solo rename. Prima di toccare il primo
 # database si controlla il suo manifest: una riga per PICUS e una per la Rendicontazione, ogni dump elencato presente
 # con la stessa impronta SHA-256 e leggibile da pg_restore, nient'altro nella cartella. Se il manifest dichiara assente la
@@ -216,6 +217,7 @@ SQL
     # Un messaggio rimasto in coda porterebbe nei database ripristinati dati successivi al backup. Una coda che il
     # broker non ha ancora (volume nuovo) non è da svuotare.
     code=$($compose exec -T picus-broker rabbitmqctl --quiet list_queues -p picus name) || code=sconosciute
+    in_sospeso=
     for coda in rendicontazione.utenze picus.rendicontazione; do
         if [ "$code" != sconosciute ] && ! printf '%s\n' "$code" | grep -qxF "$coda"; then
             continue
@@ -223,9 +225,15 @@ SQL
         if $compose exec -T picus-broker rabbitmqctl --quiet purge_queue -p picus "$coda"; then
             echo "Coda $coda svuotata."
         else
+            in_sospeso="$in_sospeso $coda"
             echo "Coda $coda non svuotata: prima di riavviare lo stack avvia solo picus-broker ed esegui" \
                 "$compose exec -T picus-broker rabbitmqctl purge_queue -p picus $coda" >&2
         fi
     done
+    if [ -n "$in_sospeso" ]; then
+        echo "I database sono stati ripristinati, ma restano code da svuotare:$in_sospeso. Non riavviare webapp e" \
+            "servizio prima di averlo fatto: riceverebbero eventi successivi al backup." >&2
+        exit 1
+    fi
 fi
 echo "Riavvia lo stack: docker compose up -d"

@@ -83,11 +83,16 @@ COMPOSE_FINTO = textwrap.dedent(
                     case " ${FINTO_DATABASE:-picus rendicontazione} " in *" $nome "*) echo 1 ;; esac ;;
             esac ;;
         rabbitmqctl)
-            # Con FINTO_BROKER=fermo ogni comando fallisce; con «non-svuota» si leggono le code ma non si svuotano.
+            # Con FINTO_BROKER=fermo ogni comando fallisce; con «non-svuota» si leggono le code ma non si svuotano; con
+            # «senza-elenco» fallisce solo la lettura delle code. FINTO_CODA_GUASTA è la sola coda che non si svuota.
             [ "${FINTO_BROKER:-}" != fermo ] || { echo "service picus-broker is not running" >&2; exit 1; }
             case "$*" in
-                *list_queues*) printf '%s\n' ${FINTO_CODE-rendicontazione.utenze picus.rendicontazione altra.coda} ;;
-                *purge_queue*) [ "${FINTO_BROKER:-}" != non-svuota ] || exit 1 ;;
+                *list_queues*)
+                    [ "${FINTO_BROKER:-}" != senza-elenco ] || exit 1
+                    printf '%s\n' ${FINTO_CODE-rendicontazione.utenze picus.rendicontazione altra.coda} ;;
+                *purge_queue*)
+                    [ "${FINTO_BROKER:-}" != non-svuota ] || exit 1
+                    [ "${FINTO_CODA_GUASTA:-}" != "${*##* }" ] || exit 1 ;;
             esac ;;
     esac
     """
@@ -533,6 +538,7 @@ class BackupRipristino(unittest.TestCase):
 
         self.assertEqual(esito.returncode, 0, esito.stderr)
         self.assertEqual(esito.stderr, "")
+        self.assertIn("Riavvia lo stack", esito.stdout)
         self.assertEqual(self.chiamate("purge_queue"), [
             "exec -T picus-broker rabbitmqctl --quiet purge_queue -p picus rendicontazione.utenze",
             "exec -T picus-broker rabbitmqctl --quiet purge_queue -p picus picus.rendicontazione"])
@@ -545,16 +551,62 @@ class BackupRipristino(unittest.TestCase):
         self.assertLess(ultimo_ripristino, next(i for i, riga in enumerate(chiamate) if "ON_ERROR_STOP" in riga))
         self.assertLess(ultimo_ripristino, next(i for i, riga in enumerate(chiamate) if "purge_queue" in riga))
 
-    def test_ripristino_con_il_broker_fermo_avvisa_e_completa_i_database(self):
+    def assertCodeInSospeso(self, esito, in_sospeso):
+        """I database sono ripristinati, ma lo script esce con 1, dà i comandi e non invita a riavviare."""
+        self.assertEqual(esito.returncode, 1, esito.stderr)
+        self.assertNotIn("Riavvia lo stack", esito.stdout + esito.stderr)
+        self.assertIn("I database sono stati ripristinati", esito.stderr)
+        self.assertIn("Non riavviare", esito.stderr)
+        for coda in ("rendicontazione.utenze", "picus.rendicontazione"):
+            comando = f"exec -T picus-broker rabbitmqctl purge_queue -p picus {coda}"
+            tentativo = f"exec -T picus-broker rabbitmqctl --quiet purge_queue -p picus {coda}"
+            # Entrambe le code si provano, anche se la prima non si svuota.
+            self.assertIn(tentativo, self.chiamate("purge_queue"))
+            if coda in in_sospeso:
+                self.assertIn(f"Coda {coda} non svuotata", esito.stderr)
+                self.assertIn(comando, esito.stderr)
+                self.assertNotIn(f"Coda {coda} svuotata", esito.stdout)
+            else:
+                self.assertNotIn(coda, esito.stderr)
+                self.assertIn(f"Coda {coda} svuotata", esito.stdout)
+        self.assertEqual(self.ripristinati(), ["ripristino DUMP-picus", "ripristino DUMP-rendicontazione"])
+        self.assertIn("delete from compilatori", self.sql())
+
+    def dimentica_chiamate(self):
+        for nome in ("chiamate.log", "sql.log"):
+            (self.lavoro / nome).unlink(missing_ok=True)
+        self.ripristini.unlink(missing_ok=True)
+
+    def test_ripristino_con_le_code_non_svuotate_e_un_errore(self):
         istante = self.istante_riuscito()
         for guasto in ("fermo", "non-svuota"):
             with self.subTest(guasto):
+                self.dimentica_chiamate()
                 esito = self.ripristina(istante, FINTO_BROKER=guasto)
 
-                self.assertEqual(esito.returncode, 0, esito.stderr)
-                for coda in ("rendicontazione.utenze", "picus.rendicontazione"):
-                    self.assertIn(f"Coda {coda} non svuotata", esito.stderr)
-                self.assertIn("delete from compilatori", self.sql())
+                self.assertCodeInSospeso(esito, ("rendicontazione.utenze", "picus.rendicontazione"))
+
+    def test_ripristino_con_una_sola_coda_non_svuotata_e_un_errore(self):
+        istante = self.istante_riuscito()
+        for guasta in ("rendicontazione.utenze", "picus.rendicontazione"):
+            with self.subTest(guasta):
+                self.dimentica_chiamate()
+                esito = self.ripristina(istante, FINTO_CODA_GUASTA=guasta)
+
+                self.assertCodeInSospeso(esito, (guasta,))
+
+    def test_ripristino_senza_elenco_delle_code_le_prova_entrambe(self):
+        istante = self.istante_riuscito()
+
+        # L'elenco non si legge ma le code si svuotano: non resta niente in sospeso.
+        riuscito = self.ripristina(istante, FINTO_BROKER="senza-elenco")
+        self.assertEqual(riuscito.returncode, 0, riuscito.stderr)
+        self.assertEqual(len(self.chiamate("purge_queue")), 2)
+        self.assertIn("Riavvia lo stack", riuscito.stdout)
+
+        self.dimentica_chiamate()
+        esito = self.ripristina(istante, FINTO_BROKER="senza-elenco", FINTO_CODA_GUASTA="picus.rendicontazione")
+        self.assertCodeInSospeso(esito, ("picus.rendicontazione",))
 
     def test_ripristino_con_un_broker_senza_code_non_avvisa(self):
         istante = self.istante_riuscito()
@@ -563,6 +615,7 @@ class BackupRipristino(unittest.TestCase):
 
         self.assertEqual(esito.returncode, 0, esito.stderr)
         self.assertEqual(esito.stderr, "")
+        self.assertIn("Riavvia lo stack", esito.stdout)
         self.assertEqual(self.chiamate("purge_queue"), [])
 
     def test_replica_non_azzerata_e_un_errore(self):

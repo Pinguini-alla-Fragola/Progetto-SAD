@@ -101,14 +101,17 @@ oggetti del database della Rendicontazione restano del ruolo `rendicontazione`.
 
 Con la Rendicontazione lo script svuota anche le sue code su RabbitMQ e la
 replica degli account, che il servizio ricarica da PICUS dopo il riavvio.
-Conviene lasciare avviato `picus-broker`: se non risponde, i database si
-ripristinano lo stesso e lo script indica i comandi per svuotare le code prima
-di riavviare lo stack.
+Conviene lasciare avviato `picus-broker`: se una coda non si svuota, i database
+restano ripristinati, ma lo script indica i comandi per svuotarla a mano ed
+esce con 1. In quel caso non rilanciare il ripristino: avvia solo
+`picus-broker`, esegui i comandi indicati e poi riavvia lo stack, altrimenti il
+servizio riceverebbe eventi successivi al backup. Se RabbitMQ risponde che una
+coda non esiste, non c'è nulla da svuotare. Lo stack si riavvia subito solo se
+lo script esce con 0, come fa `&&` qui sotto.
 
 ```console
 docker compose stop picus-webapp picus-rendicontazione
-sh scripts/db/ripristina.sh AAAAMMGGThhmmssZ /percorso/dei/backup
-docker compose up -d
+sh scripts/db/ripristina.sh AAAAMMGGThhmmssZ /percorso/dei/backup && docker compose up -d
 ```
 
 I backup di prima della Rendicontazione sono dump sciolti
