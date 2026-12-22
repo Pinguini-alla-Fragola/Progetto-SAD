@@ -50,8 +50,14 @@ jobs:
         run: |
           repo="repos/$GITHUB_REPOSITORY"
           # Segnala il codice applicativo presente solo sul branch demo (deriva da riportare su main).
-          if deriva=$(gh api "$repo/compare/main...ops/demo-vps" --jq '.files[].filename' \
-            | grep -E '^(src|servizio-stato/src|rendicontazione/src)/|(^|/)pom\.xml$'); then
+          # Il confronto elenca al massimo 300 file: oltre, quelli che mancano non si possono escludere.
+          if ! modificati=$(gh api "$repo/compare/main...ops/demo-vps" --jq '.files[].filename'); then
+            echo "::warning::Deriva non controllata: il confronto fra main e ops/demo-vps non è riuscito."
+            modificati=''
+          elif (( $(grep -c . <<< "$modificati") >= 300 )); then
+            echo "::warning::Deriva controllata solo in parte: il confronto si ferma a 300 file."
+          fi
+          if deriva=$(grep -E '^(src|servizio-stato/src|rendicontazione/src)/|(^|/)pom\.xml$' <<< "$modificati"); then
             echo "::warning::ops/demo-vps contiene codice applicativo che main non ha. Riportalo su main: ogni merge su main può entrare in conflitto o rompere il collaudo."
             {
               printf 'Codice applicativo presente solo su `ops/demo-vps`:\n\n'

@@ -3,9 +3,18 @@
 # La Rendicontazione gira nel container picus-rendicontazione, con un database proprio (rendicontazione, nello stesso
 # PostgreSQL) e RabbitMQ (picus-broker) per gli eventi. Il profilo osservabilita aggiunge Grafana con tracce, log e
 # metriche: COMPOSE_PROFILES=osservabilita in .env.
+
+# Rotazione dei log: il driver predefinito di Docker li fa crescere senza limite.
+x-log: &log
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   picus-db:
-    image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+    logging: *log
+    image: postgres:17@sha256:1b1eb5b6a5814539681da4115da7c68dba070af277f94e0a771b05d3b2ff4b3a
     environment:
       POSTGRES_DB: picus
       POSTGRES_USER: picus
@@ -33,6 +42,7 @@ services:
       - rendicontazione
 
   picus-webapp:
+    logging: *log
     build: .
     restart: unless-stopped
     # Più dell'attesa dello shutdown graceful di Spring (30 s per fase): le richieste in corso finiscono.
@@ -62,7 +72,8 @@ services:
       # client e HTTPS si leggono dalle sue intestazioni, altrimenti tutti i client condividono il limite per IP.
       PICUS_FORWARD_HEADERS: "${PICUS_FORWARD_HEADERS:-native}"
       # Senza valore: Compose passa quello del file .env, se c'è; altrimenti vale il predefinito di application.yml.
-      # Variabili email opzionali: se PICUS_MAIL_HOST è vuoto i link non partono e restano solo nel log
+      # Variabili email opzionali: se PICUS_MAIL_HOST è vuoto i link non partono; il log registra solo che non sono
+      # stati inviati.
       PICUS_MAIL_HOST:
       PICUS_MAIL_PORT:
       PICUS_MAIL_USERNAME:
@@ -113,6 +124,7 @@ services:
   # eventi da e verso PICUS su RabbitMQ, identità dell'utente nel token firmato da PICUS. Raggiunge solo la rete
   # interna: nessuna porta sull'host e nessuna uscita verso internet.
   picus-rendicontazione:
+    logging: *log
     build:
       context: .
       dockerfile: rendicontazione/Dockerfile
@@ -152,6 +164,7 @@ services:
   # RabbitMQ per gli eventi tra PICUS e Rendicontazione. Il nome host resta fisso: RabbitMQ conserva code e messaggi
   # in una cartella che dipende dal nome del nodo, e con un nome casuale li perderebbe a ogni ricreazione.
   picus-broker:
+    logging: *log
     image: rabbitmq:4-management-alpine@sha256:e9c134e8b52728c318298028ece105cee663df795de370155869843fcdd04a1a
     hostname: picus-broker
     restart: unless-stopped
@@ -188,6 +201,7 @@ services:
   # Solo per sviluppo e prove: COMPOSE_PROFILES=osservabilita, poi http://127.0.0.1:3000
   picus-osservabilita:
     profiles: [osservabilita]
+    logging: *log
     image: grafana/otel-lgtm:0.43.0@sha256:6e5adca86c16a083ab3b0b64a2b023e0edf2ab4aafd2135482fabc2e0e443de2
     security_opt:
       - no-new-privileges:true
@@ -202,6 +216,9 @@ services:
   # verso l'esterno. Si attiva con COMPOSE_PROFILES=oscuramento in .env.
   picus-oscuramento:
     profiles: [oscuramento]
+    logging: *log
+    # Senza, dopo un riavvio dell'host o un arresto per memoria le richieste con descrizione riceverebbero 503.
+    restart: unless-stopped
     build:
       context: ./oscuramento
       additional_contexts:

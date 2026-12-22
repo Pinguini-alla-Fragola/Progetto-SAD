@@ -70,6 +70,24 @@ updates:
       timezone: Europe/Rome
     open-pull-requests-limit: 0
 
+  # Pacchetti Python dell'oscuramento, fissati con gli hash.
+  - package-ecosystem: pip
+    directory: /oscuramento
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Rome
+    open-pull-requests-limit: 0
+
+  # Generatore di carico (collaudo/k6): base Debian; versione e checksum di k6 si aggiornano a mano.
+  - package-ecosystem: docker
+    directory: /collaudo/k6
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Rome
+    open-pull-requests-limit: 0
+
   - package-ecosystem: docker-compose
     directory: /
     schedule:

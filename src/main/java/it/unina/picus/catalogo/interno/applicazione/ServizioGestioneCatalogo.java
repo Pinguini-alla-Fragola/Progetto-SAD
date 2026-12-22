@@ -75,27 +75,9 @@ public class ServizioGestioneCatalogo {
     }
 
     /**
-     * Aggiorna i dati o lo stato di attivazione di una misura mantenendone l'identificativo storico.
-     *
-     * @param attore identità verificata del Banco di coordinamento
-     * @param misuraId identificativo della misura esistente
-     * @param dati nuovi dati della misura
-     * @param attiva nuovo stato di attivazione
-     * @return misura aggiornata con il medesimo identificativo
-     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
-     * @throws MisuraNonTrovataException se la misura è inesistente
-     * @throws it.unina.picus.catalogo.interno.dominio.DatiMisuraNonValidiException se i dati sono invalidi
-     * @throws CodiceMisuraDuplicatoException se il codice entra in conflitto con un'altra misura
-     */
-    @Transactional
-    public Misura aggiornaMisura(IdentitaAutenticata attore, long misuraId, DatiMisura dati, boolean attiva) {
-        return aggiorna(misuraInScrittura(attore, misuraId), dati, attiva);
-    }
-
-    /**
-     * Come {@link #aggiornaMisura(IdentitaAutenticata, long, DatiMisura, boolean)}, ma senza riportare indietro uno
-     * stato di attivazione che un'altra sessione ha cambiato dopo la lettura del client (#487): il confronto avviene
-     * sotto il lock della misura.
+     * Aggiorna i dati o lo stato di attivazione di una misura mantenendone l'identificativo storico, senza riportare
+     * indietro uno stato di attivazione che un'altra sessione ha cambiato dopo la lettura del client (#487): il
+     * confronto avviene sotto il lock della misura.
      *
      * @param attore identità verificata del Banco di coordinamento
      * @param misuraId identificativo della misura esistente

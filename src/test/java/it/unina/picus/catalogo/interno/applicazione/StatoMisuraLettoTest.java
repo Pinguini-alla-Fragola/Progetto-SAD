@@ -82,13 +82,10 @@ class StatoMisuraLettoTest {
     @Test
     @DisplayName("Senza stato letto, come prima, vale lo stato richiesto")
     void senzaStatoLetto() {
-        var conStatoNullo = new ServizioGestioneCatalogo(new Archivio(false), SEGNALI)
+        var aggiornata = new ServizioGestioneCatalogo(new Archivio(false), SEGNALI)
                 .aggiornaMisura(BANCO, 1, NUOVO_TITOLO, true, null);
-        var senzaParametro = new ServizioGestioneCatalogo(new Archivio(false), SEGNALI)
-                .aggiornaMisura(BANCO, 1, NUOVO_TITOLO, true);
 
-        assertThat(conStatoNullo.attiva()).as("stato letto nullo").isTrue();
-        assertThat(senzaParametro.attiva()).as("firma senza stato letto").isTrue();
+        assertThat(aggiornata.attiva()).isTrue();
     }
 
     /** Una sola misura, con id 1, nello stato indicato; registra le misure salvate. */

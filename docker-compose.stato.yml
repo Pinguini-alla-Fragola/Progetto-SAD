@@ -4,8 +4,17 @@
 # Sullo stesso host di PICUS si aggiunge al file principale, così raggiunge picus-webapp sulla rete di Compose:
 #   docker compose -f docker-compose.yml -f docker-compose.stato.yml up -d --build
 # La pagina sta su http://127.0.0.1:8090/stato/ ; il reverse proxy la pubblica su un indirizzo proprio.
+
+# Rotazione dei log, come in docker-compose.yml.
+x-log: &log
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   picus-stato:
+    logging: *log
     build:
       context: .
       dockerfile: servizio-stato/Dockerfile
@@ -25,6 +34,9 @@ services:
       STATO_ARCHIVIO: /var/lib/picus-stato/giorni.json
       STATO_ARCHIVIO_INCIDENTI: /var/lib/picus-stato/incidenti.json
       STATO_ARCHIVIO_MANUTENZIONI: /var/lib/picus-stato/manutenzioni.json
+      # La porta è pubblicata solo su 127.0.0.1: l'indirizzo del client, scritto nel log dei tentativi rifiutati, si
+      # legge dalle intestazioni del reverse proxy.
+      STATO_FORWARD_HEADERS: "${STATO_FORWARD_HEADERS:-native}"
       # Token del team per gestire incidenti e manutenzioni; vuoto = gestione disattivata.
       STATO_GESTIONE_TOKEN:
     volumes:
@@ -38,6 +50,10 @@ services:
     cap_drop: [ALL]
     security_opt:
       - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 256M
     restart: unless-stopped
 
 networks:

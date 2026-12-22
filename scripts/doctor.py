@@ -1,6 +1,7 @@
 """Controlla i prerequisiti locali per sviluppare e avviare PICUS."""
 
 import argparse
+import base64
 from dataclasses import dataclass
 import json
 import math
@@ -11,6 +12,7 @@ import shutil
 import socket
 import subprocess
 import sys
+from urllib.parse import urlsplit
 
 import terminale
 
@@ -28,6 +30,10 @@ CHIAVE_IMPRONTE_MIN_BYTE = 32
 # Le variabili senza valore predefinito in Compose, come in .env.example: se ne manca una lo stack non parte.
 VARIABILI_OBBLIGATORIE = ("PICUS_DB_PASSWORD", "RENDICONTAZIONE_DB_PASSWORD", "PICUS_BROKER_PASSWORD")
 VARIABILI_DEMO = ("PICUS_DEMO_PASSWORD",)
+# Inizio di una chiave Ed25519 in DER (PKCS#8 la privata, X.509 la pubblica): i 32 byte della chiave vengono dopo.
+ED25519_PRIVATA_DER = bytes.fromhex("302e020100300506032b657004220420")
+ED25519_PUBBLICA_DER = bytes.fromhex("302a300506032b6570032100")
+CHIAVE_ED25519_BYTE = 32
 VARIABILE_MANCANTE = re.compile(r"required variable (\w+) is missing a value")
 
 
@@ -295,12 +301,14 @@ def segnala_spazio_docker(informazioni):
         print(f"{ok}      {dettaglio}", flush=True)
 
 
-def variabili_webapp(configurazione):
-    """Variabili d'ambiente di picus-webapp come le risolve Compose; None se la configurazione non si legge."""
+def variabili_servizi(configurazione):
+    """Variabili d'ambiente di ogni servizio come le risolve Compose; None se la configurazione non si legge."""
     testo = esegui(*configurazione.comando, "config", "--format", "json", env=configurazione.ambiente)
     try:
-        return json.loads(testo)["services"]["picus-webapp"].get("environment") or {}
-    except (TypeError, ValueError, KeyError):
+        servizi = json.loads(testo)["services"]
+        variabili = {nome: servizio.get("environment") or {} for nome, servizio in servizi.items()}
+        return variabili if "picus-webapp" in variabili else None
+    except (TypeError, ValueError, KeyError, AttributeError):
         return None
 
 
@@ -316,15 +324,63 @@ def chiave_impronte_valida(chiave):
     return bool(chiave.strip()) and len(chiave.encode("utf-8")) >= CHIAVE_IMPRONTE_MIN_BYTE
 
 
+def chiave_ed25519_valida(chiave, prefisso_der):
+    """Come ChiaviEd25519: PEM, anche su una riga con gli a capo scritti come \\n, che contiene una chiave Ed25519 di quel tipo."""
+    base64_der = re.sub(r"-----(?:BEGIN|END) [A-Z ]+-----|\\n|\s", "", chiave)
+    try:
+        der = base64.b64decode(base64_der, validate=True)
+    except ValueError:
+        return False
+    return der.startswith(prefisso_der) and len(der) == len(prefisso_der) + CHIAVE_ED25519_BYTE
+
+
+def controlli_chiavi_rendicontazione(webapp, rendicontazione):
+    """Con la Rendicontazione remota servono chiavi stabili: vuote, ognuno ne genera una nuova a ogni avvio."""
+    if (webapp.get("PICUS_RENDICONTAZIONE_REMOTA") or "").strip().lower() != "true":
+        return []
+    chiavi = (
+        ("PICUS_CHIAVE_INTERNA", webapp, "privata", ED25519_PRIVATA_DER),
+        ("RENDICONTAZIONE_CHIAVE", rendicontazione, "privata", ED25519_PRIVATA_DER),
+        ("PICUS_RENDICONTAZIONE_CHIAVE_PUBBLICA", webapp, "pubblica", ED25519_PUBBLICA_DER),
+    )
+    return [(nome, chiave_ed25519_valida(variabili.get(nome) or "", prefisso),
+             f"Con PICUS_RENDICONTAZIONE_REMOTA=true imposta in .env la chiave {tipo} Ed25519 in formato PEM: "
+             "i comandi per generarla sono in .env.example.")
+            for nome, variabili, tipo, prefisso in chiavi]
+
+
+def indirizzo_locale(indirizzo):
+    """Vero solo per un indirizzo completo che porta al computer di chi lo apre; un percorso relativo non lo è."""
+    try:
+        host = urlsplit(indirizzo).hostname
+    except ValueError:
+        return False
+    return host in ("localhost", "127.0.0.1", "::1")
+
+
+def segnala_pagina_stato(configurazione):
+    """Senza PICUS_STATO_URL lo stack locale rimanda a localhost: dietro un dominio pubblico il link non funziona."""
+    if configurazione.demo:
+        return
+    webapp = (variabili_servizi(configurazione) or {}).get("picus-webapp", {})
+    pubblico = (webapp.get("PICUS_APP_BASE_URL") or "").strip()
+    if pubblico and not indirizzo_locale(pubblico) and indirizzo_locale(webapp.get("PICUS_STATO_URL") or ""):
+        avviso = terminale.colora("AVVISO", terminale.GIALLO)
+        print(f"{avviso}  La pagina di accesso rimanda allo stato dei servizi su localhost. Imposta in .env "
+              "PICUS_STATO_URL con l'indirizzo pubblico della pagina di stato.", flush=True)
+
+
 def controlli_variabili(configurazione, compose_configurata):
     """In demo controlla la password del Banco e le chiavi degli assistenti solo se impostate."""
     if not compose_configurata:
         return []
-    variabili = variabili_webapp(configurazione)
-    if variabili is None:
+    servizi = variabili_servizi(configurazione)
+    if servizi is None:
         return [("Variabili della webapp", False,
                  "Non riesco a leggere la configurazione Compose, quindi non le ho verificate: "
                  "controlla docker compose config e riprova.")]
+
+    variabili = servizi["picus-webapp"]
 
     def valore(nome):
         return variabili.get(nome) or ""
@@ -361,6 +417,7 @@ def controlli_variabili(configurazione, compose_configurata):
         ("PICUS_OSCURAMENTO_CHIAVE_IMPRONTE", chiave_impronte_valida(valore("PICUS_OSCURAMENTO_CHIAVE_IMPRONTE")),
          f"Imposta in .env una chiave di almeno {CHIAVE_IMPRONTE_MIN_BYTE} byte, "
          "per esempio da openssl rand -base64 32."),
+        *controlli_chiavi_rendicontazione(variabili, servizi.get("picus-rendicontazione", {})),
     ]
 
 
@@ -396,6 +453,8 @@ def controlla(configurazione, *, solo_avvio=False):
         esiti.append(esito_porta(configurazione, "mailpit", 8025, PORTA_MAILPIT, compose_pronto))
     stampa_esiti(esiti)
     segnala_spazio_docker(informazioni)
+    if esiti_compose[-1][1]:
+        segnala_pagina_stato(configurazione)
     return 0 if all(riuscito for _, riuscito, _ in esiti) else 1
 
 

@@ -70,15 +70,19 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
         entityManager.persist(new ComunicazioneJpa(comunicazione.id(), comunicazione.mittenteId(),
                 comunicazione.titolo(), comunicazione.contenuto(), comunicazione.tipo(), comunicazione.inviataIl(),
                 comunicazione.genere(), comunicazione.formato()));
-        for (UUID destinatario : comunicazione.destinatari()) {
-            entityManager.persist(new DestinatarioComunicazioneJpa(comunicazione.id(), destinatario));
-        }
         for (NuovoAllegato allegato : comunicazione.allegati()) {
             entityManager.persist(new AllegatoComunicazioneJpa(allegato.id(), comunicazione.id(),
                     allegato.nomeFile(), allegato.tipo().tipoMime(), allegato.contenuto()));
         }
-        // Notifiche e avvisi email si scrivono dopo, fuori da JPA, e leggono i destinatari: vanno scritti subito.
+        // I destinatari si scrivono fuori da JPA, tutti insieme, e fanno riferimento alla comunicazione. Notifiche e
+        // avvisi email, registrati dopo, li leggono nella stessa transazione.
         entityManager.flush();
+        entityManager.createNativeQuery("""
+                insert into comunicazioni_destinatari (comunicazione_id, destinatario_id)
+                select :comunicazione, destinatario from unnest(:destinatari) destinatario
+                """).setParameter("comunicazione", comunicazione.id())
+                .setParameter("destinatari", comunicazione.destinatari().toArray(UUID[]::new))
+                .executeUpdate();
     }
 
     /**
@@ -257,11 +261,12 @@ class ArchivioComunicazioniJpa implements ArchivioComunicazioni {
 
     @Override
     @Transactional(readOnly = true)
-    public Set<UUID> destinatari(UUID comunicazioneId) {
+    public Set<UUID> destinatarioTra(UUID comunicazioneId, UUID accountId) {
         return Set.copyOf(entityManager.createQuery("""
                 select d.id.destinatarioId from DestinatarioComunicazioneJpa d
-                where d.id.comunicazioneId = :comunicazione
-                """, UUID.class).setParameter("comunicazione", comunicazioneId).getResultList());
+                where d.id.comunicazioneId = :comunicazione and d.id.destinatarioId = :account
+                """, UUID.class).setParameter("comunicazione", comunicazioneId).setParameter("account", accountId)
+                .getResultList());
     }
 
     /**

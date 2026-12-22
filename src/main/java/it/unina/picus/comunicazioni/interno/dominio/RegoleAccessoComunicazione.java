@@ -44,10 +44,6 @@ public final class RegoleAccessoComunicazione {
     private static final BiPredicate<IdentitaAutenticata, Set<UUID>> PUO_CONSULTARE =
             E_BANCO.or(E_DESTINATARIO);
 
-    // Oggi la conferma è dei soli destinatari: il Banco legge, ma non conferma al posto di nessuno.
-    private static final BiPredicate<IdentitaAutenticata, Set<UUID>> PUO_CONFERMARE =
-            E_DESTINATARIO;
-
     private RegoleAccessoComunicazione() {
     }
 
@@ -72,19 +68,6 @@ public final class RegoleAccessoComunicazione {
      */
     public static void verificaConsultazione(IdentitaAutenticata attore, Set<UUID> destinatari) {
         richiedi(consente(PUO_CONSULTARE, attore, destinatari), "Accesso negato alla comunicazione");
-    }
-
-    /**
-     * Conferma di ricezione: riservata ai destinatari. Il Banco non può confermare al posto loro.
-     * Chi chiama registra il riscontro per {@code attore.accountId()}.
-     *
-     * @param attore identità verificata della sessione
-     * @param destinatari account destinatari registrati all'invio, letti dai dati salvati
-     * @throws SecurityException se l'identità è incompleta o l'attore non è un destinatario
-     * @throws NullPointerException se i destinatari mancano per un attore con identità completa
-     */
-    public static void verificaConfermaRicezione(IdentitaAutenticata attore, Set<UUID> destinatari) {
-        richiedi(consente(PUO_CONFERMARE, attore, destinatari), "Conferma riservata ai destinatari");
     }
 
     /**

@@ -34,8 +34,6 @@ class ServizioSollecitoLettura implements SollecitoLettura {
     static final String MESSAGGIO_TROPPI = "Il promemoria può andare al massimo a " + RegolaDestinatari.MASSIMO_GRUPPO
             + " account";
     static final String MESSAGGIO_ILLEGGIBILE = "Il promemoria contiene un account non riconosciuto";
-    static final String MESSAGGIO_RAVVICINATO =
-            "Hanno già ricevuto un promemoria nelle ultime 24 ore: potrai mandarne un altro più tardi.";
 
     /** Tempo minimo tra due promemoria della stessa comunicazione allo stesso destinatario. */
     static final Duration INTERVALLO_MINIMO = Duration.ofHours(24);

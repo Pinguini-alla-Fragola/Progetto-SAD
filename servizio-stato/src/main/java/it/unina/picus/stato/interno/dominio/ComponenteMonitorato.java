@@ -4,8 +4,8 @@ import java.net.URI;
 import java.util.regex.Pattern;
 
 /**
- * Un servizio di cui si pubblica lo stato. Aggiungerne uno, come Rendicontazione quando diventerà un servizio
- * a parte, vuol dire aggiungere una voce alla configurazione: il codice non cambia.
+ * Un servizio di cui si pubblica lo stato. Aggiungerne uno vuol dire aggiungere una voce alla configurazione: il
+ * codice non cambia.
  *
  * @param id         identificativo stabile usato nei dati pubblici, nelle lettere minuscole, cifre e trattini
  * @param nome       nome mostrato nella pagina

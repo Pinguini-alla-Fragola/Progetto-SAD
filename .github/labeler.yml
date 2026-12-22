@@ -13,6 +13,10 @@ ci:
           - 'mvnw.cmd'
           - 'Dockerfile'
           - 'docker-compose*.yml'
+          - '{servizio-stato,rendicontazione}/{pom.xml,Dockerfile}'
+          - 'oscuramento/**'
+          - 'scripts/!(test_*).{py,sh}'
+          - 'scripts/{db,rendicontazione}/**'
           - 'scripts/demo/vps/{deploy-ssh,compose,compose*.yml,Caddyfile}'
           # Gli script di esercizio ricevono ci. I test hanno la propria regola.
           - 'scripts/demo/vps/**/!(test_*|__init__).py'
@@ -25,12 +29,16 @@ frontend:
       - any-glob-to-any-file:
           - 'src/main/resources/static/**'
           - 'src/main/resources/templates/**'
+          - 'servizio-stato/src/main/resources/static/**'
+          - 'app/**'
           - 'scripts/demo/**/*.{html,css,js,svg,woff2}'
 
 backend:
   - changed-files:
       - any-glob-to-any-file:
           - 'src/main/java/**'
+          - '{servizio-stato,rendicontazione}/src/main/java/**'
+          - 'rendicontazione/src/main/resources/db/**'
           - 'src/main/resources/db/**'
           - 'scripts/demo/invites/gateway.py'
 
@@ -38,5 +46,7 @@ test:
   - changed-files:
       - any-glob-to-any-file:
           - 'src/test/**'
+          - '{servizio-stato,rendicontazione}/src/test/**'
+          - 'app/desktop/test/**'
           - 'scripts/test_*.py'
           - 'scripts/demo/**/test_*.py'

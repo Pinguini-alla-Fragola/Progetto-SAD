@@ -6,9 +6,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import it.unina.picus.rendicontazione.dominio.Anagrafica;
 import it.unina.picus.rendicontazione.dominio.AnagraficheOperatori;
@@ -19,6 +22,7 @@ import it.unina.picus.rendicontazione.dominio.DatiRicevuti;
 import it.unina.picus.rendicontazione.dominio.DatiScheda;
 import it.unina.picus.rendicontazione.dominio.DatiSchedaNonValidiException;
 import it.unina.picus.rendicontazione.dominio.FiguraProfessionale;
+import it.unina.picus.rendicontazione.dominio.FigureProfessionali;
 import it.unina.picus.rendicontazione.dominio.FinestraCorrezioni;
 import it.unina.picus.rendicontazione.dominio.FinestreRettifica;
 import it.unina.picus.rendicontazione.dominio.Inquadramento;
@@ -36,13 +40,14 @@ import it.unina.picus.rendicontazione.comune.IdentitaAutenticata;
 
 /**
  * Compilazione della scheda trimestrale da parte di operatori e OPT: modulo, primo invio e rettifiche. Ogni account
- * invia una sola scheda per trimestre, e per la prima volta solo per l'ultimo concluso: un trimestre precedente mai
- * inviato non si rendiconta più, uno già inviato si rettifica nella finestra aperta dal Banco. L'operatore invia con
- * l'anagrafica registrata dal Banco, che resta quella dell'invio anche se il profilo cambia dopo: il servizio la
- * chiede a Utenze al momento della richiesta. Una richiesta ripetuta, per esempio dopo un timeout, non registra due
- * volte: il secondo invio riceve un conflitto con la scheda registrata e una rettifica ripetuta con gli stessi dati
- * riceve la scheda in vigore. Le figure professionali si scelgono fra quelle attive nell'elenco del Banco; una
- * rettifica tiene anche quelle che la scheda dichiarava, se nel frattempo il Banco le ha disattivate.
+ * invia una sola scheda per trimestre. Il primo invio vale per l'ultimo trimestre concluso; uno precedente rimasto
+ * senza scheda si recupera solo mentre il Banco tiene aperte le rettifiche, che servono anche a correggere quelli già
+ * inviati. L'operatore invia con l'anagrafica registrata dal Banco, che resta quella dell'invio anche se il profilo
+ * cambia dopo: il servizio la chiede a Utenze al momento della richiesta. Una richiesta ripetuta, per esempio dopo un
+ * timeout, non registra due volte: il secondo invio riceve un conflitto con la scheda registrata e una rettifica
+ * ripetuta con gli stessi dati riceve la scheda in vigore. Le figure professionali si scelgono fra quelle attive
+ * nell'elenco del Banco; una rettifica tiene anche quelle che la scheda dichiarava, se nel frattempo il Banco le ha
+ * disattivate.
  */
 @Service
 public class CompilazioneSchede {
@@ -55,10 +60,12 @@ public class CompilazioneSchede {
     private final EventiRendicontazione eventi;
     private final CalendarioMonitoraggio calendario;
     private final Clock orologio;
+    private final TransactionTemplate lettura;
+    private final TransactionTemplate scrittura;
 
     CompilazioneSchede(ArchivioSchede archivio, CatalogoFigure catalogo, FinestreRettifica finestre,
             AnagraficheOperatori anagrafiche, VerificaCompletezza completezza, EventiRendicontazione eventi,
-            CalendarioMonitoraggio calendario, Clock orologio) {
+            CalendarioMonitoraggio calendario, Clock orologio, PlatformTransactionManager transazioni) {
         this.archivio = archivio;
         this.catalogo = catalogo;
         this.finestre = finestre;
@@ -67,9 +74,15 @@ public class CompilazioneSchede {
         this.eventi = eventi;
         this.calendario = calendario;
         this.orologio = orologio;
+        this.lettura = new TransactionTemplate(transazioni);
+        this.lettura.setReadOnly(true);
+        this.scrittura = new TransactionTemplate(transazioni);
     }
 
     /**
+     * Le letture del database stanno in una transazione che si chiude prima di chiedere l'anagrafica a Utenze: una
+     * risposta lenta non tiene occupata una connessione.
+     *
      * @param attore identità verificata di un operatore o di un'OPT
      * @param scelto trimestre da compilare o da riaprire; {@code null} per l'ultimo concluso
      * @return modulo del trimestre, con la scheda già inviata se c'è; senza anagrafica se Utenze non risponde
@@ -77,9 +90,20 @@ public class CompilazioneSchede {
      * @throws DatiSchedaNonValidiException se il trimestre non è concluso, oppure se è precedente all'ultimo concluso,
      *         l'account non ne ha inviato la scheda e il Banco non tiene aperte le rettifiche
      */
-    @Transactional(readOnly = true)
     public ModuloScheda modulo(IdentitaAutenticata attore, Trimestre scelto) {
         TipoScheda tipo = RegoleAccessoMonitoraggio.verificaCompilatore(attore);
+        ModuloScheda senzaAnagrafica = lettura.execute(stato -> moduloSenzaAnagrafica(tipo, attore, scelto));
+        if (tipo != TipoScheda.OPERATORE) {
+            return senzaAnagrafica;
+        }
+        try {
+            return senzaAnagrafica.conAnagrafica(anagraficaDelProfilo(attore.accountId()));
+        } catch (UtenzeNonDisponibiliException ex) {
+            return senzaAnagrafica.conAnagrafica(null);
+        }
+    }
+
+    private ModuloScheda moduloSenzaAnagrafica(TipoScheda tipo, IdentitaAutenticata attore, Trimestre scelto) {
         Instant adesso = orologio.instant();
         Trimestre trimestre = scelto == null ? calendario.ultimoConcluso() : calendario.concluso(scelto);
         Optional<Scheda> inviata = archivio.delTrimestre(attore.accountId(), trimestre);
@@ -87,23 +111,15 @@ public class CompilazioneSchede {
         if (inviata.isEmpty()) {
             verificaPrimoInvio(trimestre, finestra, adesso);
         }
-        Anagrafica anagrafica = null;
-        boolean anagraficaDisponibile = true;
         Inquadramento inquadramento = null;
         List<FiguraProfessionale> figure = List.of();
         if (tipo == TipoScheda.OPERATORE) {
-            try {
-                anagrafica = anagraficaDelProfilo(attore.accountId());
-            } catch (UtenzeNonDisponibiliException ex) {
-                anagraficaDisponibile = false;
-            }
             inquadramento = inviata.or(() -> archivio.piuRecente(attore.accountId()))
                     .map(scheda -> scheda.dati().inquadramento())
                     .orElse(null);
             figure = catalogo.figure().perScheda(inviata.map(Scheda::dati).orElse(null));
         }
-        return new ModuloScheda(tipo, trimestre, anagrafica, anagraficaDisponibile, inquadramento, figure,
-                inviata.orElse(null),
+        return new ModuloScheda(tipo, trimestre, null, true, inquadramento, figure, inviata.orElse(null),
                 DisponibilitaRettifica.di(finestra, adesso), calendario.ultimoConcluso(),
                 archivio.trimestriPerAutore(attore.accountId()));
     }
@@ -123,8 +139,12 @@ public class CompilazioneSchede {
     /**
      * Registra la scheda dell'ultimo trimestre concluso o, mentre il Banco tiene aperte le rettifiche, di un trimestre
      * precedente rimasto senza scheda. Le regole restano bloccate in lettura fino al salvataggio, come per una
-     * rettifica: un recupero non entra dopo che il Banco ha chiuso. Due invii concorrenti dello stesso account per lo stesso trimestre
-     * non registrano due schede: il secondo riceve un conflitto.
+     * rettifica: un recupero non entra dopo che il Banco ha chiuso. Due invii concorrenti dello stesso account per lo
+     * stesso trimestre non registrano due schede: il secondo riceve un conflitto.
+     *
+     * <p>Le due chiamate a Utenze, per l'anagrafica e per la completezza, avvengono fuori dalle transazioni: Utenze
+     * lenta non trattiene connessioni né blocchi. I controlli si fanno prima di chiedere l'anagrafica, perché un invio
+     * non valido o ripetuto abbia subito la sua risposta, e di nuovo nella transazione che registra la scheda.</p>
      *
      * @param attore identità verificata di un operatore o di un'OPT
      * @param trimestre trimestre rendicontato
@@ -136,29 +156,49 @@ public class CompilazioneSchede {
      * @throws SchedaGiaInviataException se il trimestre ha già una scheda
      * @throws UtenzeNonDisponibiliException se Utenze non dà l'anagrafica dell'operatore
      */
-    @Transactional
     public Scheda invia(IdentitaAutenticata attore, Trimestre trimestre, DatiRicevuti ricevuti) {
         TipoScheda tipo = RegoleAccessoMonitoraggio.verificaCompilatore(attore);
+        if (tipo != TipoScheda.OPERATORE) {
+            return scrittura.execute(stato -> registra(tipo, attore.accountId(), trimestre, ricevuti, null));
+        }
+        lettura.executeWithoutResult(stato -> datiDelPrimoInvio(tipo, attore.accountId(), trimestre, ricevuti,
+                () -> finestre.regole(tipo).finestra(), catalogo::figure, orologio.instant()));
+        Anagrafica anagrafica = anagraficaCompleta(attore.accountId());
+        Scheda scheda = scrittura.execute(stato -> {
+            Scheda registrata = registra(tipo, attore.accountId(), trimestre, ricevuti, anagrafica);
+            completezza.segna(List.of(trimestre));
+            return registrata;
+        });
+        completezza.verificaSegnati(List.of(trimestre));
+        return scheda;
+    }
+
+    private Scheda registra(TipoScheda tipo, UUID autore, Trimestre trimestre, DatiRicevuti ricevuti,
+            Anagrafica anagrafica) {
         Instant adesso = orologio.instant();
-        if (trimestre.equals(calendario.ultimoConcluso())) {
-            calendario.compilabile(trimestre);
-        } else {
-            verificaPrimoInvio(trimestre, finestre.bloccaPerRettifica(tipo), adesso);
-        }
-        DatiScheda dati = RegoleScheda.verifica(tipo, ricevuti, calendario.oggi(), figurePerScheda(tipo, null));
-        if (archivio.delTrimestre(attore.accountId(), trimestre).isPresent()) {
-            // Anche senza chiedere l'anagrafica a Utenze: un invio ripetuto trova subito la scheda registrata.
-            throw new SchedaGiaInviataException(attore.accountId(), trimestre);
-        }
-        Anagrafica anagrafica = tipo == TipoScheda.OPERATORE ? anagraficaCompleta(attore.accountId()) : null;
-        Scheda scheda = new Scheda(new SchedaSintesi(UUID.randomUUID(), attore.accountId(), tipo, trimestre, adesso,
+        DatiScheda dati = datiDelPrimoInvio(tipo, autore, trimestre, ricevuti,
+                () -> finestre.bloccaPerRettifica(tipo), catalogo::bloccaPerScheda, adesso);
+        Scheda scheda = new Scheda(new SchedaSintesi(UUID.randomUUID(), autore, tipo, trimestre, adesso,
                 VersioneScheda.PRIMO_INVIO), anagrafica, dati);
         archivio.registra(scheda);
         eventi.schedaInviata(scheda.sintesi());
-        if (tipo == TipoScheda.OPERATORE) {
-            completezza.dopoIlCommit(List.of(trimestre));
-        }
         return scheda;
+    }
+
+    /** Controlla che il trimestre si possa inviare, che i dati siano validi e che la scheda non ci sia già. */
+    private DatiScheda datiDelPrimoInvio(TipoScheda tipo, UUID autore, Trimestre trimestre, DatiRicevuti ricevuti,
+            Supplier<FinestraCorrezioni> finestra, Supplier<FigureProfessionali> elenco, Instant adesso) {
+        if (trimestre.equals(calendario.ultimoConcluso())) {
+            calendario.compilabile(trimestre);
+        } else {
+            verificaPrimoInvio(trimestre, finestra.get(), adesso);
+        }
+        DatiScheda dati = RegoleScheda.verifica(tipo, ricevuti, calendario.oggi(),
+                tipo == TipoScheda.OPERATORE ? elenco.get().perScheda(null) : List.of());
+        if (archivio.delTrimestre(autore, trimestre).isPresent()) {
+            throw new SchedaGiaInviataException(autore, trimestre);
+        }
+        return dati;
     }
 
     /**
@@ -188,7 +228,7 @@ public class CompilazioneSchede {
         RegoleAccessoMonitoraggio.verificaRettifica(attore, bloccata.map(SchedaSintesi::autoreId).orElse(null));
         SchedaSintesi sintesi = bloccata.orElseThrow();
         Scheda inVigore = archivio.cerca(schedaId).orElseThrow();
-        List<FiguraProfessionale> ammesse = figurePerScheda(tipo, inVigore);
+        List<FiguraProfessionale> ammesse = figurePerRettifica(tipo, inVigore);
         if (sintesi.versione().numero() == versioneAttesa + 1) {
             Optional<Scheda> ripetuta = giaInVigore(tipo, inVigore, ricevuti, ammesse);
             if (ripetuta.isPresent()) {
@@ -221,13 +261,11 @@ public class CompilazioneSchede {
     }
 
     /**
-     * Le figure che un operatore può dichiarare, con l'elenco bloccato fino al commit: una figura scelta non sparisce
-     * prima che la scheda sia salvata. Le OPT non dichiarano figure.
+     * Le figure che un operatore può dichiarare in una rettifica, con l'elenco bloccato fino al commit: una figura
+     * scelta non sparisce prima che la scheda sia salvata. Le OPT non dichiarano figure.
      */
-    private List<FiguraProfessionale> figurePerScheda(TipoScheda tipo, Scheda inVigore) {
-        return tipo == TipoScheda.OPERATORE
-                ? catalogo.bloccaPerScheda().perScheda(inVigore == null ? null : inVigore.dati())
-                : List.of();
+    private List<FiguraProfessionale> figurePerRettifica(TipoScheda tipo, Scheda inVigore) {
+        return tipo == TipoScheda.OPERATORE ? catalogo.bloccaPerScheda().perScheda(inVigore.dati()) : List.of();
     }
 
     private Anagrafica anagraficaDelProfilo(UUID operatoreId) {

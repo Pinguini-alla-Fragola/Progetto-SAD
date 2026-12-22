@@ -3,6 +3,7 @@ package it.unina.picus.shared.eventi;
 import java.nio.charset.StandardCharsets;
 import java.sql.Types;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -37,8 +38,12 @@ class RelayOutbox implements SvegliaRelay {
 
     private static final Logger LOG = LoggerFactory.getLogger(RelayOutbox.class);
 
+    /** Exchange topic durevole di tutti gli eventi tra PICUS e i servizi. */
+    static final String EXCHANGE = "picus.eventi";
     /** Versione della busta e dello schema dei dati: tutti gli eventi di oggi sono alla prima. */
     static final int VERSIONE_SCHEMA = 1;
+    /** Quanto resta un evento inviato, per ricostruire una consegna. */
+    static final Duration CONSERVAZIONE = Duration.ofDays(30);
     private static final int LOTTO = 100;
     private static final long ATTESA_CONFERME_MS = 10_000;
 
@@ -70,6 +75,23 @@ class RelayOutbox implements SvegliaRelay {
     @Scheduled(fixedDelayString = "${picus.broker.controllo:PT5S}", initialDelayString = "PT5S")
     void controlloPeriodico() {
         lavoro.sveglia();
+    }
+
+    /**
+     * Ogni notte toglie gli eventi inviati da più di {@link #CONSERVAZIONE}. L'ultimo di ogni tipo e chiave resta:
+     * le fotografie ne leggono la sequenza ({@link OutboxEventi#ultimeSequenze}).
+     */
+    @Scheduled(cron = "0 45 3 * * *", zone = "Europe/Rome")
+    void pulisci() {
+        transazioni.executeWithoutResult(stato -> jdbc.sql("""
+                delete from outbox_eventi o
+                 where o.inviato_il < :limite
+                   and exists (select 1 from outbox_eventi n
+                                where n.tipo = o.tipo and n.chiave = o.chiave and n.sequenza > o.sequenza)
+                """)
+                .param("limite", Instant.now(orologio).minus(CONSERVAZIONE).atOffset(ZoneOffset.UTC),
+                        Types.TIMESTAMP_WITH_TIMEZONE)
+                .update());
     }
 
     void chiudi() {
@@ -128,7 +150,7 @@ class RelayOutbox implements SvegliaRelay {
         }
         rabbit.invoke(operazioni -> {
             for (RigaOutbox riga : righe) {
-                operazioni.send(ConfigurazioneBroker.EXCHANGE, riga.tipo(), messaggio(riga));
+                operazioni.send(EXCHANGE, riga.tipo(), messaggio(riga));
             }
             operazioni.waitForConfirmsOrDie(ATTESA_CONFERME_MS);
             return null;

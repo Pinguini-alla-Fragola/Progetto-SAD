@@ -359,16 +359,19 @@ class PaginaComunicazioneIntegrazioneTest {
     }
 
     @Test
-    @DisplayName("Gli elenchi delle comunicazioni danno il testo come l'ha scritto il Banco e l'anteprima senza"
-            + " segni di formattazione")
+    @DisplayName("Gli elenchi delle comunicazioni danno solo l'anteprima, senza segni di formattazione; il testo"
+            + " come l'ha scritto il Banco arriva con la singola comunicazione")
     void anteprimaNegliElenchi() throws Exception {
-        invia("COMUNICAZIONE", "Ritiro di dicembre", "## Orari\n\n**Sabato** chiuso", optA);
+        UUID id = invia("COMUNICAZIONE", "Ritiro di dicembre", "## Orari\n\n**Sabato** chiuso", optA);
 
         come(banco).get("/api/comunicazioni/inviate").andExpect(status().isOk())
-                .andExpect(jsonPath("$.elementi[0].contenuto").value("## Orari\n\n**Sabato** chiuso"))
+                .andExpect(jsonPath("$.elementi[0].contenuto").doesNotExist())
                 .andExpect(jsonPath("$.elementi[0].anteprima").value("Orari Sabato chiuso"));
         come(optA).get("/api/comunicazioni/ricevute").andExpect(status().isOk())
+                .andExpect(jsonPath("$.elementi[0].contenuto").doesNotExist())
                 .andExpect(jsonPath("$.elementi[0].anteprima").value("Orari Sabato chiuso"));
+        come(optA).get("/api/comunicazioni/" + id).andExpect(status().isOk())
+                .andExpect(jsonPath("$.contenuto").value("## Orari\n\n**Sabato** chiuso"));
     }
 
     @Test

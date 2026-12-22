@@ -11,8 +11,9 @@ GitHub li mostri; `CODEOWNERS` deve esistere nei branch di destinazione delle PR
 Il [CODEOWNERS](CODEOWNERS) assegna esclusivamente a **@CapHello e @giob22**
 `.gitignore`, tutti i file di `.github/` e i file che i workflow eseguono:
 gli script in `scripts/`, `pom.xml`, il Maven Wrapper (`mvnw`, `mvnw.cmd` e
-`.mvn/`), il `Dockerfile` con `.dockerignore`, i file `docker-compose*.yml` e
-`pom.xml` e `Dockerfile` del servizio di stato. Sugli altri file, senza un proprietario
+`.mvn/`), il `Dockerfile` con `.dockerignore`, i file `docker-compose*.yml`,
+`pom.xml` e `Dockerfile` del servizio di stato e della Rendicontazione, la
+cartella `oscuramento/` e i file di build delle app in `app/`. Sugli altri file, senza un proprietario
 generale, non parte più la richiesta automatica di review a tutto il team
 `developers`. Resta comunque in vigore il ruleset di `main`: richiede almeno
 un'approvazione da un revisore autorizzato diverso da chi ha effettuato l'ultimo
@@ -51,6 +52,27 @@ GitHub di scrittura per percorso.
 Riferimento: [code owner e protezioni](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners).
 
 Il merge si esegue manualmente dopo le approvazioni richieste dal ruleset.
+
+## Rilascio delle app
+
+Il workflow [App desktop e mobile](workflows/app.yml) firma l'APK e pubblica gli
+aggiornamenti che le app installate scaricano da sole. Lo protegge un
+environment, da configurare prima del prossimo tag `app-v*`:
+
+1. In **Settings → Environments** creare `app-release`, con **Required
+   reviewers** CapHello e giob22 e **Prevent self-review**. In **Deployment
+   branches and tags** ammettere solo i tag `app-v*`.
+2. Aggiungere all'environment i secret `ANDROID_KEYSTORE_BASE64`,
+   `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD`, poi
+   **cancellarli dai secret del repository**: finché restano lì li legge anche un
+   workflow modificato su un altro ramo. `PICUS_GOOGLE_SERVICES_JSON` resta nel
+   repository, perché serve anche alle pull request.
+3. In **Settings → Rules → Rulesets** limitare ai code owner creazione, modifica e
+   cancellazione dei tag `app-v*` e `app-ultima`. Il workflow aggiorna `app-ultima`
+   con `GITHUB_TOKEN`: controllare con un rilascio che la regola non lo blocchi.
+
+Se l'environment non esiste GitHub lo crea vuoto alla prima esecuzione, senza
+revisori: il rilascio procede senza approvazione.
 
 ## Issue e Project
 
@@ -219,12 +241,12 @@ dipendenze dirette dichiarate nel `pom.xml`.
 controlli sulle PR non vedono: un advisory pubblicato dopo il merge su una
 libreria o un'immagine già presenti in `main`. Parte ogni lunedì mattina, a
 ogni push su `main` che cambia i `pom.xml`, i `Dockerfile` o i file Compose,
-e a mano da Actions. Genera gli SBOM completi dei due progetti Maven con lo
+e a mano da Actions. Genera gli SBOM completi dei tre progetti Maven con lo
 stesso plugin CycloneDX. Legge i servizi da `docker compose config` con tutti
 i profili: costruisce senza pubblicarle, con `docker compose build`, le
-immagini dei servizi con `build` (`picus-webapp`, `picus-stato` e
-`picus-oscuramento` dal sorgente fissato a commit), scarica le immagini
-esterne (PostgreSQL e Mailpit) e le analizza con la stessa immagine di
+immagini dei servizi con `build` (`picus-webapp`, `picus-rendicontazione`,
+`picus-stato` e `picus-oscuramento`, dal sorgente fissato a commit), scarica le
+immagini esterne (PostgreSQL, RabbitMQ, Grafana OTel LGTM e Mailpit) e le analizza con la stessa immagine di
 OSV-Scanner. I risultati diventano alert in **Security → Code scanning**, una
 categoria `osv-maven` e una `osv-immagine-<nome>` per immagine (per i servizi
 costruiti il nome è quello del servizio); un alert si chiude da solo alla
@@ -241,12 +263,13 @@ dependency graph attivo nelle impostazioni della repository. Per Maven quel
 grafo contiene solo le dipendenze dirette del `pom.xml`, quasi sempre senza
 versione, quindi non vede un cambio di parent, BOM o dipendenza transitiva. Il
 secondo, **Vulnerabilità nel grafo Maven risolto**, fa risolvere il grafo a
-Maven: il plugin CycloneDX genera uno SBOM con tutte le dipendenze tranne
-quelle di test per il merge commit della PR e per il suo primo genitore, cioè
-la base effettiva come in Java CI. OSV-Scanner analizza i due SBOM e il
+Maven: per ciascuno dei tre progetti il plugin CycloneDX genera uno SBOM con
+tutte le dipendenze tranne quelle di test, per il merge commit della PR e per il
+suo primo genitore, cioè la base effettiva come in Java CI. OSV-Scanner analizza
+gli SBOM della PR e quelli della base e il
 controllo fallisce per ogni vulnerabilità nota presente solo nella PR, di
-qualunque gravità. Il riepilogo della run riporta il numero di componenti dei
-due SBOM; SBOM e risultati restano 7 giorni nell'artefatto
+qualunque gravità. Il riepilogo della run riporta il numero di componenti degli
+SBOM; SBOM e risultati restano 7 giorni nell'artefatto
 **sbom-e-vulnerabilita-maven**. Il job esegue Maven sul codice della PR, quindi
 ha solo il permesso `contents: read` e nessun secret.
 
@@ -385,7 +408,7 @@ python -m unittest discover -s scripts -p 'test_burndown.py'
 ```
 
 [Python CI](workflows/python.yml) esegue tutti i test degli script, sulle pull
-request e sui push a `main` e `develop`. Le dipendenze sono in
+request e sui push a `main`. Le dipendenze sono in
 `scripts/requirements-test.txt`, controllate da Dependabot. In locale:
 
 ```bash

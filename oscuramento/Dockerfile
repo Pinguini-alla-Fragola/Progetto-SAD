@@ -14,14 +14,14 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends libgomp1 ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 
-# Stesse versioni dell'originale per torch e transformers. setuptools e filelock aggiornati perché la base
-# e huggingface_hub ne portano versioni vulnerabili; il pip incluso in ensurepip non serve a runtime.
-RUN pip install --upgrade pip setuptools \
- && pip install --index-url https://download.pytorch.org/whl/cpu "torch==2.13.0" \
- && pip install "transformers==5.14.1" tokenizers safetensors flask pymupdf gunicorn huggingface_hub \
-      onnxruntime opencv-python-headless pyclipper pyyaml \
- && pip install --upgrade "filelock>=4.3.0" \
- && rm -f /usr/local/lib/python3.11/ensurepip/_bundled/*.whl
+# Stesse versioni dell'originale per torch e transformers. Versioni e hash sono fissati: due build dello stesso commit
+# installano gli stessi file, e un pacchetto sostituito nell'indice ferma la build. Il pip incluso in ensurepip non
+# serve a runtime.
+COPY requirements-torch.txt requirements.txt /tmp/
+RUN pip install --require-hashes --no-deps --index-url https://download.pytorch.org/whl/cpu -r /tmp/requirements-torch.txt \
+ && pip install --require-hashes -r /tmp/requirements.txt \
+ && pip check \
+ && rm -f /tmp/requirements*.txt /usr/local/lib/python3.11/ensurepip/_bundled/*.whl
 
 ARG MODEL_REPO=rizzoaiacademy/rizzo-pii-0.3B
 ARG MODEL_REVISION=v1.5.0

@@ -111,12 +111,13 @@ public interface ArchivioComunicazioni {
     Optional<ComunicazioneSalvata> cerca(UUID comunicazioneId, UUID lettoreId);
 
     /**
-     * Restituisce gli account registrati come destinatari al momento dell'invio.
+     * Dice se un account è tra i destinatari registrati al momento dell'invio, senza leggere gli altri.
      *
      * @param comunicazioneId comunicazione
-     * @return gli account destinatari; vuoto se la comunicazione non esiste
+     * @param accountId account da cercare
+     * @return l'account, se è un destinatario; vuoto se non lo è o se la comunicazione non esiste
      */
-    Set<UUID> destinatari(UUID comunicazioneId);
+    Set<UUID> destinatarioTra(UUID comunicazioneId, UUID accountId);
 
     /**
      * Legge lo stato di ricezione di tutti i destinatari registrati all'invio.

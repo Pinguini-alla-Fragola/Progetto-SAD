@@ -10,6 +10,8 @@ name: App desktop e mobile
 #   aggiorna una versione alla volta e mai all'indietro; ogni passo si può rieseguire sullo stesso tag.
 #   L'APK si firma con la chiave del team: secret ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD,
 #   ANDROID_KEY_ALIAS e ANDROID_KEY_PASSWORD (vedi docs/altro/app-desktop-e-mobile.md).
+#   Firma e pubblicazione passano dall'environment app-release: finché i suoi revisori non approvano, i job
+#   non partono e non ricevono i secret. Il tag deve stare su main.
 
 on:
   pull_request:
@@ -41,6 +43,19 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Tutta la storia: serve a sapere se il commit del tag è integrato in main.
+          fetch-depth: 0
+
+      # Ferma un tag messo per errore su un ramo. Non basta da solo, perché il workflow arriva dal commit
+      # del tag: la protezione vera sono i revisori dell'environment app-release.
+      - name: Controlla che il tag stia su main
+        if: startsWith(github.ref, 'refs/tags/app-v')
+        shell: bash
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Il tag deve puntare a un commit integrato in main."
+            exit 1
+          fi
 
       - name: Ricava la versione dal tag o da package.json
         id: versione
@@ -152,6 +167,8 @@ jobs:
 
   android:
     name: Android
+    # Solo per un rilascio: con il nome vuoto (pull request e prove) il job non usa nessun environment.
+    environment: ${{ needs.versione.outputs.rilascio == 'true' && 'app-release' || '' }}
     needs: versione
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -317,6 +334,7 @@ jobs:
 
   release:
     name: Pubblica la release della versione
+    environment: app-release
     needs: [versione, desktop, android, ios]
     if: needs.versione.outputs.rilascio == 'true'
     runs-on: ubuntu-latest
@@ -414,6 +432,7 @@ jobs:
 
   canale:
     name: Aggiorna il canale app-ultima
+    environment: app-release
     needs: [versione, release]
     runs-on: ubuntu-latest
     timeout-minutes: 15

@@ -89,7 +89,7 @@ class CodiceGiaUsatoSenzaErroriNeiLogTest {
         long id = gestione.creaMisura(banco, new DatiMisura("T12", "Nome beta", "Descrizione", false)).id();
 
         assertThatThrownBy(() -> gestione.aggiornaMisura(banco, id,
-                new DatiMisura("t11", "Nome cambiato", "Descrizione", false), true))
+                new DatiMisura("t11", "Nome cambiato", "Descrizione", false), true, null))
                 .isExactlyInstanceOf(CodiceMisuraDuplicatoException.class);
 
         assertThat(jdbc.queryForObject("select codice || '|' || nome from catalogo_misure where id = ?",
@@ -103,7 +103,7 @@ class CodiceGiaUsatoSenzaErroriNeiLogTest {
         long id = gestione.creaMisura(banco, new DatiMisura("T11", "Nome alfa", "Descrizione", false)).id();
 
         var salvata = gestione.aggiornaMisura(banco, id, new DatiMisura("t11", "Nome nuovo", "Descrizione", true),
-                true);
+                true, null);
 
         assertThat(salvata.id()).isEqualTo(id);
         assertThat(jdbc.queryForObject("select codice || '|' || nome || '|' || erogabile_a_distanza "

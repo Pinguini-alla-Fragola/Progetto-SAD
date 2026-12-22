@@ -24,7 +24,7 @@ import it.unina.picus.rendicontazione.dominio.Trimestre;
  *        se la scheda è già inviata, quelle che dichiara anche se disattivate; vuote per le OPT
  * @param inviata scheda già inviata per il trimestre; {@code null} se manca
  * @param rettifica se le schede inviate si possono rettificare ora
- * @param ultimoConcluso trimestre concluso più recente, il solo che si invia per la prima volta
+ * @param ultimoConcluso trimestre concluso più recente, il solo che si invia per la prima volta fuori dalle rettifiche
  * @param inviati trimestri di cui l'account ha già inviato la scheda, dal più recente: si riaprono per leggerli e,
  *        nella finestra delle rettifiche, per correggerli
  */
@@ -47,5 +47,14 @@ public record ModuloScheda(TipoScheda tipo, Trimestre trimestre, Anagrafica anag
     public ModuloScheda {
         figure = List.copyOf(figure);
         inviati = List.copyOf(inviati);
+    }
+
+    /**
+     * @param letta anagrafica data da Utenze; {@code null} se non risponde
+     * @return lo stesso modulo con l'anagrafica dell'operatore
+     */
+    ModuloScheda conAnagrafica(Anagrafica letta) {
+        return new ModuloScheda(tipo, trimestre, letta, letta != null, inquadramento, figure, inviata, rettifica,
+                ultimoConcluso, inviati);
     }
 }

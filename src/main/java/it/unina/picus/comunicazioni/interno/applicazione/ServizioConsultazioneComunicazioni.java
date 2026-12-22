@@ -55,7 +55,7 @@ class ServizioConsultazioneComunicazioni implements ConsultazioneComunicazioni {
 
     @Override
     public ComunicazioneSalvata consulta(IdentitaAutenticata attore, UUID comunicazioneId) {
-        RegoleAccessoComunicazione.verificaConsultazione(attore, archivio.destinatari(comunicazioneId));
+        RegoleAccessoComunicazione.verificaConsultazione(attore, relazione(attore, comunicazioneId));
         return archivio.cerca(comunicazioneId, attore.accountId())
                 .orElseThrow(RisorsaComunicazioniNonTrovataException::new);
     }
@@ -93,7 +93,12 @@ class ServizioConsultazioneComunicazioni implements ConsultazioneComunicazioni {
     @Override
     public void verificaAccessoAllegato(IdentitaAutenticata attore, UUID allegatoId) {
         Set<UUID> destinatari = archivio.comunicazioneDellAllegato(allegatoId)
-                .map(archivio::destinatari).orElse(Set.of());
+                .map(comunicazioneId -> relazione(attore, comunicazioneId)).orElse(Set.of());
         RegoleAccessoComunicazione.verificaConsultazione(attore, destinatari);
+    }
+
+    /** L'account di chi chiede, se è tra i destinatari: basta a decidere l'accesso senza leggerli tutti. */
+    private Set<UUID> relazione(IdentitaAutenticata attore, UUID comunicazioneId) {
+        return attore == null ? Set.of() : archivio.destinatarioTra(comunicazioneId, attore.accountId());
     }
 }
