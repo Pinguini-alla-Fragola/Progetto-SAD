@@ -100,19 +100,24 @@ import java.util.UUID;
     }
 
     @Override
-    public boolean consenteRispostaAiContatti() {
+    public boolean candidatiConsultabili() {
 <span class="fc" id="L104">        return true;</span>
     }
 
     @Override
+    public boolean consenteRispostaAiContatti() {
+<span class="fc" id="L109">        return true;</span>
+    }
+
+    @Override
     public OptionalInt tappa() {
-<span class="fc" id="L109">        return OptionalInt.of(1);</span>
+<span class="fc" id="L114">        return OptionalInt.of(1);</span>
     }
 
     private static void verificaNonRitirato(RicercaPratica ricerca, UUID erogatoreId) {
-<span class="fc bfc" id="L113" title="All 2 branches covered.">        if (ricerca.ritirato(erogatoreId)) {</span>
-<span class="fc" id="L114">            throw new ConflittoRichiestaException(&quot;Il Banco ha ritirato un contatto con questo erogatore&quot;);</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">        if (ricerca.ritirato(erogatoreId)) {</span>
+<span class="fc" id="L119">            throw new ConflittoRichiestaException(&quot;Il Banco ha ritirato un contatto con questo erogatore&quot;);</span>
         }
-<span class="fc" id="L116">    }</span>
+<span class="fc" id="L121">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

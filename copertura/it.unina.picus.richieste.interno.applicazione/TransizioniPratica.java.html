@@ -9,18 +9,21 @@ import it.unina.picus.richieste.interno.dominio.Transizione;
 import java.time.Instant;
 import java.util.Optional;
 
+import org.springframework.stereotype.Component;
+
 /**
  * Unico punto che salva un cambio di stato: verifica l'arco, scrive stato e storico se la pratica bloccata è ancora
  * nello stato letto, altrimenti risponde con un conflitto, e prepara il segnale per i browser collegati.
  */
-final class TransizioniPratica {
+@Component
+class TransizioniPratica {
     private final RichiestaRepository richieste;
     private final SegnaliRichieste segnali;
 
-<span class="fc" id="L20">    TransizioniPratica(RichiestaRepository richieste, SegnaliRichieste segnali) {</span>
-<span class="fc" id="L21">        this.richieste = richieste;</span>
-<span class="fc" id="L22">        this.segnali = segnali;</span>
-<span class="fc" id="L23">    }</span>
+<span class="fc" id="L23">    TransizioniPratica(RichiestaRepository richieste, SegnaliRichieste segnali) {</span>
+<span class="fc" id="L24">        this.richieste = richieste;</span>
+<span class="fc" id="L25">        this.segnali = segnali;</span>
+<span class="fc" id="L26">    }</span>
 
     /**
      * Applica la transizione calcolata dal comando sulla pratica bloccata.
@@ -33,14 +36,14 @@ final class TransizioniPratica {
      * @throws ConflittoRichiestaException se nel frattempo la pratica ha cambiato stato
      */
     Optional&lt;Instant&gt; applica(RichiestaDiMisura prima, RichiestaDiMisura dopo, OrigineTransizione origine) {
-<span class="fc bfc" id="L36" title="All 2 branches covered.">        if (!Transizione.tra(prima, dopo).cambiaStato()) {</span>
-<span class="fc" id="L37">            return Optional.empty();</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">        if (!Transizione.tra(prima, dopo).cambiaStato()) {</span>
+<span class="fc" id="L40">            return Optional.empty();</span>
         }
-<span class="pc bpc" id="L39" title="1 of 2 branches missed.">        if (!richieste.aggiorna(prima.stato(), dopo, origine)) {</span>
-<span class="nc" id="L40">            throw new ConflittoRichiestaException(&quot;La pratica è cambiata nel frattempo&quot;);</span>
+<span class="pc bpc" id="L42" title="1 of 2 branches missed.">        if (!richieste.aggiorna(prima.stato(), dopo, origine)) {</span>
+<span class="nc" id="L43">            throw new ConflittoRichiestaException(&quot;La pratica è cambiata nel frattempo&quot;);</span>
         }
-<span class="fc" id="L42">        segnali.pratica(dopo);</span>
-<span class="fc" id="L43">        return Optional.of(origine.avvenutaIl());</span>
+<span class="fc" id="L45">        segnali.pratica(dopo);</span>
+<span class="fc" id="L46">        return Optional.of(origine.avvenutaIl());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

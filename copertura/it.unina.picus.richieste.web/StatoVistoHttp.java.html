@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StatoVistoHttp.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../jacoco-resources/picus-theme.css" type="text/css"/><link rel="stylesheet" href="../jacoco-resources/picus-coverage.css" type="text/css"/><script src="../jacoco-resources/picus-javadoc-theme.js" type="text/javascript"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="picus-coverage-header"><a class="picus-brand" href="https://strawberrypenguin.it/" aria-label="PICUS, pagina iniziale del progetto"><img src="../jacoco-resources/picus-logo.svg" width="38" height="38" alt=""/>PICUS</a><button type="button" class="picus-theme-toggle" hidden="hidden">Tema chiaro</button></div><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">PICUS - Copertura dei test</a> &gt; <a href="index.source.html" class="el_package">it.unina.picus.richieste.web</a> &gt; <span class="el_source">StatoVistoHttp.java</span></div><h1>StatoVistoHttp.java</h1><pre class="source lang-java linenums">package it.unina.picus.richieste.web;
 
 import java.util.EnumSet;
+import java.util.Optional;
 import java.util.Set;
 
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
@@ -16,7 +17,8 @@ import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 final class StatoVistoHttp {
     static final String INTESTAZIONE = &quot;If-Match&quot;;
     private static final String DEBOLE = &quot;W/&quot;;
-    private static final char VIRGOLETTE = '&quot;';
+    private static final String VIRGOLETTE = &quot;\&quot;&quot;;
+    private static final String JOLLY = &quot;*&quot;;
 
     private StatoVistoHttp() {}
 
@@ -28,77 +30,95 @@ final class StatoVistoHttp {
      *         client non pone precondizioni
      */
     static Set&lt;StatoRichiesta&gt; di(String valore) {
-<span class="fc bfc" id="L31" title="All 4 branches covered.">        if (valore == null || valore.isBlank()) {</span>
-<span class="fc" id="L32">            return null;</span>
+<span class="fc bfc" id="L33" title="All 4 branches covered.">        if (valore == null || valore.isBlank()) {</span>
+<span class="fc" id="L34">            return null;</span>
         }
-<span class="fc" id="L34">        String intestazione = valore.strip();</span>
-<span class="fc bfc" id="L35" title="All 2 branches covered.">        if (intestazione.equals(&quot;*&quot;)) {</span>
-<span class="fc" id="L36">            return null;</span>
+<span class="fc" id="L36">        String intestazione = valore.strip();</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">        if (intestazione.equals(JOLLY)) {</span>
+<span class="fc" id="L38">            return null;</span>
         }
-<span class="fc" id="L38">        Set&lt;StatoRichiesta&gt; forti = EnumSet.noneOf(StatoRichiesta.class);</span>
-<span class="fc" id="L39">        int i = 0;</span>
-<span class="fc bfc" id="L40" title="All 2 branches covered.">        while (i &lt; intestazione.length()) {</span>
-<span class="fc" id="L41">            char c = intestazione.charAt(i);</span>
-<span class="fc bfc" id="L42" title="All 4 branches covered.">            if (c == ',' || Character.isWhitespace(c)) {</span>
-<span class="fc" id="L43">                i++;</span>
-<span class="fc" id="L44">                continue;</span>
+<span class="fc" id="L40">        Set&lt;StatoRichiesta&gt; forti = EnumSet.noneOf(StatoRichiesta.class);</span>
+<span class="fc" id="L41">        int i = prossimoTag(intestazione, 0);</span>
+<span class="fc bfc" id="L42" title="All 2 branches covered.">        while (i &lt; intestazione.length()) {</span>
+<span class="fc" id="L43">            Optional&lt;Tag&gt; tag = leggiTag(intestazione, i);</span>
+<span class="fc bfc" id="L44" title="All 2 branches covered.">            if (tag.isEmpty()) {</span>
+<span class="fc" id="L45">                return Set.of();</span>
             }
-<span class="fc" id="L46">            boolean debole = intestazione.startsWith(DEBOLE, i);</span>
-<span class="fc bfc" id="L47" title="All 2 branches covered.">            int inizio = debole ? i + DEBOLE.length() : i;</span>
-            int fine;
-            String opaco;
-<span class="pc bpc" id="L50" title="1 of 4 branches missed.">            if (inizio &lt; intestazione.length() &amp;&amp; intestazione.charAt(inizio) == VIRGOLETTE) {</span>
-<span class="fc" id="L51">                int chiusura = intestazione.indexOf(VIRGOLETTE, inizio + 1);</span>
-<span class="fc bfc" id="L52" title="All 2 branches covered.">                if (chiusura &lt; 0) {</span>
-<span class="fc" id="L53">                    return Set.of();</span>
-                }
-<span class="fc" id="L55">                opaco = intestazione.substring(inizio + 1, chiusura);</span>
-<span class="fc" id="L56">                fine = chiusura + 1;</span>
-<span class="fc" id="L57">            } else {</span>
-                // Forma senza virgolette, tollerata per i client che scrivono lo stato nudo.
-<span class="fc" id="L59">                fine = fineSenzaVirgolette(intestazione, inizio);</span>
-<span class="fc" id="L60">                opaco = intestazione.substring(inizio, fine);</span>
-<span class="fc bfc" id="L61" title="All 2 branches covered.">                if (opaco.equals(&quot;*&quot;)) {</span>
-                    // Il jolly vale solo come intestazione intera: dentro un elenco la rende malformata.
-<span class="fc" id="L63">                    return Set.of();</span>
-                }
+<span class="fc bfc" id="L47" title="All 2 branches covered.">            if (!tag.get().debole()) {</span>
+<span class="fc" id="L48">                aggiungiSeStato(forti, tag.get().opaco());</span>
             }
-<span class="fc bfc" id="L66" title="All 2 branches covered.">            if (!separatoreOFine(intestazione, fine)) {</span>
-<span class="fc" id="L67">                return Set.of();</span>
+<span class="fc" id="L50">            i = prossimoTag(intestazione, tag.get().fine());</span>
+<span class="fc" id="L51">        }</span>
+<span class="fc" id="L52">        return Set.copyOf(forti);</span>
+    }
+
+    /**
+     * Un entity-tag dell'elenco.
+     *
+     * @param opaco valore senza virgolette
+     * @param debole se il tag inizia con {@code W/}
+     * @param fine posizione dopo il tag
+     */
+<span class="fc" id="L62">    private record Tag(String opaco, boolean debole, int fine) {}</span>
+
+    /** Salta spazi e virgole tra un tag e l'altro. */
+    private static int prossimoTag(String intestazione, int da) {
+<span class="fc" id="L66">        int i = da;</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">        while (i &lt; intestazione.length()</span>
+<span class="fc bfc" id="L68" title="All 4 branches covered.">                &amp;&amp; (intestazione.charAt(i) == ',' || Character.isWhitespace(intestazione.charAt(i)))) {</span>
+<span class="fc" id="L69">            i++;</span>
+        }
+<span class="fc" id="L71">        return i;</span>
+    }
+
+    /** {@return il tag che inizia nella posizione indicata, vuoto se rende malformata l'intestazione} */
+    private static Optional&lt;Tag&gt; leggiTag(String intestazione, int da) {
+<span class="fc" id="L76">        boolean debole = intestazione.startsWith(DEBOLE, da);</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        int inizio = debole ? da + DEBOLE.length() : da;</span>
+        Tag tag;
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        if (intestazione.startsWith(VIRGOLETTE, inizio)) {</span>
+<span class="fc" id="L80">            int chiusura = intestazione.indexOf(VIRGOLETTE, inizio + 1);</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">            if (chiusura &lt; 0) {</span>
+<span class="fc" id="L82">                return Optional.empty();</span>
             }
-<span class="fc bfc" id="L69" title="All 2 branches covered.">            if (!debole) {</span>
-<span class="fc" id="L70">                aggiungiSeStato(forti, opaco);</span>
+<span class="fc" id="L84">            tag = new Tag(intestazione.substring(inizio + 1, chiusura), debole, chiusura + 1);</span>
+<span class="fc" id="L85">        } else {</span>
+            // Forma senza virgolette, tollerata per i client che scrivono lo stato nudo.
+<span class="fc" id="L87">            int fine = fineSenzaVirgolette(intestazione, inizio);</span>
+<span class="fc" id="L88">            tag = new Tag(intestazione.substring(inizio, fine), debole, fine);</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">            if (tag.opaco().equals(JOLLY)) {</span>
+                // Il jolly vale solo come intestazione intera: dentro un elenco la rende malformata.
+<span class="fc" id="L91">                return Optional.empty();</span>
             }
-<span class="fc" id="L72">            i = fine;</span>
-<span class="fc" id="L73">        }</span>
-<span class="fc" id="L74">        return Set.copyOf(forti);</span>
+        }
+<span class="fc bfc" id="L94" title="All 2 branches covered.">        return separatoreOFine(intestazione, tag.fine()) ? Optional.of(tag) : Optional.empty();</span>
     }
 
     /** Dopo un tag possono seguire solo spazi e poi una virgola o la fine dell'intestazione. */
     private static boolean separatoreOFine(String intestazione, int da) {
-<span class="fc" id="L79">        int i = da;</span>
-<span class="pc bpc" id="L80" title="1 of 4 branches missed.">        while (i &lt; intestazione.length() &amp;&amp; Character.isWhitespace(intestazione.charAt(i))) {</span>
-<span class="nc" id="L81">            i++;</span>
+<span class="fc" id="L99">        int i = da;</span>
+<span class="pc bpc" id="L100" title="1 of 4 branches missed.">        while (i &lt; intestazione.length() &amp;&amp; Character.isWhitespace(intestazione.charAt(i))) {</span>
+<span class="nc" id="L101">            i++;</span>
         }
-<span class="fc bfc" id="L83" title="All 4 branches covered.">        return i == intestazione.length() || intestazione.charAt(i) == ',';</span>
+<span class="fc bfc" id="L103" title="All 4 branches covered.">        return i == intestazione.length() || intestazione.charAt(i) == ',';</span>
     }
 
     private static int fineSenzaVirgolette(String intestazione, int inizio) {
-<span class="fc" id="L87">        int fine = inizio;</span>
-<span class="fc bfc" id="L88" title="All 4 branches covered.">        while (fine &lt; intestazione.length() &amp;&amp; intestazione.charAt(fine) != ','</span>
-<span class="pc bpc" id="L89" title="1 of 2 branches missed.">                &amp;&amp; !Character.isWhitespace(intestazione.charAt(fine))) {</span>
-<span class="fc" id="L90">            fine++;</span>
+<span class="fc" id="L107">        int fine = inizio;</span>
+<span class="fc bfc" id="L108" title="All 4 branches covered.">        while (fine &lt; intestazione.length() &amp;&amp; intestazione.charAt(fine) != ','</span>
+<span class="pc bpc" id="L109" title="1 of 2 branches missed.">                &amp;&amp; !Character.isWhitespace(intestazione.charAt(fine))) {</span>
+<span class="fc" id="L110">            fine++;</span>
         }
-<span class="fc" id="L92">        return fine;</span>
+<span class="fc" id="L112">        return fine;</span>
     }
 
     private static void aggiungiSeStato(Set&lt;StatoRichiesta&gt; stati, String opaco) {
-<span class="fc bfc" id="L96" title="All 2 branches covered.">        for (StatoRichiesta stato : StatoRichiesta.values()) {</span>
-<span class="fc bfc" id="L97" title="All 2 branches covered.">            if (stato.name().equals(opaco)) {</span>
-<span class="fc" id="L98">                stati.add(stato);</span>
-<span class="fc" id="L99">                return;</span>
+<span class="fc bfc" id="L116" title="All 2 branches covered.">        for (StatoRichiesta stato : StatoRichiesta.values()) {</span>
+<span class="fc bfc" id="L117" title="All 2 branches covered.">            if (stato.name().equals(opaco)) {</span>
+<span class="fc" id="L118">                stati.add(stato);</span>
+<span class="fc" id="L119">                return;</span>
             }
         }
-<span class="fc" id="L102">    }</span>
+<span class="fc" id="L122">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

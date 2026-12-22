@@ -61,8 +61,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.api.SelezioneMisureApi,it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacyRepository,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,java.time.Clock)" tabindex="0">ServizioInvioRichieste(RichiestaRepository, ConsultazioneCatalogoApi, SelezioneMisureApi, ImpostazioniPrivacyRepository, SegnaliRichieste, Clock)</a></li>
-<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.api.SelezioneMisureApi,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,java.time.Clock)" tabindex="0">ServizioInvioRichieste(RichiestaRepository, ConsultazioneCatalogoApi, SelezioneMisureApi, SegnaliRichieste, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.api.SelezioneMisureApi,it.unina.picus.richieste.interno.applicazione.ProiezioniRichiesta,it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacyRepository,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,java.time.Clock)" tabindex="0">ServizioInvioRichieste(RichiestaRepository, ConsultazioneCatalogoApi, SelezioneMisureApi, ProiezioniRichiesta, ImpostazioniPrivacyRepository, SegnaliRichieste, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.api.SelezioneMisureApi,it.unina.picus.richieste.interno.applicazione.ProiezioniRichiesta,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,java.time.Clock)" tabindex="0">ServizioInvioRichieste(RichiestaRepository, ConsultazioneCatalogoApi, SelezioneMisureApi, ProiezioniRichiesta, SegnaliRichieste, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -104,18 +104,20 @@ dall'oscuramento. Elenchi e consultazioni sono in <a href="ServizioConsultazione
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.api.SelezioneMisureApi,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,java.time.Clock)" class="member-name-link">ServizioInvioRichieste</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;repository,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.api.SelezioneMisureApi,it.unina.picus.richieste.interno.applicazione.ProiezioniRichiesta,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,java.time.Clock)" class="member-name-link">ServizioInvioRichieste</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;repository,
  <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo,
  <a href="../../../catalogo/api/SelezioneMisureApi.html" title="interface in it.unina.picus.catalogo.api">SelezioneMisureApi</a>&nbsp;selezioneMisure,
+ <a href="ProiezioniRichiesta.html" title="class in it.unina.picus.richieste.interno.applicazione">ProiezioniRichiesta</a>&nbsp;proiezioni,
  <a href="SegnaliRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">SegnaliRichieste</a>&nbsp;segnali,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Crea il caso d'uso senza l'impostazione del Banco: una descrizione da salvare in chiaro passata a
 <a href="#registra(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.richieste.api.RichiesteApi.DatiInvio,it.unina.picus.richieste.interno.applicazione.DescrizioneScritta,java.util.UUID)"><code>registra(IdentitaAutenticata, RichiesteApi.DatiInvio, DescrizioneScritta, UUID)</code></a> si considera sempre da oscurare.</div>
 </div>
-<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.api.SelezioneMisureApi,it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacyRepository,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,java.time.Clock)" class="member-name-link">ServizioInvioRichieste</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;repository,
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.api.SelezioneMisureApi,it.unina.picus.richieste.interno.applicazione.ProiezioniRichiesta,it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacyRepository,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,java.time.Clock)" class="member-name-link">ServizioInvioRichieste</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;repository,
  <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo,
  <a href="../../../catalogo/api/SelezioneMisureApi.html" title="interface in it.unina.picus.catalogo.api">SelezioneMisureApi</a>&nbsp;selezioneMisure,
+ <a href="ProiezioniRichiesta.html" title="class in it.unina.picus.richieste.interno.applicazione">ProiezioniRichiesta</a>&nbsp;proiezioni,
  <a href="../dominio/ImpostazioniPrivacyRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">ImpostazioniPrivacyRepository</a>&nbsp;impostazioniPrivacy,
  <a href="SegnaliRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">SegnaliRichieste</a>&nbsp;segnali,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
@@ -170,13 +172,14 @@ già in corso, può registrare la richiesta dopo il rifiuto.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.api.SelezioneMisureApi,it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacyRepository,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.api.SelezioneMisureApi,it.unina.picus.richieste.interno.applicazione.ProiezioniRichiesta,it.unina.picus.richieste.interno.dominio.ImpostazioniPrivacyRepository,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,java.time.Clock)">
 <h3>ServizioInvioRichieste</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Autowired
 </span><span class="element-name">ServizioInvioRichieste</span><wbr><span class="parameters">(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;repository,
  <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo,
  <a href="../../../catalogo/api/SelezioneMisureApi.html" title="interface in it.unina.picus.catalogo.api">SelezioneMisureApi</a>&nbsp;selezioneMisure,
+ <a href="ProiezioniRichiesta.html" title="class in it.unina.picus.richieste.interno.applicazione">ProiezioniRichiesta</a>&nbsp;proiezioni,
  <a href="../dominio/ImpostazioniPrivacyRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">ImpostazioniPrivacyRepository</a>&nbsp;impostazioniPrivacy,
  <a href="SegnaliRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">SegnaliRichieste</a>&nbsp;segnali,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
@@ -186,6 +189,7 @@ già in corso, può registrare la richiesta dopo il rifiuto.</div>
 <dd><code>repository</code> - persistenza delle richieste</dd>
 <dd><code>catalogo</code> - consultazione storica e attiva di misure e comuni</dd>
 <dd><code>selezioneMisure</code> - verifica transazionale sotto lock condiviso della misura selezionata</dd>
+<dd><code>proiezioni</code> - sintesi e dettagli mostrati, con i nomi delle misure</dd>
 <dd><code>impostazioniPrivacy</code> - impostazione del Banco, ricontrollata prima di salvare una descrizione in chiaro</dd>
 <dd><code>segnali</code> - segnali di aggiornamento per i browser collegati</dd>
 <dd><code>clock</code> - sorgente dell'istante di invio</dd>
@@ -194,12 +198,13 @@ già in corso, può registrare la richiesta dopo il rifiuto.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.api.SelezioneMisureApi,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.catalogo.api.SelezioneMisureApi,it.unina.picus.richieste.interno.applicazione.ProiezioniRichiesta,it.unina.picus.richieste.interno.applicazione.SegnaliRichieste,java.time.Clock)">
 <h3>ServizioInvioRichieste</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">ServizioInvioRichieste</span><wbr><span class="parameters">(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;repository,
  <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo,
  <a href="../../../catalogo/api/SelezioneMisureApi.html" title="interface in it.unina.picus.catalogo.api">SelezioneMisureApi</a>&nbsp;selezioneMisure,
+ <a href="ProiezioniRichiesta.html" title="class in it.unina.picus.richieste.interno.applicazione">ProiezioniRichiesta</a>&nbsp;proiezioni,
  <a href="SegnaliRichieste.html" title="class in it.unina.picus.richieste.interno.applicazione">SegnaliRichieste</a>&nbsp;segnali,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
 <div class="block">Crea il caso d'uso senza l'impostazione del Banco: una descrizione da salvare in chiaro passata a
@@ -209,6 +214,7 @@ già in corso, può registrare la richiesta dopo il rifiuto.</div>
 <dd><code>repository</code> - persistenza delle richieste</dd>
 <dd><code>catalogo</code> - consultazione storica e attiva di misure e comuni</dd>
 <dd><code>selezioneMisure</code> - verifica transazionale sotto lock condiviso della misura selezionata</dd>
+<dd><code>proiezioni</code> - sintesi e dettagli mostrati, con i nomi delle misure</dd>
 <dd><code>segnali</code> - segnali di aggiornamento per i browser collegati</dd>
 <dd><code>clock</code> - sorgente dell'istante di invio</dd>
 </dl>

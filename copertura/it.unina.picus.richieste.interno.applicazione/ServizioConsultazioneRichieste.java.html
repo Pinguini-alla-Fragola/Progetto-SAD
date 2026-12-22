@@ -39,94 +39,95 @@ public class ServizioConsultazioneRichieste implements ConsultazioneRichiesteApi
      * Crea le letture delle richieste.
      *
      * @param repository persistenza delle richieste
-     * @param catalogo nomi di misure e comuni, per la ricerca e le risposte
+     * @param catalogo nomi di misure e comuni, per la ricerca
      * @param nomiAccount ricerca delle OPT per nome nella coda del Banco
+     * @param proiezioni sintesi e dettagli mostrati, con i nomi delle misure
      * @param clock istante dell'apertura della Coda
      */
     public ServizioConsultazioneRichieste(RichiestaRepository repository, ConsultazioneCatalogoApi catalogo,
-<span class="fc" id="L47">            NomiAccountApi nomiAccount, Clock clock) {</span>
-<span class="fc" id="L48">        this.repository = repository;</span>
-<span class="fc" id="L49">        this.paroleCercate = new ParoleCercate(catalogo, nomiAccount);</span>
-<span class="fc" id="L50">        this.proiezioni = new ProiezioniRichiesta(catalogo);</span>
-<span class="fc" id="L51">        this.clock = clock;</span>
-<span class="fc" id="L52">    }</span>
+<span class="fc" id="L48">            NomiAccountApi nomiAccount, ProiezioniRichiesta proiezioni, Clock clock) {</span>
+<span class="fc" id="L49">        this.repository = repository;</span>
+<span class="fc" id="L50">        this.paroleCercate = new ParoleCercate(catalogo, nomiAccount);</span>
+<span class="fc" id="L51">        this.proiezioni = proiezioni;</span>
+<span class="fc" id="L52">        this.clock = clock;</span>
+<span class="fc" id="L53">    }</span>
 
     @Override
     public Pagina&lt;RichiestaSintesi&gt; elencoRichiesteOpt(IdentitaAutenticata attore, RicercaRichieste ricerca) {
-<span class="fc" id="L56">        RegoleAccessoRichiesta.verificaOpt(attore);</span>
-<span class="fc" id="L57">        FiltroRichieste filtro = filtro(ricerca, false);</span>
-<span class="fc bfc" id="L58" title="All 2 branches covered.">        if (filtro.senzaRisultati()) {</span>
-<span class="fc" id="L59">            return Pagina.vuota(ricerca.pagina());</span>
+<span class="fc" id="L57">        RegoleAccessoRichiesta.verificaOpt(attore);</span>
+<span class="fc" id="L58">        FiltroRichieste filtro = filtro(ricerca, false);</span>
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        if (filtro.senzaRisultati()) {</span>
+<span class="fc" id="L60">            return Pagina.vuota(ricerca.pagina());</span>
         }
-<span class="fc" id="L61">        UUID titolare = attore.accountId();</span>
-<span class="fc" id="L62">        return Pagina.letta(repository.cercaPerTitolare(titolare, filtro, ricerca.pagina()), ricerca.pagina(),</span>
-<span class="pc" id="L63">                () -&gt; repository.contaPerTitolare(titolare, filtro)).mapElenco(proiezioni::sintesi);</span>
+<span class="fc" id="L62">        UUID titolare = attore.accountId();</span>
+<span class="fc" id="L63">        return Pagina.letta(repository.cercaPerTitolare(titolare, filtro, ricerca.pagina()), ricerca.pagina(),</span>
+<span class="pc" id="L64">                () -&gt; repository.contaPerTitolare(titolare, filtro)).mapElenco(proiezioni::sintesi);</span>
     }
 
     @Override
     public Pagina&lt;RichiestaSintesi&gt; codaBanco(IdentitaAutenticata attore, RicercaRichieste ricerca) {
-<span class="fc" id="L68">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
-<span class="fc" id="L69">        return letturaCoda(ricerca).mapElenco(proiezioni::sintesi);</span>
+<span class="fc" id="L69">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
+<span class="fc" id="L70">        return letturaCoda(ricerca).mapElenco(proiezioni::sintesi);</span>
     }
 
     @Override
     public CodaBanco codaBancoConRiferimenti(IdentitaAutenticata attore, RicercaRichieste ricerca) {
-<span class="fc" id="L74">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
-<span class="fc" id="L75">        return new CodaBanco(letturaCoda(ricerca).mapElenco(coda -&gt; proiezioni.vociCoda(attore, coda)), repository.contaCodaPerStato());</span>
+<span class="fc" id="L75">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
+<span class="fc" id="L76">        return new CodaBanco(letturaCoda(ricerca).mapElenco(coda -&gt; proiezioni.vociCoda(attore, coda)), repository.contaCodaPerStato());</span>
     }
 
     @Override
     public long contaRichiesteNuove(IdentitaAutenticata attore) {
-<span class="fc" id="L80">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
-<span class="fc" id="L81">        return repository.contaArriviDopoAperturaCoda(attore.accountId());</span>
+<span class="fc" id="L81">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
+<span class="fc" id="L82">        return repository.contaArriviDopoAperturaCoda(attore.accountId());</span>
     }
 
     @Override
     @Transactional
     public void segnaCodaAperta(IdentitaAutenticata attore) {
-<span class="fc" id="L87">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
-<span class="fc" id="L88">        repository.registraAperturaCoda(attore.accountId(), clock.instant());</span>
-<span class="fc" id="L89">    }</span>
+<span class="fc" id="L88">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
+<span class="fc" id="L89">        repository.registraAperturaCoda(attore.accountId(), clock.instant());</span>
+<span class="fc" id="L90">    }</span>
 
     private Pagina&lt;RichiestaDiMisura&gt; letturaCoda(RicercaRichieste ricerca) {
-<span class="fc" id="L92">        FiltroRichieste filtro = filtro(ricerca, true);</span>
-<span class="fc bfc" id="L93" title="All 2 branches covered.">        if (filtro.senzaRisultati()) {</span>
-<span class="fc" id="L94">            return Pagina.vuota(ricerca.pagina());</span>
+<span class="fc" id="L93">        FiltroRichieste filtro = filtro(ricerca, true);</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">        if (filtro.senzaRisultati()) {</span>
+<span class="fc" id="L95">            return Pagina.vuota(ricerca.pagina());</span>
         }
-<span class="fc" id="L96">        return Pagina.letta(repository.codaBanco(filtro, ricerca.pagina()), ricerca.pagina(),</span>
-<span class="fc" id="L97">                () -&gt; repository.contaCodaBanco(filtro));</span>
+<span class="fc" id="L97">        return Pagina.letta(repository.codaBanco(filtro, ricerca.pagina()), ricerca.pagina(),</span>
+<span class="fc" id="L98">                () -&gt; repository.contaCodaBanco(filtro));</span>
     }
 
     /** Ricerca negli elenchi: OPT e comuni contano solo per la coda del Banco, che li mostra. */
     private FiltroRichieste filtro(RicercaRichieste ricerca, boolean coda) {
-<span class="fc" id="L102">        return new FiltroRichieste(ricerca.stato(), paroleCercate.corrispondenze(ricerca.testo(), coda),</span>
-<span class="fc" id="L103">                ricerca.piuRecentiPrima());</span>
+<span class="fc" id="L103">        return new FiltroRichieste(ricerca.stato(), paroleCercate.corrispondenze(ricerca.testo(), coda),</span>
+<span class="fc" id="L104">                ricerca.piuRecentiPrima());</span>
     }
 
     @Override
     public RichiestaDettaglio consultaRichiesta(IdentitaAutenticata attore, UUID richiestaId) {
-<span class="fc" id="L108">        RegoleAccessoRichiesta.verificaIdentita(attore);</span>
-<span class="pc bpc" id="L109" title="1 of 2 branches missed.">        if (richiestaId == null) {</span>
-<span class="nc" id="L110">            throw new DatiRichiestaNonValidiException(Map.of(&quot;richiestaId&quot;, &quot;Identificativo obbligatorio&quot;));</span>
+<span class="fc" id="L109">        RegoleAccessoRichiesta.verificaIdentita(attore);</span>
+<span class="pc bpc" id="L110" title="1 of 2 branches missed.">        if (richiestaId == null) {</span>
+<span class="nc" id="L111">            throw new DatiRichiestaNonValidiException(Map.of(&quot;richiestaId&quot;, &quot;Identificativo obbligatorio&quot;));</span>
         }
-<span class="fc" id="L112">        var richiesta = repository.cercaPerId(richiestaId)</span>
-<span class="fc" id="L113">                .orElseThrow(() -&gt; new RisorsaRichiesteNonTrovataException());</span>
-<span class="fc" id="L114">        RegoleAccessoRichiesta.verificaConsultazione(attore, richiesta.soggetti());</span>
-<span class="fc" id="L115">        return proiezioni.dettaglio(attore, richiesta);</span>
+<span class="fc" id="L113">        var richiesta = repository.cercaPerId(richiestaId)</span>
+<span class="fc" id="L114">                .orElseThrow(() -&gt; new RisorsaRichiesteNonTrovataException());</span>
+<span class="fc" id="L115">        RegoleAccessoRichiesta.verificaConsultazione(attore, richiesta.soggetti());</span>
+<span class="fc" id="L116">        return proiezioni.dettaglio(attore, richiesta);</span>
     }
 
     @Override
     public List&lt;RichiestaDettaglio&gt; consultaRichieste(IdentitaAutenticata attore, Collection&lt;UUID&gt; richiestaIds) {
-<span class="fc" id="L120">        RegoleAccessoRichiesta.verificaIdentita(attore);</span>
-<span class="fc" id="L121">        List&lt;UUID&gt; ordinati = ConsultazioneInBlocco.identificativi(richiestaIds,</span>
+<span class="fc" id="L121">        RegoleAccessoRichiesta.verificaIdentita(attore);</span>
+<span class="fc" id="L122">        List&lt;UUID&gt; ordinati = ConsultazioneInBlocco.identificativi(richiestaIds,</span>
                 &quot;Troppe richieste in una sola consultazione&quot;);
-<span class="pc bpc" id="L123" title="1 of 2 branches missed.">        if (ordinati.isEmpty()) {</span>
-<span class="nc" id="L124">            return List.of();</span>
+<span class="pc bpc" id="L124" title="1 of 2 branches missed.">        if (ordinati.isEmpty()) {</span>
+<span class="nc" id="L125">            return List.of();</span>
         }
-<span class="fc" id="L126">        List&lt;RichiestaDiMisura&gt; consultabili = ConsultazioneInBlocco.nellOrdine(ordinati,</span>
-<span class="fc" id="L127">                repository.cercaPerIds(ordinati), RichiestaDiMisura::id,</span>
-<span class="fc" id="L128">                r -&gt; RegoleAccessoRichiesta.puoConsultare(attore, r.soggetti()));</span>
-<span class="fc" id="L129">        return proiezioni.dettagli(attore, consultabili);</span>
+<span class="fc" id="L127">        List&lt;RichiestaDiMisura&gt; consultabili = ConsultazioneInBlocco.nellOrdine(ordinati,</span>
+<span class="fc" id="L128">                repository.cercaPerIds(ordinati), RichiestaDiMisura::id,</span>
+<span class="fc" id="L129">                r -&gt; RegoleAccessoRichiesta.puoConsultare(attore, r.soggetti()));</span>
+<span class="fc" id="L130">        return proiezioni.dettagli(attore, consultabili);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

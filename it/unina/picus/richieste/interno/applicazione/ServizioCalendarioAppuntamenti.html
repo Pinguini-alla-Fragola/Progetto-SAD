@@ -63,7 +63,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ProposteRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.richieste.interno.applicazione.ConservazioneTitolari,java.time.Clock)" tabindex="0">ServizioCalendarioAppuntamenti(RichiestaRepository, ProposteRepository, ConsultazioneCatalogoApi, ConservazioneTitolari, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ProposteRepository,it.unina.picus.richieste.interno.applicazione.ProiezioniRichiesta,it.unina.picus.richieste.interno.applicazione.ConservazioneTitolari,java.time.Clock)" tabindex="0">ServizioCalendarioAppuntamenti(RichiestaRepository, ProposteRepository, ProiezioniRichiesta, ConservazioneTitolari, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -126,9 +126,9 @@ nell'archivio, restano fuori le richieste delle OPT con i dati oltre il periodo 
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ProposteRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.richieste.interno.applicazione.ConservazioneTitolari,java.time.Clock)" class="member-name-link">ServizioCalendarioAppuntamenti</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ProposteRepository,it.unina.picus.richieste.interno.applicazione.ProiezioniRichiesta,it.unina.picus.richieste.interno.applicazione.ConservazioneTitolari,java.time.Clock)" class="member-name-link">ServizioCalendarioAppuntamenti</a><wbr>(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
  <a href="../dominio/ProposteRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">ProposteRepository</a>&nbsp;proposte,
- <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo,
+ <a href="ProiezioniRichiesta.html" title="class in it.unina.picus.richieste.interno.applicazione">ProiezioniRichiesta</a>&nbsp;proiezioni,
  <a href="ConservazioneTitolari.html" title="interface in it.unina.picus.richieste.interno.applicazione">ConservazioneTitolari</a>&nbsp;conservazione,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last even-row-color">
@@ -173,12 +173,12 @@ nell'archivio, restano fuori le richieste delle OPT con i dati oltre il periodo 
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ProposteRepository,it.unina.picus.catalogo.api.ConsultazioneCatalogoApi,it.unina.picus.richieste.interno.applicazione.ConservazioneTitolari,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.richieste.interno.dominio.RichiestaRepository,it.unina.picus.richieste.interno.dominio.ProposteRepository,it.unina.picus.richieste.interno.applicazione.ProiezioniRichiesta,it.unina.picus.richieste.interno.applicazione.ConservazioneTitolari,java.time.Clock)">
 <h3>ServizioCalendarioAppuntamenti</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">ServizioCalendarioAppuntamenti</span><wbr><span class="parameters">(<a href="../dominio/RichiestaRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">RichiestaRepository</a>&nbsp;richieste,
  <a href="../dominio/ProposteRepository.html" title="interface in it.unina.picus.richieste.interno.dominio">ProposteRepository</a>&nbsp;proposte,
- <a href="../../../catalogo/api/ConsultazioneCatalogoApi.html" title="interface in it.unina.picus.catalogo.api">ConsultazioneCatalogoApi</a>&nbsp;catalogo,
+ <a href="ProiezioniRichiesta.html" title="class in it.unina.picus.richieste.interno.applicazione">ProiezioniRichiesta</a>&nbsp;proiezioni,
  <a href="ConservazioneTitolari.html" title="interface in it.unina.picus.richieste.interno.applicazione">ConservazioneTitolari</a>&nbsp;conservazione,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
 <div class="block">Crea il caso d'uso del calendario.</div>
@@ -186,7 +186,7 @@ nell'archivio, restano fuori le richieste delle OPT con i dati oltre il periodo 
 <dt>Parameters:</dt>
 <dd><code>richieste</code> - persistenza delle richieste</dd>
 <dd><code>proposte</code> - persistenza delle proposte di appuntamento</dd>
-<dd><code>catalogo</code> - nomi delle misure</dd>
+<dd><code>proiezioni</code> - sintesi e dettagli mostrati, con i nomi delle misure</dd>
 <dd><code>conservazione</code> - OPT con i dati oltre il periodo di conservazione</dd>
 <dd><code>clock</code> - istante della consultazione</dd>
 </dl>

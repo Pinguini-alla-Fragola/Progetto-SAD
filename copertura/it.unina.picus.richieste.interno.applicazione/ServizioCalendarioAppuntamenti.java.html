@@ -17,7 +17,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import it.unina.picus.catalogo.api.ConsultazioneCatalogoApi;
 import it.unina.picus.richieste.api.CalendarioAppuntamentiApi;
 import it.unina.picus.richieste.api.DatiRichiestaNonValidiException;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Modalita;
@@ -41,8 +40,8 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 @Service
 @Transactional(readOnly = true)
 class ServizioCalendarioAppuntamenti implements CalendarioAppuntamentiApi {
-<span class="fc" id="L44">    private static final Comparator&lt;Appuntamento&gt; ORDINE = Comparator.comparing(Appuntamento::dataOra)</span>
-<span class="fc" id="L45">            .thenComparing(Appuntamento::richiestaId);</span>
+<span class="fc" id="L43">    private static final Comparator&lt;Appuntamento&gt; ORDINE = Comparator.comparing(Appuntamento::dataOra)</span>
+<span class="fc" id="L44">            .thenComparing(Appuntamento::richiestaId);</span>
 
     private final RichiestaRepository richieste;
     private final ProposteRepository proposte;
@@ -55,50 +54,50 @@ class ServizioCalendarioAppuntamenti implements CalendarioAppuntamentiApi {
      *
      * @param richieste persistenza delle richieste
      * @param proposte persistenza delle proposte di appuntamento
-     * @param catalogo nomi delle misure
+     * @param proiezioni sintesi e dettagli mostrati, con i nomi delle misure
      * @param conservazione OPT con i dati oltre il periodo di conservazione
      * @param clock istante della consultazione
      */
     public ServizioCalendarioAppuntamenti(RichiestaRepository richieste, ProposteRepository proposte,
-<span class="fc" id="L63">            ConsultazioneCatalogoApi catalogo, ConservazioneTitolari conservazione, Clock clock) {</span>
-<span class="fc" id="L64">        this.richieste = richieste;</span>
-<span class="fc" id="L65">        this.proposte = proposte;</span>
-<span class="fc" id="L66">        this.proiezioni = new ProiezioniRichiesta(catalogo);</span>
-<span class="fc" id="L67">        this.conservazione = conservazione;</span>
-<span class="fc" id="L68">        this.clock = clock;</span>
-<span class="fc" id="L69">    }</span>
+<span class="fc" id="L62">            ProiezioniRichiesta proiezioni, ConservazioneTitolari conservazione, Clock clock) {</span>
+<span class="fc" id="L63">        this.richieste = richieste;</span>
+<span class="fc" id="L64">        this.proposte = proposte;</span>
+<span class="fc" id="L65">        this.proiezioni = proiezioni;</span>
+<span class="fc" id="L66">        this.conservazione = conservazione;</span>
+<span class="fc" id="L67">        this.clock = clock;</span>
+<span class="fc" id="L68">    }</span>
 
     @Override
     public List&lt;Appuntamento&gt; appuntamenti(IdentitaAutenticata attore, LocalDate dal, LocalDate al) {
-<span class="fc" id="L73">        RegoleAccessoRichiesta.verificaErogatore(attore);</span>
-<span class="fc" id="L74">        verificaPeriodo(dal, al);</span>
-<span class="fc" id="L75">        Instant inizio = dal.atStartOfDay(OraDiRoma.FUSO).toInstant();</span>
-<span class="fc" id="L76">        Instant fine = al.plusDays(1).atStartOfDay(OraDiRoma.FUSO).toInstant();</span>
-<span class="fc" id="L77">        UUID account = attore.accountId();</span>
-<span class="fc" id="L78">        Predicate&lt;RichiestaDiMisura&gt; conservata = conservate(conservazione.datiScadutiFinoA(clock.instant()));</span>
+<span class="fc" id="L72">        RegoleAccessoRichiesta.verificaErogatore(attore);</span>
+<span class="fc" id="L73">        verificaPeriodo(dal, al);</span>
+<span class="fc" id="L74">        Instant inizio = dal.atStartOfDay(OraDiRoma.FUSO).toInstant();</span>
+<span class="fc" id="L75">        Instant fine = al.plusDays(1).atStartOfDay(OraDiRoma.FUSO).toInstant();</span>
+<span class="fc" id="L76">        UUID account = attore.accountId();</span>
+<span class="fc" id="L77">        Predicate&lt;RichiestaDiMisura&gt; conservata = conservate(conservazione.datiScadutiFinoA(clock.instant()));</span>
 
-<span class="fc" id="L80">        List&lt;RichiestaDiMisura&gt; confermate = richieste.confermateConAppuntamento(account, inizio, fine).stream()</span>
-<span class="fc" id="L81">                .filter(conservata).toList();</span>
-<span class="fc" id="L82">        List&lt;PropostaAppuntamento&gt; correnti = proposte.correntiDellErogatore(account, inizio, fine);</span>
+<span class="fc" id="L79">        List&lt;RichiestaDiMisura&gt; confermate = richieste.confermateConAppuntamento(account, inizio, fine).stream()</span>
+<span class="fc" id="L80">                .filter(conservata).toList();</span>
+<span class="fc" id="L81">        List&lt;PropostaAppuntamento&gt; correnti = proposte.correntiDellErogatore(account, inizio, fine);</span>
         // Tra le due letture la richiesta può essere stata confermata o riassegnata: resta solo se è ancora in
         // programmazione con questo erogatore, e allora compare con l'accordo alla lettura successiva.
-<span class="fc bfc" id="L85" title="All 2 branches covered.">        Map&lt;UUID, RichiestaDiMisura&gt; inProgrammazione = correnti.isEmpty() ? Map.of()</span>
-<span class="fc" id="L86">                : richieste.cercaPerIds(correnti.stream().map(PropostaAppuntamento::richiestaId).toList()).stream()</span>
-<span class="pc bpc" id="L87" title="2 of 4 branches missed.">                        .filter(r -&gt; r.trattativaAperta() &amp;&amp; account.equals(r.erogatoreId()))</span>
-<span class="fc" id="L88">                        .filter(conservata)</span>
-<span class="fc" id="L89">                        .collect(Collectors.toMap(RichiestaDiMisura::id, Function.identity()));</span>
-<span class="fc" id="L90">        Map&lt;UUID, String&gt; nomiMisure = nomiMisure(</span>
-<span class="fc" id="L91">                Stream.concat(confermate.stream(), inProgrammazione.values().stream()).toList());</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">        Map&lt;UUID, RichiestaDiMisura&gt; inProgrammazione = correnti.isEmpty() ? Map.of()</span>
+<span class="fc" id="L85">                : richieste.cercaPerIds(correnti.stream().map(PropostaAppuntamento::richiestaId).toList()).stream()</span>
+<span class="pc bpc" id="L86" title="2 of 4 branches missed.">                        .filter(r -&gt; r.trattativaAperta() &amp;&amp; account.equals(r.erogatoreId()))</span>
+<span class="fc" id="L87">                        .filter(conservata)</span>
+<span class="fc" id="L88">                        .collect(Collectors.toMap(RichiestaDiMisura::id, Function.identity()));</span>
+<span class="fc" id="L89">        Map&lt;UUID, String&gt; nomiMisure = nomiMisure(</span>
+<span class="fc" id="L90">                Stream.concat(confermate.stream(), inProgrammazione.values().stream()).toList());</span>
 
-<span class="fc" id="L93">        List&lt;Appuntamento&gt; appuntamenti = new ArrayList&lt;&gt;(confermate.size() + inProgrammazione.size());</span>
-<span class="fc" id="L94">        confermate.forEach(r -&gt; appuntamenti.add(confermato(r, account, nomiMisure.get(r.id()))));</span>
-<span class="fc" id="L95">        correnti.stream().filter(p -&gt; inProgrammazione.containsKey(p.richiestaId()))</span>
-<span class="fc" id="L96">                .forEach(p -&gt; {</span>
-<span class="fc" id="L97">                    RichiestaDiMisura r = inProgrammazione.get(p.richiestaId());</span>
-<span class="fc" id="L98">                    appuntamenti.add(proposto(r, p, nomiMisure.get(r.id())));</span>
-<span class="fc" id="L99">                });</span>
-<span class="fc" id="L100">        appuntamenti.sort(ORDINE);</span>
-<span class="fc" id="L101">        return List.copyOf(appuntamenti);</span>
+<span class="fc" id="L92">        List&lt;Appuntamento&gt; appuntamenti = new ArrayList&lt;&gt;(confermate.size() + inProgrammazione.size());</span>
+<span class="fc" id="L93">        confermate.forEach(r -&gt; appuntamenti.add(confermato(r, account, nomiMisure.get(r.id()))));</span>
+<span class="fc" id="L94">        correnti.stream().filter(p -&gt; inProgrammazione.containsKey(p.richiestaId()))</span>
+<span class="fc" id="L95">                .forEach(p -&gt; {</span>
+<span class="fc" id="L96">                    RichiestaDiMisura r = inProgrammazione.get(p.richiestaId());</span>
+<span class="fc" id="L97">                    appuntamenti.add(proposto(r, p, nomiMisure.get(r.id())));</span>
+<span class="fc" id="L98">                });</span>
+<span class="fc" id="L99">        appuntamenti.sort(ORDINE);</span>
+<span class="fc" id="L100">        return List.copyOf(appuntamenti);</span>
     }
 
     /**
@@ -107,38 +106,38 @@ class ServizioCalendarioAppuntamenti implements CalendarioAppuntamentiApi {
      * gli appuntamenti sono quelli di un solo account.
      */
     private static Predicate&lt;RichiestaDiMisura&gt; conservate(Map&lt;UUID, Instant&gt; datiScaduti) {
-<span class="fc" id="L110">        return r -&gt; {</span>
-<span class="fc" id="L111">            Instant scadutiFino = datiScaduti.get(r.titolareId());</span>
-<span class="fc bfc" id="L112" title="All 4 branches covered.">            return scadutiFino == null || r.inviataIl().isAfter(scadutiFino);</span>
+<span class="fc" id="L109">        return r -&gt; {</span>
+<span class="fc" id="L110">            Instant scadutiFino = datiScaduti.get(r.titolareId());</span>
+<span class="fc bfc" id="L111" title="All 4 branches covered.">            return scadutiFino == null || r.inviataIl().isAfter(scadutiFino);</span>
         };
     }
 
     private static void verificaPeriodo(LocalDate dal, LocalDate al) {
-<span class="fc" id="L117">        Map&lt;String, String&gt; errori = new HashMap&lt;&gt;();</span>
-<span class="pc bpc" id="L118" title="1 of 2 branches missed.">        if (dal == null) {</span>
-<span class="nc" id="L119">            errori.put(&quot;dal&quot;, &quot;Indica il primo giorno&quot;);</span>
+<span class="fc" id="L116">        Map&lt;String, String&gt; errori = new HashMap&lt;&gt;();</span>
+<span class="pc bpc" id="L117" title="1 of 2 branches missed.">        if (dal == null) {</span>
+<span class="nc" id="L118">            errori.put(&quot;dal&quot;, &quot;Indica il primo giorno&quot;);</span>
         }
-<span class="pc bpc" id="L121" title="1 of 2 branches missed.">        if (al == null) {</span>
-<span class="nc" id="L122">            errori.put(&quot;al&quot;, &quot;Indica l'ultimo giorno&quot;);</span>
+<span class="pc bpc" id="L120" title="1 of 2 branches missed.">        if (al == null) {</span>
+<span class="nc" id="L121">            errori.put(&quot;al&quot;, &quot;Indica l'ultimo giorno&quot;);</span>
         }
-<span class="pc bpc" id="L124" title="2 of 4 branches missed.">        if (dal != null &amp;&amp; al != null) {</span>
-<span class="fc bfc" id="L125" title="All 2 branches covered.">            if (al.isBefore(dal)) {</span>
-<span class="fc" id="L126">                errori.put(&quot;al&quot;, &quot;La data finale precede quella iniziale&quot;);</span>
-<span class="fc bfc" id="L127" title="All 2 branches covered.">            } else if (ChronoUnit.DAYS.between(dal, al) &gt;= GIORNI_MASSIMI) {</span>
-<span class="fc" id="L128">                errori.put(&quot;al&quot;, &quot;Il periodo supera i &quot; + GIORNI_MASSIMI + &quot; giorni&quot;);</span>
+<span class="pc bpc" id="L123" title="2 of 4 branches missed.">        if (dal != null &amp;&amp; al != null) {</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">            if (al.isBefore(dal)) {</span>
+<span class="fc" id="L125">                errori.put(&quot;al&quot;, &quot;La data finale precede quella iniziale&quot;);</span>
+<span class="fc bfc" id="L126" title="All 2 branches covered.">            } else if (ChronoUnit.DAYS.between(dal, al) &gt;= GIORNI_MASSIMI) {</span>
+<span class="fc" id="L127">                errori.put(&quot;al&quot;, &quot;Il periodo supera i &quot; + GIORNI_MASSIMI + &quot; giorni&quot;);</span>
             }
         }
-<span class="fc bfc" id="L131" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
-<span class="fc" id="L132">            throw new DatiRichiestaNonValidiException(errori);</span>
+<span class="fc bfc" id="L130" title="All 2 branches covered.">        if (!errori.isEmpty()) {</span>
+<span class="fc" id="L131">            throw new DatiRichiestaNonValidiException(errori);</span>
         }
-<span class="fc" id="L134">    }</span>
+<span class="fc" id="L133">    }</span>
 
     private Map&lt;UUID, String&gt; nomiMisure(Collection&lt;RichiestaDiMisura&gt; elenco) {
-<span class="fc bfc" id="L137" title="All 2 branches covered.">        if (elenco.isEmpty()) {</span>
-<span class="fc" id="L138">            return Map.of();</span>
+<span class="fc bfc" id="L136" title="All 2 branches covered.">        if (elenco.isEmpty()) {</span>
+<span class="fc" id="L137">            return Map.of();</span>
         }
-<span class="fc" id="L140">        return proiezioni.sintesi(List.copyOf(elenco)).stream()</span>
-<span class="pc" id="L141">                .collect(Collectors.toMap(RichiestaSintesi::id, RichiestaSintesi::nomeMisura, (a, b) -&gt; a));</span>
+<span class="fc" id="L139">        return proiezioni.sintesi(List.copyOf(elenco)).stream()</span>
+<span class="pc" id="L140">                .collect(Collectors.toMap(RichiestaSintesi::id, RichiestaSintesi::nomeMisura, (a, b) -&gt; a));</span>
     }
 
     /**
@@ -146,35 +145,35 @@ class ServizioCalendarioAppuntamenti implements CalendarioAppuntamentiApi {
      * l'erogatore li vede solo la titolare, come nella pagina della richiesta.
      */
     private static Appuntamento confermato(RichiestaDiMisura r, UUID account, String nomeMisura) {
-<span class="fc" id="L149">        boolean eroga = account.equals(r.erogatoreId());</span>
-<span class="fc bfc" id="L150" title="All 2 branches covered.">        Ruolo ruolo = eroga ? Ruolo.EROGATORE : Ruolo.RICHIEDENTE;</span>
-<span class="fc bfc" id="L151" title="All 2 branches covered.">        UUID erogatore = eroga ? null : r.erogatoreId();</span>
-<span class="pc bpc" id="L152" title="2 of 3 branches missed.">        return switch (r.accordo()) {</span>
-<span class="fc" id="L153">            case AccordoInPresenza presenza -&gt; new Appuntamento(r.id(), ruolo, Stato.CONFERMATO, presenza.dataOra(),</span>
-<span class="fc" id="L154">                    Modalita.IN_PRESENZA, r.misuraId(), nomeMisura, r.tipoDestinatario(), r.comuneCodice(),</span>
-<span class="fc bfc" id="L155" title="All 2 branches covered.">                    presenza.luogo(), erogatore, eroga ? null : referente(presenza));</span>
-<span class="nc" id="L156">            case AccordoADistanza distanza -&gt; new Appuntamento(r.id(), ruolo, Stato.CONFERMATO, distanza.dataOra(),</span>
-<span class="nc" id="L157">                    Modalita.A_DISTANZA, r.misuraId(), nomeMisura, r.tipoDestinatario(), r.comuneCodice(), null,</span>
+<span class="fc" id="L148">        boolean eroga = account.equals(r.erogatoreId());</span>
+<span class="fc bfc" id="L149" title="All 2 branches covered.">        Ruolo ruolo = eroga ? Ruolo.EROGATORE : Ruolo.RICHIEDENTE;</span>
+<span class="fc bfc" id="L150" title="All 2 branches covered.">        UUID erogatore = eroga ? null : r.erogatoreId();</span>
+<span class="pc bpc" id="L151" title="2 of 3 branches missed.">        return switch (r.accordo()) {</span>
+<span class="fc" id="L152">            case AccordoInPresenza presenza -&gt; new Appuntamento(r.id(), ruolo, Stato.CONFERMATO, presenza.dataOra(),</span>
+<span class="fc" id="L153">                    Modalita.IN_PRESENZA, r.misuraId(), nomeMisura, r.tipoDestinatario(), r.comuneCodice(),</span>
+<span class="fc bfc" id="L154" title="All 2 branches covered.">                    presenza.luogo(), erogatore, eroga ? null : referente(presenza));</span>
+<span class="nc" id="L155">            case AccordoADistanza distanza -&gt; new Appuntamento(r.id(), ruolo, Stato.CONFERMATO, distanza.dataOra(),</span>
+<span class="nc" id="L156">                    Modalita.A_DISTANZA, r.misuraId(), nomeMisura, r.tipoDestinatario(), r.comuneCodice(), null,</span>
                     erogatore, null);
-<span class="nc" id="L159">            case null -&gt; throw new IllegalStateException(&quot;Richiesta confermata senza accordo&quot;);</span>
+<span class="nc" id="L158">            case null -&gt; throw new IllegalStateException(&quot;Richiesta confermata senza accordo&quot;);</span>
         };
     }
 
     private static Referente referente(AccordoInPresenza presenza) {
-<span class="pc bpc" id="L164" title="3 of 4 branches missed.">        if (presenza.nomeReferente() == null &amp;&amp; presenza.cognomeReferente() == null</span>
-<span class="nc bnc" id="L165" title="All 2 branches missed.">                &amp;&amp; presenza.telefonoReferente() == null) {</span>
-<span class="nc" id="L166">            return null;</span>
+<span class="pc bpc" id="L163" title="3 of 4 branches missed.">        if (presenza.nomeReferente() == null &amp;&amp; presenza.cognomeReferente() == null</span>
+<span class="nc bnc" id="L164" title="All 2 branches missed.">                &amp;&amp; presenza.telefonoReferente() == null) {</span>
+<span class="nc" id="L165">            return null;</span>
         }
-<span class="fc" id="L168">        return new Referente(presenza.nomeReferente(), presenza.cognomeReferente(), presenza.telefonoReferente());</span>
+<span class="fc" id="L167">        return new Referente(presenza.nomeReferente(), presenza.cognomeReferente(), presenza.telefonoReferente());</span>
     }
 
     /** Proposta corrente vista dall'erogatore: tocca a lui solo se l'ha inviata il Banco e non ha ancora risposto. */
     private static Appuntamento proposto(RichiestaDiMisura r, PropostaAppuntamento p, String nomeMisura) {
-<span class="fc bfc" id="L173" title="All 4 branches covered.">        Stato stato = !p.accettata() &amp;&amp; p.autore() == Parte.BANCO ? Stato.PROPOSTA_DEL_BANCO : Stato.IN_ATTESA_DEL_BANCO;</span>
-<span class="fc" id="L174">        var dati = p.dati();</span>
-<span class="fc" id="L175">        return new Appuntamento(r.id(), Ruolo.EROGATORE, stato, dati.dataOra(), dati.modalita(), r.misuraId(),</span>
-<span class="fc" id="L176">                nomeMisura, r.tipoDestinatario(), r.comuneCodice(),</span>
-<span class="pc bpc" id="L177" title="1 of 2 branches missed.">                dati.modalita() == Modalita.IN_PRESENZA ? dati.luogo() : null, null, null);</span>
+<span class="fc bfc" id="L172" title="All 4 branches covered.">        Stato stato = !p.accettata() &amp;&amp; p.autore() == Parte.BANCO ? Stato.PROPOSTA_DEL_BANCO : Stato.IN_ATTESA_DEL_BANCO;</span>
+<span class="fc" id="L173">        var dati = p.dati();</span>
+<span class="fc" id="L174">        return new Appuntamento(r.id(), Ruolo.EROGATORE, stato, dati.dataOra(), dati.modalita(), r.misuraId(),</span>
+<span class="fc" id="L175">                nomeMisura, r.tipoDestinatario(), r.comuneCodice(),</span>
+<span class="pc bpc" id="L176" title="1 of 2 branches missed.">                dati.modalita() == Modalita.IN_PRESENZA ? dati.luogo() : null, null, null);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

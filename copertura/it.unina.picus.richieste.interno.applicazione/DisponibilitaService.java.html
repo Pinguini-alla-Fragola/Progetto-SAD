@@ -143,18 +143,16 @@ public class DisponibilitaService implements ConsultazioneContattiApi, RispostaC
 <span class="fc" id="L143">            avvisi.avvisaRispostaTardiva(contatto.richiestaId(), contatto.id(), contatto.erogatoreId());</span>
 <span class="fc" id="L144">            return Optional.empty();</span>
         }
-<span class="fc bfc" id="L146" title="All 2 branches covered.">        if (!richiesta.statoPratica().consenteRispostaAiContatti()) {</span>
-<span class="fc" id="L147">            throw new ConflittoRichiestaException(&quot;La richiesta non è Presa in carico&quot;);</span>
+<span class="fc" id="L146">        richiesta.verificaRispostaContatto();</span>
+<span class="fc bfc" id="L147" title="All 2 branches covered.">        if (contatto.esito() != EsitoContatto.IN_ATTESA) {</span>
+<span class="fc" id="L148">            throw new ConflittoRichiestaException(&quot;Il contatto non è in attesa di risposta&quot;);</span>
         }
-<span class="fc bfc" id="L149" title="All 2 branches covered.">        if (contatto.esito() != EsitoContatto.IN_ATTESA) {</span>
-<span class="fc" id="L150">            throw new ConflittoRichiestaException(&quot;Il contatto non è in attesa di risposta&quot;);</span>
-        }
-<span class="fc bfc" id="L152" title="All 2 branches covered.">        var esito = disponibile ? EsitoContatto.DISPONIBILE : EsitoContatto.NON_DISPONIBILE;</span>
-<span class="fc" id="L153">        var registrato = contatti.registraEsito(contattoId, esito);</span>
-<span class="fc" id="L154">        avvisi.avvisaRisposta(new RiferimentoPratica(richiesta.id(), dettaglio.nomeMisura(), richiesta.comuneCodice()),</span>
+<span class="fc bfc" id="L150" title="All 2 branches covered.">        var esito = disponibile ? EsitoContatto.DISPONIBILE : EsitoContatto.NON_DISPONIBILE;</span>
+<span class="fc" id="L151">        var registrato = contatti.registraEsito(contattoId, esito);</span>
+<span class="fc" id="L152">        avvisi.avvisaRisposta(new RiferimentoPratica(richiesta.id(), dettaglio.nomeMisura(), richiesta.comuneCodice()),</span>
                 disponibile);
-<span class="fc" id="L156">        segnali.contatto(registrato);</span>
-<span class="fc" id="L157">        return Optional.of(registrato);</span>
+<span class="fc" id="L154">        segnali.contatto(registrato);</span>
+<span class="fc" id="L155">        return Optional.of(registrato);</span>
     }
 
     /**
@@ -168,18 +166,18 @@ public class DisponibilitaService implements ConsultazioneContattiApi, RispostaC
      */
     @Override
     public List&lt;ContattoDisponibilita&gt; elencoContatti(IdentitaAutenticata attore, UUID richiestaId) {
-<span class="fc" id="L171">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
-<span class="pc bpc" id="L172" title="1 of 2 branches missed.">        if (!richieste.esiste(richiestaId)) {</span>
-<span class="nc" id="L173">            throw new RisorsaRichiesteNonTrovataException();</span>
+<span class="fc" id="L169">        RegoleAccessoRichiesta.verificaBanco(attore);</span>
+<span class="pc bpc" id="L170" title="1 of 2 branches missed.">        if (!richieste.esiste(richiestaId)) {</span>
+<span class="nc" id="L171">            throw new RisorsaRichiesteNonTrovataException();</span>
         }
-<span class="fc" id="L175">        return contatti.storico(richiestaId);</span>
+<span class="fc" id="L173">        return contatti.storico(richiestaId);</span>
     }
 
     /** {@inheritDoc} */
     @Override
     public Pagina&lt;DettaglioContatto&gt; ricevuti(IdentitaAutenticata attore, boolean tutte, Paginazione pagina) {
-<span class="fc" id="L181">        RegoleAccessoRichiesta.verificaErogatore(attore);</span>
-<span class="fc" id="L182">        return contatti.ricevuti(attore.accountId(), tutte, pagina);</span>
+<span class="fc" id="L179">        RegoleAccessoRichiesta.verificaErogatore(attore);</span>
+<span class="fc" id="L180">        return contatti.ricevuti(attore.accountId(), tutte, pagina);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

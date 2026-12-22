@@ -3,51 +3,36 @@
 import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.interno.dominio.RegoleAccessoRichiesta;
 import it.unina.picus.richieste.interno.dominio.RichiestaDiMisura;
-import it.unina.picus.richieste.interno.dominio.RichiestaRepository;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.Set;
-import java.util.UUID;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Comandi che la vista può proporre: quelli ammessi dallo stato della pratica e consentiti
  * all'attore. I comandi ripetono gli stessi controlli, quindi la vista non decide nulla da sola.
  */
-@Service
-public class AzioniConsentite {
-    private final RichiestaRepository richieste;
+final class AzioniConsentite {
 
-    /**
-     * @param richieste lettura delle pratiche salvate
-     */
-<span class="fc" id="L26">    public AzioniConsentite(RichiestaRepository richieste) {</span>
-<span class="fc" id="L27">        this.richieste = richieste;</span>
-<span class="fc" id="L28">    }</span>
+    private AzioniConsentite() {
+    }
 
     /**
      * Calcola i comandi che l'attore può eseguire ora sulla pratica.
      *
      * @param attore identità verificata dalla sessione
-     * @param richiestaId identificativo della richiesta
-     * @return comandi consentiti, non modificabile; vuoto se la richiesta non esiste
+     * @param pratica pratica già letta
+     * @return comandi consentiti, non modificabile
      */
-    @Transactional(readOnly = true)
-    public Set&lt;AzioneRichiesta&gt; per(IdentitaAutenticata attore, UUID richiestaId) {
-<span class="nc" id="L39">        return richieste.cercaPerId(richiestaId).map(pratica -&gt; per(attore, pratica)).orElse(Set.of());</span>
-    }
-
     static Set&lt;AzioneRichiesta&gt; per(IdentitaAutenticata attore, RichiestaDiMisura pratica) {
-<span class="fc" id="L43">        var soggetti = pratica.soggetti();</span>
-<span class="fc" id="L44">        var consentite = EnumSet.noneOf(AzioneRichiesta.class);</span>
-<span class="fc bfc" id="L45" title="All 2 branches covered.">        for (var azione : pratica.statoPratica().azioniAmmesse()) {</span>
-<span class="fc bfc" id="L46" title="All 2 branches covered.">            if (RegoleAccessoRichiesta.consente(azione, attore, soggetti)) {</span>
-<span class="fc" id="L47">                consentite.add(azione);</span>
+<span class="fc" id="L28">        var soggetti = pratica.soggetti();</span>
+<span class="fc" id="L29">        var consentite = EnumSet.noneOf(AzioneRichiesta.class);</span>
+<span class="fc bfc" id="L30" title="All 2 branches covered.">        for (var azione : pratica.statoPratica().azioniAmmesse()) {</span>
+<span class="fc bfc" id="L31" title="All 2 branches covered.">            if (RegoleAccessoRichiesta.consente(azione, attore, soggetti)) {</span>
+<span class="fc" id="L32">                consentite.add(azione);</span>
             }
-<span class="fc" id="L49">        }</span>
-<span class="fc" id="L50">        return Collections.unmodifiableSet(consentite);</span>
+<span class="fc" id="L34">        }</span>
+<span class="fc" id="L35">        return Collections.unmodifiableSet(consentite);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

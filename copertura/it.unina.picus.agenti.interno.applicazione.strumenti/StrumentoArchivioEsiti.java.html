@@ -17,6 +17,7 @@ import it.unina.picus.richieste.api.ArchivioEsitiApi;
 import it.unina.picus.richieste.api.ArchivioEsitiApi.ConteggiArchivio;
 import it.unina.picus.richieste.api.ArchivioEsitiApi.RicercaArchivio;
 import it.unina.picus.richieste.api.ArchivioEsitiApi.VoceArchivio;
+import it.unina.picus.richieste.api.CicloRichiestaApi;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.utenze.api.RuoloUtente;
 
@@ -24,31 +25,30 @@ import it.unina.picus.utenze.api.RuoloUtente;
 @Component
 class StrumentoArchivioEsiti extends StrumentoDiLettura {
 
-<span class="fc" id="L27">    private static final Set&lt;StatoRichiesta&gt; ESITI = EnumSet.of(StatoRichiesta.CONFERMATA, StatoRichiesta.RIFIUTATA,</span>
-            StatoRichiesta.ANNULLATA);
-
     private final ArchivioEsitiApi archivio;
     private final Riferimenti riferimenti;
+    private final Set&lt;String&gt; esiti;
 
-    StrumentoArchivioEsiti(ArchivioEsitiApi archivio, Riferimenti riferimenti) {
-<span class="fc" id="L34">        super(&quot;archivio_esiti&quot;, &quot;Archivio degli esiti&quot;,</span>
+    StrumentoArchivioEsiti(ArchivioEsitiApi archivio, CicloRichiestaApi ciclo, Riferimenti riferimenti) {
+<span class="fc" id="L33">        super(&quot;archivio_esiti&quot;, &quot;Archivio degli esiti&quot;,</span>
                 &quot;Elenca le richieste concluse (Confermata, Rifiutata, Annullata) con i conteggi di ogni esito per le &quot;
                         + &quot;stesse parole e lo stesso periodo. Per ogni richiesta: misura, comune, OPT richiedente, &quot;
                         + &quot;esito e data dell'esito. I motivi di rifiuto e annullamento non sono mai inclusi.&quot;,
-<span class="fc" id="L38">                conPagina(conOrdine(SchemaArgomenti.oggetto()</span>
-<span class="fc" id="L39">                        .scelta(&quot;esito&quot;, &quot;Solo le richieste con questo esito.&quot;, ProiezioniRichieste.nomiStati(ESITI),</span>
-                                false)
-<span class="fc" id="L41">                        .data(&quot;dal&quot;, &quot;Primo giorno dell'esito, AAAA-MM-GG.&quot;, false)</span>
-<span class="fc" id="L42">                        .data(&quot;al&quot;, &quot;Ultimo giorno dell'esito, AAAA-MM-GG.&quot;, false)</span>
-<span class="fc" id="L43">                        .ricerca(&quot;cerca&quot;, &quot;Parole da cercare nel nome della misura, dell'OPT o del comune.&quot;), true)),</span>
-<span class="fc" id="L44">                EnumSet.of(RuoloUtente.BANCO));</span>
-<span class="fc" id="L45">        this.archivio = archivio;</span>
-<span class="fc" id="L46">        this.riferimenti = riferimenti;</span>
+<span class="fc" id="L37">                conPagina(conOrdine(SchemaArgomenti.oggetto()</span>
+<span class="fc" id="L38">                        .scelta(&quot;esito&quot;, &quot;Solo le richieste con questo esito.&quot;,</span>
+<span class="fc" id="L39">                                ProiezioniRichieste.nomiStati(ciclo.esiti()), false)</span>
+<span class="fc" id="L40">                        .data(&quot;dal&quot;, &quot;Primo giorno dell'esito, AAAA-MM-GG.&quot;, false)</span>
+<span class="fc" id="L41">                        .data(&quot;al&quot;, &quot;Ultimo giorno dell'esito, AAAA-MM-GG.&quot;, false)</span>
+<span class="fc" id="L42">                        .ricerca(&quot;cerca&quot;, &quot;Parole da cercare nel nome della misura, dell'OPT o del comune.&quot;), true)),</span>
+<span class="fc" id="L43">                EnumSet.of(RuoloUtente.BANCO));</span>
+<span class="fc" id="L44">        this.archivio = archivio;</span>
+<span class="fc" id="L45">        this.riferimenti = riferimenti;</span>
+<span class="fc" id="L46">        this.esiti = Set.copyOf(ProiezioniRichieste.nomiStati(ciclo.esiti()));</span>
 <span class="fc" id="L47">    }</span>
 
     @Override
     public Object esegui(ChiamataAssistente chiamata, ArgomentiStrumento argomenti) {
-<span class="fc" id="L51">        StatoRichiesta esito = argomenti.scelta(&quot;esito&quot;, Set.copyOf(ProiezioniRichieste.nomiStati(ESITI)))</span>
+<span class="fc" id="L51">        StatoRichiesta esito = argomenti.scelta(&quot;esito&quot;, esiti)</span>
 <span class="fc" id="L52">                .map(ProiezioniRichieste.STATI::get).orElse(null);</span>
 <span class="fc" id="L53">        LocalDate dal = argomenti.data(&quot;dal&quot;).orElse(null);</span>
 <span class="fc" id="L54">        LocalDate al = argomenti.data(&quot;al&quot;).orElse(null);</span>

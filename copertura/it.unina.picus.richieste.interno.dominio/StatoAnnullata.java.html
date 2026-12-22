@@ -33,15 +33,20 @@ import java.util.Set;
     }
 
     @Override
+    public boolean giaAnnullata() {
+<span class="fc" id="L37">        return true;</span>
+    }
+
+    @Override
     public boolean motivoAnnullamentoObbligatorio() {
-<span class="fc" id="L37">        return false;</span>
+<span class="fc" id="L42">        return false;</span>
     }
 
     /** La tappa dello stato da cui la pratica è stata annullata, se registrato. */
     @Override
     public OptionalInt tappaRaggiunta(RichiestaDiMisura pratica) {
-<span class="fc" id="L43">        var prima = pratica.statoPrimaAnnullamento();</span>
-<span class="fc bfc" id="L44" title="All 2 branches covered.">        return prima == null ? OptionalInt.empty() : StatiPratica.di(prima).tappa();</span>
+<span class="fc" id="L48">        var prima = pratica.statoPrimaAnnullamento();</span>
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        return prima == null ? OptionalInt.empty() : StatiPratica.di(prima).tappa();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

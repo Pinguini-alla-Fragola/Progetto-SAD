@@ -39,7 +39,7 @@ public class ServizioAnnullamentoRevocaErogatore implements AnnullamentoRevocaEr
      * @param richieste accesso alle richieste assegnate sotto lock
      * @param utenze lettura degli account attivi del Banco
      * @param avvisi scrittura degli avvisi operativi
-     * @param segnali segnali di aggiornamento per i browser collegati
+     * @param transizioni salvataggio dei cambi di stato, con lo storico e i segnali
      * @param catalogo lettura dei nomi delle misure riportati negli avvisi
      * @param clock orologio dello storico dei cambi di stato
      */
@@ -47,13 +47,13 @@ public class ServizioAnnullamentoRevocaErogatore implements AnnullamentoRevocaEr
         RichiestaRepository richieste,
         UtenzeApi utenze,
         AvvisiAnnullamentoApi avvisi,
-        SegnaliRichieste segnali,
+        TransizioniPratica transizioni,
         ConsultazioneCatalogoApi catalogo,
 <span class="fc" id="L52">        Clock clock) {</span>
 <span class="fc" id="L53">        this.richieste = richieste;</span>
 <span class="fc" id="L54">        this.utenze = utenze;</span>
 <span class="fc" id="L55">        this.avvisi = avvisi;</span>
-<span class="fc" id="L56">        this.transizioni = new TransizioniPratica(richieste, segnali);</span>
+<span class="fc" id="L56">        this.transizioni = transizioni;</span>
 <span class="fc" id="L57">        this.catalogo = catalogo;</span>
 <span class="fc" id="L58">        this.clock = clock;</span>
 <span class="fc" id="L59">    }</span>

@@ -25,14 +25,17 @@ import it.unina.picus.shared.OraDiRoma;
  */
 <span class="fc" id="L26">public record StoricoContattiVista(List&lt;Voce&gt; voci, int erogatori, List&lt;Conteggio&gt; conteggi) {</span>
 
-<span class="fc" id="L28">    private static final DateTimeFormatter GIORNO = DateTimeFormatter.ofPattern(&quot;d MMM 'alle' HH:mm&quot;, Locale.ITALIAN)</span>
-<span class="fc" id="L29">            .withZone(OraDiRoma.FUSO);</span>
-<span class="fc" id="L30">    private static final Map&lt;EsitoContatto, String[]&gt; NOMI = new EnumMap&lt;&gt;(Map.of(</span>
+    /** Nome mostrato al posto di un account non più risolto. */
+    static final String EROGATORE_NON_RISOLTO = &quot;Erogatore&quot;;
+
+<span class="fc" id="L31">    private static final DateTimeFormatter GIORNO = DateTimeFormatter.ofPattern(&quot;d MMM 'alle' HH:mm&quot;, Locale.ITALIAN)</span>
+<span class="fc" id="L32">            .withZone(OraDiRoma.FUSO);</span>
+<span class="fc" id="L33">    private static final Map&lt;EsitoContatto, String[]&gt; NOMI = new EnumMap&lt;&gt;(Map.of(</span>
             EsitoContatto.IN_ATTESA, new String[] {&quot;in attesa&quot;, &quot;in attesa&quot;},
             EsitoContatto.DISPONIBILE, new String[] {&quot;disponibile&quot;, &quot;disponibili&quot;},
             EsitoContatto.NON_DISPONIBILE, new String[] {&quot;non disponibile&quot;, &quot;non disponibili&quot;},
             EsitoContatto.RITIRATO, new String[] {&quot;ritirata&quot;, &quot;ritirate&quot;}));
-<span class="fc" id="L35">    private static final Map&lt;EsitoContatto, String&gt; ESITI = new EnumMap&lt;&gt;(Map.of(</span>
+<span class="fc" id="L38">    private static final Map&lt;EsitoContatto, String&gt; ESITI = new EnumMap&lt;&gt;(Map.of(</span>
             EsitoContatto.IN_ATTESA, &quot;In attesa di risposta&quot;,
             EsitoContatto.DISPONIBILE, &quot;Disponibile&quot;,
             EsitoContatto.NON_DISPONIBILE, &quot;Non disponibile&quot;,
@@ -47,7 +50,7 @@ import it.unina.picus.shared.OraDiRoma;
      * @param testoEsito esito a parole
      * @param inviatoIl istante dell'invio, per dire da quanto aspetta un contatto in attesa
      */
-<span class="fc" id="L50">    public record Voce(String erogatore, EsitoContatto esito, String chiesta, String testoEsito, Instant inviatoIl) {}</span>
+<span class="fc" id="L53">    public record Voce(String erogatore, EsitoContatto esito, String chiesta, String testoEsito, Instant inviatoIl) {}</span>
 
     /**
      * Erogatori con lo stesso esito dell'ultimo contatto.
@@ -56,7 +59,7 @@ import it.unina.picus.shared.OraDiRoma;
      * @param quanti erogatori con quell'esito
      * @param testo per esempio «2 non disponibili»
      */
-<span class="fc" id="L59">    public record Conteggio(EsitoContatto esito, int quanti, String testo) {}</span>
+<span class="fc" id="L62">    public record Conteggio(EsitoContatto esito, int quanti, String testo) {}</span>
 
     /**
      * Costruisce la vista dei contatti.
@@ -66,21 +69,21 @@ import it.unina.picus.shared.OraDiRoma;
      * @return storico e riassunto, vuoti se non ci sono contatti
      */
     static StoricoContattiVista di(List&lt;ContattoDisponibilita&gt; contatti, Map&lt;UUID, String&gt; nomi) {
-<span class="fc" id="L69">        Map&lt;String, EsitoContatto&gt; ultimi = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc" id="L70">        List&lt;Voce&gt; voci = new ArrayList&lt;&gt;();</span>
-<span class="fc bfc" id="L71" title="All 2 branches covered.">        for (ContattoDisponibilita contatto : contatti) {</span>
-<span class="fc" id="L72">            ultimi.put(contatto.erogatoreId() + &quot;|&quot; + contatto.ambito(), contatto.esito());</span>
-<span class="fc" id="L73">            voci.addFirst(new Voce(nomi.getOrDefault(contatto.erogatoreId(), &quot;Erogatore&quot;), contatto.esito(),</span>
-<span class="fc" id="L74">                    &quot;Chiesta il &quot; + GIORNO.format(contatto.inviatoIl()), ESITI.get(contatto.esito()),</span>
-<span class="fc" id="L75">                    contatto.inviatoIl()));</span>
-<span class="fc" id="L76">        }</span>
-<span class="fc" id="L77">        Map&lt;EsitoContatto, Integer&gt; perEsito = new EnumMap&lt;&gt;(EsitoContatto.class);</span>
-<span class="fc" id="L78">        ultimi.values().forEach(esito -&gt; perEsito.merge(esito, 1, Integer::sum));</span>
-<span class="fc" id="L79">        List&lt;Conteggio&gt; conteggi = perEsito.entrySet().stream()</span>
-<span class="fc" id="L80">                .map(voce -&gt; new Conteggio(voce.getKey(), voce.getValue(), voce.getValue() + &quot; &quot;</span>
-<span class="fc bfc" id="L81" title="All 2 branches covered.">                        + NOMI.get(voce.getKey())[voce.getValue() == 1 ? 0 : 1]))</span>
-<span class="fc" id="L82">                .toList();</span>
-<span class="fc" id="L83">        return new StoricoContattiVista(List.copyOf(voci), ultimi.size(), conteggi);</span>
+<span class="fc" id="L72">        Map&lt;String, EsitoContatto&gt; ultimi = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc" id="L73">        List&lt;Voce&gt; voci = new ArrayList&lt;&gt;();</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">        for (ContattoDisponibilita contatto : contatti) {</span>
+<span class="fc" id="L75">            ultimi.put(contatto.erogatoreId() + &quot;|&quot; + contatto.ambito(), contatto.esito());</span>
+<span class="fc" id="L76">            voci.addFirst(new Voce(nomi.getOrDefault(contatto.erogatoreId(), EROGATORE_NON_RISOLTO), contatto.esito(),</span>
+<span class="fc" id="L77">                    &quot;Chiesta il &quot; + GIORNO.format(contatto.inviatoIl()), ESITI.get(contatto.esito()),</span>
+<span class="fc" id="L78">                    contatto.inviatoIl()));</span>
+<span class="fc" id="L79">        }</span>
+<span class="fc" id="L80">        Map&lt;EsitoContatto, Integer&gt; perEsito = new EnumMap&lt;&gt;(EsitoContatto.class);</span>
+<span class="fc" id="L81">        ultimi.values().forEach(esito -&gt; perEsito.merge(esito, 1, Integer::sum));</span>
+<span class="fc" id="L82">        List&lt;Conteggio&gt; conteggi = perEsito.entrySet().stream()</span>
+<span class="fc" id="L83">                .map(voce -&gt; new Conteggio(voce.getKey(), voce.getValue(), voce.getValue() + &quot; &quot;</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">                        + NOMI.get(voce.getKey())[voce.getValue() == 1 ? 0 : 1]))</span>
+<span class="fc" id="L85">                .toList();</span>
+<span class="fc" id="L86">        return new StoricoContattiVista(List.copyOf(voci), ultimi.size(), conteggi);</span>
     }
 
     /**
@@ -92,13 +95,13 @@ import it.unina.picus.shared.OraDiRoma;
      * @throws IllegalArgumentException se l'esito non esiste
      */
     public int erogatoriCon(String esito) {
-<span class="fc" id="L95">        EsitoContatto cercato = EsitoContatto.valueOf(esito);</span>
-<span class="fc bfc" id="L96" title="All 2 branches covered.">        return conteggi.stream().filter(conteggio -&gt; conteggio.esito() == cercato).mapToInt(Conteggio::quanti).sum();</span>
+<span class="fc" id="L98">        EsitoContatto cercato = EsitoContatto.valueOf(esito);</span>
+<span class="fc bfc" id="L99" title="All 2 branches covered.">        return conteggi.stream().filter(conteggio -&gt; conteggio.esito() == cercato).mapToInt(Conteggio::quanti).sum();</span>
     }
 
     /** {@return «1 erogatore contattato» o «N erogatori contattati»} */
     public String titolo() {
-<span class="fc bfc" id="L101" title="All 2 branches covered.">        return erogatori == 1 ? &quot;1 erogatore contattato&quot; : erogatori + &quot; erogatori contattati&quot;;</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">        return erogatori == 1 ? &quot;1 erogatore contattato&quot; : erogatori + &quot; erogatori contattati&quot;;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

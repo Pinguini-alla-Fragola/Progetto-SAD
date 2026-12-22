@@ -73,8 +73,12 @@ loadScripts(document, 'script');</script>
 <li><a href="#bloccoRifiuto(it.unina.picus.richieste.interno.dominio.RicercaPratica)" tabindex="0">bloccoRifiuto(RicercaPratica)</a></li>
 <li><a href="#annulla(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,it.unina.picus.richieste.interno.dominio.MotivoAnnullamento)" tabindex="0">annulla(RichiestaDiMisura, MotivoAnnullamento)</a></li>
 <li><a href="#annullaPerRevocaErogatore(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" tabindex="0">annullaPerRevocaErogatore(RichiestaDiMisura)</a></li>
+<li><a href="#verificaRispostaContatto()" tabindex="0">verificaRispostaContatto()</a></li>
+<li><a href="#verificaTrattativa(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" tabindex="0">verificaTrattativa(RichiestaDiMisura)</a></li>
 <li><a href="#motivoAnnullamentoObbligatorio()" tabindex="0">motivoAnnullamentoObbligatorio()</a></li>
+<li><a href="#giaAnnullata()" tabindex="0">giaAnnullata()</a></li>
 <li><a href="#inCodaBanco()" tabindex="0">inCodaBanco()</a></li>
+<li><a href="#candidatiConsultabili()" tabindex="0">candidatiConsultabili()</a></li>
 <li><a href="#esito()" tabindex="0">esito()</a></li>
 <li><a href="#consenteTrattativa()" tabindex="0">consenteTrattativa()</a></li>
 <li><a href="#appuntamentoInVigore()" tabindex="0">appuntamentoInVigore()</a></li>
@@ -161,32 +165,42 @@ assegnazione, accordo e stato di partenza.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
 <div class="block">Perché il rifiuto, ammesso dallo stato, non è ancora possibile.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#codice()" class="member-name-link">codice</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#candidatiConsultabili()" class="member-name-link">candidatiConsultabili</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="block">Gli erogatori compatibili si consultano finché la ricerca è aperta; lo stato Creata li mostra in sola lettura.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="../../api/RichiesteApi.StatoRichiesta.html" title="enum class in it.unina.picus.richieste.api">RichiesteApi.StatoRichiesta</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#codice()" class="member-name-link">codice</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Returns valore persistito che corrisponde a questo stato.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#conferma(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.time.Instant)" class="member-name-link">conferma</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#conferma(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,it.unina.picus.richieste.api.RichiesteApi.DettagliAccordo,java.time.Instant)" class="member-name-link">conferma</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica,
  <a href="../../api/RichiesteApi.DettagliAccordo.html" title="interface in it.unina.picus.richieste.api">RichiesteApi.DettagliAccordo</a>&nbsp;dettagli,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
 <div class="block">Conferma l'accordo con l'erogatore assegnato.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#consenteRispostaAiContatti()" class="member-name-link">consenteRispostaAiContatti</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#consenteRispostaAiContatti()" class="member-name-link">consenteRispostaAiContatti</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
 <div class="block">Returns se l'erogatore interpellato può ancora rispondere al contatto di disponibilità.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#consenteTrattativa()" class="member-name-link">consenteTrattativa</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#consenteTrattativa()" class="member-name-link">consenteTrattativa</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
 <div class="block">Returns se Banco ed erogatore assegnato possono scambiarsi proposte di appuntamento (#398).</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#esito()" class="member-name-link">esito</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#esito()" class="member-name-link">esito</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
 <div class="block">Returns se lo stato è l'esito della richiesta, cioè se la pratica è uscita dalla coda del Banco.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#giaAnnullata()" class="member-name-link">giaAnnullata</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="block">Returns se la pratica è già annullata: ripetere l'annullamento non cambia nulla.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default boolean</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#inCodaBanco()" class="member-name-link">inCodaBanco</a>()</code></div>
@@ -228,7 +242,7 @@ con <a href="#tappa()"><code>tappa()</code></a>, gli stati di chiusura indicano 
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default void</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#verificaCandidatiConsultabili(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" class="member-name-link">verificaCandidatiConsultabili</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
-<div class="block">Gli erogatori compatibili si consultano finché la ricerca è aperta; lo stato Creata li mostra in sola lettura.</div>
+<div class="block">Impone uno stato che mostra al Banco gli erogatori compatibili.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default void</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#verificaInterpello(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura,java.util.UUID,it.unina.picus.richieste.api.RichiesteApi.AmbitoContatto,it.unina.picus.richieste.interno.dominio.RicercaPratica)" class="member-name-link">verificaInterpello</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica,
@@ -243,6 +257,16 @@ attesa, con un'opzione compatibile e mai ritirata, e per il Centro PICUS a dista
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#verificaRicercaAperta(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" class="member-name-link">verificaRicercaAperta</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
 <div class="block">Impone lo stato in cui si cercano, si interpellano e si assegnano gli erogatori.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#verificaRispostaContatto()" class="member-name-link">verificaRispostaContatto</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="block">Impone lo stato in cui l'erogatore interpellato può rispondere al contatto (#51).</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#verificaTrattativa(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)" class="member-name-link">verificaTrattativa</a><wbr>(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="block">Impone lo stato in cui Banco ed erogatore assegnato si scambiano le proposte di appuntamento (#398).</div>
 </div>
 </div>
 </div>
@@ -338,7 +362,7 @@ dell'annullamento non cambia stato e non è un arco.</div>
 <h3>verificaCandidatiConsultabili</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaCandidatiConsultabili</span><wbr><span class="parameters">(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica)</span></div>
-<div class="block">Gli erogatori compatibili si consultano finché la ricerca è aperta; lo stato Creata li mostra in sola lettura.</div>
+<div class="block">Impone uno stato che mostra al Banco gli erogatori compatibili.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>pratica</code> - pratica su cui si verifica la consultazione</dd>
@@ -485,6 +509,34 @@ assegnazione, accordo e stato di partenza. <a href="StatoAnnullata.html" title="
 </section>
 </li>
 <li>
+<section class="detail" id="verificaRispostaContatto()">
+<h3>verificaRispostaContatto</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaRispostaContatto</span>()</div>
+<div class="block">Impone lo stato in cui l'erogatore interpellato può rispondere al contatto (#51).</div>
+<dl class="notes">
+<dt>Throws:</dt>
+<dd><code><a href="../../api/ConflittoRichiestaException.html" title="class in it.unina.picus.richieste.api">ConflittoRichiestaException</a></code> - se la pratica non è Presa in carico</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="verificaTrattativa(it.unina.picus.richieste.interno.dominio.RichiestaDiMisura)">
+<h3>verificaTrattativa</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">verificaTrattativa</span><wbr><span class="parameters">(<a href="RichiestaDiMisura.html" title="class in it.unina.picus.richieste.interno.dominio">RichiestaDiMisura</a>&nbsp;pratica)</span></div>
+<div class="block">Impone lo stato in cui Banco ed erogatore assegnato si scambiano le proposte di appuntamento (#398).</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>pratica</code> - pratica nello stato corrente</dd>
+<dt>Throws:</dt>
+<dd><code><a href="../../api/ConflittoRichiestaException.html" title="class in it.unina.picus.richieste.api">ConflittoRichiestaException</a></code> - se la pratica non è In programmazione con erogatore assegnato</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="motivoAnnullamentoObbligatorio()">
 <h3>motivoAnnullamentoObbligatorio</h3>
 <div class="horizontal-scroll">
@@ -498,6 +550,19 @@ assegnazione, accordo e stato di partenza. <a href="StatoAnnullata.html" title="
 </section>
 </li>
 <li>
+<section class="detail" id="giaAnnullata()">
+<h3>giaAnnullata</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">giaAnnullata</span>()</div>
+<div class="block">Returns se la pratica è già annullata: ripetere l'annullamento non cambia nulla.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>se la pratica è già annullata: ripetere l'annullamento non cambia nulla</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="inCodaBanco()">
 <h3>inCodaBanco</h3>
 <div class="horizontal-scroll">
@@ -506,6 +571,19 @@ assegnazione, accordo e stato di partenza. <a href="StatoAnnullata.html" title="
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>se la pratica è ancora in lavorazione e compare nella coda del Banco</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="candidatiConsultabili()">
+<h3>candidatiConsultabili</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">candidatiConsultabili</span>()</div>
+<div class="block">Gli erogatori compatibili si consultano finché la ricerca è aperta; lo stato Creata li mostra in sola lettura.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>se la pagina del Banco mostra la mappa e gli erogatori compatibili</dd>
 </dl>
 </div>
 </section>

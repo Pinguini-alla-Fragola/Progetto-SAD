@@ -73,14 +73,16 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
     }
 
     /**
-     * Gli erogatori compatibili si consultano finché la ricerca è aperta; lo stato Creata li mostra in sola lettura.
+     * Impone uno stato che mostra al Banco gli erogatori compatibili.
      *
      * @param pratica pratica su cui si verifica la consultazione
      * @throws ConflittoRichiestaException se lo stato non mostra più gli erogatori compatibili
      */
     default void verificaCandidatiConsultabili(RichiestaDiMisura pratica) {
-<span class="fc" id="L82">        verificaRicercaAperta(pratica);</span>
-<span class="fc" id="L83">    }</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">        if (!candidatiConsultabili()) {</span>
+<span class="nc" id="L83">            verificaRicercaAperta(pratica);</span>
+        }
+<span class="fc" id="L85">    }</span>
 
     /**
      * Verifica che l'erogatore si possa interpellare per l'opzione indicata: durante la ricerca, senza altri contatti in
@@ -95,8 +97,8 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
      */
     default void verificaInterpello(RichiestaDiMisura pratica, UUID erogatoreId, AmbitoContatto ambito,
             RicercaPratica ricerca) {
-<span class="nc" id="L98">        verificaRicercaAperta(pratica);</span>
-<span class="nc" id="L99">    }</span>
+<span class="nc" id="L100">        verificaRicercaAperta(pratica);</span>
+<span class="nc" id="L101">    }</span>
 
     /**
      * Registra insieme assegnatario, ambito e passaggio In programmazione, verso l'erogatore che ha dato disponibilità.
@@ -109,7 +111,7 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
      */
     default RichiestaDiMisura assegna(RichiestaDiMisura pratica, ContattoDisponibilita contatto,
             RicercaPratica ricerca) {
-<span class="fc" id="L112">        throw new ConflittoRichiestaException(&quot;La richiesta non è Presa in carico&quot;);</span>
+<span class="fc" id="L114">        throw new ConflittoRichiestaException(&quot;La richiesta non è Presa in carico&quot;);</span>
     }
 
     /**
@@ -122,7 +124,7 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
      * @throws ConflittoRichiestaException se la pratica non è In programmazione con erogatore assegnato
      */
     default RichiestaDiMisura conferma(RichiestaDiMisura pratica, DettagliAccordo dettagli, Instant ora) {
-<span class="fc" id="L125">        throw new ConflittoRichiestaException(&quot;Serve una richiesta In programmazione con erogatore assegnato&quot;);</span>
+<span class="fc" id="L127">        throw new ConflittoRichiestaException(&quot;Serve una richiesta In programmazione con erogatore assegnato&quot;);</span>
     }
 
     /**
@@ -135,7 +137,7 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
      *         non consente ancora il rifiuto
      */
     default RichiestaDiMisura rifiuta(RichiestaDiMisura pratica, RicercaPratica ricerca) {
-<span class="fc" id="L138">        throw new ConflittoRichiestaException(&quot;Serve una richiesta Presa in carico o In programmazione&quot;);</span>
+<span class="fc" id="L140">        throw new ConflittoRichiestaException(&quot;Serve una richiesta Presa in carico o In programmazione&quot;);</span>
     }
 
     /**
@@ -145,7 +147,7 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
      * @return motivo del blocco; vuoto se il rifiuto è possibile o lo stato non lo ammette
      */
     default Optional&lt;BloccoRicerca&gt; bloccoRifiuto(RicercaPratica ricerca) {
-<span class="fc" id="L148">        return Optional.empty();</span>
+<span class="fc" id="L150">        return Optional.empty();</span>
     }
 
     /**
@@ -158,10 +160,10 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
      * @throws DatiRichiestaNonValidiException se il motivo è obbligatorio e assente, oppure non è valido
      */
     default RichiestaDiMisura annulla(RichiestaDiMisura pratica, MotivoAnnullamento motivo) {
-<span class="fc bfc" id="L161" title="All 4 branches covered.">        if (motivoAnnullamentoObbligatorio() &amp;&amp; motivo.vuoto()) {</span>
-<span class="fc" id="L162">            throw new DatiRichiestaNonValidiException(Map.of(&quot;motivo&quot;, &quot;Motivo obbligatorio&quot;));</span>
+<span class="fc bfc" id="L163" title="All 4 branches covered.">        if (motivoAnnullamentoObbligatorio() &amp;&amp; motivo.vuoto()) {</span>
+<span class="fc" id="L164">            throw new DatiRichiestaNonValidiException(Map.of(&quot;motivo&quot;, &quot;Motivo obbligatorio&quot;));</span>
         }
-<span class="fc" id="L164">        return pratica.annullata(motivo.daRegistrare());</span>
+<span class="fc" id="L166">        return pratica.annullata(motivo.daRegistrare());</span>
     }
 
     /**
@@ -172,43 +174,80 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
      * @return pratica Annullata; la stessa pratica se lo stato non si annulla per revoca
      */
     default RichiestaDiMisura annullaPerRevocaErogatore(RichiestaDiMisura pratica) {
-<span class="fc bfc" id="L175" title="All 2 branches covered.">        return annullabilePerRevocaErogatore() ? pratica.annullata(RegoleAnnullamento.MOTIVO_REVOCA_EROGATORE)</span>
-<span class="fc" id="L176">                : pratica;</span>
+<span class="fc bfc" id="L177" title="All 2 branches covered.">        return annullabilePerRevocaErogatore() ? pratica.annullata(RegoleAnnullamento.MOTIVO_REVOCA_EROGATORE)</span>
+<span class="fc" id="L178">                : pratica;</span>
     }
+
+    /**
+     * Impone lo stato in cui l'erogatore interpellato può rispondere al contatto (#51).
+     *
+     * @throws ConflittoRichiestaException se la pratica non è Presa in carico
+     */
+    default void verificaRispostaContatto() {
+<span class="fc bfc" id="L187" title="All 2 branches covered.">        if (!consenteRispostaAiContatti()) {</span>
+<span class="fc" id="L188">            throw new ConflittoRichiestaException(&quot;La richiesta non è Presa in carico&quot;);</span>
+        }
+<span class="fc" id="L190">    }</span>
+
+    /**
+     * Impone lo stato in cui Banco ed erogatore assegnato si scambiano le proposte di appuntamento (#398).
+     *
+     * @param pratica pratica nello stato corrente
+     * @throws ConflittoRichiestaException se la pratica non è In programmazione con erogatore assegnato
+     */
+    default void verificaTrattativa(RichiestaDiMisura pratica) {
+<span class="fc bfc" id="L199" title="All 2 branches covered.">        if (!pratica.trattativaAperta()) {</span>
+<span class="fc" id="L200">            throw new ConflittoRichiestaException(&quot;Le proposte si scambiano solo con la richiesta In programmazione&quot;);</span>
+        }
+<span class="fc" id="L202">    }</span>
 
     /** {@return se per annullare partendo da questo stato serve un motivo} */
     default boolean motivoAnnullamentoObbligatorio() {
-<span class="fc" id="L181">        return true;</span>
+<span class="fc" id="L206">        return true;</span>
+    }
+
+    /** {@return se la pratica è già annullata: ripetere l'annullamento non cambia nulla} */
+    default boolean giaAnnullata() {
+<span class="fc" id="L211">        return false;</span>
     }
 
     /** {@return se la pratica è ancora in lavorazione e compare nella coda del Banco} */
     default boolean inCodaBanco() {
-<span class="fc" id="L186">        return false;</span>
+<span class="fc" id="L216">        return false;</span>
+    }
+
+    /**
+     * Gli erogatori compatibili si consultano finché la ricerca è aperta; lo stato Creata li mostra in sola lettura.
+     *
+     * @return se la pagina del Banco mostra la mappa e gli erogatori compatibili
+     */
+    default boolean candidatiConsultabili() {
+<span class="fc" id="L225">        return false;</span>
     }
 
     /** {@return se lo stato è l'esito della richiesta, cioè se la pratica è uscita dalla coda del Banco} */
     default boolean esito() {
-<span class="fc bfc" id="L191" title="All 2 branches covered.">        return !inCodaBanco();</span>
+<span class="fc bfc" id="L230" title="All 2 branches covered.">        return !inCodaBanco();</span>
     }
 
     /** {@return se Banco ed erogatore assegnato possono scambiarsi proposte di appuntamento (#398)} */
     default boolean consenteTrattativa() {
-<span class="fc" id="L196">        return false;</span>
+<span class="fc" id="L235">        return false;</span>
     }
 
     /** {@return se l'appuntamento confermato vale ancora: entra nei calendari, nei carichi e nel file .ics} */
     default boolean appuntamentoInVigore() {
-<span class="fc" id="L201">        return false;</span>
+<span class="fc" id="L240">        return false;</span>
     }
 
     /** {@return se la revoca dell'account dell'erogatore assegnato annulla la pratica} */
     default boolean annullabilePerRevocaErogatore() {
-<span class="fc" id="L206">        return false;</span>
+<span class="fc" id="L245">        return false;</span>
     }
 
     /** {@return se l'erogatore interpellato può ancora rispondere al contatto di disponibilità} */
     default boolean consenteRispostaAiContatti() {
-<span class="fc" id="L211">        return false;</span>
+<span class="fc" id="L250">        return false;</span>
     }
 
     /**
@@ -217,7 +256,7 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
      * @return indice della tappa a partire da 0; vuoto per gli stati di chiusura senza tappa
      */
     default OptionalInt tappa() {
-<span class="fc" id="L220">        return OptionalInt.empty();</span>
+<span class="fc" id="L259">        return OptionalInt.empty();</span>
     }
 
     /**
@@ -228,7 +267,7 @@ public sealed interface StatoPratica permits StatoCreata, StatoPresaInCarico, St
      * @return indice della tappa raggiunta; vuoto se non è nota
      */
     default OptionalInt tappaRaggiunta(RichiestaDiMisura pratica) {
-<span class="fc" id="L231">        return tappa();</span>
+<span class="fc" id="L270">        return tappa();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>
