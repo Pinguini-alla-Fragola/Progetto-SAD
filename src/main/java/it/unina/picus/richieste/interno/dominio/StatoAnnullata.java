@@ -33,6 +33,11 @@ record StatoAnnullata() implements StatoPratica {
     }
 
     @Override
+    public boolean giaAnnullata() {
+        return true;
+    }
+
+    @Override
     public boolean motivoAnnullamentoObbligatorio() {
         return false;
     }
