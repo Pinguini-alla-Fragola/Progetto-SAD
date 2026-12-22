@@ -8,6 +8,7 @@ import { NodoFinto } from './supporto/dom-finto.mjs';
 import {
     BozzaComunicazione, collegaEditorVisuale, daMarkdown, DURATA_BOZZA, indirizzoPrimaDi, inMarkdown, pulisciIncollato, sanitizerDisponibile
 } from '../../main/resources/static/js/editor-visuale.js';
+import { collegaCampiTesto } from '../../main/resources/static/js/campi-testo.js';
 
 /** DOM minimo: elementi con figli e nodi di testo, quanto basta alle funzioni dell'editor. */
 class Nodo {
@@ -232,6 +233,124 @@ test('una bozza scade dopo sette giorni e quella senza data si scarta alla prima
     dati.set('picus:bozza-comunicazione:7', JSON.stringify({ titolo: 'Vecchia', contenuto: 'Senza data' }));
     assert.equal(bozza.leggi(), null);
     assert.equal(dati.size, 0);
+});
+
+const GIORNO = 24 * 60 * 60 * 1000;
+const CHIAVE_BOZZA = 'picus:bozza-comunicazione:7';
+
+/**
+ * Una bozza scritta al giorno 0 e il modulo riaperto al giorno 6, con timer simulati, il contatore vero dell'oggetto e
+ * l'attesa del salvataggio già trascorsa.
+ */
+function riapriAlSestoGiorno(t, { titolo: oggetto = 'Oggetto sintetico', contenuto = 'Testo **sintetico**' } = {}) {
+    const inizio = Date.parse('2026-12-01T09:00:00Z');
+    t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: inizio });
+    const dati = new Map();
+    const memoria = { getItem: k => dati.get(k) ?? null, setItem: (k, v) => dati.set(k, v), removeItem: k => dati.delete(k) };
+    new BozzaComunicazione('7', memoria).salva({ titolo: oggetto, contenuto });
+    t.mock.timers.tick(6 * GIORNO);
+
+    const titolo = Object.assign(new NodoFinto('input'), { maxLength: 150 });
+    const vicini = [];
+    titolo.insertAdjacentElement = (_, nodo) => vicini.push(nodo);
+    const globali = { document: globalThis.document, window: globalThis.window,
+        MutationObserver: globalThis.MutationObserver, ResizeObserver: globalThis.ResizeObserver };
+    t.after(() => Object.assign(globalThis, globali));
+    const pagina = new NodoFinto('body');
+    Object.assign(pagina, { body: pagina, createElement: nome => new NodoFinto(nome), querySelectorAll: () => [titolo] });
+    globalThis.document = globalThis.window = pagina;
+    globalThis.MutationObserver = globalThis.ResizeObserver = class { observe() {} };
+    collegaCampiTesto(pagina);
+    const contatore = vicini.find(nodo => nodo.className === 'character-count');
+
+    const campo = new NodoFinto('textarea');
+    const area = new NodoFinto('div');
+    Object.defineProperty(area, 'childNodes', { get() { return this.children; } });
+    area.setAttribute('data-editor-area', '');
+    const grassetto = new NodoFinto('button');
+    grassetto.dataset.comando = 'bold';
+    const form = new NodoFinto('form');
+    form.elements = { titolo };
+    campo.form = form;
+    const contenitore = new NodoFinto('div');
+    contenitore.append(campo, grassetto, area);
+    collegaEditorVisuale(contenitore, { documento, bozza: new BozzaComunicazione('7', memoria) });
+    t.mock.timers.tick(1000);
+
+    const leggi = () => new BozzaComunicazione('7', memoria).leggi();
+    const salvataIl = () => (JSON.parse(dati.get(CHIAVE_BOZZA)).salvataIl - inizio) / GIORNO;
+    return { titolo, campo, area, grassetto, form, contatore, dati, leggi, salvataIl };
+}
+
+test('riaprire una bozza senza modificarla non ne sposta la scadenza', async t => {
+    const { titolo, campo, area, grassetto, contatore, leggi, salvataIl } = riapriAlSestoGiorno(t);
+    assert.equal(titolo.value, 'Oggetto sintetico');
+    assert.equal(campo.value, 'Testo **sintetico**');
+    assert.equal(contatore.textContent, '133 caratteri disponibili', 'il contatore segue l’oggetto ripreso');
+    assert.equal(salvataIl(), 0);
+
+    // Fuoco, selezione e un comando che non cambia il testo non sono modifiche.
+    await area.dispatch('focus');
+    await area.dispatch('mouseup');
+    await area.dispatch('keyup', { key: 'ArrowRight', shiftKey: true });
+    await grassetto.dispatch('click');
+    t.mock.timers.tick(1000);
+    assert.equal(salvataIl(), 0);
+
+    t.mock.timers.tick(GIORNO);
+    assert.equal(leggi(), null, 'scade sette giorni dopo l’ultima modifica');
+});
+
+test('una bozza col solo testo, o scritta con altri segni Markdown, non si rinnova alla riapertura', async t => {
+    const { titolo, area, salvataIl } = riapriAlSestoGiorno(t, { titolo: '', contenuto: '- uno\n\n\n\n__due__' });
+    assert.equal(titolo.value, '');
+    await area.dispatch('input');
+    t.mock.timers.tick(1000);
+    assert.equal(salvataIl(), 0);
+});
+
+test('modificare l’oggetto di una bozza riaperta la rinnova', t => {
+    const { titolo, contatore, leggi, salvataIl } = riapriAlSestoGiorno(t);
+    titolo.value = 'Oggetto sintetico nuovo';
+    titolo.dispatchEvent(new Event('input'));
+    t.mock.timers.tick(1000);
+    assert.ok(salvataIl() >= 6);
+    assert.equal(contatore.textContent, '127 caratteri disponibili');
+
+    t.mock.timers.tick(6 * GIORNO);
+    assert.deepEqual(leggi(), { titolo: 'Oggetto sintetico nuovo', contenuto: 'Testo **sintetico**' });
+});
+
+test('modificare il testo di una bozza riaperta la rinnova, anche tornando al testo di prima', t => {
+    const { area, leggi, salvataIl } = riapriAlSestoGiorno(t);
+    const aggiunta = e('p', 'Aggiunta');
+    area.append(aggiunta);
+    area.dispatchEvent(new Event('input'));
+    t.mock.timers.tick(1000);
+    assert.ok(salvataIl() >= 6);
+    assert.equal(leggi().contenuto, 'Testo **sintetico**\n\nAggiunta');
+
+    t.mock.timers.tick(GIORNO);
+    area.children.pop();
+    area.dispatchEvent(new Event('input'));
+    t.mock.timers.tick(1000);
+    assert.ok(salvataIl() >= 7);
+    assert.equal(leggi().contenuto, 'Testo **sintetico**');
+});
+
+test('dopo lo svuotamento del modulo lo stesso testo riscritto si salva di nuovo', async t => {
+    const { titolo, campo, form, dati, leggi } = riapriAlSestoGiorno(t);
+    const oggetto = titolo.value;
+    await form.dispatch('reset');
+    titolo.value = '';
+    campo.value = '';
+    t.mock.timers.tick(1000);
+    assert.equal(dati.size, 0);
+
+    titolo.value = oggetto;
+    titolo.dispatchEvent(new Event('input'));
+    t.mock.timers.tick(1000);
+    assert.deepEqual(leggi(), { titolo: oggetto, contenuto: '' });
 });
 
 test('la bozza non blocca l’editor se il browser nega lo storage già in lettura', t => {

@@ -380,9 +380,17 @@ export function collegaEditorVisuale(contenitore, {
     for (const etichetta of campo.labels ?? []) etichetta.addEventListener('click', () => area.focus());
 
     let attesa = null;
+    const scritto = () => ({ titolo: titolo?.value ?? '', contenuto: campo.value });
+    // Quello che la bozza contiene già: la scadenza riparte solo se il testo cambia davvero.
+    let salvato = { titolo: '', contenuto: '' };
     const salvaBozza = () => {
         clearTimeout(attesa);
-        attesa = setTimeout(() => bozza.salva({ titolo: titolo?.value ?? '', contenuto: campo.value }), ATTESA_BOZZA);
+        attesa = setTimeout(() => {
+            const attuale = scritto();
+            if (attuale.titolo === salvato.titolo && attuale.contenuto === salvato.contenuto) return;
+            salvato = attuale;
+            bozza.salva(attuale);
+        }, ATTESA_BOZZA);
     };
     const sincronizza = () => {
         campo.value = inMarkdown(area);
@@ -490,13 +498,13 @@ export function collegaEditorVisuale(contenitore, {
         intervallo.surroundContents(link);
         selezione.collapse(link.nextSibling ?? link.parentNode, link.nextSibling ? 0 : link.parentNode.childNodes.length);
     });
-    titolo?.addEventListener('input', salvaBozza);
 
     form?.addEventListener('reset', () => {
         clearTimeout(attesa);
         area.replaceChildren();
         area.classList?.add?.('vuoto');
         bozza.cancella();
+        salvato = { titolo: '', contenuto: '' };
         if (avviso) avviso.hidden = true;
     });
 
@@ -518,6 +526,9 @@ export function collegaEditorVisuale(contenitore, {
     campo.value = inMarkdown(area);
     area.classList?.toggle?.('vuoto', !area.textContent.trim());
     campo.dispatchEvent(new Event('input', { bubbles: true }));
+    // Solo ora: gli eventi del ripristino aggiornano i contatori ma non sono modifiche di chi scrive.
+    salvato = scritto();
+    titolo?.addEventListener('input', salvaBozza);
     return { sincronizza };
 }
 
