@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
@@ -25,7 +27,7 @@ class AvvisiCambioCredenzialiTest {
     void inviaAlTitolare() {
         PostaFinta posta = new PostaFinta(null);
 
-        new AvvisiCambioCredenziali(posta).avvisa(
+        new AvvisiCambioCredenziali(posta, Runnable::run).avvisa(
                 new CambioCredenziali("opt@picus.test", AvvisoSicurezza.PASSKEY_AGGIUNTA));
 
         assertThat(posta.inviati).containsExactly("opt@picus.test|PASSKEY_AGGIUNTA");
@@ -36,7 +38,7 @@ class AvvisiCambioCredenzialiTest {
     void erroreDiInvioNonRisale(CapturedOutput log) {
         PostaFinta posta = new PostaFinta(new IllegalStateException("SMTP non disponibile"));
 
-        assertThatCode(() -> new AvvisiCambioCredenziali(posta).avvisa(
+        assertThatCode(() -> new AvvisiCambioCredenziali(posta, Runnable::run).avvisa(
                 new CambioCredenziali("riservata@picus.test", AvvisoSicurezza.EMAIL_CAMBIATA)))
                 .doesNotThrowAnyException();
 
@@ -44,8 +46,36 @@ class AvvisiCambioCredenzialiTest {
                 .doesNotContain("riservata@picus.test");
     }
 
+    @Test
+    @DisplayName("Con la posta ferma l'operazione non aspetta; alla chiusura l'avviso accodato parte")
+    void postaLentaInSecondoPiano() throws Exception {
+        CountDownLatch iniziato = new CountDownLatch(1);
+        CountDownLatch sblocco = new CountDownLatch(1);
+        PostaFinta posta = new PostaFinta(null) {
+            @Override
+            public void inviaAvvisoSicurezza(String emailDestinatario, AvvisoSicurezza avviso) {
+                iniziato.countDown();
+                try {
+                    sblocco.await(5, TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                super.inviaAvvisoSicurezza(emailDestinatario, avviso);
+            }
+        };
+        AvvisiCambioCredenziali avvisi = new AvvisiCambioCredenziali(posta);
+
+        avvisi.avvisa(new CambioCredenziali("opt@picus.test", AvvisoSicurezza.PASSKEY_RIMOSSA));
+
+        assertThat(iniziato.await(5, TimeUnit.SECONDS)).as("invio cominciato").isTrue();
+        assertThat(posta.inviati).as("avvisa è tornato con la posta ancora ferma").isEmpty();
+        sblocco.countDown();
+        avvisi.chiudi();
+        assertThat(posta.inviati).containsExactly("opt@picus.test|PASSKEY_RIMOSSA");
+    }
+
     /** Fake manuale della posta: registra gli avvisi o lancia l'errore indicato. */
-    private static final class PostaFinta implements InvioEmail {
+    private static class PostaFinta implements InvioEmail {
         final List<String> inviati = new ArrayList<>();
         private final RuntimeException errore;
 

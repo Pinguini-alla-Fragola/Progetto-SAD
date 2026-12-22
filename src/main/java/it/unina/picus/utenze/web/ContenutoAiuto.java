@@ -15,7 +15,7 @@ import java.util.Optional;
  */
 enum ContenutoAiuto {
 
-    MANUALE("manuale", "Manuale d’uso", new Pubblicazione(LocalDate.of(2026, 12, 14))),
+    MANUALE("manuale", "Manuale d’uso", new Pubblicazione(LocalDate.of(2026, 12, 21))),
     COOKIE_POLICY("cookie-policy", "Cookie policy", new Pubblicazione(LocalDate.of(2026, 12, 14))),
     PRIVACY_POLICY("privacy-policy", "Privacy policy", new Pubblicazione(LocalDate.of(2026, 12, 14)));
 

@@ -1,6 +1,7 @@
 package it.unina.picus.utenze.web;
 
 import java.io.IOException;
+import java.time.Duration;
 
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpHeaders;
@@ -13,6 +14,7 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import it.unina.picus.shared.ErroreApi;
+import it.unina.picus.shared.OrigineRichiesta;
 import it.unina.picus.shared.RichiestaApi;
 
 import jakarta.servlet.FilterChain;
@@ -31,14 +33,14 @@ import tools.jackson.databind.json.JsonMapper;
  * login da modulo torna alla pagina di accesso con l'avviso di attesa. Dietro un reverse proxy l'indirizzo è quello del client solo se il proxy è configurato
  * ({@code PICUS_FORWARD_HEADERS}); altrimenti tutte le richieste risultano dal proxy.</p>
  *
- * <p>È registrato come filtro servlet da {@link ConfigurazioneLimitatori}, subito prima della catena di sicurezza.</p>
+ * <p>È registrato come filtro servlet da {@code ConfigurazioneLimitatori}, subito prima della catena di sicurezza.</p>
  */
 class LimitatoreIngressiFilter extends OncePerRequestFilter {
 
     static final String MESSAGGIO_TROPPE_RICHIESTE =
             "Troppe richieste da questo indirizzo. Riprova tra qualche minuto.";
-    private static final String RIPROVA_DOPO_SECONDI =
-            Long.toString(ConfigurazioneLimitatori.INGRESSI_FINESTRA.toSeconds());
+    static final Duration FINESTRA = Duration.ofMinutes(5);
+    private static final String RIPROVA_DOPO_SECONDI = Long.toString(FINESTRA.toSeconds());
 
     private static final PathPatternRequestMatcher.Builder PERCORSO = PathPatternRequestMatcher.withDefaults();
     private static final RequestMatcher LIMITATE = new OrRequestMatcher(
@@ -65,7 +67,7 @@ class LimitatoreIngressiFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        if (limitatore.ammetti(request.getRemoteAddr()).isPresent()) {
+        if (limitatore.ammetti(OrigineRichiesta.di(request.getRemoteAddr())).isPresent()) {
             chain.doFilter(request, response);
             return;
         }

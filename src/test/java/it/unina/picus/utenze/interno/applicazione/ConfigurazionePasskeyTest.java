@@ -20,6 +20,8 @@ import com.yubico.webauthn.RelyingParty;
 @DisplayName("Configurazione della relying party delle passkey")
 class ConfigurazionePasskeyTest {
 
+    private static final AppAndroid SENZA_APP = new AppAndroid("it.unina.picus.app", "");
+
     private final ConfigurazionePasskey configurazione = new ConfigurazionePasskey();
     private final CredentialRepository credenziali = mock(CredentialRepository.class);
 
@@ -40,7 +42,7 @@ class ConfigurazionePasskeyTest {
     @DisplayName("Configurazioni ammesse: identificativo e unica origine attesi")
     void configurazioneAmmessa(String indirizzo, String rpId, String origine, String idAtteso,
             String origineAttesa) {
-        RelyingParty rp = configurazione.relyingParty(credenziali, indirizzo, rpId, origine);
+        RelyingParty rp = configurazione.relyingParty(credenziali, SENZA_APP, indirizzo, rpId, origine);
 
         assertThat(rp.getIdentity().getId()).isEqualTo(idAtteso);
         assertThat(rp.getOrigins()).containsExactly(origineAttesa);
@@ -63,7 +65,7 @@ class ConfigurazionePasskeyTest {
     })
     @DisplayName("Configurazioni incoerenti o insicure bloccano l'avvio")
     void configurazioneRifiutata(String indirizzo, String rpId, String origine, String caso) {
-        assertThatThrownBy(() -> configurazione.relyingParty(credenziali, indirizzo, rpId, origine))
+        assertThatThrownBy(() -> configurazione.relyingParty(credenziali, SENZA_APP, indirizzo, rpId, origine))
                 .as(caso)
                 .isInstanceOf(IllegalStateException.class);
     }

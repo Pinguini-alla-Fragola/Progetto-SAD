@@ -6,7 +6,7 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Repository;
 
-import it.unina.picus.utenze.interno.applicazione.ArchivioAnagraficaOpt;
+import it.unina.picus.utenze.interno.dominio.ArchivioAnagraficaOpt;
 
 /** Denominazione e comune delle OPT su PostgreSQL: tabelle {@code utenze_account} e {@code utenze_profili_opt}. */
 @Repository

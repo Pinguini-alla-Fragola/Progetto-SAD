@@ -9,7 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RiferimentiCatalogo;
-import it.unina.picus.utenze.interno.applicazione.ArchivioAnagraficaOpt.AnagraficaCsv;
+import it.unina.picus.utenze.interno.dominio.ArchivioAnagraficaOpt;
+import it.unina.picus.utenze.interno.dominio.ArchivioAnagraficaOpt.AnagraficaCsv;
 import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 
 /** Genera l'anagrafica corrente del Banco direttamente in memoria, senza conservare copie del file. */

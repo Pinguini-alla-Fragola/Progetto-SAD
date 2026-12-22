@@ -54,9 +54,9 @@ test('token vuoto, fatto di spazi o assente: nessun token, ma l’indirizzo è c
 test('messaggi del link: il limite ha il suo testo, la richiesta non partita lo dice senza dettagli', () => {
     const { descriviErrore, descriviRichiestaNonInviata } = messaggiDelLink('hai chiesto troppi link per questo indirizzo');
 
-    assert.equal(descriviErrore({ stato: 429 }), 'Hai chiesto troppi link per questo indirizzo. Riprova tra qualche minuto.');
+    assert.equal(descriviErrore({ stato: 429 }), 'Hai chiesto troppi link per questo indirizzo. Riprova più tardi.');
     assert.equal(descriviRichiestaNonInviata({ stato: 429 }),
-        'Richiesta non inviata: hai chiesto troppi link per questo indirizzo. Riprova tra qualche minuto.');
+        'Richiesta non inviata: hai chiesto troppi link per questo indirizzo. Riprova più tardi.');
     assert.equal(descriviRichiestaNonInviata({ stato: 503 }), 'Richiesta non inviata. Riprova tra qualche minuto.');
     assert.equal(descriviRichiestaNonInviata(new TypeError('Failed to fetch')),
         'Richiesta non inviata. Riprova tra qualche minuto.');

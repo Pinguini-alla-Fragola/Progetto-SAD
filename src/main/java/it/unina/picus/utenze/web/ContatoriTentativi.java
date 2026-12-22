@@ -10,10 +10,12 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Code dei tentativi per chiave in una finestra, per {@link LimitatoreAccessi}. Non è sincronizzata: la protegge il
+ * Code dei tentativi per chiave in una finestra, per {@code LimitatoreAccessi}. Non è sincronizzata: la protegge il
  * lock del limitatore.
  */
 final class ContatoriTentativi {
+
+    static final int MAX_CHIAVI = 10_000;
 
     private final Duration finestra;
     private final int massimoPerCoda;
@@ -64,12 +66,12 @@ final class ContatoriTentativi {
      * anche la meno recente. Le registrate con tentativi nella finestra restano tutte.
      */
     private static void liberaSpazio(Map<String, Deque<Instant>> mappa, boolean registrata, Instant limite) {
-        if (mappa.size() < LimitatoreAccessi.MAX_CHIAVI) {
+        if (mappa.size() < MAX_CHIAVI) {
             return;
         }
         // una coda resta vuota se l'altro contatore ha rifiutato il tentativo
         mappa.values().removeIf(q -> q.isEmpty() || q.peekLast().isBefore(limite));
-        if (!registrata && mappa.size() >= LimitatoreAccessi.MAX_CHIAVI) {
+        if (!registrata && mappa.size() >= MAX_CHIAVI) {
             Iterator<Deque<Instant>> menoRecente = mappa.values().iterator();
             menoRecente.next();
             menoRecente.remove();

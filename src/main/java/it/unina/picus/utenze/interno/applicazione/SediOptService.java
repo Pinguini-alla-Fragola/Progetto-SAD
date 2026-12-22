@@ -51,11 +51,6 @@ class SediOptService implements SediOptApi {
     }
 
     @Override
-    public SedeOpt consultaSede(IdentitaAutenticata opt) {
-        return lettura.execute(stato -> sede(profiloAttivo(opt)));
-    }
-
-    @Override
     public SedeOpt aggiornaFoto(IdentitaAutenticata opt, byte[] contenuto) {
         // La ricodifica dell'immagine richiede tempo di calcolo: si fa prima di aprire la transazione.
         var nuova = FotoProfiloOpt.normalizza(contenuto);
@@ -94,24 +89,9 @@ class SediOptService implements SediOptApi {
                 .toList());
     }
 
-    @Override
-    public Optional<FotoOpt> foto(IdentitaAutenticata attore, UUID optId) {
-        boolean banco = attore != null && attore.ruolo() == RuoloUtente.BANCO;
-        boolean stessa = attore != null && attore.ruolo() == RuoloUtente.OPT && attore.accountId().equals(optId);
-        ControlloAccesso.richiedi(banco || stessa, "La foto di un'OPT è visibile al Banco e all'OPT stessa");
-        return lettura.execute(stato -> profili.findById(optId)
-                .filter(profilo -> profilo.getFotoVersione() != null)
-                .flatMap(profilo -> foto.findById(optId).map(f ->
-                        new FotoOpt(f.getTipoMime(), f.getContenuto(), profilo.getFotoVersione()))));
-    }
-
     /** Il lock dell'account serializza le modifiche della sede e della foto con revoca e cambio dell'email. */
     private ProfiloOptJpa profiloAttivoBloccato(IdentitaAutenticata opt) {
         return profiloAttivo(opt, accounts::findByIdForUpdate);
-    }
-
-    private ProfiloOptJpa profiloAttivo(IdentitaAutenticata opt) {
-        return profiloAttivo(opt, accounts::findById);
     }
 
     private ProfiloOptJpa profiloAttivo(IdentitaAutenticata opt, Function<UUID, Optional<AccountJpa>> lettura) {

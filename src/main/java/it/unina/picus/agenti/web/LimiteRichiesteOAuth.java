@@ -7,6 +7,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import it.unina.picus.shared.OrigineRichiesta;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,7 +24,7 @@ final class LimiteRichiesteOAuth extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest richiesta, HttpServletResponse risposta, FilterChain catena)
             throws ServletException, IOException {
-        String ip = richiesta.getRemoteAddr();
+        String ip = OrigineRichiesta.di(richiesta.getRemoteAddr());
         var permesso = limiti.prenota(ip);
         if (permesso.isEmpty()) {
             risposta.setHeader(HttpHeaders.RETRY_AFTER, Long.toString(limiti.attesaSecondi(ip)));

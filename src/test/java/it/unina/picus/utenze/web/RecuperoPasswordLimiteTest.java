@@ -43,6 +43,7 @@ class RecuperoPasswordLimiteTest {
             recupero, mock(RichiestaRecuperoPassword.class),
             new ConfigurazioneLimitatori().limitatoreRecuperoPassword(OROLOGIO),
             new ConfigurazioneLimitatori().limitatoreEmailSenzaSessioneGiornaliere(OROLOGIO, 10),
+            new ConfigurazioneLimitatori().limitatoreEmailSenzaSessioneTotale(OROLOGIO, 100),
             new ConfigurazioneLimitatori().limitatoreUsoLinkRecupero(OROLOGIO, SOGLIA));
 
     @Test

@@ -48,4 +48,17 @@ public interface TokenMonousoRepository<T extends TokenMonousoJpa> extends JpaRe
                and t.usatoIl is null
             """)
     int invalidaTokenAttiviPerAccount(@Param("accountId") UUID accountId, @Param("ora") Instant ora);
+
+    /**
+     * Elimina i link scaduti prima del limite, tranne l'ultimo emesso per ogni account: ne restano la data dell'invito,
+     * che il Banco vede nell'elenco, e l'ordine da cui parte il prossimo link.
+     */
+    @Modifying
+    @Query("""
+            delete from #{#entityName} t
+             where t.scadenza < :limite
+               and t.ordineEmissione < (select max(u.ordineEmissione) from #{#entityName} u
+                                         where u.accountId = t.accountId)
+            """)
+    int eliminaScadutiPrimaDi(@Param("limite") Instant limite);
 }

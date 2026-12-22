@@ -29,6 +29,8 @@ import org.apache.commons.csv.DuplicateHeaderMode;
  */
 final class TracciatoCsv {
 
+    /** Righe di dati ammesse in un file: ognuna è una transazione, dentro una sola richiesta HTTP. */
+    static final int MASSIMO_RIGHE = 1000;
     private static final char BOM = '﻿';
     private static final CSVFormat LETTURA = CSVFormat.RFC4180.builder()
             .setHeader()
@@ -76,7 +78,8 @@ final class TracciatoCsv {
      * @param lettura conversione di un record nella riga del chiamante
      * @param <R> tipo della riga
      * @return righe nell'ordine originale, comprese quelle da scartare
-     * @throws CsvOptNonValidoException se il file o le intestazioni non sono leggibili
+     * @throws CsvOptNonValidoException se il file o le intestazioni non sono leggibili o le righe sono più di
+     *         {@link #MASSIMO_RIGHE}
      */
     <R> List<R> leggi(InputStream file, LetturaRiga<R> lettura) {
         try (var lettore = new BufferedReader(new InputStreamReader(file, StandardCharsets.UTF_8.newDecoder()))) {
@@ -171,6 +174,9 @@ final class TracciatoCsv {
         List<R> righe = new ArrayList<>();
         long numero = parser.getCurrentLineNumber() + 1;
         for (CSVRecord record : parser) {
+            if (righe.size() == MASSIMO_RIGHE) {
+                throw new CsvOptNonValidoException("Il file ha più di 1.000 righe: dividilo in più file.");
+            }
             righe.add(lettura.leggi(numero, record));
             numero = parser.getCurrentLineNumber() + 1;
         }

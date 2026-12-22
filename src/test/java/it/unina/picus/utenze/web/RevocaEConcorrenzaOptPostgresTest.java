@@ -239,11 +239,11 @@ class RevocaEConcorrenzaOptPostgresTest {
                 "select count(*) from utenze_token_attivazione where account_id = ? and usato_il is null",
                 Integer.class, accountId);
         assertThat(tokenAttivi).isEqualTo(1);
-        assertThat(attivazioneUtenzaService.isTokenValido(tokenIniziale)).isFalse();
+        assertThat(attivazioneUtenzaService.daAttivare(tokenIniziale).isPresent()).isFalse();
 
         String tokenSopravvissuto = posta.attivazioniTentate(emailOpt).stream()
                 .map(PostaDiProva.Email::token)
-                .filter(attivazioneUtenzaService::isTokenValido)
+                .filter(token -> attivazioneUtenzaService.daAttivare(token).isPresent())
                 .findFirst()
                 .orElseThrow();
 
@@ -299,7 +299,7 @@ class RevocaEConcorrenzaOptPostgresTest {
                 .andExpect(status().isConflict());
 
         // Token pendente invalidato e anagrafiche conservate in stato REVOCATO
-        assertThat(attivazioneUtenzaService.isTokenValido(tokenOpt)).isFalse();
+        assertThat(attivazioneUtenzaService.daAttivare(tokenOpt).isPresent()).isFalse();
         assertThat(utenzeApi.cercaAccount(optId).orElseThrow().stato()).isEqualTo(StatoUtenza.REVOCATO);
         assertThat(utenzeApi.cercaAccount(operatoreId).orElseThrow().stato()).isEqualTo(StatoUtenza.REVOCATO);
     }

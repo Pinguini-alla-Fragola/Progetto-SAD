@@ -117,7 +117,10 @@ class RiattivazioneUtenzePostgresTest {
         UUID opt = optConProfilo(AccountConAccesso.email("scaduta"));
         String codice = (String) profilo(opt).get("codice_struttura");
         revoca("opt", opt);
+        revocatoDa(opt, 4);
+        fotoPerIlBanco(opt).andExpect(status().isOk());
         revocatoDa(opt, 6);
+        fotoPerIlBanco(opt).andExpect(status().isNotFound());
 
         riattiva("opt", opt).andExpect(status().isOk())
                 .andExpect(jsonPath("$.profilo").value("SVUOTATO"))
@@ -169,7 +172,7 @@ class RiattivazioneUtenzePostgresTest {
                 .andExpect(jsonPath("$.stato").value("IN_ATTESA_DI_ATTIVAZIONE"))
                 .andExpect(jsonPath("$.messaggio").value(org.hamcrest.Matchers.containsString("Nuovo link di attivazione")));
 
-        assertThat(attivazione.isTokenValido(registrata.datiInvio().tokenInChiaro())).isFalse();
+        assertThat(attivazione.daAttivare(registrata.datiInvio().tokenInChiaro()).isPresent()).isFalse();
         assertThat(jdbc.queryForObject("""
                 select count(*) from utenze_token_attivazione
                 where account_id = ? and usato_il is null and scadenza > now()
@@ -310,6 +313,10 @@ class RiattivazioneUtenzePostgresTest {
     private void revoca(String risorsa, UUID id) throws Exception {
         mvc.perform(post("/api/" + risorsa + "/" + id + "/revoca").session(banco).with(csrf())
                 .accept(MediaType.APPLICATION_JSON)).andExpect(status().isOk());
+    }
+
+    private ResultActions fotoPerIlBanco(UUID opt) throws Exception {
+        return mvc.perform(get("/api/erogatori/opt/" + opt + "/foto").session(banco));
     }
 
     private ResultActions riattiva(String risorsa, UUID id) throws Exception {

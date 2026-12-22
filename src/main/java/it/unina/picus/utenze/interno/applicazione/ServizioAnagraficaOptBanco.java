@@ -11,8 +11,9 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzaNonTrovataException;
-import it.unina.picus.utenze.interno.applicazione.ArchivioAnagraficaOpt.AnagraficaAttuale;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt;
+import it.unina.picus.utenze.interno.dominio.ArchivioAnagraficaOpt;
+import it.unina.picus.utenze.interno.dominio.ArchivioAnagraficaOpt.AnagraficaAttuale;
 import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 
 /**

@@ -115,7 +115,7 @@ class CambioEmailAccountPostgresTest {
                 .andExpect(jsonPath("$.stato").value("IN_ATTESA_DI_ATTIVAZIONE"))
                 .andExpect(jsonPath("$.messaggio").value(org.hamcrest.Matchers.containsString("Nuovo link di attivazione")));
 
-        assertThat(attivazione.isTokenValido(vecchioLink)).isFalse();
+        assertThat(attivazione.daAttivare(vecchioLink).isPresent()).isFalse();
         assertThat(linkAttivazioneValidi(registrata.accountId())).isEqualTo(1);
         assertThat(attivazione.preparaTokenPerEmail(nuova)).isPresent();
     }

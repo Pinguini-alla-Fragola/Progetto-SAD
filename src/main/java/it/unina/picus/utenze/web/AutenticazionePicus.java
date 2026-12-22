@@ -12,6 +12,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.authentication.WebAuthenticationDetails;
 import org.springframework.stereotype.Component;
 
+import it.unina.picus.shared.OrigineRichiesta;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze;
 import it.unina.picus.utenze.interno.applicazione.IndirizziRegistrati;
@@ -64,10 +65,10 @@ class AutenticazionePicus implements AuthenticationProvider {
         return PrincipalePicus.autenticazione(identita, accesso.versioneCredenziali(), richiesta.getDetails());
     }
 
-    /** Indirizzo della richiesta, che i login form e JSON mettono nei dettagli; vuoto se mancano. */
+    /** Origine della richiesta, dall'indirizzo che i login form e JSON mettono nei dettagli; vuota se manca. */
     private static String origine(Authentication richiesta) {
         return richiesta.getDetails() instanceof WebAuthenticationDetails dettagli
-                && dettagli.getRemoteAddress() != null ? dettagli.getRemoteAddress() : "";
+                ? OrigineRichiesta.di(dettagli.getRemoteAddress()) : "";
     }
 
     @Override

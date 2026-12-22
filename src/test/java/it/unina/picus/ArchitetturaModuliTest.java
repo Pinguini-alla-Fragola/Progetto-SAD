@@ -64,6 +64,12 @@ class ArchitetturaModuliTest {
     }
 
     @Test
+    @DisplayName("I package, compresi gli strati dentro ogni modulo, non formano cicli di dipendenze")
+    void packageSenzaCicli() {
+        slices().matching(RADICE + ".(**)").should().beFreeOfCycles().check(CLASSI);
+    }
+
+    @Test
     @DisplayName("Un modulo usa un altro modulo solo tramite la sua api")
     void altriModuliSoloTramiteApi() {
         noClasses().should(dipendereDaUnAltroModuloFuoriDallaSuaApi()).check(CLASSI);

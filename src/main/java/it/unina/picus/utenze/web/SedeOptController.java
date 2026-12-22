@@ -9,7 +9,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -25,7 +24,7 @@ import it.unina.picus.utenze.interno.dominio.SedeOptNonValidaException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.dominio.FotoProfiloOpt;
 
-/** Sede e foto profilo dell'OPT autenticata: la sede si legge qui e si sceglie dal profilo, la foto si cambia qui. */
+/** Foto profilo dell'OPT autenticata. La sede si legge e si sceglie dal profilo ({@link ProfiloOptController}). */
 @RestController
 @RequestMapping(value = "/api/opt/profilo", produces = MediaType.APPLICATION_JSON_VALUE)
 class SedeOptController {
@@ -39,11 +38,6 @@ class SedeOptController {
             @Qualifier(ConfigurazioneLimitatori.FOTO_PROFILO) LimitatoreRichieste limitatoreFoto) {
         this.sedi = sedi;
         this.limitatoreFoto = limitatoreFoto;
-    }
-
-    @GetMapping("/sede")
-    SedeOpt sede(IdentitaAutenticata opt) {
-        return sedi.consultaSede(opt);
     }
 
     @PutMapping(value = "/foto", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

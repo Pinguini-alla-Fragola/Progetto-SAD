@@ -10,10 +10,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.utenze.interno.applicazione.AnteprimaImportazioneOpt.Confronto;
 import it.unina.picus.utenze.interno.applicazione.AnteprimaImportazioneOpt.Valori;
-import it.unina.picus.utenze.interno.applicazione.ArchivioAnagraficaOpt.AnagraficaAttuale;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt;
 import it.unina.picus.utenze.interno.applicazione.ReportImportazioneOpt.Esito;
 import it.unina.picus.utenze.interno.applicazione.ReportImportazioneOpt.RisultatoRiga;
+import it.unina.picus.utenze.interno.dominio.ArchivioAnagraficaOpt;
+import it.unina.picus.utenze.interno.dominio.ArchivioAnagraficaOpt.AnagraficaAttuale;
 
 /** Applica una riga dell'importazione entro un confine transazionale indipendente. */
 @Service
