@@ -15,7 +15,7 @@ import it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta;
  */
 public final class ValidazioneProposta {
     /** Lunghezza massima del luogo e delle preferenze scritte. */
-    static final int LUNGHEZZA_MASSIMA = 500;
+    static final int LUNGHEZZA_MASSIMA = PreferenzeProposta.LUNGHEZZA_MASSIMA;
 
     private ValidazioneProposta() {
     }

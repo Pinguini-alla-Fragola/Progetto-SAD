@@ -1,5 +1,6 @@
 package it.unina.picus.richieste.interno.persistenza;
 
+import it.unina.picus.richieste.api.RichiesteApi.AzioneRichiesta;
 import it.unina.picus.richieste.api.RichiesteApi.StatoRichiesta;
 import it.unina.picus.richieste.interno.dominio.CaricoErogatore;
 import it.unina.picus.richieste.interno.dominio.EsitoArchiviato;
@@ -38,9 +39,13 @@ import java.util.HashMap;
 @Repository
 class RichiestaRepositoryJpa implements RichiestaRepository {
     private static final Set<StatoRichiesta> CODA_BANCO = StatiPratica.codici(StatoPratica::inCodaBanco);
+    /** Nomi degli stati che aspettano il Banco, per la query nativa del contatore. */
+    private static final List<String> DA_PRENDERE_IN_CARICO = StatiPratica.codici(
+            stato -> stato.azioniAmmesse().contains(AzioneRichiesta.PRENDI_IN_CARICO)).stream().map(Enum::name).toList();
     private static final Set<StatoRichiesta> ESITI = StatiPratica.codici(StatoPratica::esito);
     private static final Set<StatoRichiesta> ANNULLABILI_PER_REVOCA =
             StatiPratica.codici(StatoPratica::annullabilePerRevocaErogatore);
+    private static final Set<StatoRichiesta> IN_TRATTATIVA = StatiPratica.codici(StatoPratica::consenteTrattativa);
     private static final Set<StatoRichiesta> CON_APPUNTAMENTO = StatiPratica.codici(StatoPratica::appuntamentoInVigore);
 
     private final EntityManager entityManager;
@@ -237,15 +242,15 @@ class RichiestaRepositoryJpa implements RichiestaRepository {
         Instant soglia = resto == 0 ? da : da.plusNanos(1_000 - resto);
         var righe = entityManager.createQuery("""
                 select r.erogatoreId, count(r) filter (where r.stato in :stati),
-                       count(r) filter (where r.stato = :programmazione),
+                       count(r) filter (where r.stato in :programmazione),
                        min(r.accordo.dataOra) filter (where r.stato in :stati)
                 from RichiestaJpa r
-                where r.erogatoreId is not null and (r.stato = :programmazione
+                where r.erogatoreId is not null and (r.stato in :programmazione
                     or (r.stato in :stati and r.accordo.dataOra >= :da))
                 group by r.erogatoreId
                 """, Object[].class)
                 .setParameter("stati", CON_APPUNTAMENTO)
-                .setParameter("programmazione", StatoRichiesta.IN_PROGRAMMAZIONE)
+                .setParameter("programmazione", IN_TRATTATIVA)
                 .setParameter("da", soglia).getResultList();
         Map<UUID, CaricoErogatore> risultato = new HashMap<>();
         righe.forEach(r -> risultato.put((UUID) r[0], new CaricoErogatore(
@@ -316,11 +321,11 @@ class RichiestaRepositoryJpa implements RichiestaRepository {
     public long contaArriviDopoAperturaCoda(UUID accountId) {
         return ((Number) entityManager.createNativeQuery("""
                 select count(*) from richieste r
-                 where r.stato = :stato
+                 where r.stato in (:stati)
                    and r.inviata_il > coalesce((select a.aperta_il from richieste_aperture_coda a
                                                  where a.account_id = :account), '-infinity')
                 """)
-                .setParameter("stato", StatoRichiesta.CREATA.name())
+                .setParameter("stati", DA_PRENDERE_IN_CARICO)
                 .setParameter("account", accountId)
                 .getSingleResult()).longValue();
     }

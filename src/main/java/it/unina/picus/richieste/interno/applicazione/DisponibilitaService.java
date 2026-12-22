@@ -143,9 +143,7 @@ public class DisponibilitaService implements ConsultazioneContattiApi, RispostaC
             avvisi.avvisaRispostaTardiva(contatto.richiestaId(), contatto.id(), contatto.erogatoreId());
             return Optional.empty();
         }
-        if (!richiesta.statoPratica().consenteRispostaAiContatti()) {
-            throw new ConflittoRichiestaException("La richiesta non è Presa in carico");
-        }
+        richiesta.verificaRispostaContatto();
         if (contatto.esito() != EsitoContatto.IN_ATTESA) {
             throw new ConflittoRichiestaException("Il contatto non è in attesa di risposta");
         }

@@ -275,3 +275,43 @@ for (const riuscito of [true, false]) {
         assert.equal(ui.nodo('messaggio-conferma').dataset.esito, riuscito ? 'NON_DISPONIBILE' : undefined);
     });
 }
+
+test('lo storico dei contatti mostra il nome dell’erogatore e la misura, mai un identificativo', async t => {
+    const nodi = new Map();
+    const documento = {
+        activeElement: null, querySelectorAll: () => [], addEventListener() {}, createElement: tag => new NodoFinto(tag),
+        getElementById: id => {
+            if (!nodi.has(id)) nodi.set(id, Object.assign(new NodoFinto('div', { id }), { hidden: true }));
+            return nodi.get(id);
+        }
+    };
+    documento.getElementById('contenuto').dataset.richiestaId = 'richiesta';
+    documento.getElementById('modello-contatto').content = {
+        cloneNode: () => {
+            const riga = new NodoFinto('li');
+            for (const campo of ['erogatore', 'ambito', 'esito']) {
+                const nodo = new NodoFinto('span');
+                nodo.dataset.campo = campo;
+                riga.append(nodo);
+            }
+            return riga;
+        }
+    };
+    const letture = [];
+    t.mock.method(globalThis, 'fetch', async url => {
+        letture.push(url);
+        return Response.json({ nomeMisura: 'Accoglienza e ascolto', contatti: [
+            { erogatore: 'Sportello di prova', ambito: 'COMUNE_LIMITROFO', esito: 'NON_DISPONIBILE' }
+        ] });
+    });
+    sostituisciGlobale(t, 'document', documento);
+    const { avviaDisponibilita } = await import('../../main/resources/static/js/disponibilita.js?test=' + crypto.randomUUID());
+    await avviaDisponibilita(undefined, { segui() {} });
+
+    assert.deepEqual(letture, ['/banco/richieste/richiesta/storico-contatti']);
+    assert.equal(documento.getElementById('misura-storico').textContent, 'Accoglienza e ascolto');
+    assert.equal(documento.getElementById('misura-storico').hidden, false);
+    const [riga] = documento.getElementById('storico-contatti').children;
+    assert.equal(riga.textContent, 'Sportello di provaComune limitrofoNon disponibile');
+    assert.equal(documento.getElementById('nessun-contatto').hidden, true);
+});

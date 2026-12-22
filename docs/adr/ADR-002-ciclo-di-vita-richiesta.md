@@ -18,3 +18,5 @@ Il sistema utilizza il pattern **State** per organizzare le regole che determina
 ## Conseguenze
 
 Tutti gli utenti coinvolti consultano una situazione coerente. L’introduzione di nuove fasi richiede l’aggiornamento delle regole del ciclo di vita.
+
+Anche il database controlla i passaggi registrati nello storico. Un nuovo passaggio richiede quindi, oltre alla modifica degli stati, una migrazione che aggiorni il vincolo `ck_richieste_transizioni_arco`.
