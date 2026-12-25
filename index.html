@@ -143,6 +143,7 @@
             justify-content: center;
             gap: clamp(2rem, 5vw, 6.5rem);
             width: min(100%, 1360px);
+            min-width: 0;
         }
 
         .logo-wrapper {
@@ -166,6 +167,7 @@
 
         .content {
             display: grid;
+            grid-template-columns: minmax(0, 1fr);
             flex: 1 1 0;
             min-width: 0;
             max-width: 790px;
@@ -286,8 +288,12 @@
 
         @media (max-width: 420px) {
             .review-row {
-                flex-wrap: nowrap;
                 gap: 0.4rem;
+            }
+
+            .review-row .review--date {
+                flex-shrink: 1;
+                white-space: normal;
             }
 
             .review-row .review {
@@ -322,7 +328,8 @@
 
             h1 {
                 justify-self: center;
-                max-width: calc(100vw - 4rem);
+                max-width: 100%;
+                overflow-wrap: anywhere;
                 font-size: clamp(2rem, 4vw, 3.5rem);
                 line-height: 1.15;
                 letter-spacing: -0.02em;
