@@ -35,21 +35,28 @@
             font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
         }
 
-        body.christmas {
+        body[data-season="christmas"] {
             background-image:
                 radial-gradient(ellipse at 12% 0%, #23382f 0%, transparent 52%),
                 radial-gradient(ellipse at 100% 100%, #34242a 0%, transparent 48%);
         }
 
-        .snow { display: none; }
+        body[data-season="new-year"] {
+            background-image:
+                radial-gradient(ellipse at 12% 0%, #142e49 0%, transparent 52%),
+                radial-gradient(ellipse at 100% 100%, #382a20 0%, transparent 48%);
+        }
 
-        .christmas .snow {
-            display: block;
+        .snow, .fireworks {
+            display: none;
             position: fixed;
             inset: 0;
             overflow: hidden;
             pointer-events: none;
         }
+
+        [data-season="christmas"] .snow,
+        [data-season="new-year"] .fireworks { display: block; }
 
         .snow::before, .snow::after {
             content: "";
@@ -60,7 +67,7 @@
 
         .snow::before {
             --snow-tile: 240px;
-            --snow-travel: 55px;
+            --snow-duration: 22s;
             background-image:
                 radial-gradient(circle at 12% 8%, #fff8 1px, transparent 2px),
                 radial-gradient(circle at 42% 34%, #fff5 1px, transparent 2px),
@@ -72,7 +79,7 @@
 
         .snow::after {
             --snow-tile: 330px;
-            --snow-travel: 110px;
+            --snow-duration: 15s;
             background-image:
                 radial-gradient(circle at 21% 15%, #fff7 1.5px, transparent 3px),
                 radial-gradient(circle at 73% 40%, #fff8 2px, transparent 3px),
@@ -80,14 +87,53 @@
                 radial-gradient(circle at 88% 73%, #fff6 1.5px, transparent 3px);
         }
 
+        .firework {
+            position: absolute;
+            width: clamp(110px, 17vw, 230px);
+            aspect-ratio: 1;
+            color: #ffcd8b;
+            background:
+                radial-gradient(circle at 50% 7%, currentColor 1.5px, transparent 3px),
+                radial-gradient(circle at 73% 13%, currentColor 1px, transparent 2.5px),
+                radial-gradient(circle at 88% 26%, currentColor 1.5px, transparent 3px),
+                radial-gradient(circle at 94% 50%, currentColor 1.5px, transparent 3px),
+                radial-gradient(circle at 86% 74%, currentColor 1px, transparent 2.5px),
+                radial-gradient(circle at 72% 87%, currentColor 1.5px, transparent 3px),
+                radial-gradient(circle at 50% 94%, currentColor 1.5px, transparent 3px),
+                radial-gradient(circle at 25% 86%, currentColor 1px, transparent 2.5px),
+                radial-gradient(circle at 12% 73%, currentColor 1.5px, transparent 3px),
+                radial-gradient(circle at 6% 50%, currentColor 1.5px, transparent 3px),
+                radial-gradient(circle at 12% 26%, currentColor 1px, transparent 2.5px),
+                radial-gradient(circle at 27% 12%, currentColor 1.5px, transparent 3px),
+                radial-gradient(circle at 48% 28%, currentColor 1px, transparent 2px),
+                radial-gradient(circle at 71% 46%, currentColor 1px, transparent 2px),
+                radial-gradient(circle at 57% 72%, currentColor 1px, transparent 2px),
+                radial-gradient(circle at 31% 57%, currentColor 1px, transparent 2px);
+            opacity: 0.32;
+        }
+
+        .firework:nth-child(1) { top: 4%; left: 3%; }
+        .firework:nth-child(2) { top: 13%; right: 4%; color: #f9a9b5; }
+        .firework:nth-child(3) { bottom: 1%; right: 14%; color: #b6dafe; }
+
         @media (prefers-reduced-motion: no-preference) {
-            .christmas .snow::before, .christmas .snow::after {
-                animation: snowfall 5s linear forwards;
+            [data-season="christmas"] .snow::before, [data-season="christmas"] .snow::after {
+                animation: snowfall var(--snow-duration) linear infinite;
             }
+
+            [data-season="new-year"] .firework { animation: firework-burst 8s ease-out infinite both; }
+            [data-season="new-year"] .firework:nth-child(2) { animation-delay: -2.7s; }
+            [data-season="new-year"] .firework:nth-child(3) { animation-delay: -5.3s; }
         }
 
         @keyframes snowfall {
-            to { transform: translateY(var(--snow-travel)); }
+            to { transform: translateY(var(--snow-tile)); }
+        }
+
+        @keyframes firework-burst {
+            0% { opacity: 0; transform: scale(0.15); }
+            10% { opacity: 0.65; }
+            42%, 100% { opacity: 0; transform: scale(1.45); }
         }
 
         .container {
@@ -112,7 +158,7 @@
             object-fit: contain;
         }
 
-        .christmas .logo-wrapper img {
+        [data-season] .logo-wrapper img {
             width: min(clamp(191px, 23vw, 357px), 70vh);
             aspect-ratio: 1;
             max-height: none;
@@ -267,8 +313,8 @@
                 max-height: none;
             }
 
-            .christmas .logo-wrapper { width: min(75%, 270px); }
-            .christmas .logo-wrapper img { width: 100%; }
+            [data-season] .logo-wrapper { width: min(75%, 270px); }
+            [data-season] .logo-wrapper img { width: 100%; }
 
             .content {
                 width: min(100%, 560px);
@@ -300,6 +346,11 @@
 </head>
 <body>
     <div class="snow" aria-hidden="true"></div>
+    <div class="fireworks" aria-hidden="true">
+        <span class="firework"></span>
+        <span class="firework"></span>
+        <span class="firework"></span>
+    </div>
     <template id="regular-artwork">
         <picture>
             <source media="(prefers-reduced-motion: reduce)" srcset="pinguino-loop-continuo-statico.webp">
@@ -308,6 +359,9 @@
     </template>
     <template id="christmas-artwork">
         <img src="buon-natale-pinguini.webp" width="1100" height="1100" alt="Buon Natale dai Pinguini alla Fragola. Quattro pinguini decorano un albero di Natale con fragole e luci.">
+    </template>
+    <template id="new-year-artwork">
+        <img src="buon-anno-pinguini.webp" width="1100" height="1100" alt="Buon Anno dai Pinguini alla Fragola. Quattro pinguini festeggiano sotto un cielo di fuochi d’artificio.">
     </template>
     <main class="container">
         <div class="logo-wrapper" id="landing-artwork">
@@ -375,18 +429,24 @@
             day: 'numeric',
         });
         const artwork = document.getElementById('landing-artwork');
-        let christmasActive;
+        let activeSeason;
 
         function updateSeason() {
             const date = romeCalendar.formatToParts(new Date());
             const month = Number(date.find(part => part.type === 'month').value);
             const day = Number(date.find(part => part.type === 'day').value);
-            const christmas = month === 12 && day >= 25 && day < 30;
-            if (christmas === christmasActive) return;
+            let season = 'regular';
+            if (month === 12 && day >= 25) season = 'christmas';
+            if (month === 1 && day <= 8) season = 'new-year';
+            if (season === activeSeason) return;
 
-            christmasActive = christmas;
-            document.body.classList.toggle('christmas', christmas);
-            const template = document.getElementById(christmas ? 'christmas-artwork' : 'regular-artwork');
+            activeSeason = season;
+            if (season === 'regular') {
+                delete document.body.dataset.season;
+            } else {
+                document.body.dataset.season = season;
+            }
+            const template = document.getElementById(`${season}-artwork`);
             artwork.replaceChildren(template.content.cloneNode(true));
         }
 
