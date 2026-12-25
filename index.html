@@ -35,7 +35,63 @@
             font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
         }
 
+        body.christmas {
+            background-image:
+                radial-gradient(ellipse at 12% 0%, #23382f 0%, transparent 52%),
+                radial-gradient(ellipse at 100% 100%, #34242a 0%, transparent 48%);
+        }
+
+        .snow { display: none; }
+
+        .christmas .snow {
+            display: block;
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .snow::before, .snow::after {
+            content: "";
+            position: absolute;
+            inset: calc(-1 * var(--snow-tile)) 0 0;
+            background-size: var(--snow-tile) var(--snow-tile);
+        }
+
+        .snow::before {
+            --snow-tile: 240px;
+            --snow-travel: 55px;
+            background-image:
+                radial-gradient(circle at 12% 8%, #fff8 1px, transparent 2px),
+                radial-gradient(circle at 42% 34%, #fff5 1px, transparent 2px),
+                radial-gradient(circle at 78% 16%, #fff7 1px, transparent 2px),
+                radial-gradient(circle at 23% 69%, #fff6 1.5px, transparent 2.5px),
+                radial-gradient(circle at 90% 82%, #fff5 1px, transparent 2px),
+                radial-gradient(circle at 59% 91%, #fff7 1px, transparent 2px);
+        }
+
+        .snow::after {
+            --snow-tile: 330px;
+            --snow-travel: 110px;
+            background-image:
+                radial-gradient(circle at 21% 15%, #fff7 1.5px, transparent 3px),
+                radial-gradient(circle at 73% 40%, #fff8 2px, transparent 3px),
+                radial-gradient(circle at 35% 83%, #fff6 1.5px, transparent 2.5px),
+                radial-gradient(circle at 88% 73%, #fff6 1.5px, transparent 3px);
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            .christmas .snow::before, .christmas .snow::after {
+                animation: snowfall 5s linear forwards;
+            }
+        }
+
+        @keyframes snowfall {
+            to { transform: translateY(var(--snow-travel)); }
+        }
+
         .container {
+            position: relative;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -49,8 +105,17 @@
 
         .logo-wrapper img {
             display: block;
-            width: min(clamp(191px, 23vw, 357px), 70vh);
+            width: clamp(255px, 30.6vw, 476px);
             height: auto;
+            aspect-ratio: 16 / 9;
+            max-height: 70vh;
+            object-fit: contain;
+        }
+
+        .christmas .logo-wrapper img {
+            width: min(clamp(191px, 23vw, 357px), 70vh);
+            aspect-ratio: 1;
+            max-height: none;
         }
 
         .content {
@@ -196,13 +261,14 @@
                 padding-block: 0.5rem;
             }
 
-            .logo-wrapper {
-                width: min(75%, 270px);
-            }
-
             .logo-wrapper img {
                 width: 100%;
+                max-width: 360px;
+                max-height: none;
             }
+
+            .christmas .logo-wrapper { width: min(75%, 270px); }
+            .christmas .logo-wrapper img { width: 100%; }
 
             .content {
                 width: min(100%, 560px);
@@ -233,9 +299,21 @@
     </style>
 </head>
 <body>
+    <div class="snow" aria-hidden="true"></div>
+    <template id="regular-artwork">
+        <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcset="pinguino-loop-continuo-statico.webp">
+            <img src="pinguino-loop-continuo.gif" width="640" height="360" alt="Il pinguino di PICUS, con l'elmetto da cantiere, programma al computer con il logo della fragola, sdraiato su un'amaca in giardino">
+        </picture>
+    </template>
+    <template id="christmas-artwork">
+        <img src="buon-natale-pinguini.webp" width="1100" height="1100" alt="Buon Natale dai Pinguini alla Fragola. Quattro pinguini decorano un albero di Natale con fragole e luci.">
+    </template>
     <main class="container">
-        <div class="logo-wrapper">
-            <img src="buon-natale-pinguini.webp" width="1100" height="1100" alt="Buon Natale dai Pinguini alla Fragola. Quattro pinguini decorano un albero di Natale con fragole e luci.">
+        <div class="logo-wrapper" id="landing-artwork">
+            <noscript>
+                <img src="pinguino-loop-continuo-statico.webp" width="640" height="360" alt="Il pinguino di PICUS programma al computer, sdraiato su un'amaca in giardino">
+            </noscript>
         </div>
         <div class="content">
             <h1 lang="en">Hold on, we're almost ready to shine.</h1>
@@ -291,6 +369,37 @@
         </div>
     </main>
     <script>
+        const romeCalendar = new Intl.DateTimeFormat('it-IT', {
+            timeZone: 'Europe/Rome',
+            month: 'numeric',
+            day: 'numeric',
+        });
+        const artwork = document.getElementById('landing-artwork');
+        let christmasActive;
+
+        function updateSeason() {
+            const date = romeCalendar.formatToParts(new Date());
+            const month = Number(date.find(part => part.type === 'month').value);
+            const day = Number(date.find(part => part.type === 'day').value);
+            const christmas = month === 12 && day >= 25 && day < 30;
+            if (christmas === christmasActive) return;
+
+            christmasActive = christmas;
+            document.body.classList.toggle('christmas', christmas);
+            const template = document.getElementById(christmas ? 'christmas-artwork' : 'regular-artwork');
+            artwork.replaceChildren(template.content.cloneNode(true));
+        }
+
+        function refreshSeason() {
+            updateSeason();
+            // La mezzanotte italiana cade sempre all'inizio di un minuto.
+            setTimeout(refreshSeason, 60_000 - (Date.now() % 60_000));
+        }
+
+        refreshSeason();
+        document.addEventListener('visibilitychange', updateSeason);
+        window.addEventListener('pageshow', updateSeason);
+
         const coverageLink = document.getElementById('coverage-link');
         fetch(coverageLink.href, { method: 'HEAD', cache: 'no-store' })
             .then(response => { coverageLink.hidden = !response.ok; })
