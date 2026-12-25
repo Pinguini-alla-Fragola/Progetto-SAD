@@ -49,11 +49,8 @@
 
         .logo-wrapper img {
             display: block;
-            width: clamp(255px, 30.6vw, 476px);
+            width: min(clamp(191px, 23vw, 357px), 70vh);
             height: auto;
-            aspect-ratio: 16 / 9;
-            max-height: 70vh;
-            object-fit: contain;
         }
 
         .content {
@@ -199,10 +196,12 @@
                 padding-block: 0.5rem;
             }
 
+            .logo-wrapper {
+                width: min(75%, 270px);
+            }
+
             .logo-wrapper img {
                 width: 100%;
-                max-width: 360px;
-                max-height: none;
             }
 
             .content {
@@ -236,10 +235,7 @@
 <body>
     <main class="container">
         <div class="logo-wrapper">
-            <picture>
-                <source media="(prefers-reduced-motion: reduce)" srcset="pinguino-loop-continuo-statico.webp">
-                <img src="pinguino-loop-continuo.gif" width="640" height="360" alt="Il pinguino di PICUS, con l'elmetto da cantiere, programma al computer con il logo della fragola, sdraiato su un'amaca in giardino">
-            </picture>
+            <img src="buon-natale-pinguini.webp" width="1100" height="1100" alt="Buon Natale dai Pinguini alla Fragola. Quattro pinguini decorano un albero di Natale con fragole e luci.">
         </div>
         <div class="content">
             <h1 lang="en">Hold on, we're almost ready to shine.</h1>
