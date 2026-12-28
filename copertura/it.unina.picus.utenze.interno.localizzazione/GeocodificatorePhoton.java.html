@@ -259,7 +259,7 @@ class GeocodificatorePhoton implements Geocodificatore {
     private synchronized long prenotaTurno() {
 <span class="fc" id="L260">        long ora = System.nanoTime();</span>
 <span class="fc" id="L261">        long turno = ora;</span>
-<span class="fc bfc" id="L262" title="All 4 branches covered.">        if (turnoPrenotato &amp;&amp; ultimoTurno + intervalloMinimoNanos - ora &gt; 0) {</span>
+<span class="pc bpc" id="L262" title="1 of 4 branches missed.">        if (turnoPrenotato &amp;&amp; ultimoTurno + intervalloMinimoNanos - ora &gt; 0) {</span>
 <span class="fc" id="L263">            turno = ultimoTurno + intervalloMinimoNanos;</span>
         }
 <span class="fc bfc" id="L265" title="All 2 branches covered.">        if (turno - ora &gt; attesaMassimaNanos) {</span>
