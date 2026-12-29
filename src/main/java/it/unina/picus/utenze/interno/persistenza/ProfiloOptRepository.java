@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-import it.unina.picus.utenze.interno.applicazione.ArchivioAnagraficaOpt.AnagraficaCsv;
+import it.unina.picus.utenze.interno.dominio.ArchivioAnagraficaOpt.AnagraficaCsv;
 
 public interface ProfiloOptRepository extends JpaRepository<ProfiloOptJpa, UUID> {
 

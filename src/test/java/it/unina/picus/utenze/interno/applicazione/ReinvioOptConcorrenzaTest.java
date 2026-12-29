@@ -85,7 +85,7 @@ class ReinvioOptConcorrenzaTest {
                 .hasCauseInstanceOf(TokenAttivazioneNonValidoException.class);
         assertThat(jdbc.queryForObject("select stato from utenze_account where id = ?", String.class, accountId))
                 .isEqualTo("IN_ATTESA_DI_ATTIVAZIONE");
-        assertThat(attivazione.isTokenValido(nuovo.tokenInChiaro())).isTrue();
+        assertThat(attivazione.daAttivare(nuovo.tokenInChiaro()).isPresent()).isTrue();
     }
 
     @ParameterizedTest
@@ -104,9 +104,9 @@ class ReinvioOptConcorrenzaTest {
         conclusione.concludi(accountId, confermeInverse ? secondo : primo, true);
         conclusione.concludi(accountId, confermeInverse ? primo : secondo, true);
 
-        assertThat(attivazione.isTokenValido(opt.datiInvio().tokenInChiaro())).isFalse();
-        assertThat(attivazione.isTokenValido(primo.tokenInChiaro())).isFalse();
-        assertThat(attivazione.isTokenValido(secondo.tokenInChiaro())).isTrue();
+        assertThat(attivazione.daAttivare(opt.datiInvio().tokenInChiaro()).isPresent()).isFalse();
+        assertThat(attivazione.daAttivare(primo.tokenInChiaro()).isPresent()).isFalse();
+        assertThat(attivazione.daAttivare(secondo.tokenInChiaro()).isPresent()).isTrue();
     }
 
     private EsitoRegistrazioneOpt registraOpt() {

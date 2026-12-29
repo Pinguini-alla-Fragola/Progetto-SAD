@@ -9,9 +9,10 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.utenze.api.RiferimentiCatalogo;
-import it.unina.picus.utenze.interno.applicazione.ArchivioAnagraficaOperatori.AnagraficaOperatore;
 import it.unina.picus.utenze.interno.applicazione.ReportImportazioneOpt.Esito;
 import it.unina.picus.utenze.interno.applicazione.ReportImportazioneOpt.RisultatoRiga;
+import it.unina.picus.utenze.interno.dominio.ArchivioAnagraficaOperatori;
+import it.unina.picus.utenze.interno.dominio.ArchivioAnagraficaOperatori.AnagraficaOperatore;
 import it.unina.picus.utenze.interno.dominio.DatiOperatore;
 import it.unina.picus.utenze.interno.dominio.RegistrazioneInConflittoException;
 import it.unina.picus.utenze.interno.dominio.RegistroOperatori;

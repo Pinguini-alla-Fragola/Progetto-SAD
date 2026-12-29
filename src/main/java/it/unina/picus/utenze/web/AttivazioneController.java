@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import it.unina.picus.shared.ErroreApi;
 import it.unina.picus.shared.FormatoJson;
 import it.unina.picus.shared.JsonRigoroso;
+import it.unina.picus.shared.OrigineRichiesta;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.SceltaAttivazione;
 import it.unina.picus.utenze.interno.applicazione.PasswordNonValidaException;
@@ -67,11 +68,12 @@ class AttivazioneController {
     /**
      * Dice se il link di attivazione si può ancora usare, senza consumarlo. Un link valido risponde anche con l'email
      * dell'account, che la pagina mostra in sola lettura; un link scaduto, già usato o inventato risponde allo stesso
-     * modo, {@code valido: false}, senza altri dati. Le verifiche sono limitate per indirizzo IP.
+     * modo, {@code valido: false}, senza altri dati. Verifiche e attivazioni condividono il limite per
+     * indirizzo IP.
      */
     @PostMapping("/api/auth/attiva/verifica")
     ResponseEntity<?> verificaLink(@RequestBody VerificaLink corpo, HttpServletRequest richiestaHttp) {
-        if (limitatoreLink.ammetti(richiestaHttp.getRemoteAddr()).isEmpty()) {
+        if (limitatoreLink.ammetti(OrigineRichiesta.di(richiestaHttp.getRemoteAddr())).isEmpty()) {
             return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_TENTATIVI);
         }
         String token = corpo.token() instanceof String testo ? testo : null;
@@ -122,7 +124,10 @@ class AttivazioneController {
     }
 
     @PostMapping("/api/auth/attiva/conferma")
-    ResponseEntity<?> confermaAttivazione(@RequestBody RichiestaAttivazione body) {
+    ResponseEntity<?> confermaAttivazione(@RequestBody RichiestaAttivazione body, HttpServletRequest richiestaHttp) {
+        if (limitatoreLink.ammetti(OrigineRichiesta.di(richiestaHttp.getRemoteAddr())).isEmpty()) {
+            return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_TENTATIVI);
+        }
         try {
             attivazioneService.attivaAccount(body.token(), body.nuovaPassword(), body.scelte());
             return ResponseEntity.ok(new MessaggioJson("Account attivato con successo. Ora puoi accedere da Accedi."));

@@ -1,4 +1,4 @@
-package it.unina.picus.utenze.interno.applicazione;
+package it.unina.picus.utenze.interno.dominio;
 
 import java.util.List;
 import java.util.Optional;
@@ -6,7 +6,7 @@ import java.util.UUID;
 
 import it.unina.picus.utenze.api.RuoloUtente;
 
-/** Porta verso la persistenza per denominazione e comune di un'OPT, usata da {@link AnagraficaOptBanco}. */
+/** Porta verso la persistenza per denominazione e comune di un'OPT, usata da {@code AnagraficaOptBanco}. */
 public interface ArchivioAnagraficaOpt {
 
     /** @return anagrafiche delle OPT attive e in attesa, ordinate per codice struttura */

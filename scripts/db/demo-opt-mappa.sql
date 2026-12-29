@@ -143,11 +143,12 @@ on conflict do nothing;
 -- Codice fiscale sintetico e unico, con il carattere di controllo giusto: senza codice l'operatore non invia la
 -- scheda trimestrale. Le prime dodici lettere valgono 99 nel calcolo del controllo; le cifre in posizione dispari
 -- pesano secondo la tabella del codice fiscale, quella in posizione pari per il proprio valore.
-insert into utenze_profili_operatore (account_id, tipologia, comune_codice, centro_picus, codice_fiscale)
+insert into utenze_profili_operatore (account_id, tipologia, comune_codice, centro_picus, codice_fiscale, nome, cognome)
 select id, case when numero % 3 = 0 then 'ESTERNO_PAGATO_BANCO' else 'INTERNO_BANCO' end,
        comune, false, 'DMOPRV80A01F' || lpad(numero::text, 3, '0') || chr(65 + (99
            + (array[1, 0, 5, 7, 9, 13, 15, 17, 19, 21])[numero / 100 + 1] + numero / 10 % 10
-           + (array[1, 0, 5, 7, 9, 13, 15, 17, 19, 21])[numero % 10 + 1]) % 26)
+           + (array[1, 0, 5, 7, 9, 13, 15, 17, 19, 21])[numero % 10 + 1]) % 26),
+       'Operatore', 'di prova ' || lpad(numero::text, 2, '0')
 from demo_operatori;
 
 insert into utenze_operatori_misure (account_id, misura_id)

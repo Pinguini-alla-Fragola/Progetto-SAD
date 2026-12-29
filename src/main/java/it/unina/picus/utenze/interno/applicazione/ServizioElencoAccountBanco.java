@@ -78,8 +78,8 @@ class ServizioElencoAccountBanco implements ElencoAccountBanco {
     }
 
     /**
-     * Account revocati oltre la conservazione (#42): i dati che hanno curato nel profilo, come i comuni di lavoro di
-     * un operatore, non si mostrano e non si cercano più. Chi è stato riattivato non c'è: la riattivazione li ha già
+     * Account revocati oltre la conservazione (#42): i dati che hanno curato nel profilo, cioè il referente di un'OPT e
+     * i comuni di lavoro di un operatore, non si mostrano e non si cercano più. Chi è stato riattivato non c'è: la riattivazione li ha già
      * cancellati.
      */
     private Set<UUID> conservazioneFinita(Instant ora) {
@@ -140,10 +140,11 @@ class ServizioElencoAccountBanco implements ElencoAccountBanco {
     }
 
     private AccountAmministrativo account(RigaAccount riga, Instant ora) {
-        ReferenteOpt referente = riga.referenteNome() == null ? null
-                : new ReferenteOpt(riga.referenteNome(), riga.referenteCognome(), riga.referenteTelefono());
         RevocaAccount revoca = riga.stato() == StatoUtenza.REVOCATO
                 ? RevocaAccount.di(riga.revocatoIl(), finestra, ora) : null;
+        boolean conservato = revoca == null || revoca.profiloConservato();
+        ReferenteOpt referente = !conservato || riga.referenteNome() == null ? null
+                : new ReferenteOpt(riga.referenteNome(), riga.referenteCognome(), riga.referenteTelefono());
         Invito invito = riga.invitoInviatoIl() == null ? null
                 : new Invito(riga.invitoInviatoIl(), riga.invitoScadenza());
         return new AccountAmministrativo(riga.id(), riga.nome(), riga.email(), riga.riferimento(),

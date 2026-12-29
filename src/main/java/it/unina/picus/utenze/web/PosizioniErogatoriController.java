@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import it.unina.picus.utenze.api.IdentitaAutenticata;
+import it.unina.picus.utenze.interno.applicazione.LetturaFotoOpt;
 import it.unina.picus.utenze.interno.applicazione.SediOptApi;
 import it.unina.picus.utenze.interno.applicazione.SediOptApi.PosizioneOpt;
 
@@ -33,9 +34,11 @@ class PosizioniErogatoriController {
     static final int MASSIMO_ID = 100;
 
     private final SediOptApi sedi;
+    private final LetturaFotoOpt foto;
 
-    PosizioniErogatoriController(SediOptApi sedi) {
+    PosizioniErogatoriController(SediOptApi sedi, LetturaFotoOpt foto) {
         this.sedi = sedi;
+        this.foto = foto;
     }
 
     /**
@@ -65,7 +68,7 @@ class PosizioniErogatoriController {
     @GetMapping("/{id}/foto")
     ResponseEntity<byte[]> foto(IdentitaAutenticata attore, @PathVariable UUID id,
             @RequestParam(name = "v", required = false) Long versione) {
-        return sedi.foto(attore, id)
+        return foto.leggi(attore, id)
                 .map(foto -> ResponseEntity.ok()
                         .contentType(MediaType.parseMediaType(foto.tipoMime()))
                         .cacheControl(versione != null && versione == foto.versione()

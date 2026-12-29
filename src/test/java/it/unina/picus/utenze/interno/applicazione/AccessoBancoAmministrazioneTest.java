@@ -86,7 +86,7 @@ class AccessoBancoAmministrazioneTest {
                 .isInstanceOf(AccessoNegatoException.class);
         assertThatThrownBy(() -> reinvio.reinvia(attore, UUID.randomUUID(), RuoloUtente.OPT))
                 .isInstanceOf(AccessoNegatoException.class);
-        assertThatThrownBy(() -> importazione.importa(attore, file))
+        assertThatThrownBy(() -> importazione.importa(attore, file, null))
                 .isInstanceOf(AccessoNegatoException.class);
 
         verifyNoInteractions(accounts, profiliOpt, attivazione, consegna, conclusione, elaborazione, catalogo);

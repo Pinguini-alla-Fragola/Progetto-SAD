@@ -68,10 +68,8 @@ class SedeOptControllerTest {
     }
 
     @Test
-    @DisplayName("Sede e foto sono riservate all'OPT stessa")
+    @DisplayName("La foto si cambia solo dall'OPT stessa")
     void soloOpt() throws Exception {
-        mvc.perform(get("/api/opt/profilo/sede").with(user(banco.toString()).roles("BANCO")))
-                .andExpect(status().isForbidden());
         mvc.perform(multipart(HttpMethod.PUT, "/api/opt/profilo/foto")
                         .file(new MockMultipartFile("foto", "logo.png", "image/png", png(64, 64, false)))
                         .with(user(operatore.toString()).roles("OPERATORE")).with(csrf().asHeader()))

@@ -33,17 +33,6 @@ class ConfigurazionePasskey {
             @Value("${picus.app.base-url}") String baseUrl,
             @Value("${picus.utenze.passkey.rp-id:}") String rpIdConfigurato,
             @Value("${picus.utenze.passkey.origin:}") String originConfigurata) {
-        return crea(credenziali, baseUrl, rpIdConfigurato, originConfigurata, appAndroid.originiPasskey());
-    }
-
-    /** Relying Party senza app Android collegata. */
-    RelyingParty relyingParty(CredentialRepository credenziali, String baseUrl, String rpIdConfigurato,
-            String originConfigurata) {
-        return crea(credenziali, baseUrl, rpIdConfigurato, originConfigurata, Set.of());
-    }
-
-    private static RelyingParty crea(CredentialRepository credenziali, String baseUrl, String rpIdConfigurato,
-            String originConfigurata, Set<String> originiApp) {
         URI indirizzo = URI.create(baseUrl.strip());
         if (indirizzo.getHost() == null || indirizzo.getScheme() == null) {
             throw new IllegalStateException("picus.app.base-url non è un indirizzo valido per le passkey.");
@@ -53,7 +42,7 @@ class ConfigurazionePasskey {
         verificaCoerenza(rpId, origin);
         Set<String> origini = new LinkedHashSet<>();
         origini.add(origin);
-        origini.addAll(originiApp);
+        origini.addAll(appAndroid.originiPasskey());
         return RelyingParty.builder()
                 .identity(RelyingPartyIdentity.builder().id(rpId).name(NOME_RP).build())
                 .credentialRepository(credenziali)

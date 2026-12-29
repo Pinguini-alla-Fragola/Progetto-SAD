@@ -82,6 +82,21 @@ class UtenzeDemoRotazioneTest {
         assertThat(stato(BANCO)).isEqualTo(new Stato(banco.id(), manuale, banco.versione()));
     }
 
+    @Test
+    void lOperatoreDellaDemoHaNomeECognomeSeparatiESenzaPerdereQuelliCorretti() {
+        String profilo = """
+                select p.nome || '|' || p.cognome from utenze_profili_operatore p
+                join utenze_account a on a.id = p.account_id where a.email = 'operatore@picus.test'
+                """;
+        jdbc.update("update utenze_profili_operatore set nome = null, cognome = null");
+        avviaCon("password-demo-prima");
+        assertThat(jdbc.queryForObject(profilo, String.class)).isEqualTo("Operatore|Demo");
+
+        jdbc.update("update utenze_profili_operatore set nome = 'Ada', cognome = 'Prova'");
+        avviaCon("password-demo-prima");
+        assertThat(jdbc.queryForObject(profilo, String.class)).isEqualTo("Ada|Prova");
+    }
+
     private void avviaCon(String password) {
         new UtenzeDemo(jdbc, encoder, recuperi, accounts, password, Clock.systemUTC()).run(new DefaultApplicationArguments());
     }

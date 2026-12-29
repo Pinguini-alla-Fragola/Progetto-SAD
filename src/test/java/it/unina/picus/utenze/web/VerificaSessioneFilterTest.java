@@ -107,7 +107,7 @@ class VerificaSessioneFilterTest {
         var catena = new MockFilterChain();
         filtroDemo().doFilter(new MockHttpServletRequest("GET", "/aiuto/manuale"), risposta, catena);
         assertThat(catena.getRequest()).isNull();
-        assertThat(risposta.getRedirectedUrl()).isEqualTo("/login?error");
+        assertThat(risposta.getRedirectedUrl()).isEqualTo("/login?sessione");
     }
 
     @ParameterizedTest(name = "{0} {1}")
@@ -195,7 +195,7 @@ class VerificaSessioneFilterTest {
 
         filtroAlle(T0.plus(DURATA_MASSIMA).plusSeconds(1)).doFilter(richiesta, risposta, new MockFilterChain());
 
-        assertThat(risposta.getRedirectedUrl()).startsWith("/login");
+        assertThat(risposta.getRedirectedUrl()).isEqualTo("/login?sessione");
         assertThat(sessione.isInvalid()).as("sessione chiusa").isTrue();
         verifyNoInteractions(utenze);
     }
