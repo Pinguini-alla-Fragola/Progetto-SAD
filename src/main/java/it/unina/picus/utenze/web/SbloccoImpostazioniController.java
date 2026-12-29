@@ -29,7 +29,7 @@ import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * Sblocco delle impostazioni del Banco con la password delle impostazioni o con una passkey dell'account, a ogni
- * apertura. Solo il Banco raggiunge queste API ({@code SecurityConfig}). Uno sblocco riuscito risponde con la chiave
+ * apertura. Solo il Banco raggiunge queste API ({@link RegoleHttpUtenze}). Uno sblocco riuscito risponde con la chiave
  * dell'apertura. Password sbagliate e passkey non riconosciute condividono lo stesso limite di tentativi dell'accesso,
  * per account. La sfida della passkey resta nella sessione e vale una volta.
  */

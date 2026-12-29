@@ -166,7 +166,7 @@ class ServizioGestioneCatalogoConcorrenzaTest {
 
             var esito = contesa(
                     () -> gestione.aggiornaMisura(banco, id, new DatiMisura("T01", "Nome corretto", "Descrizione", true),
-                            true),
+                            true, null),
                     true,
                     letturaBloccanteDi("catalogo_misure"),
                     () -> gestione.disattivaMisura(banco, id));
@@ -187,7 +187,7 @@ class ServizioGestioneCatalogoConcorrenzaTest {
                     true,
                     letturaBloccanteDi("catalogo_misure"),
                     () -> gestione.aggiornaMisura(banco, id, new DatiMisura("T01", "Nome corretto", "Descrizione", true),
-                            true));
+                            true, null));
 
             assertThat(esito.primo().dati().nome()).isEqualTo("Nome iniziale");
             assertThat(((Misura) esito.secondo()).attiva()).isTrue();

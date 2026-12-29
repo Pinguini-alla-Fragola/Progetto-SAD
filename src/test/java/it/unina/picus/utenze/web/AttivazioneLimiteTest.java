@@ -1,7 +1,11 @@
 package it.unina.picus.utenze.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -23,7 +27,7 @@ import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
 
 /** Verifica dei link di attivazione limitata per indirizzo IP, prima di qualsiasi lettura del token. */
 @Tag("unit")
-@DisplayName("Limite per IP sulla verifica dei link di attivazione")
+@DisplayName("Limite per IP sull'uso dei link di attivazione")
 class AttivazioneLimiteTest {
 
     private static final Clock OROLOGIO = Clock.fixed(Instant.parse("2026-12-02T10:00:00Z"), ZoneOffset.UTC);
@@ -31,7 +35,8 @@ class AttivazioneLimiteTest {
     private static final String INDIRIZZO = "192.0.2.1";
     private static final String ALTRO_INDIRIZZO = "192.0.2.2";
 
-    private final AttivazioneController controller = new AttivazioneController(mock(AttivazioneUtenzaService.class),
+    private final AttivazioneUtenzaService attivazione = mock(AttivazioneUtenzaService.class);
+    private final AttivazioneController controller = new AttivazioneController(attivazione,
             new ConfigurazioneLimitatori().limitatoreUsoLinkAttivazione(OROLOGIO, SOGLIA));
     private final AttivazioneController.VerificaLink corpo = new AttivazioneController.VerificaLink("token-qualsiasi");
 
@@ -64,6 +69,24 @@ class AttivazioneLimiteTest {
                 .as("un altro indirizzo ha il suo limite").isEqualTo(HttpStatus.OK);
         assertThat(new AttivazioneViewController().mostraPaginaAttivazione(new ExtendedModelMap()))
                 .as("la pagina con la richiesta di un nuovo link resta raggiungibile").isEqualTo("credenziali");
+    }
+
+    @Test
+    @DisplayName("Verifiche e attivazioni condividono la soglia: oltre, la conferma risponde 429 prima di leggere il token")
+    void confermaLimitata() {
+        var scelta = new AttivazioneController.RichiestaAttivazione("token-qualsiasi", "Password-sintetica-1", true, "1");
+        controller.verificaLink(corpo, richiesta(INDIRIZZO));
+        assertThat(controller.confermaAttivazione(scelta, richiesta(INDIRIZZO)).getStatusCode())
+                .as("entro la soglia").isEqualTo(HttpStatus.OK);
+
+        var esito = controller.confermaAttivazione(scelta, richiesta(INDIRIZZO));
+
+        assertThat(esito).extracting(ResponseEntity::getStatusCode, ResponseEntity::getBody).containsExactly(
+                HttpStatus.TOO_MANY_REQUESTS,
+                new ErroreApi("TOO_MANY_REQUESTS", AttivazioneController.MESSAGGIO_TROPPI_TENTATIVI, Map.of()));
+        verify(attivazione, times(1)).attivaAccount(anyString(), anyString(), any());
+        assertThat(controller.confermaAttivazione(scelta, richiesta(ALTRO_INDIRIZZO)).getStatusCode())
+                .as("un altro indirizzo ha il suo limite").isEqualTo(HttpStatus.OK);
     }
 
     private List<ResponseEntity<?>> verificheFinoAllaSoglia() {

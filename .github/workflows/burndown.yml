@@ -7,8 +7,6 @@
 name: burndown
 
 on:
-  schedule:
-    - cron: "50 23 * * *"       # 23:50 UTC, GitHub parte con ritardo
   workflow_dispatch:
     inputs:
       iteration_title:

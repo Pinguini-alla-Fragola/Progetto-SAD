@@ -156,7 +156,7 @@ class ImportazioneOptTomcatTest {
                 return;
             }
             primoInvio.countDown();
-            if (sbloccaSmtp.await(30, SECONDS) && attivazione.isTokenValido(inviata.token())) {
+            if (sbloccaSmtp.await(30, SECONDS) && attivazione.daAttivare(inviata.token()).isPresent()) {
                 destinatari.add(destinatario);
                 completati.countDown();
             }
@@ -240,15 +240,15 @@ class ImportazioneOptTomcatTest {
         var risposta = carica(INTESTAZIONE + "INTERROTTA,OPT sintetica,napoli," + email + "\n", tokenCsrf());
         assertThat(risposta.statusCode()).isEqualTo(200);
         assertThat(primaConsegna.await(5, SECONDS)).isTrue();
-        assertThat(attivazione.isTokenValido(primoToken.get())).isTrue();
+        assertThat(attivazione.daAttivare(primoToken.get()).isPresent()).isTrue();
         riprovaSubito(email);
         assertThat(secondaConsegna.await(5, SECONDS)).isTrue();
-        assertThat(attivazione.isTokenValido(secondoToken.get())).isTrue();
-        assertThat(attivazione.isTokenValido(primoToken.get())).isTrue();
+        assertThat(attivazione.daAttivare(secondoToken.get()).isPresent()).isTrue();
+        assertThat(attivazione.daAttivare(primoToken.get()).isPresent()).isTrue();
 
         attivazione.attivaAccount(primoToken.get(), PASSWORD, SOLO_TERMINI);
-        assertThat(attivazione.isTokenValido(primoToken.get())).isFalse();
-        assertThat(attivazione.isTokenValido(secondoToken.get())).isFalse();
+        assertThat(attivazione.daAttivare(primoToken.get()).isPresent()).isFalse();
+        assertThat(attivazione.daAttivare(secondoToken.get()).isPresent()).isFalse();
     }
 
     @Test
@@ -302,13 +302,13 @@ class ImportazioneOptTomcatTest {
         assertThat(invitiAccodati(account)).isEqualTo(1);
         String linkManuale = tentativi.poll(5, SECONDS);
         assertThat(linkManuale).isNotNull();
-        assertThat(attivazione.isTokenValido(linkManuale)).isFalse();
+        assertThat(attivazione.daAttivare(linkManuale).isPresent()).isFalse();
 
         riprovaSubito(email);
         String nuovoLinkCsv = tentativi.poll(5, SECONDS);
         assertThat(nuovoLinkCsv).isNotNull();
-        assertThat(attivazione.isTokenValido(nuovoLinkCsv)).isTrue();
-        assertThat(attivazione.isTokenValido(primoLinkCsv)).isTrue();
+        assertThat(attivazione.daAttivare(nuovoLinkCsv).isPresent()).isTrue();
+        assertThat(attivazione.daAttivare(primoLinkCsv).isPresent()).isTrue();
     }
 
     @ParameterizedTest
@@ -338,8 +338,8 @@ class ImportazioneOptTomcatTest {
         assertThat(invitiAccodati(account)).isZero();
         String linkManuale = tentativi.poll(5, SECONDS);
         assertThat(linkManuale).isNotNull();
-        assertThat(attivazione.isTokenValido(linkManuale)).isTrue();
-        assertThat(attivazione.isTokenValido(linkCsv)).isFalse();
+        assertThat(attivazione.daAttivare(linkManuale).isPresent()).isTrue();
+        assertThat(attivazione.daAttivare(linkCsv).isPresent()).isFalse();
     }
 
     private UUID importaOptPerReinvio(String codice, String email) throws Exception {

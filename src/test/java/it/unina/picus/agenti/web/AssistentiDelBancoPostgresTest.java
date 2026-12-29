@@ -1,6 +1,9 @@
 package it.unina.picus.agenti.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -119,6 +122,33 @@ class AssistentiDelBancoPostgresTest {
                 .andExpect(jsonPath("$.tentativi.length()").value(0))
                 .andExpect(jsonPath("$.ammessi.length()").value(1));
         assertThat(bloccato(assistente(NUOVO), operatore)).contains("bloccato=non-ammesso");
+    }
+
+    @Test
+    @DisplayName("Un account tiene in sospeso al più cinque tentativi: il sesto non parte e la pagina lo dice")
+    void troppiTentativi() throws Exception {
+        for (int i = 1; i <= 5; i++) {
+            bloccato(assistente("nuovo-" + i + ".example"), opt);
+        }
+
+        String consenso = bloccato(assistente("nuovo-6.example"), opt);
+        opt.get(consenso.substring(consenso.indexOf("/assistenti/"))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Richiesta non inviata")))
+                .andExpect(content().string(containsString("Hai già 5 richieste in attesa del Banco")))
+                .andExpect(content().string(not(containsString("abbiamo avvisato il Banco"))))
+                .andExpect(content().string(not(containsString("name=\"scope\""))));
+        assertThat(documenti.letture(URI.create(clientId("nuovo-6.example")))).isZero();
+        assertThat(tentativiInSospeso("nuovo-6.example")).isZero();
+
+        assertThat(bloccato(assistente("nuovo-5.example"), opt)).contains("bloccato=non-ammesso");
+        assertThat(tentativiInSospeso("nuovo-5.example")).as("un dominio già in sospeso si aggiorna").isOne();
+        assertThat(bloccato(assistente("nuovo-6.example"), operatore)).contains("bloccato=non-ammesso");
+        assertThat(tentativiInSospeso("nuovo-6.example")).as("il limite è del singolo account").isOne();
+    }
+
+    private int tentativiInSospeso(String host) {
+        return jdbc.queryForObject("select count(*) from agenti_tentativi where host = ? and deciso_il is null",
+                Integer.class, host);
     }
 
     @Test

@@ -89,7 +89,7 @@ anche subito prima di ogni aggiornamento di PICUS, in particolare quelli con le
 
 **Ripristino insieme dei due database.** Con webapp e servizio fermi,
 `scripts/db/ripristina.sh` sostituisce entrambi i database con i dump dello
-stesso istante, ognuno in una sola transazione, e chiede di scrivere
+stesso backup, fatti a pochi secondi di distanza, ognuno in una sola transazione, e chiede di scrivere
 `RIPRISTINA` prima di cambiare qualcosa. Prima di toccare il primo database
 controlla la cartella `backup-AAAAMMGGThhmmssZ/`: il manifest deve esserci,
 ogni dump elencato deve esistere con la stessa impronta ed essere leggibile da
@@ -99,10 +99,19 @@ ripristina solo PICUS. Rifiuta un backup ancora nella cartella nascosta
 (in corso, o script interrotto prima della pubblicazione). Gli
 oggetti del database della Rendicontazione restano del ruolo `rendicontazione`.
 
+Con la Rendicontazione lo script svuota anche le sue code su RabbitMQ e la
+replica degli account, che il servizio ricarica da PICUS dopo il riavvio.
+Conviene lasciare avviato `picus-broker`: se una coda non si svuota, i database
+restano ripristinati, ma lo script indica i comandi per svuotarla a mano ed
+esce con 1. In quel caso non rilanciare il ripristino: avvia solo
+`picus-broker`, esegui i comandi indicati e poi riavvia lo stack, altrimenti il
+servizio riceverebbe eventi successivi al backup. Se RabbitMQ risponde che una
+coda non esiste, non c'è nulla da svuotare. Lo stack si riavvia subito solo se
+lo script esce con 0, come fa `&&` qui sotto.
+
 ```console
 docker compose stop picus-webapp picus-rendicontazione
-sh scripts/db/ripristina.sh AAAAMMGGThhmmssZ /percorso/dei/backup
-docker compose up -d
+sh scripts/db/ripristina.sh AAAAMMGGThhmmssZ /percorso/dei/backup && docker compose up -d
 ```
 
 I backup di prima della Rendicontazione sono dump sciolti
@@ -266,8 +275,10 @@ leggibili. Il container:
   `MODEL_REVISION`, così un tag spostato a monte non cambia il modello;
 - parte dall'immagine `python:3.11-slim` fissata per digest in
   `oscuramento/Dockerfile` e seguita da Dependabot come le altre immagini; la
-  build aggiorna i pacchetti di Debian e gli strumenti Python della base. Il
-  processo gira come utente non privilegiato `app` (uid 10001);
+  build aggiorna i pacchetti di Debian e installa i pacchetti Python alle
+  versioni e con gli hash fissati in `oscuramento/requirements.txt` e
+  `requirements-torch.txt`, che si rigenerano come spiega
+  `requirements.in`. Il processo gira come utente non privilegiato `app` (uid 10001);
 - non pubblica porte e sta solo sulla rete interna `oscuramento`, senza
   accesso a internet: la descrizione non lascia l'installazione;
 - risponde senza dizionario di ripristino (`PII_MAPPING=0`), e PICUS non lo
@@ -475,6 +486,14 @@ limite più basso e rifiuta per primo, il client riceve comunque 413, ma con un
 corpo scelto dal proxy (con nginx una pagina HTML): il client deve basarsi solo
 sul codice di stato e mostrare lo stesso messaggio nei due casi.
 
+Una richiesta che arriva a pezzi tiene occupato un thread di Tomcat finché il
+corpo non è completo. Conviene che il proxy riceva prima tutto il corpo e
+chiuda presto le connessioni ferme: con nginx `proxy_request_buffering on`
+(predefinito) e un `client_body_timeout` breve, per esempio 10 secondi; con
+Caddy, che di norma inoltra il corpo mentre arriva, `request_buffers` nella
+direttiva `reverse_proxy` e `read_body_idle` (predefinito 1 minuto) tra i
+`timeouts` del server.
+
 ## Aggiornamenti automatici
 
 `GET /api/eventi` apre il flusso SSE degli aggiornamenti
@@ -675,8 +694,17 @@ dove serve, l'identificativo della risorsa coinvolta (migrazione V55). Le normal
 Ogni chiamata a uno [strumento MCP](../adr/ADR-022-assistenti-ai-mcp.md) lascia
 invece una voce, anche quando l’assistente si limita a leggere dati.
 PICUS annota lo strumento e l’esito, senza salvare argomenti o risultati
-nel registro. Traccia anche i collegamenti, le conferme, gli annullamenti
-e gli scollegamenti disposti dal Banco.
+nel registro. La voce resta anche se manca il permesso (Negata) o se lo
+strumento non esiste o non è del ruolo: in quel caso non riporta il nome
+ricevuto. Le chiamate fermate dal limite di frequenza o perché il Banco ha
+spento gli assistenti del ruolo non si annotano. Il registro traccia anche i
+collegamenti, le conferme, gli annullamenti e gli scollegamenti disposti dal
+Banco.
+
+Fuori dal registro, PICUS elimina ogni giorno le azioni preparate dagli
+assistenti da più di 30 giorni, i collegamenti revocati o scaduti da più di
+30 giorni e i tentativi di collegamento che il Banco ha deciso da più di 30
+giorni. I collegamenti aperti e i tentativi ancora da decidere restano.
 
 Il registro non contiene mai dati degli assistiti, descrizioni, testi,
 password, token, link monouso né l'email digitata in un login non riuscito:

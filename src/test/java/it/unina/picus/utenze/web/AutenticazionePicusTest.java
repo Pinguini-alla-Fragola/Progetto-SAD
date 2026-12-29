@@ -54,7 +54,7 @@ class AutenticazionePicusTest {
     private static final int MAX = LimitatoreAccessi.MAX_FALLIMENTI;
     private static final String SBAGLIATA = "sbagliata";
     /** Email inventate oltre la capienza del limitatore, per spingerlo a dimenticare chiavi. */
-    private static final int EMAIL_INVENTATE = LimitatoreAccessi.MAX_CHIAVI + 10;
+    private static final int EMAIL_INVENTATE = ContatoriTentativi.MAX_CHIAVI + 10;
 
     private UtenzeFinte utenze;
     private AutenticazionePicus provider;

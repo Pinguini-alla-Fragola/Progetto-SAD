@@ -222,8 +222,8 @@ class StrumentiLetturaPostgresTest {
                 .isEqualTo(2);
 
         String quadro = chiama(token, "quadro_trimestre", Map.of("anno", 2026, "trimestre", 2));
-        assertThat(JsonPath.<Object>read(quadro, "$.result.structuredContent.oreECosto"))
-                .as("con una sola scheda di operatore ore e costo non si mostrano").isNull();
+        assertThat(JsonPath.<Map<String, Object>>read(quadro, "$.result.structuredContent"))
+                .as("ore e costo non si mostrano mai").doesNotContainKey("oreECosto");
         assertThat(JsonPath.<Integer>read(quadro, "$.result.structuredContent.operatori.ricevute")).isEqualTo(1);
         chiama(token, "invii_mancanti", Map.of("anno", 2026, "trimestre", 2));
         chiama(token, "notifiche", Map.of());

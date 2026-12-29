@@ -12,13 +12,16 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.Map;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockHttpServletRequest;
 
+import it.unina.picus.shared.ErroreApi;
 import it.unina.picus.utenze.interno.applicazione.RecuperoPasswordService;
 import it.unina.picus.utenze.interno.applicazione.ReinvioLinkSuRichiesta;
 import it.unina.picus.utenze.interno.applicazione.RichiestaRecuperoPassword;
@@ -41,6 +44,7 @@ class LimiteGiornalieroCondivisoTest {
 
     private final ApplicationContextRunner contesto = new ApplicationContextRunner()
             .withPropertyValues("picus.utenze.email-senza-sessione.max-al-giorno=" + MASSIMO_AL_GIORNO,
+                    "picus.utenze.email-senza-sessione.max-al-giorno-totale=" + 3 * MASSIMO_AL_GIORNO,
                     "picus.utenze.passkey.max-conferme=10")
             .withUserConfiguration(ConfigurazioneLimitatori.class)
             .withBean(Clock.class, () -> orologio)
@@ -61,14 +65,14 @@ class LimiteGiornalieroCondivisoTest {
             var recupero = ctx.getBean(RecuperoPasswordController.class);
             var reinvio = ctx.getBean(ReinvioAttivazioneController.class);
             for (int i = 0; i < MASSIMO_AL_GIORNO; i++) {
-                assertThat(recupero.richiediLink(new RecuperoPasswordController.RichiestaRecupero(EMAIL))
+                assertThat(recupero.richiediLink(new RecuperoPasswordController.RichiestaRecupero(EMAIL), richiesta())
                         .getStatusCode()).as("recupero %d", i + 1).isEqualTo(HttpStatus.OK);
                 orologio.avanza(Duration.ofMinutes(10));
             }
 
-            assertThat(reinvio.richiediNuovoLink(new ReinvioAttivazioneController.RichiestaReinvio(" Vittima@Picus.TEST "))
+            assertThat(reinvio.richiediNuovoLink(new ReinvioAttivazioneController.RichiestaReinvio(" Vittima@Picus.TEST "), richiesta())
                     .getStatusCode()).as("stesso indirizzo scritto in un altro modo").isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
-            assertThat(reinvio.richiediNuovoLink(new ReinvioAttivazioneController.RichiestaReinvio("altra@picus.test"))
+            assertThat(reinvio.richiediNuovoLink(new ReinvioAttivazioneController.RichiestaReinvio("altra@picus.test"), richiesta())
                     .getStatusCode()).as("un altro indirizzo ha il suo budget").isEqualTo(HttpStatus.OK);
         });
 
@@ -86,16 +90,16 @@ class LimiteGiornalieroCondivisoTest {
             var recupero = ctx.getBean(RecuperoPasswordController.class);
             var reinvio = ctx.getBean(ReinvioAttivazioneController.class);
             for (int i = 0; i < MASSIMO_AL_GIORNO; i++) {
-                assertThat(reinvio.richiediNuovoLink(new ReinvioAttivazioneController.RichiestaReinvio(EMAIL))
+                assertThat(reinvio.richiediNuovoLink(new ReinvioAttivazioneController.RichiestaReinvio(EMAIL), richiesta())
                         .getStatusCode()).as("reinvio %d", i + 1).isEqualTo(HttpStatus.OK);
                 orologio.avanza(Duration.ofMinutes(10));
             }
 
-            assertThat(recupero.richiediLink(new RecuperoPasswordController.RichiestaRecupero(EMAIL))
+            assertThat(recupero.richiediLink(new RecuperoPasswordController.RichiestaRecupero(EMAIL), richiesta())
                     .getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
 
             orologio.avanza(Duration.ofHours(23));
-            assertThat(recupero.richiediLink(new RecuperoPasswordController.RichiestaRecupero(EMAIL))
+            assertThat(recupero.richiediLink(new RecuperoPasswordController.RichiestaRecupero(EMAIL), richiesta())
                     .getStatusCode()).as("i primi invii sono usciti dalle 24 ore").isEqualTo(HttpStatus.OK);
         });
 
@@ -113,15 +117,45 @@ class LimiteGiornalieroCondivisoTest {
             var recupero = ctx.getBean(RecuperoPasswordController.class);
             var reinvio = ctx.getBean(ReinvioAttivazioneController.class);
             for (int i = 0; i < 3; i++) {
-                assertThat(recupero.richiediLink(new RecuperoPasswordController.RichiestaRecupero(EMAIL))
+                assertThat(recupero.richiediLink(new RecuperoPasswordController.RichiestaRecupero(EMAIL), richiesta())
                         .getStatusCode()).isEqualTo(HttpStatus.OK);
             }
-            assertThat(recupero.richiediLink(new RecuperoPasswordController.RichiestaRecupero(EMAIL))
+            assertThat(recupero.richiediLink(new RecuperoPasswordController.RichiestaRecupero(EMAIL), richiesta())
                     .getStatusCode()).as("quarto recupero in 5 minuti").isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
 
-            assertThat(reinvio.richiediNuovoLink(new ReinvioAttivazioneController.RichiestaReinvio(EMAIL))
+            assertThat(reinvio.richiediNuovoLink(new ReinvioAttivazioneController.RichiestaReinvio(EMAIL), richiesta())
                     .getStatusCode()).as("il reinvio ha il suo limite breve").isEqualTo(HttpStatus.OK);
         });
+    }
+
+    @Test
+    @DisplayName("Esaurito il limite di un'origine, dalla stessa email si può scrivere da un'altra; il messaggio non promette minuti")
+    void altraOrigine() {
+        when(richiestaRecupero.richiedi(anyString())).thenReturn(true);
+
+        contesto.run(ctx -> {
+            var recupero = ctx.getBean(RecuperoPasswordController.class);
+            var corpo = new RecuperoPasswordController.RichiestaRecupero(EMAIL);
+            for (int i = 0; i < MASSIMO_AL_GIORNO; i++) {
+                recupero.richiediLink(corpo, richiesta());
+                orologio.avanza(Duration.ofMinutes(10));
+            }
+
+            var rifiutata = recupero.richiediLink(corpo, richiesta());
+            assertThat(rifiutata.getStatusCode()).isEqualTo(HttpStatus.TOO_MANY_REQUESTS);
+            assertThat(rifiutata.getBody()).isEqualTo(new ErroreApi("TOO_MANY_REQUESTS",
+                    "Hai fatto troppe richieste per questo indirizzo. Riprova più tardi.", Map.of()));
+
+            var titolare = richiesta();
+            titolare.setRemoteAddr("192.0.2.99");
+            assertThat(recupero.richiediLink(corpo, titolare).getStatusCode()).isEqualTo(HttpStatus.OK);
+        });
+    }
+
+    private static MockHttpServletRequest richiesta() {
+        var richiesta = new MockHttpServletRequest();
+        richiesta.setRemoteAddr("192.0.2.1");
+        return richiesta;
     }
 
     private static final class OrologioMobile extends Clock {

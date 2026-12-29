@@ -98,8 +98,8 @@ public record Trimestre(int anno, int numero) implements Comparable<Trimestre> {
     }
 
     /**
-     * Il solo trimestre che si invia per la prima volta è l'ultimo concluso: uno precedente, mai inviato, non si
-     * rendiconta più; quelli già inviati si rettificano soltanto, nella finestra aperta dal Banco.
+     * Fuori dalle rettifiche il solo trimestre che si invia per la prima volta è l'ultimo concluso: uno precedente
+     * rimasto senza scheda si recupera solo mentre il Banco tiene aperta la finestra delle rettifiche.
      *
      * @param oggi giorno corrente a Roma
      * @return questo trimestre, se è l'ultimo concluso

@@ -122,6 +122,8 @@ docker run --rm --env-file .env --ulimit nofile=65535:65535 -v "$PWD/risultati:/
 ```
 - `BASE_URL` (ambiente isolato) è obbligatorio, nel `.env` o con `-e BASE_URL=...`; manca o è la demo condivisa → il container si ferma prima di ogni richiesta.
 - Senza argomenti parte il profilo `smoke` (sempre il primo giro); per un altro, aggiungilo in fondo: `... picus-collaudo carico`, `... stress`, `... utenti`.
+- Il container non gira da root (utente 10001). Su Linux la cartella `risultati` montata deve essere scrivibile da
+  quell'utente: in alternativa aggiungi `--user "$(id -u):$(id -g)"`. Con Docker Desktop non serve.
 - Sostituisci `$PWD` con `%cd%` (cmd) o `${PWD}` (PowerShell) su Windows.
 - Le variabili del `.env` si possono anche passare una a una: `-e PICUS_PASSWORD=... -e GATE_EMAIL=... -e GATE_PASSWORD=... -e SCRITTURE=0`.
   Le virgolette nel `.env` (es. `PICUS_PASSWORD='...'`) vengono tolte dall'entrypoint.

@@ -1,4 +1,4 @@
-package it.unina.picus.utenze.interno.applicazione;
+package it.unina.picus.utenze.interno.dominio;
 
 import java.time.Instant;
 import java.util.Optional;

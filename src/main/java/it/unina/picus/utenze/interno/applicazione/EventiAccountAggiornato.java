@@ -9,6 +9,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import it.unina.picus.shared.eventi.OutboxEventi;
+import it.unina.picus.utenze.interno.dominio.AccountDaSegnalare;
 
 /**
  * Evento {@code AccountAggiornato} verso i servizi esterni (event-carried state transfer): una fotografia completa di
@@ -19,7 +20,7 @@ import it.unina.picus.shared.eventi.OutboxEventi;
  * rilegge le fotografie e scrive una riga di outbox per account. Se la transazione si annulla, nessun evento.</p>
  */
 @Component
-public class EventiAccountAggiornato {
+public class EventiAccountAggiornato implements AccountDaSegnalare {
 
     private final FotografieCompilatori fotografie;
     private final OutboxEventi outbox;
@@ -29,11 +30,7 @@ public class EventiAccountAggiornato {
         this.outbox = outbox;
     }
 
-    /**
-     * Segna un account cambiato nella transazione corrente. Fuori da una transazione non fa nulla.
-     *
-     * @param accountId account cambiato
-     */
+    @Override
     public void segna(UUID accountId) {
         if (accountId == null || !TransactionSynchronizationManager.isSynchronizationActive()) {
             return;
@@ -45,6 +42,7 @@ public class EventiAccountAggiornato {
      * Scrive nell'outbox la fotografia degli account segnati nella transazione corrente, una volta sola per account.
      * Da chiamare appena prima del commit, dopo l'ultima scrittura delle modifiche.
      */
+    @Override
     public void pubblicaSegnati() {
         Set<UUID> segnati = segnati(false);
         if (segnati == null || segnati.isEmpty()) {

@@ -9,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.monitoraggio.interno.dominio.CatalogoFigure;
 import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioException;
-import it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException;
 import it.unina.picus.monitoraggio.interno.dominio.FiguraProfessionale;
 import it.unina.picus.monitoraggio.interno.dominio.FigureProfessionali;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio;
@@ -55,12 +54,13 @@ public class FigureProfessionaliService {
      * @throws SecurityException se l'attore non è il Banco
      * @throws ConflittoMonitoraggioException se la revisione manca o è superata, oppure se l'elenco toglie una figura
      *         che una scheda dichiara
-     * @throws DatiSchedaNonValidiException se l'elenco non rispetta le regole
+     * @throws it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException se l'elenco non rispetta
+     *         le regole
      */
     @Transactional
     public StatoFigure aggiorna(IdentitaAutenticata attore, List<FiguraRicevuta> ricevute, Long versioneAttesa) {
         RegoleAccessoMonitoraggio.verificaBanco(attore);
-        long attesa = revisioneAttesa(versioneAttesa);
+        long attesa = RevisioneAttesa.verifica(versioneAttesa, "Revisione delle figure non valida.");
         FigureProfessionali attuali = catalogo.bloccaInScrittura();
         if (attuali.revisione() != attesa) {
             throw new ConflittoMonitoraggioException("Le figure professionali sono cambiate. Ricaricale e riprova.");
@@ -70,18 +70,6 @@ public class FigureProfessionaliService {
         StatoFigure stato = StatoFigure.di(catalogo.salva(figure), usi);
         segnali.figure();
         return stato;
-    }
-
-    private static long revisioneAttesa(Long attesa) {
-        if (attesa == null) {
-            throw new ConflittoMonitoraggioException(
-                    "La pagina è stata aperta prima di un aggiornamento. Ricaricala e ripeti l'operazione.");
-        }
-        if (attesa < 0) {
-            throw new DatiSchedaNonValidiException("Revisione delle figure non valida.",
-                    Map.of("versioneRecord", RegoleRettificheService.REVISIONE_NON_NEGATIVA));
-        }
-        return attesa;
     }
 
     /**

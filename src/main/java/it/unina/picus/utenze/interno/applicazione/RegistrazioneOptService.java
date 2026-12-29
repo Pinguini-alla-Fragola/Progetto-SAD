@@ -59,7 +59,7 @@ public class RegistrazioneOptService {
      */
     public EsitoRegistrazioneOpt registraOpt(IdentitaAutenticata attore, ComandoRegistrazioneOpt comando) {
         RegoleAccessoUtenze.verificaBanco(attore);
-        UUID accountId = creaAccount(conComuneCanonico(ValidazioneAnagraficaOpt.valida(comando)),
+        UUID accountId = creaAccount(conComuneCanonico(DatiOpt.valida(comando)),
                 attore.accountId());
         return new EsitoRegistrazioneOpt(accountId, attivazioneService.rigeneraTokenPerAccount(accountId, RuoloUtente.OPT));
     }
@@ -124,5 +124,20 @@ public class RegistrazioneOptService {
 
     /** Anagrafica normalizzata secondo le regole condivise delle OPT. */
     record DatiOpt(String codiceStruttura, String nome, String comuneCodice, String email) {
+
+        /**
+         * Applica le regole condivise della registrazione manuale e dell'importazione, nell'ordine del modulo.
+         *
+         * @param comando anagrafica di ingresso
+         * @return anagrafica normalizzata
+         * @throws DatiOptNonValidiException per il primo campo non valido
+         */
+        static DatiOpt valida(ComandoRegistrazioneOpt comando) {
+            Objects.requireNonNull(comando, "comando obbligatorio");
+            return new DatiOpt(ValidazioneAnagraficaOpt.codiceStruttura(comando.codiceStruttura()),
+                    ValidazioneAnagraficaOpt.nome(comando.nome()),
+                    ValidazioneAnagraficaOpt.comune(comando.comuneCodice()),
+                    ValidazioneAnagraficaOpt.email(comando.email()));
+        }
     }
 }

@@ -29,8 +29,4 @@ public record ProprietaGestione(String token, Path archivioIncidenti, Path archi
     private static Path percorso(Path archivio) {
         return archivio == null || archivio.toString().isBlank() ? null : archivio.toAbsolutePath().normalize();
     }
-
-    public boolean abilitata() {
-        return !token.isEmpty();
-    }
 }

@@ -10,7 +10,10 @@ import java.util.Map;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.InvalidMediaTypeException;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -48,9 +51,12 @@ class InoltroController {
     @RequestMapping(path = "/api/monitoraggio/**",
             method = {RequestMethod.GET, RequestMethod.HEAD, RequestMethod.POST, RequestMethod.PUT})
     void inoltra(IdentitaAutenticata attore, HttpServletRequest richiesta, HttpServletResponse risposta)
-            throws IOException {
+            throws IOException, HttpMediaTypeNotSupportedException {
         String percorso = richiesta.getRequestURI().substring(richiesta.getContextPath().length());
         boolean conCorpo = !"GET".equals(richiesta.getMethod()) && !"HEAD".equals(richiesta.getMethod());
+        if (conCorpo) {
+            verificaJson(richiesta.getContentType());
+        }
         InputStream corpo = conCorpo ? richiesta.getInputStream() : null;
         RichiestaInoltrata inoltrata = new RichiestaInoltrata(richiesta.getMethod(), percorso,
                 richiesta.getQueryString(), intestazioni(richiesta), corpo,
@@ -72,6 +78,22 @@ class InoltroController {
                         String.valueOf(RendicontazioneNonDisponibileException.RIPROVA_DOPO_SECONDI))
                 .body(new ErroreApi(HttpStatus.SERVICE_UNAVAILABLE.name(),
                         RendicontazioneNonDisponibileException.MESSAGGIO, Map.of()));
+    }
+
+    /**
+     * Il contratto prevede solo scritture in JSON. Un modulo o un caricamento non passa dal limite comune del corpo:
+     * si leggerebbe durante l'inoltro, e un errore di chi lo invia sembrerebbe un guasto del servizio.
+     */
+    private static void verificaJson(String contentType) throws HttpMediaTypeNotSupportedException {
+        MediaType tipo;
+        try {
+            tipo = contentType == null ? null : MediaType.parseMediaType(contentType);
+        } catch (InvalidMediaTypeException e) {
+            throw new HttpMediaTypeNotSupportedException(e.getMessage());
+        }
+        if (!MediaType.APPLICATION_JSON.includes(tipo)) {
+            throw new HttpMediaTypeNotSupportedException(tipo, List.of(MediaType.APPLICATION_JSON));
+        }
     }
 
     private static Map<String, List<String>> intestazioni(HttpServletRequest richiesta) {

@@ -14,10 +14,10 @@ Ogni account sceglie dal menu dell'account (#379, #380) il tema dell'interfaccia
 
 | Operazione | Regola |
 | --- | --- |
-| Referente dell'OPT (#402) | L'OPT legge e cambia nome e cognome del referente dal proprio profilo (`GET` e `PUT /api/opt/profilo/referente`), sempre e solo per l'organizzazione della sessione. Entrambi obbligatori, al massimo 80 caratteri, solo lettere, spazi, apostrofi, punti e trattini; spazi ripuliti. Account, email di accesso e richieste restano gli stessi. Il Banco vede il referente nell'elenco Account, nella scheda e nella rubrica |
+| Referente dell'OPT (#402) | L'OPT legge e cambia nome, cognome e telefono del referente dal proprio profilo (`GET` e `PUT /api/opt/profilo`), sempre e solo per l'organizzazione della sessione. Nome e cognome vanno indicati insieme; con tutti i campi vuoti il referente si toglie. Nome e cognome al massimo 80 caratteri, solo lettere, spazi, apostrofi, punti e trattini; spazi ripuliti. Account, email di accesso e richieste restano gli stessi. Il Banco vede il referente nell'elenco Account, nella scheda e nella rubrica |
 | Email di accesso di un'OPT (#406) | Solo il Banco (`PUT /api/opt/{id}/email`), per un'OPT attiva o in attesa; un'OPT revocata va prima riattivata. L'indirizzo deve essere libero, anche fra gli account revocati (409 sul campo `email`). Il cambio avviene sotto il lock dell'account e chiude i link di attivazione e di recupero emessi prima; un link chiesto in parallelo con il vecchio indirizzo non parte. Un'OPT attiva entra con il nuovo indirizzo e la stessa password, sessioni e passkey restano valide; un'OPT in attesa riceve subito un nuovo link al nuovo indirizzo |
 | Riattivazione (#410) | Solo il Banco (`POST /api/opt/{id}/riattiva` e `/api/operatori/{id}/riattiva`), per un account revocato del ruolo indicato, sulla stessa utenza e con la stessa email. Torna attivo se aveva già scelto una password, altrimenti in attesa con un nuovo link di attivazione. Sessioni, link e passkey annullati dalla revoca restano annullati: si entra con un nuovo accesso. Una seconda riattivazione dello stesso account risponde 409 |
-| Conservazione dopo la revoca (#42) | La revoca registra la data. Entro 5 anni (`picus.utenze.conservazione-dopo-revoca`, `P5Y`) l'OPT riattivata ritrova il profilo; dopo, sede, foto e referente si svuotano alla riattivazione e non tornano più. I dati restano conservati fino alla scadenza esclusa, con la stessa regola per la scheda del Banco, la riattivazione e la ricerca. `UtenzeApi.datiScadutiFinoA` dà, per ogni account con dati scaduti, l'istante fino a cui escluderli: quello della ricerca per un revocato oltre il termine, quello della riattivazione, per sempre, per chi è tornato dopo |
+| Conservazione dopo la revoca (#42) | La revoca registra la data. Entro 5 anni (`picus.utenze.conservazione-dopo-revoca`, `P5Y`) l'OPT riattivata ritrova il profilo; dopo, sede, foto e referente si svuotano alla riattivazione e non tornano più. I dati restano conservati fino alla scadenza esclusa, con la stessa regola per la scheda del Banco, la rubrica, la foto, la riattivazione e la ricerca. `UtenzeApi.datiScadutiFinoA` dà, per ogni account con dati scaduti, l'istante fino a cui escluderli: quello della ricerca per un revocato oltre il termine, quello della riattivazione, per sempre, per chi è tornato dopo |
 
 ## Credenziali e link
 
@@ -26,11 +26,11 @@ Ogni account sceglie dal menu dell'account (#379, #380) il tema dell'interfaccia
 | Password | Almeno 12 caratteri; stessa policy per attivazione e recupero |
 | Attivazione | Link email monouso valido 72 ore; l’utente sceglie la password |
 | Reinvio attivazione | Solo account in attesa; nuovo link invalida il precedente |
-| Reinvio richiesto dall’utente | Con la propria email, senza sessione; al massimo 3 richieste in 5 minuti per indirizzo, soglia da validare |
+| Reinvio richiesto dall’utente | Con la propria email, senza sessione; stessi limiti delle richieste di recupero |
 | Recupero | Solo account attivo, link monouso di 15 minuti |
 | Password cambiata | Nuova password valida, precedente non più utilizzabile |
 | Tentativi ripetuti | Dopo cinque fallimenti in cinque minuti si attendono 60 secondi |
-| Richieste di recupero | Con la propria email, senza sessione; al massimo 3 richieste in 5 minuti per indirizzo, soglia da validare; un nuovo link invalida il precedente |
+| Richieste di recupero | Con la propria email, senza sessione; per ogni email, al massimo 3 richieste in 5 minuti e 10 nelle 24 ore dalla stessa origine (indirizzo IPv4 o rete IPv6 /64) e 100 nelle 24 ore da tutte; i limiti di 24 ore sono in comune con il reinvio dell’attivazione; soglie da validare; un nuovo link invalida il precedente |
 | Cambio password dal link | Stessa regola della password iniziale; il link si consuma insieme al cambio e chiude gli altri link aperti dell’account. Password da correggere: nessun cambio e link ancora valido. Link scaduto o già usato: nessun cambio e invito a una nuova richiesta |
 | Messaggi pubblici | Stesso riscontro per email esistente o non abilitata, senza rivelare l’account |
 | Logout | Sessione terminata sul server; successivo riuso della sessione negato |

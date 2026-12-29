@@ -94,6 +94,13 @@ git tag app-v1.1.0
 git push origin app-v1.1.0
 ```
 
+Se il commit del tag non è integrato in `main` il workflow si ferma subito. La
+firma dell’APK, la release e il canale `app-ultima` usano l’environment
+`app-release` di GitHub: l’esecuzione resta in attesa finché un revisore non la
+approva da Actions, controllando che il tag sia quello previsto. L’approvazione
+può essere chiesta fino a tre volte, una per ciascun passaggio. La
+configurazione è in [Attivazione della configurazione GitHub](../../.github/SETUP.md#rilascio-delle-app).
+
 Il workflow «App desktop e mobile» costruisce gli installer, li allega alla
 release `app-v1.1.0` e aggiorna la release `app-ultima`, con `versione.json` che
 dice alle app quale file scaricare. `app-ultima` cambia una versione alla volta
@@ -133,7 +140,9 @@ keytool -genkeypair -v -keystore picus-android.jks -alias picus -keyalg RSA -key
 keytool -list -v -keystore picus-android.jks -alias picus
 ```
 
-Un amministratore del repository la salva nei secret di GitHub Actions:
+Un amministratore del repository la salva nei secret dell’environment
+`app-release`, non fra quelli del repository, così la riceve solo un rilascio
+approvato:
 `ANDROID_KEYSTORE_BASE64` (il file `.jks` in Base64), `ANDROID_KEYSTORE_PASSWORD`,
 `ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD`. Su Windows il Base64 si ottiene
 con PowerShell:

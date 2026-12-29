@@ -255,6 +255,23 @@ class RestaConnessoPostgresTest {
                 .as("la nuova sessione resta aperta").isEqualTo(200);
     }
 
+    @Test
+    @DisplayName("Un nuovo accesso su una sessione quasi finita vale una durata intera")
+    void nuovoAccessoFaRipartireLaDurata() throws Exception {
+        Account account = client.nuovoAccount("OPT");
+        MockHttpSession sessione = sessione(dalModulo(account));
+        mvc.perform(get("/opt/dashboard").session(sessione)).andReturn();
+        long quasiFinita = Instant.now().minus(Duration.ofHours(8)).plusSeconds(60).toEpochMilli();
+        sessione.setAttribute(VerificaSessioneFilter.INIZIO_SESSIONE, quasiFinita);
+
+        MockHttpSession nuova = sessione(mvc.perform(post("/login").with(csrf()).session(sessione)
+                .param("username", account.email()).param("password", PASSWORD)).andReturn());
+        mvc.perform(get("/opt/dashboard").session(nuova)).andExpect(status().isOk());
+
+        assertThat((Long) nuova.getAttribute(VerificaSessioneFilter.INIZIO_SESSIONE))
+                .isGreaterThan(Instant.now().minus(Duration.ofMinutes(5)).toEpochMilli());
+    }
+
     // ripristino
 
     @ParameterizedTest(name = "{0}: riaprendo PICUS si torna nella propria area e il segreto cambia")

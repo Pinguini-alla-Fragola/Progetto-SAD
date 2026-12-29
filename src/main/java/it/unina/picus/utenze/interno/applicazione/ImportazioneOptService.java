@@ -26,9 +26,6 @@ import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 public class ImportazioneOptService {
 
     private static final Logger LOG = LoggerFactory.getLogger(ImportazioneOptService.class);
-    static final String ERRORE_IMPREVISTO =
-            "Errore imprevisto: la riga non è stata registrata e l'importazione si è interrotta. "
-            + "Le righe precedenti sono registrate: riprova più tardi con le righe restanti.";
 
     private final ElaborazioneRigaOpt elaborazione;
     private final ApplicationEventPublisher eventi;
@@ -39,28 +36,19 @@ public class ImportazioneOptService {
     }
 
     /**
-     * Verifica l'intero file prima di elaborare separatamente le righe valide. Ogni riga ha la sua transazione:
-     * se una riga fallisce per un errore imprevisto, per esempio il database non raggiungibile, le righe precedenti
-     * restano registrate, l'importazione si ferma e il report lo dice riga per riga.
+     * Verifica l'intero file, poi applica le righe valide. Ogni riga ha la sua transazione: se una riga fallisce per un
+     * errore imprevisto, per esempio il database non raggiungibile, le righe precedenti restano registrate,
+     * l'importazione si ferma e il report lo dice riga per riga.
      *
-     * @param attore identità che conferma l'importazione, che deve essere il Banco
-     * @param file contenuto CSV da leggere e chiudere
-     * @return report degli esiti, con tutte le righe del file
-     * @throws CsvOptNonValidoException se il file non può essere elaborato
-     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
-     */
-    public ReportImportazioneOpt importa(IdentitaAutenticata attore, InputStream file) {
-        return importa(attore, file, null);
-    }
-
-    /**
-     * Applica le righe valide. Solo le rimozioni di sede richiedono un avviso corrispondente
-     * nella verifica del Banco, da ricontrollare sotto il lock della singola OPT.
+     * <p>Solo le rimozioni di sede richiedono un avviso corrispondente
+     * nella verifica del Banco, da ricontrollare sotto il lock della singola OPT.</p>
      *
      * @param attore identità del Banco
      * @param file CSV da leggere e chiudere
      * @param avvisi avvisi prelevati dalla sessione, oppure {@code null} in assenza di verifica
-     * @return rapporto finale senza i dati di confronto
+     * @return rapporto finale senza i dati di confronto, con tutte le righe del file
+     * @throws CsvOptNonValidoException se il file non può essere elaborato
+     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
      */
     public ReportImportazioneOpt importa(IdentitaAutenticata attore, InputStream file, AvvisiSedeOpt avvisi) {
         RegoleAccessoUtenze.verificaBanco(attore);
@@ -68,24 +56,8 @@ public class ImportazioneOptService {
         var righe = csv.righe();
         Map<Long, String> sedi = avvisi == null ? Map.of() : avvisi.per(attore.accountId(), csv.impronta());
         PassoRiga conferma = (numero, dati) -> elaborazione.applica(attore.accountId(), numero, dati, sedi.get(numero));
-        List<RisultatoRiga> esiti = new ArrayList<>(righe.size());
-        Long rigaInErrore = null;
-        for (Riga riga : righe) {
-            if (rigaInErrore != null) {
-                esiti.add(new RisultatoRiga(riga.numero(), Esito.SCARTATA,
-                        List.of("Riga non elaborata: l'importazione si è interrotta alla riga " + rigaInErrore + ".")));
-                continue;
-            }
-            try {
-                esiti.add(elabora(riga, conferma));
-            } catch (RuntimeException ex) {
-                // Solo il tipo di errore: il messaggio di un errore del database può contenere i valori della riga.
-                LOG.error("Importazione OPT interrotta alla riga {} (causa={})", riga.numero(),
-                        ex.getClass().getSimpleName());
-                rigaInErrore = riga.numero();
-                esiti.add(new RisultatoRiga(riga.numero(), Esito.SCARTATA, List.of(ERRORE_IMPREVISTO)));
-            }
-        }
+        List<RisultatoRiga> esiti = CicloImportazione.elabora(righe, Riga::numero, riga -> elabora(riga, conferma), LOG,
+                "Importazione OPT");
         // Ogni riga ha la sua transazione, già confermata: un solo segnale per tutto l'elenco.
         if (esiti.stream().anyMatch(esito -> esito.esito() == Esito.CREATA || esito.esito() == Esito.AGGIORNATA)) {
             eventi.publishEvent(AccountAggiornato.diversi());
@@ -93,30 +65,19 @@ public class ImportazioneOptService {
         return new ReportImportazioneOpt(esiti);
     }
 
-    /**
-     * Controlla il file senza registrare nulla: per ogni riga dice se l'importazione la creerebbe, la aggiornerebbe,
-     * la lascerebbe com'è o la scarterebbe, e perché. Gli stessi controlli valgono poi all'importazione, che rilegge
-     * i dati: nel frattempo qualcuno può aver creato la stessa OPT.
-     *
-     * @param attore identità che chiede il controllo, che deve essere il Banco
-     * @param file contenuto CSV da leggere e chiudere
-     * @return report degli esiti previsti, con tutte le righe del file
-     * @throws CsvOptNonValidoException se il file non può essere elaborato
-     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
-     */
-    public AnteprimaImportazioneOpt verifica(IdentitaAutenticata attore, InputStream file) {
-        return verificaConAvvisi(attore, file).anteprima();
-    }
-
     /** Separa i dati da mostrare al Banco dalle impronte riservate alla sessione. */
     public record Verifica(AnteprimaImportazioneOpt anteprima, AvvisiSedeOpt avvisi) {}
 
     /**
-     * Prepara gli avvisi nella stessa lettura che produce i confronti per il Banco.
+     * Controlla il file senza registrare nulla: per ogni riga dice se l'importazione la creerebbe, la aggiornerebbe,
+     * la lascerebbe com'è o la scarterebbe, e perché. Gli stessi controlli valgono poi all'importazione, che rilegge
+     * i dati: nel frattempo qualcuno può aver creato la stessa OPT. La stessa lettura prepara gli avvisi.
      *
      * @param attore identità del Banco
      * @param file CSV da leggere e chiudere
      * @return anteprima e rimozioni da controllare alla conferma
+     * @throws CsvOptNonValidoException se il file non può essere elaborato
+     * @throws it.unina.picus.shared.AccessoNegatoException se l'attore non è il Banco
      */
     public Verifica verificaConAvvisi(IdentitaAutenticata attore, InputStream file) {
         RegoleAccessoUtenze.verificaBanco(attore);
@@ -153,7 +114,7 @@ public class ImportazioneOptService {
     private static RisultatoRiga elabora(Riga riga, PassoRiga passo) {
         var motivi = new ArrayList<>(riga.errori());
         try {
-            DatiOpt dati = ValidazioneAnagraficaOpt.valida(riga.dati());
+            DatiOpt dati = DatiOpt.valida(riga.dati());
             if (motivi.isEmpty()) {
                 return passo.esegui(riga.numero(), dati);
             }

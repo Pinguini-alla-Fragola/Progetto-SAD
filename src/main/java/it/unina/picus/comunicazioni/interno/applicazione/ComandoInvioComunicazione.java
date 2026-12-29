@@ -18,20 +18,6 @@ public record ComandoInvioComunicazione(String titolo, String contenuto, String 
         List<AllegatoRicevuto> allegati, String genere) {
 
     /**
-     * Comunicazione scritta liberamente, come la inviano i client che non indicano il genere.
-     *
-     * @param titolo oggetto facoltativo
-     * @param contenuto testo della comunicazione
-     * @param destinatariTipo nome del tipo di destinatari scelto
-     * @param gruppo identificativi degli account scelti, solo per l'invio a un gruppo
-     * @param allegati file allegati; vuoto se non ce ne sono
-     */
-    public ComandoInvioComunicazione(String titolo, String contenuto, String destinatariTipo, List<String> gruppo,
-            List<AllegatoRicevuto> allegati) {
-        this(titolo, contenuto, destinatariTipo, gruppo, allegati, null);
-    }
-
-    /**
      * Stessa richiesta, con i file allegati.
      *
      * @param file allegati ricevuti

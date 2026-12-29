@@ -1,0 +1,28 @@
+# Dipendenze Python dirette dell'oscuramento; torch, che ha un indice proprio, sta in requirements-torch.txt.
+# requirements.txt si rigenera da questo file con Python 3.11 su Linux, dalla cartella oscuramento:
+#   docker run --rm -v "$PWD:/w" -w /w python:3.11-slim sh -c "pip install -q pip-tools &&
+#     pip-compile --generate-hashes --allow-unsafe --strip-extras requirements.in"
+# Senza altre opzioni restano le versioni già in requirements.txt: per aggiornarle si aggiunge --upgrade.
+transformers==5.25.0
+tokenizers
+safetensors
+flask
+pymupdf
+gunicorn
+huggingface_hub
+onnxruntime
+opencv-python-headless
+pyclipper
+pyyaml
+
+# Dipendenze di torch, che si installa con --no-deps.
+filelock>=4.3.0
+fsspec
+jinja2
+networkx
+sympy
+typing-extensions
+
+# La base ne porta versioni con vulnerabilità note.
+pip
+setuptools

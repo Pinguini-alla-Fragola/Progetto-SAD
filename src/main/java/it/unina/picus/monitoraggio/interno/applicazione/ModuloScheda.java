@@ -22,7 +22,7 @@ import it.unina.picus.monitoraggio.interno.dominio.Trimestre;
  *        se la scheda è già inviata, quelle che dichiara anche se disattivate; vuote per le OPT
  * @param inviata scheda già inviata per il trimestre; {@code null} se manca
  * @param rettifica se le schede inviate si possono rettificare ora
- * @param ultimoConcluso trimestre concluso più recente, il solo che si invia per la prima volta
+ * @param ultimoConcluso trimestre concluso più recente, il solo che si invia per la prima volta fuori dalle rettifiche
  * @param inviati trimestri di cui l'account ha già inviato la scheda, dal più recente: si riaprono per leggerli e,
  *        nella finestra delle rettifiche, per correggerli
  */

@@ -84,10 +84,10 @@ final class ComunicazioniHttp {
             return elementi.stream().anyMatch(elemento -> id.toString().equals(elemento.get("id")));
         }
 
-        /** Vero se un elemento della pagina ha il marcatore nel titolo o nel contenuto. */
+        /** Vero se un elemento della pagina ha il marcatore nel titolo o nell'anteprima del testo. */
         boolean contieneMarcatore(String marcatore) {
             return elementi.stream().anyMatch(elemento -> contiene(elemento.get("titolo"), marcatore)
-                    || contiene(elemento.get("contenuto"), marcatore));
+                    || contiene(elemento.get("anteprima"), marcatore));
         }
 
         private static boolean contiene(Object testo, String marcatore) {

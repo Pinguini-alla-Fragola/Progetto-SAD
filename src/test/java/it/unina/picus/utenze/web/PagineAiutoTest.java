@@ -87,13 +87,13 @@ class PagineAiutoTest {
     }
 
     @ParameterizedTest(name = "{1}")
-    @CsvSource({"cookie-policy, Cookie policy, /aiuto/privacy-policy",
-        "privacy-policy, Privacy policy, /aiuto/cookie-policy"})
+    @CsvSource({"cookie-policy, Cookie policy, /aiuto/privacy-policy, 2026-12-14",
+        "privacy-policy, Privacy policy, /aiuto/cookie-policy, 2026-12-22"})
     @DisplayName("Le informative indicano data e stato di prova e rimandano agli altri testi anche senza account")
-    void informativa(String nome, String titolo, String altra) {
+    void informativa(String nome, String titolo, String altra, String data) {
         DocumentoHtml pagina = contenuto(nome, new ExtendedModelMap());
         assertThat(pagina.tutti("h1")).extracting(DocumentoHtml::testo).containsExactly(titolo);
-        assertThat(pagina.tutti("time")).extracting(t -> t.getAttributeValue("datetime")).contains("2026-12-14");
+        assertThat(pagina.tutti("time")).extracting(t -> t.getAttributeValue("datetime")).contains(data);
         assertThat(DocumentoHtml.testo(pagina.tutti("main").getFirst()))
             .contains("Versione di prova")
             .doesNotContain("pixel", "immagine invisibile", "misurazione");
@@ -148,6 +148,17 @@ class PagineAiutoTest {
                 e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
     }
 
+    @Test
+    @DisplayName("La Privacy policy dice dove si confermano le azioni di un assistente")
+    void confermaDelleAzioniDellAssistente() {
+        DocumentoHtml pagina = contenuto("privacy-policy", new ExtendedModelMap());
+
+        assertThat(DocumentoHtml.testo(pagina.tutti("main").getFirst()))
+            .contains("Partono solo se le confermi entro 10 minuti, in PICUS o, quando è permesso, nella chat "
+                + "dell’assistente. La conferma nella chat passa dal servizio esterno. "
+                + "L’assistente può segnare come lette le tue notifiche senza conferma.");
+    }
+
     @Nested
     @DisplayName("Pagina del manuale")
     class Manuale {
@@ -162,9 +173,9 @@ class PagineAiutoTest {
             assertThat(pagina.tutti("h1")).extracting(DocumentoHtml::testo).containsExactly("Manuale d’uso");
             assertThat(pagina.conClasse("manuale-versione")).as("nessuna versione").isEmpty();
             Element aggiornamento = pagina.conClasse("manuale-aggiornamento").getFirst();
-            assertThat(DocumentoHtml.testo(aggiornamento)).isEqualTo("Aggiornato il 14 dicembre 2026");
+            assertThat(DocumentoHtml.testo(aggiornamento)).isEqualTo("Aggiornato il 21 dicembre 2026");
             assertThat(DocumentoHtml.dentro(aggiornamento, "time"))
-                .extracting(t -> t.getAttributeValue("datetime")).containsExactly("2026-12-14");
+                .extracting(t -> t.getAttributeValue("datetime")).containsExactly("2026-12-21");
         }
 
         @ParameterizedTest(name = "{0}")

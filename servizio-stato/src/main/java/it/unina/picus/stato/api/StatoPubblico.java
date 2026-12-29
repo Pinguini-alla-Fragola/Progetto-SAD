@@ -30,12 +30,6 @@ public record StatoPubblico(
         List<Manutenzione> manutenzioni,
         boolean manutenzioniDisponibili) {
 
-    /** Dati con gli archivi di incidenti e manutenzioni leggibili. */
-    public StatoPubblico(RiepilogoStato riepilogo, Instant ultimaRilevazione, Instant validoFinoA,
-                         List<StatoComponente> componenti, List<Incidente> incidenti, List<Manutenzione> manutenzioni) {
-        this(riepilogo, ultimaRilevazione, validoFinoA, componenti, incidenti, true, manutenzioni, true);
-    }
-
     /** Stato generale di PICUS. */
     public enum RiepilogoStato {
         OPERATIVO, DEGRADATO, GUASTO_PARZIALE, INTERRUZIONE, MANUTENZIONE, RILEVAZIONE_SCADUTA

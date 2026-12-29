@@ -19,6 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzaRevocata;
 import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato;
+import it.unina.picus.utenze.interno.dominio.ArchivioDispositivi;
+import it.unina.picus.utenze.interno.dominio.DispositivoConnesso;
 
 /**
  * Dispositivi su cui gli utenti restano connessi (#532, OWASP Session Management): segreto casuale di 256 bit, solo

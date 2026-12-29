@@ -16,6 +16,8 @@ import { LetturaRecente } from './lettura-recente.js';
 const ATTESA_AGGIORNAMENTO_MS = 4000;
 const AGGIORNAMENTI_RAPIDI = 5;
 const ATTESA_AGGIORNAMENTO_LENTO_MS = 60_000;
+/** Dopo questi stati HTTP una rilettura non può più riuscire da sola: il timer si ferma. */
+const ESITI_DEFINITIVI = [401, 403, 404];
 
 function testoNonInviati(numero) {
     return numero === 1 ? '1 email di avviso non è partita.' : `${numero} email di avviso non sono partite.`;
@@ -77,12 +79,12 @@ export function avvisiEmail(id, { aperto }) {
         if (inCoda) timer = setTimeout(aggiorna, aggiornamenti < AGGIORNAMENTI_RAPIDI ? ATTESA_AGGIORNAMENTO_MS : ATTESA_AGGIORNAMENTO_LENTO_MS);
     }
 
-    async function leggi(signal) {
+    async function leggi(signal, automatica = false) {
         try {
-            const avvisi = await api(percorso, { condividi: false, signal });
-            return Array.isArray(avvisi) ? avvisi : null;
-        } catch {
-            return null;
+            const avvisi = await api(percorso, { condividi: false, signal, automatica });
+            return { avvisi: Array.isArray(avvisi) ? avvisi : null };
+        } catch (causa) {
+            return { avvisi: null, definitivo: ESITI_DEFINITIVI.includes(causa?.stato) };
         }
     }
 
@@ -90,14 +92,16 @@ export function avvisiEmail(id, { aperto }) {
         if (!aperto()) return;
         aggiornamenti++;
         const lettura = letture.avvia();
-        const avvisi = await leggi(lettura.signal);
+        // La rilettura del timer non è un'azione dell'utente: non allunga la sessione (ADR-011).
+        const { avvisi, definitivo } = await leggi(lettura.signal, true);
         // Pagina lasciata durante la lettura: non si aggiorna e non si rilegge più.
         if (!aperto()) return;
         // Superata da un esito più recente, che ha già pianificato le letture successive.
         if (!lettura.attuale()) return;
-        // Una lettura non riuscita non cancella gli ultimi esiti: restano in coda e si riprova al giro successivo.
+        // Una lettura non riuscita non cancella gli ultimi esiti: restano in coda e, se l'errore può passare, si
+        // riprova al giro successivo.
         if (!avvisi) {
-            pianifica(true);
+            if (!definitivo) pianifica(true);
             return;
         }
         mostra(avvisi);
@@ -110,7 +114,7 @@ export function avvisiEmail(id, { aperto }) {
         clearTimeout(timer);
         aggiornamenti = 0;
         mostraEsito(esito, '');
-        const avvisi = await leggi(lettura.signal);
+        const { avvisi } = await leggi(lettura.signal);
         if (lettura.attuale()) mostra(avvisi);
     };
 
