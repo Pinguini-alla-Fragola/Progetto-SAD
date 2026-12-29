@@ -89,7 +89,7 @@ anche subito prima di ogni aggiornamento di PICUS, in particolare quelli con le
 
 **Ripristino insieme dei due database.** Con webapp e servizio fermi,
 `scripts/db/ripristina.sh` sostituisce entrambi i database con i dump dello
-stesso istante, ognuno in una sola transazione, e chiede di scrivere
+stesso backup, fatti a pochi secondi di distanza, ognuno in una sola transazione, e chiede di scrivere
 `RIPRISTINA` prima di cambiare qualcosa. Prima di toccare il primo database
 controlla la cartella `backup-AAAAMMGGThhmmssZ/`: il manifest deve esserci,
 ogni dump elencato deve esistere con la stessa impronta ed essere leggibile da
@@ -99,10 +99,19 @@ ripristina solo PICUS. Rifiuta un backup ancora nella cartella nascosta
 (in corso, o script interrotto prima della pubblicazione). Gli
 oggetti del database della Rendicontazione restano del ruolo `rendicontazione`.
 
+Con la Rendicontazione lo script svuota anche le sue code su RabbitMQ e la
+replica degli account, che il servizio ricarica da PICUS dopo il riavvio.
+Conviene lasciare avviato `picus-broker`: se una coda non si svuota, i database
+restano ripristinati, ma lo script indica i comandi per svuotarla a mano ed
+esce con 1. In quel caso non rilanciare il ripristino: avvia solo
+`picus-broker`, esegui i comandi indicati e poi riavvia lo stack, altrimenti il
+servizio riceverebbe eventi successivi al backup. Se RabbitMQ risponde che una
+coda non esiste, non c'è nulla da svuotare. Lo stack si riavvia subito solo se
+lo script esce con 0, come fa `&&` qui sotto.
+
 ```console
 docker compose stop picus-webapp picus-rendicontazione
-sh scripts/db/ripristina.sh AAAAMMGGThhmmssZ /percorso/dei/backup
-docker compose up -d
+sh scripts/db/ripristina.sh AAAAMMGGThhmmssZ /percorso/dei/backup && docker compose up -d
 ```
 
 I backup di prima della Rendicontazione sono dump sciolti
@@ -266,8 +275,10 @@ leggibili. Il container:
   `MODEL_REVISION`, così un tag spostato a monte non cambia il modello;
 - parte dall'immagine `python:3.11-slim` fissata per digest in
   `oscuramento/Dockerfile` e seguita da Dependabot come le altre immagini; la
-  build aggiorna i pacchetti di Debian e gli strumenti Python della base. Il
-  processo gira come utente non privilegiato `app` (uid 10001);
+  build aggiorna i pacchetti di Debian e installa i pacchetti Python alle
+  versioni e con gli hash fissati in `oscuramento/requirements.txt` e
+  `requirements-torch.txt`, che si rigenerano come spiega
+  `requirements.in`. Il processo gira come utente non privilegiato `app` (uid 10001);
 - non pubblica porte e sta solo sulla rete interna `oscuramento`, senza
   accesso a internet: la descrizione non lascia l'installazione;
 - risponde senza dizionario di ripristino (`PII_MAPPING=0`), e PICUS non lo

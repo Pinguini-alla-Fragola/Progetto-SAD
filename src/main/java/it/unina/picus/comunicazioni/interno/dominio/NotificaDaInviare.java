@@ -39,26 +39,6 @@ public record NotificaDaInviare(UUID id, UUID destinatarioId, TipoAvviso tipo, I
     }
 
     /**
-     * Notifica senza dettagli da mostrare.
-     *
-     * @param id notifica
-     * @param destinatarioId account destinatario
-     * @param tipo tipo dell'avviso
-     * @param registrataIl istante della registrazione
-     * @param letta vero se il destinatario l'ha già letta
-     * @param richiestaId pratica, o {@code null}
-     * @param contattoId contatto di disponibilità, o {@code null}
-     * @param comunicazioneId comunicazione o promemoria, o {@code null}
-     * @param anno anno delle schede complete, o {@code null}
-     * @param trimestre trimestre delle schede complete, o {@code null}
-     */
-    public NotificaDaInviare(UUID id, UUID destinatarioId, TipoAvviso tipo, Instant registrataIl, boolean letta,
-            UUID richiestaId, UUID contattoId, UUID comunicazioneId, Integer anno, Integer trimestre) {
-        this(id, destinatarioId, tipo, registrataIl, letta, richiestaId, contattoId, comunicazioneId, anno, trimestre,
-                Dettagli.NESSUNO);
-    }
-
-    /**
      * Dettagli della notifica che non riguardano persone: misura e comune della pratica, data dell'appuntamento e
      * numero degli allegati. Nessun nome, recapito, descrizione o motivo, e nessun oggetto della comunicazione: lo
      * scrive il Banco e può contenere dati personali.

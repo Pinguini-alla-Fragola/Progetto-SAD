@@ -26,3 +26,5 @@ L’interfaccia utilizzata da Banco, OPT e operatori rimane invariata.
 Nella configurazione separata la Rendicontazione può essere aggiornata e riavviata indipendentemente dall’applicazione principale.
 
 Un’interruzione del microservizio rende temporaneamente indisponibili le funzionalità di rendicontazione. Le altre attività di PICUS possono proseguire. Questa scelta richiede inoltre la gestione di più servizi e della loro comunicazione.
+
+Finché esistono entrambe le configurazioni, le regole delle schede, l’esportazione e i modelli Excel sono presenti in due copie e ogni correzione va fatta in entrambe. La CI le confronta e si ferma se divergono; le differenze volute sono elencate in [copie-diverse.txt](../../scripts/rendicontazione/copie-diverse.txt).

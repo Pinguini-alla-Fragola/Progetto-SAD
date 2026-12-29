@@ -180,7 +180,7 @@ class InvioRichiestaCatalogoConcorrenzaTest {
                 () -> disattivazioneEsplicita
                         ? gestione.disattivaMisura(banco, misuraId)
                         : gestione.aggiornaMisura(banco, misuraId,
-                                new DatiMisura("T164A", "Disattivata con PUT", "Descrizione", false), false),
+                                new DatiMisura("T164A", "Disattivata con PUT", "Descrizione", false), false, null),
                 () -> {
                     try {
                         return invio.invia(opt, new DatiInvio(misuraId, TipoDestinatario.PERSONA, "napoli", null),

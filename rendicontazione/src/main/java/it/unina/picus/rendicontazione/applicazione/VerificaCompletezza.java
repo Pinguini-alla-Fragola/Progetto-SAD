@@ -83,17 +83,35 @@ public class VerificaCompletezza {
     @Transactional(propagation = Propagation.MANDATORY)
     public void dopoIlCommit(Collection<Trimestre> trimestri) {
         List<Trimestre> ordinati = dalPiuVecchio(trimestri);
-        // Dal trimestre più vecchio, come la verifica: due comandi che segnano gli stessi trimestri non si bloccano
-        // a vicenda.
-        for (Trimestre trimestre : ordinati) {
-            completezze.salva(completezze.blocca(trimestre).inAttesa());
-        }
+        segnaInAttesa(ordinati);
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             @Override
             public void afterCommit() {
                 verificaDopoIlCommit(ordinati);
             }
         });
+    }
+
+    /**
+     * Segna i trimestri in attesa di verifica nella transazione del comando, bloccandone le righe. Chi chiama, a
+     * transazione chiusa, li verifica con {@link #verificaSegnati(Collection)}: così la chiamata a Utenze non tiene
+     * occupata la connessione del comando, che {@link #dopoIlCommit(Collection)} invece non ha ancora restituito.
+     *
+     * @param trimestri trimestri da verificare
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void segna(Collection<Trimestre> trimestri) {
+        segnaInAttesa(dalPiuVecchio(trimestri));
+    }
+
+    /**
+     * Verifica i trimestri segnati da un comando già registrato, prima che risponda. Un errore non arriva al comando:
+     * il trimestre resta in attesa e lo riprende il lavoro periodico.
+     *
+     * @param trimestri trimestri segnati con {@link #segna(Collection)}
+     */
+    public void verificaSegnati(Collection<Trimestre> trimestri) {
+        verificaDopoIlCommit(dalPiuVecchio(trimestri));
     }
 
     /**
@@ -175,6 +193,13 @@ public class VerificaCompletezza {
             verifica(trimestri);
         } catch (RuntimeException ex) {
             LOG.error("Completezza di {} non verificata dopo il commit: la riprende il lavoro periodico", trimestri, ex);
+        }
+    }
+
+    /** Dal più vecchio, come la verifica: due comandi che segnano gli stessi trimestri non si bloccano a vicenda. */
+    private void segnaInAttesa(List<Trimestre> ordinati) {
+        for (Trimestre trimestre : ordinati) {
+            completezze.salva(completezze.blocca(trimestre).inAttesa());
         }
     }
 

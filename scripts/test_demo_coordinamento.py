@@ -251,7 +251,7 @@ class Prerequisiti(unittest.TestCase):
         with (mock.patch.object(doctor, "esegui", side_effect=["Compose", "Docker", "127.0.0.1:8080\n",
                                                               "127.0.0.1:8090\n"]),
               mock.patch.object(doctor, "avvia_comando", return_value=CONFIGURAZIONE_VALIDA) as avvia,
-              mock.patch.object(doctor, "variabili_webapp", return_value={}),
+              mock.patch.object(doctor, "variabili_servizi", return_value={"picus-webapp": {}}),
               mock.patch.object(doctor, "porta_libera", side_effect=[False, False, True]),
               mock.patch.object(doctor, "versione") as versione, redirect_stdout(StringIO()) as uscita):
             self.assertEqual(doctor.controlla(configurazione, solo_avvio=True), 0)
@@ -264,7 +264,7 @@ class Prerequisiti(unittest.TestCase):
 
     def test_solo_avvio_rifiuta_una_porta_occupata_da_un_altro_progetto(self):
         # La porta occupata va segnalata anche quando le variabili della webapp sono illeggibili.
-        with (mock.patch.object(doctor, "esegui", side_effect=["Compose", "Docker", None, None, None]),
+        with (mock.patch.object(doctor, "esegui", side_effect=["Compose", "Docker", None, None, None, None]),
               mock.patch.object(doctor, "avvia_comando", return_value=CONFIGURAZIONE_VALIDA),
               mock.patch.object(doctor, "porta_libera", return_value=False), redirect_stdout(StringIO()) as uscita):
             self.assertEqual(doctor.controlla(doctor.ConfigurazioneCompose(), solo_avvio=True), 1)

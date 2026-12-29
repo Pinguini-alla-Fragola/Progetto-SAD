@@ -291,6 +291,6 @@ class AvvisoDispositivoTest {
     private static NotificaDaInviare notifica(TipoAvviso tipo, UUID richiesta, UUID contatto, UUID comunicazione,
             Integer anno, Integer trimestre) {
         return new NotificaDaInviare(UUID.randomUUID(), UUID.randomUUID(), tipo, ORA, false, richiesta, contatto,
-                comunicazione, anno, trimestre);
+                comunicazione, anno, trimestre, Dettagli.NESSUNO);
     }
 }

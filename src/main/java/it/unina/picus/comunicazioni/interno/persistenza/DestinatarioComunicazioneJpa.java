@@ -23,10 +23,6 @@ class DestinatarioComunicazioneJpa {
     protected DestinatarioComunicazioneJpa() {
     }
 
-    public DestinatarioComunicazioneJpa(UUID comunicazioneId, UUID destinatarioId) {
-        this.id = new Chiave(comunicazioneId, destinatarioId);
-    }
-
     public Instant getConfermataIl() { return confermataIl; }
 
     public boolean isConfermataAllApertura() { return confermataAllApertura; }
