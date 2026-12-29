@@ -1,5 +1,4 @@
-import { el } from './dom.js';
-import { icona } from './monitoraggio-dom.js';
+import { el, icona } from './dom.js';
 import { formattaNumero, leggiDecimale, scriviDecimale } from './scheda-voci.js';
 
 /** Al massimo tante voci, come accetta il server. */

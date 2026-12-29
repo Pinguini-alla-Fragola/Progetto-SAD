@@ -1,13 +1,13 @@
 import { iscrivi } from './aggiornamenti.js';
 import { collegaLevaImpostazione } from './apertura-impostazioni.js';
-import { formattaDataOra } from './formato-data.js';
+import { dalGiorno, formattaDataOra } from './formato-data.js';
 
 const byId = id => document.getElementById(id);
 
 /** {@return da quando vale la scelta, se è stata cambiata: la levetta dice già se la conferma è all'apertura} */
 export function descriviLettura({ confermaAllApertura, aggiornataIl }) {
     if (!aggiornataIl) return '';
-    return `${confermaAllApertura ? 'Accesa' : 'Spenta'} dal ${formattaDataOra(aggiornataIl)}`;
+    return `${confermaAllApertura ? 'Accesa' : 'Spenta'} ${dalGiorno(formattaDataOra(aggiornataIl))}`;
 }
 
 /**

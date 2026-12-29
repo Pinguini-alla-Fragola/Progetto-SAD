@@ -8,13 +8,11 @@ import {
 } from './esiti-form.js';
 import { communicationRows } from './communication-view.js';
 import { collegaEditorVisuale } from './editor-visuale.js';
-import { formattaDataOra } from './formato-data.js';
+import { formattaDataOra, ilGiorno } from './formato-data.js';
 import { leggiPeriodi } from './periodo-monitoraggio.js';
 import { ElencoIncompleto, ElencoPaginato, leggiTutteLePagine } from './elenco-paginato.js';
 import { registraErrore } from './registro-errori.js';
 
-const MASSIMO_ALLEGATI = 5;
-const DIMENSIONE_MASSIMA = 5 * 1024 * 1024;
 const DESTINATARI = '/api/comunicazioni/destinatari';
 /** Pillole del modulo della comunicazione: il tipo di destinatario. */
 const TIPI = [
@@ -48,10 +46,15 @@ function descriviErrore(causa) {
 
 /* ---------------------------------------------------------------- modulo di invio del Banco */
 
+/** Limiti degli allegati, scritti nel campo della pagina: quanti file e quanti MB ciascuno. */
+const limitiAllegati = campo => ({ massimo: Number(campo.dataset.massimo), mb: Number(campo.dataset.massimoMb) });
+
+const troppoPesante = (file, { mb }) => file.size > mb * 1024 * 1024;
+
 /** Controllo anticipato sui file, per non caricare inutilmente allegati che il server rifiuterebbe. */
-function problemaAllegati(files) {
-    if (files.length > MASSIMO_ALLEGATI) return 'Si possono allegare al massimo ' + MASSIMO_ALLEGATI + ' file';
-    if ([...files].some(file => file.size > DIMENSIONE_MASSIMA)) return 'Ogni allegato può pesare al massimo 5 MB';
+function problemaAllegati(files, limiti) {
+    if (files.length > limiti.massimo) return `Si possono allegare al massimo ${limiti.massimo} file`;
+    if (files.some(file => troppoPesante(file, limiti))) return `Ogni allegato può pesare al massimo ${limiti.mb} MB`;
     return null;
 }
 
@@ -89,18 +92,18 @@ export async function stessoFile(uno, altro) {
 }
 
 /** {@return il testo per i file non aggiunti: troppi o troppo pesanti, con i nomi quando sono pochi} */
-function nonAggiunti(troppi, pesanti) {
+function nonAggiunti(troppi, pesanti, { massimo, mb }) {
     const nomi = elenco => elenco.length === 1 ? `«${elenco[0].name}» non è stato aggiunto`
         : `${elenco.length} file non sono stati aggiunti`;
     const frasi = [];
-    if (pesanti.length) frasi.push(`Ogni allegato può pesare al massimo 5 MB: ${nomi(pesanti)}.`);
-    if (troppi.length) frasi.push(`Si possono allegare al massimo ${MASSIMO_ALLEGATI} file: ${nomi(troppi)}.`);
+    if (pesanti.length) frasi.push(`Ogni allegato può pesare al massimo ${mb} MB: ${nomi(pesanti)}.`);
+    if (troppi.length) frasi.push(`Si possono allegare al massimo ${massimo} file: ${nomi(troppi)}.`);
     return frasi.join(' ');
 }
 
 /**
  * Gli allegati del modulo di invio. Il campo file del browser, a ogni nuova scelta, sostituisce i file di prima: qui
- * invece ogni scelta si somma alle precedenti, fino a {@link MASSIMO_ALLEGATI}, e ogni file si rimuove da solo. Il
+ * invece ogni scelta si somma alle precedenti, fino al massimo della pagina, e ogni file si rimuove da solo. Il
  * campo si svuota dopo ogni scelta, così l'elenco vero è uno solo, questo, ed è quello che parte con l'invio.
  * Le scelte si esaminano una dopo l'altra, nell'ordine in cui arrivano: lo stesso file scelto di nuovo resta uno
  * ({@link stessoFile}), e l'elenco da inviare arriva dopo l'ultima scelta esaminata.
@@ -114,6 +117,8 @@ export function collegaAllegati(form) {
     const azione = form.querySelector('[data-allegati-azione]');
     const nota = form.querySelector('[data-allegati-nota]');
     const etichetta = campo.closest('label');
+    const limiti = limitiAllegati(campo);
+    const { massimo } = limiti;
     let file = [];
 
     const pulisciErrore = () => {
@@ -140,12 +145,12 @@ export function collegaAllegati(form) {
     const mostra = () => {
         scelti.replaceChildren(...file.map(voce));
         scelti.hidden = !file.length;
-        const pieno = file.length >= MASSIMO_ALLEGATI;
+        const pieno = file.length >= massimo;
         campo.disabled = pieno;
         if (azione) azione.textContent = pieno ? 'Allegati al completo' : file.length ? 'Aggiungi file' : 'Allega file';
         if (nota) {
-            nota.textContent = pieno ? `Ne hai scelti ${MASSIMO_ALLEGATI}: rimuovine uno per cambiarlo`
-                : `PDF, PNG, JPEG o testo, ${file.length ? 'ancora ' + (MASSIMO_ALLEGATI - file.length) : 'fino a ' + MASSIMO_ALLEGATI}`;
+            nota.textContent = pieno ? `Ne hai scelti ${massimo}: rimuovine uno per cambiarlo`
+                : `PDF, PNG, JPEG o testo, ${file.length ? 'ancora ' + (massimo - file.length) : 'fino a ' + massimo}`;
         }
     };
 
@@ -160,12 +165,12 @@ export function collegaAllegati(form) {
         const troppi = [];
         for (const nuovo of scelta) {
             if (await giaScelto(nuovo)) continue;
-            if (nuovo.size > DIMENSIONE_MASSIMA) pesanti.push(nuovo);
-            else if (file.length >= MASSIMO_ALLEGATI) troppi.push(nuovo);
+            if (troppoPesante(nuovo, limiti)) pesanti.push(nuovo);
+            else if (file.length >= massimo) troppi.push(nuovo);
             else file.push(nuovo);
         }
         mostra();
-        if (pesanti.length || troppi.length) mostraErroreSuControllo(campo, nonAggiunti(troppi, pesanti));
+        if (pesanti.length || troppi.length) mostraErroreSuControllo(campo, nonAggiunti(troppi, pesanti, limiti));
     };
     let esame = Promise.resolve();
 
@@ -425,7 +430,7 @@ function avviaModelloPromemoria(form) {
         const periodo = `${trimestre.value}º trimestre ${annoScelto}`;
         const modello = PROMEMORIA[datiRichiesti.value];
         const titolo = `${modello.titolo} – ${periodo}`;
-        const contenuto = `Vi ricordiamo di ${modello.azione(periodo)} entro il ${FORMATO_SCADENZA.format(data)}.\n\n`
+        const contenuto = `Vi ricordiamo di ${modello.azione(periodo)} entro ${ilGiorno(FORMATO_SCADENZA.format(data))}.\n\n`
             + 'Per assistenza, contattate il Banco.';
         oggetto.textContent = titolo;
         testo.textContent = contenuto;
@@ -503,7 +508,7 @@ async function controllaEInvia(form, { esito, modello, scelta, elenco, allegati 
         : { titolo: form.elements.titolo.value, contenuto: form.elements.contenuto.value };
     if (!messaggio) return null;
     const files = allegati ? await allegati.elenco() : [];
-    const problema = problemaAllegati(files);
+    const problema = allegati && problemaAllegati(files, limitiAllegati(form.elements.files));
     if (problema) return { campi: { files: problema } };
     // Mentre l'elenco si rilegge le scelte di prima non valgono più: si invia solo con l'elenco dell'ultima lettura.
     if (!scelta.pronta) return { campi: { gruppo: NON_PRONTO } };

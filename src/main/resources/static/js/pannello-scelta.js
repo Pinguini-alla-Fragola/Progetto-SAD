@@ -4,6 +4,7 @@
  * sale dal basso come un foglio, con un velo dietro, e si chiude anche trascinandolo giù. Un solo pannello aperto per
  * volta: aprirne uno chiude l'altro. Si chiude con Esc, con un tocco fuori o quando il campo esce dalla pagina.
  */
+import { icona } from './dom.js';
 import { chiudiTrascinando } from './foglio-trascinabile.js';
 
 /** Sotto questa larghezza, in rem, il pannello è un foglio dal basso (come in selettori.css). */
@@ -18,17 +19,6 @@ export const nuovoId = prefisso => `${prefisso}-${++progressivo}`;
 
 /** {@return se il pannello si apre come foglio dal basso} */
 export const comeFoglio = (finestra = globalThis.window) => Boolean(finestra?.matchMedia?.(FOGLIO).matches);
-
-/** Icona dello sprite comune. */
-export function icona(documento, nome, classe = 'icon') {
-    const svg = documento.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('class', classe);
-    svg.setAttribute('aria-hidden', 'true');
-    const uso = documento.createElementNS('http://www.w3.org/2000/svg', 'use');
-    uso.setAttribute('href', `/img/icons.svg#${nome}`);
-    svg.append(uso);
-    return svg;
-}
 
 /**
  * Il testo dell'etichetta di un controllo, senza il testo dei controlli che contiene (le voci di un menu, il valore di
@@ -131,7 +121,7 @@ export function creaPannello(documento, { titolo, ruolo = null, classe = '' }) {
     const chiudi = documento.createElement('button');
     chiudi.type = 'button';
     chiudi.setAttribute('aria-label', 'Chiudi');
-    chiudi.append(icona(documento, 'close'));
+    chiudi.append(icona('close', 'icon', documento));
     testa.append(nome, chiudi);
     pannello.append(testa);
     documento.body.append(velo, pannello);

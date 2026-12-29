@@ -98,7 +98,7 @@
         <th:block th:fragment="fattiTitolare">
             <li th:replace="~{richieste/dettaglio-parti :: fatto('pin', ${comuneConProvincia})}"></li>
             <li th:replace="~{richieste/dettaglio-parti :: fatto('people', ${destinatario})}"></li>
-            <li th:replace="~{richieste/dettaglio-parti :: fatto('calendar', ${'Inviata il ' + dataInvio})}"></li>
+            <li th:replace="~{richieste/dettaglio-parti :: fatto('calendar', ${'Inviata ' + (dataInvio matches '(8|11) .*' ? 'l’' : 'il ') + dataInvio})}"></li>
         </th:block>
         <th:block th:fragment="vociTitolare">
             <th:block th:if="${annullamentoDisponibile}">

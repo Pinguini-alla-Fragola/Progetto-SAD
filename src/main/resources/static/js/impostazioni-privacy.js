@@ -1,7 +1,7 @@
 import { iscrivi } from './aggiornamenti.js';
 import { collegaLevaImpostazione } from './apertura-impostazioni.js';
 import { confermaOperazione } from './conferma.js';
-import { formattaDataOra } from './formato-data.js';
+import { dalGiorno, formattaDataOra } from './formato-data.js';
 
 const byId = id => document.getElementById(id);
 
@@ -13,7 +13,7 @@ const byId = id => document.getElementById(id);
 export function descriviPrivacy({ oscuramentoAttivo, servizioDisponibile, aggiornataIl }) {
     const scelta = oscuramentoAttivo ? 'Attivo' : 'Disattivato';
     const stato = {
-        testo: aggiornataIl ? `${scelta} dal ${formattaDataOra(aggiornataIl)}` : '',
+        testo: aggiornataIl ? `${scelta} ${dalGiorno(formattaDataOra(aggiornataIl))}` : '',
         tono: oscuramentoAttivo ? 'ok' : ''
     };
     if (servizioDisponibile) {

@@ -25,15 +25,17 @@ final class MisuraJson {
     }
 
     /**
-     * Nuova misura; {@code erogabileADistanza} assente vale {@code false}, mentre un {@code null} esplicito è rifiutato.
+     * Nuova misura; {@code erogabileADistanza} assente vale {@code false} e senza {@code codice} lo assegna PICUS,
+     * mentre un {@code null} esplicito è rifiutato.
      *
-     * @param codice codice univoco
+     * @param codice codice univoco, {@code null} se assente
      * @param nome nome della misura
      * @param descrizione descrizione
      * @param erogabileADistanza erogazione a distanza ammessa
      */
     @JsonRigoroso(campo = "misura", messaggio = CAMPI_AMMESSI)
-    record Creazione(@FormatoJson(CODICE) String codice,
+    record Creazione(@FormatoJson(CODICE)
+                     @JsonDeserialize(using = LettoreTestoFacoltativo.class) String codice,
                      @FormatoJson(NOME) String nome,
                      @FormatoJson(DESCRIZIONE) String descrizione,
                      @FormatoJson(EROGABILE_A_DISTANZA)

@@ -4,8 +4,8 @@ import { api, ErroreHttp } from './area-client.js';
 import { leggiElenco, ricordaElenco } from './catalogo-condiviso.js';
 import { renderList, listRow } from './list-view.js';
 import { confermaOperazione } from './conferma.js';
-import { el, pulsante } from './dom.js';
-import { apriPannelloOrari, icona, riepilogoOrari } from './orari-offerta.js';
+import { el, icona, pulsante } from './dom.js';
+import { apriPannelloOrari, riepilogoOrari } from './orari-offerta.js';
 import { mostraAttesa, mostraEsito, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { mostraFatto } from './attesa-pulsante.js';
 import { LetturaRecente } from './lettura-recente.js';
@@ -292,7 +292,11 @@ class OffertaOpt {
         const voci = el('div', null, 'offerta-menu-voci');
         voci.setAttribute('role', 'menu');
         voci.hidden = true;
+        // L'ascolto dei clic sul documento dura quanto il menu aperto, comunque si chiuda.
+        let ascolto = null;
         const chiudi = (riportaFuoco = false) => {
+            ascolto?.abort();
+            ascolto = null;
             voci.hidden = true;
             apri.setAttribute('aria-expanded', 'false');
             if (riportaFuoco) apri.focus();
@@ -303,11 +307,10 @@ class OffertaOpt {
             apri.setAttribute('aria-expanded', 'true');
             voci.querySelector('[role="menuitem"]')?.focus();
             // Un clic altrove chiude il menu.
-            document.addEventListener?.('pointerdown', function fuori(evento) {
-                if (radice.contains(evento.target)) return;
-                chiudi();
-                document.removeEventListener('pointerdown', fuori);
-            });
+            ascolto = new AbortController();
+            document.addEventListener?.('pointerdown', evento => {
+                if (!radice.contains(evento.target)) chiudi();
+            }, { signal: ascolto.signal });
         });
         voci.addEventListener('keydown', evento => {
             if (evento.key === 'Escape') {

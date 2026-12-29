@@ -8,10 +8,9 @@ import { urlFotoOpt } from './foto-opt.js';
 import { caricaPosizioniOpt } from './mappa-sedi.js';
 import { caricaNomiComuni, nomeComune } from './avvisi-operativi.js';
 import { caricaLista, etichetta, etichette, link, pulsante } from './richieste-area.js';
-import { el as elemento, elSvg as forma, mantieniComandoVisibile } from './dom.js';
+import { el as elemento, elSvg as forma, icona, mantieniComandoVisibile } from './dom.js';
 import { registraErrore, ripiega } from './registro-errori.js';
 import { tempoDiAttesa, etichettaDiAttesa } from './attesa-contatto.js';
-import { icona } from './pannello-contenuti.js';
 import { messaggioErrore, mostraAttesa, mostraEsito } from './esiti-form.js';
 import { guidaCarico, mostraCarico, quadroCarichi, seguiCarichi } from './carico-erogatori.js';
 

@@ -55,6 +55,7 @@ async function preparaDettaglio(t, {
     for (const id of ['campi-annullamento', 'annullamento-motivo', 'annulla-richiesta']) {
         nodi.get(id).disabled = true;
     }
+    nodi.get('annullamento-motivo').maxLength = 500;
     nodi.get('annullamento-rileggi').hidden = true;
     const dialogo = nodi.get('dialogo-annullamento');
     dialogo.open = false;

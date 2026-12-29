@@ -103,7 +103,13 @@ class InvioNotificheDispositivi {
         Map<String, String> comuni = nomiDeiComuni(daInviare);
         for (NotificaDaInviare notifica : daInviare) {
             String codice = notifica.dettagli().comuneCodice();
-            invia(notifica, codice == null ? null : comuni.get(codice));
+            try {
+                invia(notifica, codice == null ? null : comuni.get(codice));
+            } catch (RuntimeException e) {
+                // Le altre notifiche del giro sono già uscite dalla coda: un errore su questa non deve perderle.
+                LOG.warn("Avviso sui dispositivi non inviato (destinatarioId={}, causa={})",
+                        notifica.destinatarioId(), e.getClass().getSimpleName());
+            }
         }
         return prese.size() == NOTIFICHE_PER_GIRO;
     }

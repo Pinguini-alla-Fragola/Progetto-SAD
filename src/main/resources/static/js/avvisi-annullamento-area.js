@@ -1,12 +1,12 @@
 import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { mostraContatoreVoce } from './contatori.js';
-import { el } from './dom.js';
-import { mostraAttesa } from './esiti-form.js';
+import { el, icona } from './dom.js';
+import { DESTINATARI, destinatario, formato, riepilogoInAttesa, riepilogoMancante } from './esito-richiesta.js';
 import { ElencoPaginato } from './elenco-paginato.js';
-import { formattaDataOra } from './formato-data.js';
+import { delGiorno, formattaDataOra, ilGiorno } from './formato-data.js';
 import {
-    appuntamentoPannello, datiPannello, esitoPannello, fattiPannello, icona, rigaCompatta, sezionePannello, tappePannello
+    appuntamentoPannello, datiPannello, esitoPannello, fattiPannello, rigaCompatta, sezionePannello, tappePannello
 } from './pannello-contenuti.js';
 import { PannelloLaterale } from './pannello-laterale.js';
 import { registraErrore } from './registro-errori.js';
@@ -22,12 +22,11 @@ export const API_ANNULLAMENTI = '/api/avvisi/annullamenti';
 /** Evento che il centro notifiche ascolta per rileggere il contatore della campanella. */
 export const NOTIFICHE_LETTE = 'notifiche:lette';
 
-const DESTINATARI = Object.freeze({ PERSONA: 'Persona', NUCLEO: 'Nucleo familiare' });
 const AUTORI = Object.freeze({
     BANCO: 'dal Banco', OPT_RICHIEDENTE: 'dall’OPT', EROGATORE: 'dall’erogatore', AUTOMATICO: 'automaticamente'
 });
 
-const formato = opzioni => new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', ...opzioni });
+const NON_CONSULTABILE = 'Il dettaglio di questa richiesta non è più consultabile.';
 const GIORNO = formato({ day: 'numeric', month: 'short' });
 const GIORNO_ANNO = formato({ day: 'numeric', month: 'short', year: 'numeric' });
 const GIORNO_ORA = formato({ day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -53,10 +52,10 @@ function quando(istante, adesso) {
 function fase(avviso, adesso) {
     if (avviso.appuntamentoIl) {
         const testo = el('span', null, 'riga-perso');
-        testo.append(icona('clock'), el('span', 'Appuntamento del ' + giorno(avviso.appuntamentoIl, adesso) + ' perso'));
+        testo.append(icona('clock'), el('span', 'Appuntamento ' + delGiorno(giorno(avviso.appuntamentoIl, adesso)) + ' perso'));
         return { fase: testo, rilievo: true };
     }
-    return { fase: avviso.inviataIl ? 'Inviata il ' + giorno(avviso.inviataIl, adesso) : null, rilievo: false };
+    return { fase: avviso.inviataIl ? 'Inviata ' + ilGiorno(giorno(avviso.inviataIl, adesso)) : null, rilievo: false };
 }
 
 /**
@@ -94,14 +93,8 @@ function segnaRigaLetta(voce) {
 function titoloEsito({ autore, annullataIl }) {
     const chi = AUTORI[autore];
     const data = annullataIl ? new Date(annullataIl) : null;
-    const quandoEra = data ? ' il ' + GIORNO.format(data) + ' alle ' + ORA.format(data) : '';
+    const quandoEra = data ? ' ' + ilGiorno(GIORNO.format(data)) + ' alle ' + ORA.format(data) : '';
     return 'Annullata' + (chi ? ' ' + chi : '') + quandoEra;
-}
-
-function destinatario({ tipoDestinatario, personeNucleo }) {
-    const testo = DESTINATARI[tipoDestinatario];
-    if (tipoDestinatario !== 'NUCLEO' || !personeNucleo) return testo;
-    return testo + ', ' + personeNucleo + (personeNucleo === 1 ? ' persona' : ' persone');
 }
 
 /**
@@ -137,20 +130,6 @@ export function corpoAnnullamento(riepilogo) {
 
 function testoAccessibile(numero) {
     return numero === 1 ? '1 avviso da leggere' : numero + ' avvisi da leggere';
-}
-
-/** Messaggio del pannello quando il riepilogo non si legge: un accesso negato non si risolve riprovando. */
-function problemaRiepilogo(causa, riprova) {
-    const definitivo = [403, 404, 409].includes(causa?.stato);
-    const messaggio = el('p', definitivo
-        ? 'Il dettaglio di questa richiesta non è più consultabile.'
-        : 'Dettaglio non disponibile. Riprova tra poco.', 'picus-esito picus-errore');
-    messaggio.setAttribute('role', 'alert');
-    if (definitivo) return [messaggio];
-    const pulsante = el('button', 'Riprova', 'btn btn-secondary btn-sm');
-    pulsante.type = 'button';
-    pulsante.addEventListener('click', riprova);
-    return [messaggio, pulsante];
 }
 
 /**
@@ -291,19 +270,12 @@ export class AvvisiAnnullamento {
         const noto = this.#riepiloghi.get(avviso.richiestaId);
         this.pannello.apri({
             titolo: avviso.nomeMisura || 'Richiesta annullata',
-            corpo: noto ? corpoAnnullamento(noto) : [this.#attesa()],
+            corpo: noto ? corpoAnnullamento(noto) : [riepilogoInAttesa()],
             piede: this.#piede(avviso),
             origine
         });
         if (!noto) void this.#leggiRiepilogo(avviso);
         void this.#segnaLetto(avviso);
-    }
-
-    #attesa() {
-        const attesa = el('p', null, 'picus-meta');
-        attesa.setAttribute('role', 'status');
-        mostraAttesa(attesa, 'Caricamento del dettaglio');
-        return attesa;
     }
 
     async #leggiRiepilogo(avviso) {
@@ -320,8 +292,8 @@ export class AvvisiAnnullamento {
         } catch (causa) {
             registraErrore('Riepilogo dell’annullamento non disponibile', causa);
             if (!mostrato()) return;
-            this.#pannello.aggiorna({ corpo: problemaRiepilogo(causa, () => {
-                this.#pannello.aggiorna({ corpo: [this.#attesa()] });
+            this.#pannello.aggiorna({ corpo: riepilogoMancante(causa, NON_CONSULTABILE, () => {
+                this.#pannello.aggiorna({ corpo: [riepilogoInAttesa()] });
                 void this.#leggiRiepilogo(avviso);
             }) });
         } finally {

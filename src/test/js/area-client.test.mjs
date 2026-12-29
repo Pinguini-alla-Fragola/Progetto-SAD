@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    api, dimenticaTokenCsrf, ErroreHttp, esci, INTESTAZIONE_LETTURA_AUTOMATICA, usaChiaveSblocco
+    api, ATTESA_LETTURA, dimenticaTokenCsrf, ErroreHttp, esci, INTESTAZIONE_LETTURA_AUTOMATICA, usaChiaveSblocco
 } from '../../main/resources/static/js/area-client.js';
 import { rispostaInSospeso, sostituisciGlobale } from './supporto/ambiente.mjs';
 
@@ -271,8 +271,9 @@ test('una lettura con signal lo passa a fetch e non si unisce alle letture già 
         api('/api/elenco-segnale', { signal: controllo.signal })
     ]);
     assert.equal(chiamate.length, 2, 'la lettura annullabile va comunque al server');
-    assert.equal(chiamate[0].signal, undefined);
-    assert.equal(chiamate[1].signal, controllo.signal);
+    controllo.abort();
+    assert.equal(chiamate[0].signal.aborted, false, 'la lettura condivisa non dipende dal segnale di un altro');
+    assert.equal(chiamate[1].signal.aborted, true);
     assert.notDeepEqual(condivisa, conSegnale);
 });
 
@@ -299,6 +300,46 @@ test('con timeout la chiamata si annulla se il server non risponde in tempo', as
     const annullabile = api('/api/lenta', { timeout: 60_000, signal: controllo.signal });
     controllo.abort();
     await assert.rejects(annullabile, causa => causa.name === 'AbortError', 'vale anche il segnale di chi chiama');
+});
+
+test('senza un limite proprio una lettura scade da sola e resta condivisa; una modifica aspetta', async t => {
+    dimenticaTokenCsrf();
+    const scadenze = [];
+    t.mock.method(AbortSignal, 'timeout', attesa => {
+        const controllo = new AbortController();
+        scadenze.push({ attesa, scatta: () => controllo.abort(new DOMException('scaduta', 'TimeoutError')) });
+        return controllo.signal;
+    });
+    const chiamate = [];
+    t.mock.method(globalThis, 'fetch', (url, opzioni) => {
+        chiamate.push({ url, ...opzioni });
+        if (url.endsWith('/csrf')) return Promise.resolve(Response.json({ headerName: 'X-CSRF-TOKEN', token: 'token' }));
+        if (opzioni.method !== 'GET') return Promise.resolve(Response.json({ id: 'salvata' }));
+        return new Promise((risolvi, rifiuta) => {
+            opzioni.signal.addEventListener('abort', () => rifiuta(opzioni.signal.reason));
+        });
+    });
+
+    const letture = Promise.allSettled([api('/api/appesa'), api('/api/appesa')]);
+    assert.equal(chiamate.length, 0, 'la richiesta parte dopo la preparazione delle intestazioni');
+    await new Promise(setImmediate);
+    assert.equal(chiamate.length, 1, 'due letture uguali fanno una sola richiesta');
+    assert.deepEqual(scadenze.map(({ attesa }) => attesa), [ATTESA_LETTURA]);
+    scadenze[0].scatta();
+    assert.deepEqual((await letture).map(({ reason }) => reason.name), ['TimeoutError', 'TimeoutError']);
+
+    await api('/api/richieste', { method: 'POST', body: {} });
+    assert.equal(chiamate.at(-1).signal, undefined, 'interrompere una modifica lascerebbe incerto l’esito');
+});
+
+test('dove il browser non sa unire i segnali la lettura conserva quello di chi chiama', async t => {
+    const originale = AbortSignal.any;
+    AbortSignal.any = undefined;
+    t.after(() => { AbortSignal.any = originale; });
+    const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ id: 1 }));
+    const controllo = new AbortController();
+    await api('/api/elenco', { signal: controllo.signal });
+    assert.equal(fetch.mock.calls[0].arguments[1].signal, controllo.signal);
 });
 
 /** Server che concede il token CSRF e risponde al logout con lo stato dato; la pagina registra dove si va. */
@@ -336,11 +377,45 @@ test('esci con la sessione già scaduta (401) torna comunque alla pagina di acce
     assert.deepEqual(pagine, ['/login?logout']);
 });
 
+/** Memoria del browser con le chiavi enumerabili, come localStorage. */
+function memoriaFinta(voci) {
+    return Object.defineProperties({ ...voci }, {
+        removeItem: { value(chiave) { delete this[chiave]; } }
+    });
+}
+
+test('esci toglie dal browser le bozze delle comunicazioni e lascia le altre preferenze', async t => {
+    serverDiUscita(t, 204);
+    const memoria = sostituisciGlobale(t, 'localStorage', memoriaFinta({
+        'picus:bozza-comunicazione:7': '{}', 'picus:bozza-comunicazione:8': '{}', 'picus.sidebar': 'chiusa'
+    }));
+    const pagina = new EventTarget();
+    sostituisciGlobale(t, 'addEventListener', pagina.addEventListener.bind(pagina));
+
+    await esci();
+    assert.deepEqual(Object.keys(memoria), ['picus.sidebar']);
+
+    memoria['picus:bozza-comunicazione:7'] = '{}';
+    pagina.dispatchEvent(new Event('pagehide'));
+    assert.deepEqual(Object.keys(memoria), ['picus.sidebar'], 'anche una bozza salvata mentre la pagina si chiude');
+});
+
+test('esci porta alla pagina di accesso anche se il browser nega la memoria', async t => {
+    const { pagine } = serverDiUscita(t, 204);
+    sostituisciGlobale(t, 'localStorage', null);
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('SecurityError'); } });
+
+    await esci();
+    assert.deepEqual(pagine, ['/login?logout']);
+});
+
 for (const stato of [403, 500, 503]) {
     test(`esci con una risposta ${stato} lascia la pagina com’è e passa l’errore al menu`, async t => {
         const { pagine } = serverDiUscita(t, stato);
 
+        const memoria = sostituisciGlobale(t, 'localStorage', memoriaFinta({ 'picus:bozza-comunicazione:7': '{}' }));
         await assert.rejects(esci(), errore => errore.stato === stato);
+        assert.deepEqual(Object.keys(memoria), ['picus:bozza-comunicazione:7'], 'chi resta dentro conserva la bozza');
         assert.deepEqual(pagine, []);
     });
 }

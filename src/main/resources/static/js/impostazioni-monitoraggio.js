@@ -3,7 +3,7 @@ import { api } from './area-client.js';
 import { mostraFatto } from './attesa-pulsante.js';
 import { mostraEsito } from './esiti-form.js';
 import { leggiAOgniApertura, seguiImpostazioni } from './apertura-impostazioni.js';
-import { formattaDataOra } from './formato-data.js';
+import { alGiorno, formattaDataOra, ilGiorno } from './formato-data.js';
 import { daIsoAOraDiRoma } from './fuso-roma.js';
 
 const byId = id => document.getElementById(id);
@@ -49,8 +49,8 @@ export function descriviRettifiche({ correzioniAbilitate, scadenzaCorrezioni }, 
     if (!scadenzaCorrezioni) return { testo: 'Aperte, senza scadenza', tono: 'ok' };
     const scadenza = descriviScadenza(scadenzaCorrezioni);
     return Date.parse(scadenzaCorrezioni) <= adesso
-        ? { testo: `Scadute il ${scadenza}`, tono: 'attesa' }
-        : { testo: `Aperte fino al ${scadenza}`, tono: 'ok' };
+        ? { testo: `Scadute ${ilGiorno(scadenza)}`, tono: 'attesa' }
+        : { testo: `Aperte fino ${alGiorno(scadenza)}`, tono: 'ok' };
 }
 
 /**

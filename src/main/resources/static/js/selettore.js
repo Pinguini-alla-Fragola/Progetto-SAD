@@ -1,5 +1,6 @@
+import { icona } from './dom.js';
 import {
-    apriPannello, chiudiPannello, creaPannello, icona, nascondiOriginale, nuovoId, osservaValore, scriviValore,
+    apriPannello, chiudiPannello, creaPannello, nascondiOriginale, nuovoId, osservaValore, scriviValore,
     testoEtichetta
 } from './pannello-scelta.js';
 
@@ -40,7 +41,7 @@ class Selettore {
         campo.setAttribute('aria-expanded', 'false');
         const valore = documento.createElement('span');
         valore.className = 'sel-valore';
-        campo.append(valore, icona(documento, 'chevron', 'icon sel-freccia'));
+        campo.append(valore, icona('chevron', 'icon sel-freccia', documento));
         this.campo = campo;
         this.valore = valore;
 
@@ -136,7 +137,7 @@ class Selettore {
                 descrizione.textContent = opzione.dataset.descrizione;
                 testo.append(descrizione);
             }
-            voce.append(testo, icona(documento, 'check'));
+            voce.append(testo, icona('check', 'icon', documento));
             if (opzione.disabled || contenitore?.disabled) voce.setAttribute('aria-disabled', 'true');
             righe.push(voce);
         });

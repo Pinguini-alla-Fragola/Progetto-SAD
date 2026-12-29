@@ -1,6 +1,6 @@
 import { etichettaDiAttesa } from './attesa-contatto.js';
 import { PannelloLaterale } from './pannello-laterale.js';
-import { icona } from './pannello-contenuti.js';
+import { icona } from './dom.js';
 
 /** Pagina della pratica: storico dei contatti nel pannello laterale. Le date del tagliando le scrive il server. */
 export function avviaPratica(pagina = document.getElementById('contenuto')) {

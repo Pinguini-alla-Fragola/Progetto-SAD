@@ -5,9 +5,10 @@
  */
 import { iscrivi } from './aggiornamenti.js';
 import { collegaOcchio } from './campo-password.js';
-import { el, elSvg } from './dom.js';
+import { el, icona } from './dom.js';
 import { mostraAttesa, mostraErroreSuControllo, mostraEsito, pulisciErroriForm } from './esiti-form.js';
 import { EVENTI, ascolta } from './eventi-area.js';
+import { ilGiorno } from './formato-data.js';
 import { LetturaRecente, annullata } from './lettura-recente.js';
 import {
     elencoPasskey, messaggioPasskey, passkeySupportate, registraPasskey, rimuoviPasskey, rinominaPasskey
@@ -26,7 +27,7 @@ const UN_GIORNO = 24 * 60 * 60 * 1000;
 
 /** «Aggiunta il 2 dic 2026 · usata oggi», con «ieri», una data o «mai usata». */
 export function descriviPasskey(passkey, ora = new Date()) {
-    return `Aggiunta il ${GIORNO.format(new Date(passkey.creataIl))} · ${uso(passkey.ultimoUsoIl, ora)}`;
+    return `Aggiunta ${ilGiorno(GIORNO.format(new Date(passkey.creataIl)))} · ${uso(passkey.ultimoUsoIl, ora)}`;
 }
 
 function uso(istante, ora) {
@@ -35,13 +36,7 @@ function uso(istante, ora) {
     const giorno = CALENDARIO.format(usata);
     if (giorno === CALENDARIO.format(ora)) return 'usata oggi';
     if (giorno === CALENDARIO.format(new Date(ora.getTime() - UN_GIORNO))) return 'usata ieri';
-    return `usata il ${GIORNO.format(usata)}`;
-}
-
-function icona(nome) {
-    const svg = elSvg('svg', { class: 'icon', 'aria-hidden': 'true' });
-    svg.append(elSvg('use', { href: `/img/icons.svg#${nome}` }));
-    return svg;
+    return `usata ${ilGiorno(GIORNO.format(usata))}`;
 }
 
 /** Mostra o nasconde un campo della finestra: un campo nascosto è anche disattivato, così non conta nell'invio. */

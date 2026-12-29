@@ -1,7 +1,7 @@
 import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { annuncia, conAttesa, inAttesa } from './attesa-pulsante.js';
-import { el, elSvg, pulsante } from './dom.js';
+import { el, icona, pulsante } from './dom.js';
 import { EVENTI, EVENTO_AZIONI_ASSISTENTI, ascolta } from './eventi-area.js';
 import { messaggioErrore, mostraAttesa, mostraEsito } from './esiti-form.js';
 import { formattaOra, quandoAParole } from './formato-data.js';
@@ -49,12 +49,6 @@ const CONCLUSIONI = Object.freeze({
 
 /** Un errore con una risposta del server che chiude l'azione (scaduta, già conclusa, non riuscita, non trovata). */
 const chiudeLAzione = causa => Boolean(causa?.stato) && ![401, 403, 429].includes(causa.stato);
-
-function icona(nome) {
-    const svg = elSvg('svg', { class: 'icon' });
-    svg.append(elSvg('use', { href: '/img/icons.svg#' + nome }));
-    return svg;
-}
 
 function segno(nome) {
     const nodo = el('span', null, 'assistente-segno');

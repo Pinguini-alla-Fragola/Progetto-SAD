@@ -138,6 +138,24 @@ class ServizioGestioneCatalogoConcorrenzaTest {
     }
 
     @Nested
+    @DisplayName("Creazione senza codice: lo assegna il server")
+    class CodiceAssegnato {
+
+        @Test
+        @DisplayName("Due creazioni contemporanee prendono codici diversi, senza conflitto")
+        void codiciDiversi() throws Exception {
+            var esito = contesa(
+                    () -> gestione.creaMisura(banco, new DatiMisura(null, "Nome alfa", "Descrizione", false)),
+                    true,
+                    inserimentoIn("catalogo_misure"),
+                    () -> gestione.creaMisura(banco, new DatiMisura(null, "Nome beta", "Descrizione", false)));
+
+            assertThat(esito.primo().dati().codice()).isEqualTo("M13");
+            assertThat(((Misura) esito.secondo()).dati().codice()).isEqualTo("M14");
+        }
+    }
+
+    @Nested
     @DisplayName("Modifica e disattivazione della stessa misura")
     class ModificaEDisattivazione {
 

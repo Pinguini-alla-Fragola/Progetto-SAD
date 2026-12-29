@@ -146,7 +146,7 @@ class Aggiornamenti {
     #riallinea() {
         for (const iscrizione of this.#iscrizioni) {
             if (iscrizione.prima) this.#primaLettura(iscrizione);
-            else this.#programma(iscrizione);
+            else if (iscrizione.riallinea) this.#programma(iscrizione);
         }
     }
 
@@ -363,7 +363,7 @@ class Aggiornamenti {
 
     /** Rilegge tutte le viste e, se il flusso è giù, prova subito a riaprirlo: è il pulsante «Ricarica». */
     ricarica() {
-        for (const iscrizione of this.#iscrizioni) iscrizione.chiesta = true;
+        for (const iscrizione of this.#iscrizioni) iscrizione.chiesta = iscrizione.riallinea;
         this.#riallinea();
         if (!this.#attivo && !this.#terminato) {
             this.#chiudi();
@@ -383,20 +383,21 @@ class Aggiornamenti {
      *     cambiamento dei suoi dati; altrimenti è un riallineamento e i dati possono essere gli stessi.
      *     {@code collegato()} dice se il flusso è attivo nel momento in cui la vista lo chiede: false nel
      *     ripiego, anche per una lettura partita prima di {@code sostituito}.
-     * @param {{id?: string | null, alRitorno?: boolean, primaLettura?: boolean | Function}} [opzioni] con {@code id}
-     *     la vista segue solo quella risorsa (il dettaglio aperto); con {@code alRitorno} si rilegge anche a ogni
+     * @param {{id?: string | null, alRitorno?: boolean, primaLettura?: boolean | Function,
+     *     riallinea?: boolean}} [opzioni] con {@code id} la vista segue solo quella risorsa (il dettaglio aperto); con {@code alRitorno} si rilegge anche a ogni
      *     ritorno sulla scheda del browser; con {@code primaLettura} la prima lettura della vista la fanno gli
      *     aggiornamenti, al primo {@code pronto}: {@code true} usa {@code aggiorna}, una funzione la sostituisce per
-     *     quella sola volta
+     *     quella sola volta; con {@code riallinea} a false la vista rilegge solo dopo un segnale, perché un'altra
+     *     sua iscrizione, che legge gli stessi dati, fa già i riallineamenti
      * @returns {() => void} funzione che toglie l'iscrizione
      */
-    iscrivi(argomenti, aggiorna, { id = null, alRitorno = false, primaLettura = false } = {}) {
+    iscrivi(argomenti, aggiorna, { id = null, alRitorno = false, primaLettura = false, riallinea = true } = {}) {
         const elenco = [argomenti].flat();
         const ignoti = elenco.filter(argomento => !ARGOMENTI.includes(argomento));
         if (ignoti.length || !elenco.length) throw new TypeError('Argomenti sconosciuti: ' + ignoti.join(', '));
         const iscrizione = {
             argomenti: new Set(elenco), aggiorna, id, attesa: null, inCorso: null, daRipetere: false,
-            chiesta: false, segnalata: false, fallita: false, alRitorno,
+            chiesta: false, segnalata: false, fallita: false, alRitorno, riallinea,
             prima: primaLettura === true ? aggiorna : primaLettura || null, primaDaFare: null, attesaPrima: null
         };
         this.#iscrizioni.add(iscrizione);
@@ -481,6 +482,31 @@ function aggiornamentiDellaPagina() {
  */
 export function iscrivi(argomenti, aggiorna, opzioni) {
     return aggiornamentiDellaPagina().iscrivi(argomenti, aggiorna, opzioni);
+}
+
+/**
+ * Iscrive una vista che lascia agli aggiornamenti anche la sua prima lettura e aspetta che finisca.
+ *
+ * @param {typeof iscrivi} segui iscrizione agli aggiornamenti
+ * @param {string | string[]} argomenti uno o più di {@link ARGOMENTI}
+ * @param {Function} aggiorna rilettura della vista
+ * @param {Function} leggi prima lettura della vista, che mostra i suoi errori
+ * @param {object} [opzioni] le altre opzioni di {@link iscrivi}
+ * @returns {Promise<void>} si risolve quando la prima lettura è finita, riuscita o no
+ */
+export function iscriviELeggi(segui, argomenti, aggiorna, leggi, opzioni = {}) {
+    return new Promise(finita => {
+        segui(argomenti, aggiorna, {
+            ...opzioni,
+            primaLettura: async occasione => {
+                try {
+                    return await leggi(occasione);
+                } finally {
+                    finita();
+                }
+            }
+        });
+    });
 }
 
 /** Mostra «Non aggiornato» per novità che una vista non può mostrare da sola; vedi {@link creaAggiornamenti}. */

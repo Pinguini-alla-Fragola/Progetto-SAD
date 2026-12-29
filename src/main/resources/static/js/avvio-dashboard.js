@@ -1,6 +1,5 @@
 import { setupWorkspace } from './workspace.js';
 import { caricaAvvisiAnnullamento } from './avvisi-annullamento-area.js';
-import { segnalaFunzioniInattive } from './funzioni-inattive.js';
 import { collegaNavigazioneSezioni } from './navigazione.js';
 import { collegaBarraSchede } from './barra-schede.js';
 import { avviaSezioni } from './pagina.js';
@@ -23,9 +22,6 @@ export async function avviaDashboard() {
     collegaNavigazioneSezioni();
     collegaBarraSchede();
     setupWorkspace();
-
-    // Le funzioni future restano spente, con la loro nota.
-    segnalaFunzioniInattive();
 
     const { sezioniArea } = await sezioniDelRuolo(area);
     const { sezioni, rifiniture } = sezioniArea(area);
