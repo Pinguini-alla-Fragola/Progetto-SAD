@@ -11,8 +11,9 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.OperazioneUtenzaNonConsentitaException;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzaNonTrovataException;
-import it.unina.picus.utenze.interno.applicazione.ArchivioAnagraficaOpt.AnagraficaAttuale;
 import it.unina.picus.utenze.interno.applicazione.RegistrazioneOptService.DatiOpt;
+import it.unina.picus.utenze.interno.dominio.ArchivioAnagraficaOpt;
+import it.unina.picus.utenze.interno.dominio.ArchivioAnagraficaOpt.AnagraficaAttuale;
 import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 
 /**
@@ -31,37 +32,37 @@ class ServizioAnagraficaOptBanco implements AnagraficaOptBanco {
     private final ApplicationEventPublisher eventi;
 
     ServizioAnagraficaOptBanco(ArchivioAnagraficaOpt archivio, RegistrazioneOptService registrazione,
-<span class="fc" id="L34">            ApplicationEventPublisher eventi) {</span>
-<span class="fc" id="L35">        this.archivio = archivio;</span>
-<span class="fc" id="L36">        this.registrazione = registrazione;</span>
-<span class="fc" id="L37">        this.eventi = eventi;</span>
-<span class="fc" id="L38">    }</span>
+<span class="fc" id="L35">            ApplicationEventPublisher eventi) {</span>
+<span class="fc" id="L36">        this.archivio = archivio;</span>
+<span class="fc" id="L37">        this.registrazione = registrazione;</span>
+<span class="fc" id="L38">        this.eventi = eventi;</span>
+<span class="fc" id="L39">    }</span>
 
     @Override
     @Transactional
     public AnagraficaOpt aggiorna(IdentitaAutenticata attore, UUID accountId, String nome, String comune) {
-<span class="fc" id="L43">        RegoleAccessoUtenze.verificaBanco(attore);</span>
-<span class="fc" id="L44">        String denominazione = ValidazioneAnagraficaOpt.nome(nome);</span>
-<span class="fc" id="L45">        String codice = ValidazioneAnagraficaOpt.comune(comune);</span>
-<span class="pc bpc" id="L46" title="1 of 2 branches missed.">        if (accountId == null) {</span>
-<span class="nc" id="L47">            throw new UtenzaNonTrovataException(&quot;Identificativo account obbligatorio.&quot;);</span>
+<span class="fc" id="L44">        RegoleAccessoUtenze.verificaBanco(attore);</span>
+<span class="fc" id="L45">        String denominazione = ValidazioneAnagraficaOpt.nome(nome);</span>
+<span class="fc" id="L46">        String codice = ValidazioneAnagraficaOpt.comune(comune);</span>
+<span class="pc bpc" id="L47" title="1 of 2 branches missed.">        if (accountId == null) {</span>
+<span class="nc" id="L48">            throw new UtenzaNonTrovataException(&quot;Identificativo account obbligatorio.&quot;);</span>
         }
-<span class="fc" id="L49">        AnagraficaAttuale attuale = archivio.bloccaPerAggiornare(accountId)</span>
-<span class="pc" id="L50">                .orElseThrow(() -&gt; new UtenzaNonTrovataException(&quot;Account non trovato.&quot;));</span>
-<span class="pc bpc" id="L51" title="1 of 4 branches missed.">        if (attuale.ruolo() != RuoloUtente.OPT || attuale.comuneCodice() == null) {</span>
-<span class="fc" id="L52">            throw new OperazioneUtenzaNonConsentitaException(SOLO_OPT);</span>
+<span class="fc" id="L50">        AnagraficaAttuale attuale = archivio.bloccaPerAggiornare(accountId)</span>
+<span class="pc" id="L51">                .orElseThrow(() -&gt; new UtenzaNonTrovataException(&quot;Account non trovato.&quot;));</span>
+<span class="pc bpc" id="L52" title="1 of 4 branches missed.">        if (attuale.ruolo() != RuoloUtente.OPT || attuale.comuneCodice() == null) {</span>
+<span class="fc" id="L53">            throw new OperazioneUtenzaNonConsentitaException(SOLO_OPT);</span>
         }
-<span class="fc bfc" id="L54" title="All 2 branches covered.">        if (attuale.revocato()) {</span>
-<span class="fc" id="L55">            throw new OperazioneUtenzaNonConsentitaException(REVOCATA);</span>
+<span class="fc bfc" id="L55" title="All 2 branches covered.">        if (attuale.revocato()) {</span>
+<span class="fc" id="L56">            throw new OperazioneUtenzaNonConsentitaException(REVOCATA);</span>
         }
-<span class="fc" id="L57">        String canonico = registrazione.conComuneCanonico(</span>
-<span class="fc" id="L58">                new DatiOpt(attuale.codiceStruttura(), denominazione, codice, attuale.email())).comuneCodice();</span>
-<span class="pc bpc" id="L59" title="1 of 4 branches missed.">        if (denominazione.equals(attuale.nome()) &amp;&amp; canonico.equals(attuale.comuneCodice())) {</span>
-<span class="nc" id="L60">            return new AnagraficaOpt(accountId, denominazione, canonico, false);</span>
+<span class="fc" id="L58">        String canonico = registrazione.conComuneCanonico(</span>
+<span class="fc" id="L59">                new DatiOpt(attuale.codiceStruttura(), denominazione, codice, attuale.email())).comuneCodice();</span>
+<span class="pc bpc" id="L60" title="1 of 4 branches missed.">        if (denominazione.equals(attuale.nome()) &amp;&amp; canonico.equals(attuale.comuneCodice())) {</span>
+<span class="nc" id="L61">            return new AnagraficaOpt(accountId, denominazione, canonico, false);</span>
         }
-<span class="fc" id="L62">        boolean sedeCancellata = archivio.salva(accountId, denominazione, canonico);</span>
-<span class="fc" id="L63">        eventi.publishEvent(new AccountAggiornato(accountId));</span>
-<span class="fc" id="L64">        return new AnagraficaOpt(accountId, denominazione, canonico, sedeCancellata);</span>
+<span class="fc" id="L63">        boolean sedeCancellata = archivio.salva(accountId, denominazione, canonico);</span>
+<span class="fc" id="L64">        eventi.publishEvent(new AccountAggiornato(accountId));</span>
+<span class="fc" id="L65">        return new AnagraficaOpt(accountId, denominazione, canonico, sedeCancellata);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

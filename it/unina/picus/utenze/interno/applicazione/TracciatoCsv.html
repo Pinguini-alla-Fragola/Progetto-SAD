@@ -58,8 +58,14 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
 <li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
+<li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
+<li><a href="#field-detail" tabindex="0">Field Details</a>
+<ol class="toc-list">
+<li><a href="#MASSIMO_RIGHE" tabindex="0">MASSIMO_RIGHE</a></li>
+</ol>
+</li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E(java.util.List)" tabindex="0">TracciatoCsv(List)</a></li>
@@ -115,6 +121,23 @@ protette dalle formule dei fogli di calcolo. Così il file esportato è anche il
 <div class="col-second odd-row-color"><code><a href="TracciatoCsv.Univoca.html" class="type-name-link" title="class in it.unina.picus.utenze.interno.applicazione">TracciatoCsv.Univoca</a>&lt;<a href="TracciatoCsv.Univoca.html#type-param-R" title="type parameter in TracciatoCsv.Univoca">R</a>&gt;</code></div>
 <div class="col-last odd-row-color">
 <div class="block">Chiave che non può comparire in due righe dello stesso file.</div>
+</div>
+</div>
+</section>
+</li>
+<!-- =========== FIELD SUMMARY =========== -->
+<li>
+<section class="field-summary" id="field-summary">
+<h2>Field Summary</h2>
+<div class="caption"><span>Fields</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Field</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>(package private) static final int</code></div>
+<div class="col-second even-row-color"><code><a href="#MASSIMO_RIGHE" class="member-name-link">MASSIMO_RIGHE</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Righe di dati ammesse in un file: ognuna è una transazione, dentro una sola richiesta HTTP.</div>
 </div>
 </div>
 </section>
@@ -188,6 +211,31 @@ protette dalle formule dei fogli di calcolo. Così il file esportato è anche il
 </section>
 <section class="details">
 <ul class="details-list">
+<!-- ============ FIELD DETAIL =========== -->
+<li>
+<section class="field-details" id="field-detail">
+<h2>Field Details</h2>
+<ul class="member-list">
+<li>
+<section class="detail" id="MASSIMO_RIGHE">
+<h3>MASSIMO_RIGHE</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">MASSIMO_RIGHE</span></div>
+<div class="block">Righe di dati ammesse in un file: ognuna è una transazione, dentro una sola richiesta HTTP.</div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../../constant-values.html#it.unina.picus.utenze.interno.applicazione.TracciatoCsv.MASSIMO_RIGHE">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</li>
 <!-- ========= CONSTRUCTOR DETAIL ======== -->
 <li>
 <section class="constructor-details" id="constructor-detail">
@@ -257,7 +305,8 @@ righe fisiche a partire dall'intestazione.</div>
 <dt>Returns:</dt>
 <dd>righe nell'ordine originale, comprese quelle da scartare</dd>
 <dt>Throws:</dt>
-<dd><code><a href="CsvOptNonValidoException.html" title="class in it.unina.picus.utenze.interno.applicazione">CsvOptNonValidoException</a></code> - se il file o le intestazioni non sono leggibili</dd>
+<dd><code><a href="CsvOptNonValidoException.html" title="class in it.unina.picus.utenze.interno.applicazione">CsvOptNonValidoException</a></code> - se il file o le intestazioni non sono leggibili o le righe sono più di
+        <a href="#MASSIMO_RIGHE"><code>MASSIMO_RIGHE</code></a></dd>
 </dl>
 </div>
 </section>

@@ -68,10 +68,10 @@ class PagineAssistentiController {
     String consenso(IdentitaAutenticata attore, Principal principale, Model modello, HttpServletResponse risposta,
             @RequestParam(name = &quot;client_id&quot;, required = false) String clientId,
             @RequestParam(name = &quot;state&quot;, required = false) String stato,
-            @RequestParam(name = &quot;bloccato&quot;, required = false) String bloccato) {
+            @RequestParam(name = &quot;bloccato&quot;, defaultValue = &quot;&quot;) String bloccato) {
 <span class="fc" id="L72">        modello.addAttribute(&quot;ritorno&quot;, &quot;/&quot; + attore.ruolo().name().toLowerCase(Locale.ROOT) + &quot;/dashboard&quot;);</span>
-<span class="fc bfc" id="L73" title="All 2 branches covered.">        modello.addAttribute(&quot;bloccato&quot;, TentativiNonAmmessi.NON_AMMESSO.equals(bloccato)</span>
-<span class="pc bpc" id="L74" title="1 of 2 branches missed.">                || TentativiNonAmmessi.SPENTO.equals(bloccato) ? bloccato : null);</span>
+<span class="fc bfc" id="L73" title="All 2 branches covered.">        modello.addAttribute(&quot;bloccato&quot;, TentativiNonAmmessi.MOTIVI.contains(bloccato) ? bloccato : null);</span>
+<span class="fc" id="L74">        modello.addAttribute(&quot;tentativiMassimi&quot;, ServizioImpostazioniAssistenti.TENTATIVI_PER_ACCOUNT);</span>
 <span class="fc" id="L75">        Optional&lt;RichiestaInAttesa&gt; richiesta = autorizzazioni.inAttesaDiConsenso(stato, principale.getName())</span>
 <span class="fc" id="L76">                .filter(inAttesa -&gt; inAttesa.getClientId().equals(clientId))</span>
 <span class="fc" id="L77">                .flatMap(inAttesa -&gt; client.client(clientId).flatMap(documento -&gt; RichiestaInAttesa.da(inAttesa,</span>

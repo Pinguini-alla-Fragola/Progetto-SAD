@@ -85,8 +85,8 @@ class InvioNotificheDispositivi {
 
     @PreDestroy
     void chiudi() {
-<span class="nc" id="L88">        giri.chiudi();</span>
-<span class="nc" id="L89">    }</span>
+<span class="fc" id="L88">        giri.chiudi();</span>
+<span class="fc" id="L89">    }</span>
 
     /**
      * Un giro sulla coda.
@@ -103,9 +103,15 @@ class InvioNotificheDispositivi {
 <span class="fc" id="L103">        Map&lt;String, String&gt; comuni = nomiDeiComuni(daInviare);</span>
 <span class="fc bfc" id="L104" title="All 2 branches covered.">        for (NotificaDaInviare notifica : daInviare) {</span>
 <span class="fc" id="L105">            String codice = notifica.dettagli().comuneCodice();</span>
-<span class="fc bfc" id="L106" title="All 2 branches covered.">            invia(notifica, codice == null ? null : comuni.get(codice));</span>
-<span class="fc" id="L107">        }</span>
-<span class="fc bfc" id="L108" title="All 2 branches covered.">        return prese.size() == NOTIFICHE_PER_GIRO;</span>
+            try {
+<span class="fc bfc" id="L107" title="All 2 branches covered.">                invia(notifica, codice == null ? null : comuni.get(codice));</span>
+<span class="fc" id="L108">            } catch (RuntimeException e) {</span>
+                // Le altre notifiche del giro sono già uscite dalla coda: un errore su questa non deve perderle.
+<span class="fc" id="L110">                LOG.warn(&quot;Avviso sui dispositivi non inviato (destinatarioId={}, causa={})&quot;,</span>
+<span class="fc" id="L111">                        notifica.destinatarioId(), e.getClass().getSimpleName());</span>
+<span class="fc" id="L112">            }</span>
+<span class="fc" id="L113">        }</span>
+<span class="fc bfc" id="L114" title="All 2 branches covered.">        return prese.size() == NOTIFICHE_PER_GIRO;</span>
     }
 
     /**
@@ -113,35 +119,35 @@ class InvioNotificheDispositivi {
      * catalogo restano fuori tutti}
      */
     private Map&lt;String, String&gt; nomiDeiComuni(List&lt;NotificaDaInviare&gt; notifiche) {
-<span class="fc" id="L116">        List&lt;String&gt; codici = notifiche.stream().map(notifica -&gt; notifica.dettagli().comuneCodice())</span>
-<span class="fc" id="L117">                .filter(Objects::nonNull).distinct().toList();</span>
-<span class="fc bfc" id="L118" title="All 2 branches covered.">        if (codici.isEmpty()) {</span>
-<span class="fc" id="L119">            return Map.of();</span>
+<span class="fc" id="L122">        List&lt;String&gt; codici = notifiche.stream().map(notifica -&gt; notifica.dettagli().comuneCodice())</span>
+<span class="fc" id="L123">                .filter(Objects::nonNull).distinct().toList();</span>
+<span class="fc bfc" id="L124" title="All 2 branches covered.">        if (codici.isEmpty()) {</span>
+<span class="fc" id="L125">            return Map.of();</span>
         }
         try {
-<span class="fc" id="L122">            return catalogo.cercaComuni(codici).entrySet().stream()</span>
-<span class="fc" id="L123">                    .collect(Collectors.toMap(Map.Entry::getKey, voce -&gt; voce.getValue().nome()));</span>
-<span class="fc" id="L124">        } catch (RuntimeException e) {</span>
-<span class="fc" id="L125">            LOG.warn(&quot;Catalogo dei comuni non disponibile: avvisi sui dispositivi senza il comune (causa={})&quot;,</span>
-<span class="fc" id="L126">                    e.getClass().getSimpleName());</span>
-<span class="fc" id="L127">            return Map.of();</span>
+<span class="fc" id="L128">            return catalogo.cercaComuni(codici).entrySet().stream()</span>
+<span class="fc" id="L129">                    .collect(Collectors.toMap(Map.Entry::getKey, voce -&gt; voce.getValue().nome()));</span>
+<span class="fc" id="L130">        } catch (RuntimeException e) {</span>
+<span class="fc" id="L131">            LOG.warn(&quot;Catalogo dei comuni non disponibile: avvisi sui dispositivi senza il comune (causa={})&quot;,</span>
+<span class="fc" id="L132">                    e.getClass().getSimpleName());</span>
+<span class="fc" id="L133">            return Map.of();</span>
         }
     }
 
     private void invia(NotificaDaInviare notifica, String comune) {
-<span class="fc" id="L132">        Optional&lt;Destinatario&gt; destinatario = dispositivi.destinatario(notifica.destinatarioId());</span>
-<span class="fc bfc" id="L133" title="All 2 branches covered.">        if (destinatario.isEmpty()) {</span>
-<span class="fc" id="L134">            return;</span>
+<span class="fc" id="L138">        Optional&lt;Destinatario&gt; destinatario = dispositivi.destinatario(notifica.destinatarioId());</span>
+<span class="fc bfc" id="L139" title="All 2 branches covered.">        if (destinatario.isEmpty()) {</span>
+<span class="fc" id="L140">            return;</span>
         }
-<span class="fc" id="L136">        AvvisoDispositivo avviso = AvvisoDispositivo.di(notifica, destinatario.get().ruolo(), validita, comune);</span>
-<span class="fc bfc" id="L137" title="All 2 branches covered.">        for (String token : destinatario.get().token()) {</span>
-<span class="fc" id="L138">            EsitoInvio esito = postino.invia(token, avviso);</span>
-<span class="fc bfc" id="L139" title="All 2 branches covered.">            if (esito == EsitoInvio.TOKEN_NON_VALIDO) {</span>
-<span class="fc" id="L140">                dispositivi.dimenticaToken(token);</span>
-<span class="fc" id="L141">                LOG.info(&quot;Token di un dispositivo non più valido, dimenticato (destinatarioId={})&quot;,</span>
-<span class="fc" id="L142">                        notifica.destinatarioId());</span>
+<span class="fc" id="L142">        AvvisoDispositivo avviso = AvvisoDispositivo.di(notifica, destinatario.get().ruolo(), validita, comune);</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">        for (String token : destinatario.get().token()) {</span>
+<span class="fc" id="L144">            EsitoInvio esito = postino.invia(token, avviso);</span>
+<span class="fc bfc" id="L145" title="All 2 branches covered.">            if (esito == EsitoInvio.TOKEN_NON_VALIDO) {</span>
+<span class="fc" id="L146">                dispositivi.dimenticaToken(token);</span>
+<span class="fc" id="L147">                LOG.info(&quot;Token di un dispositivo non più valido, dimenticato (destinatarioId={})&quot;,</span>
+<span class="fc" id="L148">                        notifica.destinatarioId());</span>
             }
-<span class="fc" id="L144">        }</span>
-<span class="fc" id="L145">    }</span>
+<span class="fc" id="L150">        }</span>
+<span class="fc" id="L151">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

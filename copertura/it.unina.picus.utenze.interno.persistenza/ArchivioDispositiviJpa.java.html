@@ -6,8 +6,8 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Repository;
 
-import it.unina.picus.utenze.interno.applicazione.ArchivioDispositivi;
-import it.unina.picus.utenze.interno.applicazione.DispositivoConnesso;
+import it.unina.picus.utenze.interno.dominio.ArchivioDispositivi;
+import it.unina.picus.utenze.interno.dominio.DispositivoConnesso;
 
 /** Dispositivi connessi su PostgreSQL, tabella {@code utenze_accessi_persistenti} (V80). */
 @Repository

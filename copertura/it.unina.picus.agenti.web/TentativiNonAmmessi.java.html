@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -13,6 +14,7 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import it.unina.picus.agenti.interno.applicazione.EsitoTentativo;
 import it.unina.picus.agenti.interno.applicazione.ServizioClientAssistenti;
 import it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti;
 import it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti.StatoClient;
@@ -27,73 +29,90 @@ import jakarta.servlet.http.HttpServletResponse;
 /**
  * Davanti alla richiesta di autorizzazione di una persona collegata: un assistente non ammesso dal Banco non arriva a
  * un errore tecnico ma alla pagina del consenso, che spiega cosa succede. Il tentativo resta al Banco in «Da
- * decidere»; un assistente ammesso ma spento dal Banco non lascia tentativi.
+ * decidere», se l'account non ne ha già troppi in sospeso; un assistente ammesso ma spento dal Banco non lascia
+ * tentativi.
  */
 final class TentativiNonAmmessi extends OncePerRequestFilter {
 
     /** Parametro della pagina del consenso per un assistente non ancora ammesso. */
     static final String NON_AMMESSO = &quot;non-ammesso&quot;;
+    /** Parametro della pagina del consenso per un assistente non ammesso che il Banco non riceve: troppi in sospeso. */
+    static final String LIMITE = &quot;limite&quot;;
     /** Parametro della pagina del consenso per un assistente spento dal Banco. */
     static final String SPENTO = &quot;spento&quot;;
+    /** Motivi che la pagina del consenso sa spiegare. */
+<span class="fc" id="L44">    static final Set&lt;String&gt; MOTIVI = Set.of(NON_AMMESSO, LIMITE, SPENTO);</span>
 
     private final RequestMatcher percorso;
+    private final String paginaConsenso;
     private final ServizioImpostazioniAssistenti impostazioni;
     private final ServizioClientAssistenti client;
     private final AccessiAssistentiApi accessi;
 
-    TentativiNonAmmessi(String percorso, ServizioImpostazioniAssistenti impostazioni, ServizioClientAssistenti client,
-<span class="fc" id="L45">            AccessiAssistentiApi accessi) {</span>
-<span class="fc" id="L46">        this.percorso = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, percorso);</span>
-<span class="fc" id="L47">        this.impostazioni = impostazioni;</span>
-<span class="fc" id="L48">        this.client = client;</span>
-<span class="fc" id="L49">        this.accessi = accessi;</span>
-<span class="fc" id="L50">    }</span>
+    TentativiNonAmmessi(String percorso, String paginaConsenso, ServizioImpostazioniAssistenti impostazioni,
+<span class="fc" id="L53">            ServizioClientAssistenti client, AccessiAssistentiApi accessi) {</span>
+<span class="fc" id="L54">        this.percorso = PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, percorso);</span>
+<span class="fc" id="L55">        this.paginaConsenso = paginaConsenso;</span>
+<span class="fc" id="L56">        this.impostazioni = impostazioni;</span>
+<span class="fc" id="L57">        this.client = client;</span>
+<span class="fc" id="L58">        this.accessi = accessi;</span>
+<span class="fc" id="L59">    }</span>
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest richiesta) {
-<span class="fc bfc" id="L54" title="All 2 branches covered.">        return !percorso.matches(richiesta);</span>
+<span class="fc bfc" id="L63" title="All 2 branches covered.">        return !percorso.matches(richiesta);</span>
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest richiesta, HttpServletResponse risposta, FilterChain catena)
             throws ServletException, IOException {
-<span class="fc" id="L60">        String clientId = richiesta.getParameter(&quot;client_id&quot;);</span>
-<span class="fc" id="L61">        Optional&lt;IdentitaAutenticata&gt; persona = persona();</span>
-<span class="fc" id="L62">        URI indirizzo = indirizzo(clientId);</span>
-<span class="pc bpc" id="L63" title="1 of 4 branches missed.">        if (persona.isEmpty() || indirizzo == null) {</span>
-<span class="fc" id="L64">            catena.doFilter(richiesta, risposta);</span>
-<span class="fc" id="L65">            return;</span>
+<span class="fc" id="L69">        String clientId = richiesta.getParameter(&quot;client_id&quot;);</span>
+<span class="fc" id="L70">        Optional&lt;IdentitaAutenticata&gt; persona = persona();</span>
+<span class="fc" id="L71">        URI indirizzo = indirizzo(clientId);</span>
+<span class="pc bpc" id="L72" title="1 of 4 branches missed.">        if (persona.isEmpty() || indirizzo == null) {</span>
+<span class="fc" id="L73">            catena.doFilter(richiesta, risposta);</span>
+<span class="fc" id="L74">            return;</span>
         }
-<span class="fc" id="L67">        StatoClient stato = impostazioni.statoClient(indirizzo);</span>
-<span class="fc bfc" id="L68" title="All 2 branches covered.">        if (stato == StatoClient.AMMESSO) {</span>
-<span class="fc" id="L69">            catena.doFilter(richiesta, risposta);</span>
-<span class="fc" id="L70">            return;</span>
+<span class="fc" id="L76">        StatoClient stato = impostazioni.statoClient(indirizzo);</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        if (stato == StatoClient.AMMESSO) {</span>
+<span class="fc" id="L78">            catena.doFilter(richiesta, risposta);</span>
+<span class="fc" id="L79">            return;</span>
         }
-<span class="pc bpc" id="L72" title="1 of 4 branches missed.">        if (stato == StatoClient.NON_AMMESSO &amp;&amp; !client.registraTentativo(persona.get(), clientId)) {</span>
-<span class="nc" id="L73">            catena.doFilter(richiesta, risposta);</span>
-<span class="nc" id="L74">            return;</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        String motivo = stato == StatoClient.SPENTO ? SPENTO</span>
+<span class="fc" id="L82">                : motivo(client.registraTentativo(persona.get(), clientId));</span>
+<span class="pc bpc" id="L83" title="1 of 2 branches missed.">        if (motivo == null) {</span>
+<span class="nc" id="L84">            catena.doFilter(richiesta, risposta);</span>
+<span class="nc" id="L85">            return;</span>
         }
-<span class="fc" id="L76">        risposta.sendRedirect(richiesta.getContextPath() + ConfigurazioneAssistenti.PAGINA_CONSENSO + &quot;?bloccato=&quot;</span>
-<span class="fc bfc" id="L77" title="All 2 branches covered.">                + (stato == StatoClient.SPENTO ? SPENTO : NON_AMMESSO));</span>
-<span class="fc" id="L78">    }</span>
+<span class="fc" id="L87">        risposta.sendRedirect(richiesta.getContextPath() + paginaConsenso + &quot;?bloccato=&quot; + motivo);</span>
+<span class="fc" id="L88">    }</span>
+
+    /** {@return il motivo da mostrare; {@code null} se risponde il server di autorizzazione con il suo errore} */
+    private static String motivo(EsitoTentativo esito) {
+<span class="pc bpc" id="L92" title="1 of 3 branches missed.">        return switch (esito) {</span>
+<span class="fc" id="L93">            case REGISTRATO -&gt; NON_AMMESSO;</span>
+<span class="fc" id="L94">            case LIMITE_RAGGIUNTO -&gt; LIMITE;</span>
+<span class="nc" id="L95">            case INDIRIZZO_NON_VALIDO -&gt; null;</span>
+        };
+    }
 
     private Optional&lt;IdentitaAutenticata&gt; persona() {
-<span class="fc" id="L81">        Authentication autenticazione = SecurityContextHolder.getContext().getAuthentication();</span>
-<span class="pc bpc" id="L82" title="2 of 6 branches missed.">        if (autenticazione == null || !autenticazione.isAuthenticated()</span>
+<span class="fc" id="L100">        Authentication autenticazione = SecurityContextHolder.getContext().getAuthentication();</span>
+<span class="pc bpc" id="L101" title="2 of 6 branches missed.">        if (autenticazione == null || !autenticazione.isAuthenticated()</span>
                 || autenticazione instanceof AnonymousAuthenticationToken) {
-<span class="fc" id="L84">            return Optional.empty();</span>
+<span class="fc" id="L103">            return Optional.empty();</span>
         }
-<span class="fc" id="L86">        return accessi.titolare(autenticazione.getPrincipal()).map(AccessiAssistentiApi.TitolareSessione::identita);</span>
+<span class="fc" id="L105">        return accessi.titolare(autenticazione.getPrincipal()).map(AccessiAssistentiApi.TitolareSessione::identita);</span>
     }
 
     private static URI indirizzo(String clientId) {
-<span class="pc bpc" id="L90" title="2 of 4 branches missed.">        if (clientId == null || clientId.length() &gt; 2048) {</span>
-<span class="nc" id="L91">            return null;</span>
+<span class="pc bpc" id="L109" title="2 of 4 branches missed.">        if (clientId == null || clientId.length() &gt; 2048) {</span>
+<span class="nc" id="L110">            return null;</span>
         }
         try {
-<span class="fc" id="L94">            return new URI(clientId);</span>
-<span class="nc" id="L95">        } catch (URISyntaxException e) {</span>
-<span class="nc" id="L96">            return null;</span>
+<span class="fc" id="L113">            return new URI(clientId);</span>
+<span class="nc" id="L114">        } catch (URISyntaxException e) {</span>
+<span class="nc" id="L115">            return null;</span>
         }
     }
 }

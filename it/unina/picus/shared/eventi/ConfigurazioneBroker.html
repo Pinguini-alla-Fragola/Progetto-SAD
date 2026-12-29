@@ -62,7 +62,6 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#field-detail" tabindex="0">Field Details</a>
 <ol class="toc-list">
-<li><a href="#EXCHANGE" tabindex="0">EXCHANGE</a></li>
 <li><a href="#DLX" tabindex="0">DLX</a></li>
 </ol>
 </li>
@@ -107,9 +106,9 @@ loadScripts(document, 'script');</script>
 serve, con le conferme del broker per il relay, e lo stato di salute di PICUS non dipende dal broker: un broker
 fermo ritarda gli eventi, che restano nell'outbox, ma non ferma l'applicazione.</p>
 
-<p>Ogni servizio dichiara gli exchange (l'operazione è idempotente): <a href="#EXCHANGE">"picus.eventi"</a> topic e <a href="#DLX">"picus.eventi.dlx"</a>
-diretto, entrambi durevoli e senza argomenti. Le code le dichiara solo chi consuma, ciascuna con il proprio
-dead-letter verso <a href="#DLX">"picus.eventi.dlx"</a>.</p></div>
+<p>Ogni servizio dichiara gli exchange (l'operazione è idempotente): <a href="RelayOutbox.html#EXCHANGE">"picus.eventi"</a> topic e
+<a href="#DLX">"picus.eventi.dlx"</a> diretto, entrambi durevoli e senza argomenti. Le code le dichiara solo chi consuma, ciascuna con il
+proprio dead-letter verso <a href="#DLX">"picus.eventi.dlx"</a>.</p></div>
 </div>
 </section>
 <section class="summary">
@@ -127,11 +126,6 @@ dead-letter verso <a href="#DLX">"picus.eventi.dlx"</a>.</p></div>
 <div class="col-second even-row-color"><code><a href="#DLX" class="member-name-link">DLX</a></code></div>
 <div class="col-last even-row-color">
 <div class="block">Exchange diretto dei messaggi morti: ogni coda vi manda i suoi con il proprio nome come chiave.</div>
-</div>
-<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color"><code><a href="#EXCHANGE" class="member-name-link">EXCHANGE</a></code></div>
-<div class="col-last odd-row-color">
-<div class="block">Exchange topic durevole di tutti gli eventi tra PICUS e i servizi.</div>
 </div>
 </div>
 </section>
@@ -206,23 +200,6 @@ alla coda dei messaggi morti di chi consuma.</div>
 <section class="field-details" id="field-detail">
 <h2>Field Details</h2>
 <ul class="member-list">
-<li>
-<section class="detail" id="EXCHANGE">
-<h3>EXCHANGE</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">EXCHANGE</span></div>
-<div class="block">Exchange topic durevole di tutti gli eventi tra PICUS e i servizi.</div>
-<dl class="notes">
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list">
-<li><a href="../../../../../constant-values.html#it.unina.picus.shared.eventi.ConfigurazioneBroker.EXCHANGE">Constant Field Values</a></li>
-</ul>
-</dd>
-</dl>
-</div>
-</section>
-</li>
 <li>
 <section class="detail" id="DLX">
 <h3>DLX</h3>

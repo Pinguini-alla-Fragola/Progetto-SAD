@@ -64,6 +64,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#tipo()" tabindex="0">tipo()</a></li>
 <li><a href="#descrivi(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.agenti.interno.dominio.AzionePreparata)" tabindex="0">descrivi(IdentitaAutenticata, AzionePreparata)</a></li>
 <li><a href="#esegui(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.agenti.interno.dominio.AzionePreparata,java.util.Map)" tabindex="0">esegui(IdentitaAutenticata, AzionePreparata, Map)</a></li>
+<li><a href="#predisponi(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.agenti.interno.dominio.AzionePreparata,java.util.Map)" tabindex="0">predisponi(IdentitaAutenticata, AzionePreparata, Map)</a></li>
 </ol>
 </li>
 </ol>
@@ -124,7 +125,7 @@ le stesse delle pagine, con l'identità della sessione: i controlli sono quelli 
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
 <div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab3" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab3', 3)" class="table-tab">Abstract Methods</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab3" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab3', 3)" class="table-tab">Abstract Methods</button><button id="method-summary-table-tab5" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab5', 3)" class="table-tab">Default Methods</button></div>
 <div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
@@ -143,9 +144,16 @@ le stesse delle pagine, con l'identità della sessione: i controlli sono quelli 
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Esegue l'azione confermata.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="../dominio/TipoAzione.html" title="enum class in it.unina.picus.agenti.interno.dominio">TipoAzione</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#tipo()" class="member-name-link">tipo</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code>default <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Supplier.html" title="class or interface in java.util.function" class="external-link">Supplier</a><wbr>&lt;<a href="EsecutoreAzione.Esito.html" title="class in it.unina.picus.agenti.interno.applicazione">EsecutoreAzione.Esito</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5"><code><a href="#predisponi(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.agenti.interno.dominio.AzionePreparata,java.util.Map)" class="member-name-link">predisponi</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="../dominio/AzionePreparata.html" title="class in it.unina.picus.agenti.interno.dominio">AzionePreparata</a>&nbsp;azione,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;campi)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab5">
+<div class="block">Prepara l'esecuzione di un'azione confermata, prima della transazione della conferma.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="../dominio/TipoAzione.html" title="enum class in it.unina.picus.agenti.interno.dominio">TipoAzione</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#tipo()" class="member-name-link">tipo</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Returns il tipo di azione.</div>
 </div>
 </div>
@@ -209,6 +217,28 @@ le stesse delle pagine, con l'identità della sessione: i controlli sono quelli 
 <dd>esito da confermare nella stessa transazione, con una frase priva di dati personali</dd>
 <dt>Throws:</dt>
 <dd><code><a href="CampiAzioneNonValidiException.html" title="class in it.unina.picus.agenti.interno.applicazione">CampiAzioneNonValidiException</a></code> - se un campo va corretto: l'azione torna in attesa</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="predisponi(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.agenti.interno.dominio.AzionePreparata,java.util.Map)">
+<h3>predisponi</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">default</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Supplier.html" title="class or interface in java.util.function" class="external-link">Supplier</a>&lt;<a href="EsecutoreAzione.Esito.html" title="class in it.unina.picus.agenti.interno.applicazione">EsecutoreAzione.Esito</a>&gt;</span>&nbsp;<span class="element-name">predisponi</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="../dominio/AzionePreparata.html" title="class in it.unina.picus.agenti.interno.dominio">AzionePreparata</a>&nbsp;azione,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;campi)</span></div>
+<div class="block">Prepara l'esecuzione di un'azione confermata, prima della transazione della conferma. Chi deve attendere un
+servizio esterno lo fa qui, così l'attesa non tiene occupata una connessione al database.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - account della sessione</dd>
+<dd><code>azione</code> - azione preparata</dd>
+<dd><code>campi</code> - valori dei campi della pagina di conferma</dd>
+<dt>Returns:</dt>
+<dd>esecuzione da avviare nella transazione della conferma, con le stesse regole di <a href="#esegui(it.unina.picus.utenze.api.IdentitaAutenticata,it.unina.picus.agenti.interno.dominio.AzionePreparata,java.util.Map)"><code>esegui(IdentitaAutenticata, AzionePreparata, Map)</code></a></dd>
+<dt>Throws:</dt>
+<dd><code><a href="CampiAzioneNonValidiException.html" title="class in it.unina.picus.agenti.interno.applicazione">CampiAzioneNonValidiException</a></code> - se un campo va corretto: l'azione resta in attesa</dd>
 </dl>
 </div>
 </section>

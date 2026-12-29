@@ -80,7 +80,7 @@ import tools.jackson.databind.json.JsonMapper;
     @Bean
     LimiteCorpo limiteCorpoAssistenti() {
 <span class="fc" id="L82">        return new LimiteCorpo(PathPatternRequestMatcher.withDefaults().matcher(IndirizziAssistenti.PERCORSO_MCP),</span>
-                FiltroChiamateAssistenti.DIMENSIONE_MASSIMA);
+                ProtocolloMcp.DIMENSIONE_MASSIMA);
     }
 
     @Bean
@@ -171,8 +171,8 @@ import tools.jackson.databind.json.JsonMapper;
 <span class="fc" id="L171">                .addFilterAfter(restaConnesso, SecurityContextHolderFilter.class)</span>
 <span class="fc" id="L172">                .addFilterAfter(controlloSessione, SecurityContextHolderFilter.class)</span>
                 // dopo la sessione e prima dell'endpoint di autorizzazione, che rifiuterebbe il client non ammesso
-<span class="fc" id="L174">                .addFilterAfter(new TentativiNonAmmessi(AUTORIZZAZIONE, impostazioni, clientAssistenti, accessi),</span>
-                        SecurityContextHolderFilter.class)
+<span class="fc" id="L174">                .addFilterAfter(new TentativiNonAmmessi(AUTORIZZAZIONE, PAGINA_CONSENSO, impostazioni,</span>
+                        clientAssistenti, accessi), SecurityContextHolderFilter.class)
 <span class="fc" id="L176">                .securityContext(contesto -&gt; contesto.securityContextRepository(contestiDiSicurezza))</span>
 <span class="fc" id="L177">                .authorizeHttpRequests(regole -&gt; regole.anyRequest().authenticated())</span>
 <span class="fc" id="L178">                .exceptionHandling(eccezioni -&gt; eccezioni.defaultAuthenticationEntryPointFor(</span>

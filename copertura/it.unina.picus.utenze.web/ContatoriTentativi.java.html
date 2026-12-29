@@ -10,84 +10,86 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Code dei tentativi per chiave in una finestra, per {@link LimitatoreAccessi}. Non è sincronizzata: la protegge il
+ * Code dei tentativi per chiave in una finestra, per {@code LimitatoreAccessi}. Non è sincronizzata: la protegge il
  * lock del limitatore.
  */
 final class ContatoriTentativi {
 
+    static final int MAX_CHIAVI = 10_000;
+
     private final Duration finestra;
     private final int massimoPerCoda;
     // Chiavi che appartengono a un account.
-<span class="fc" id="L21">    private final Map&lt;String, Deque&lt;Instant&gt;&gt; registrate = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L23">    private final Map&lt;String, Deque&lt;Instant&gt;&gt; registrate = new HashMap&lt;&gt;();</span>
     // Chiavi senza account, in ordine di accesso dalla meno recente.
-<span class="fc" id="L23">    private final Map&lt;String, Deque&lt;Instant&gt;&gt; sconosciute = new LinkedHashMap&lt;&gt;(16, 0.75f, true);</span>
+<span class="fc" id="L25">    private final Map&lt;String, Deque&lt;Instant&gt;&gt; sconosciute = new LinkedHashMap&lt;&gt;(16, 0.75f, true);</span>
 
-<span class="fc" id="L25">    ContatoriTentativi(Duration finestra, int massimoPerCoda) {</span>
-<span class="fc" id="L26">        this.finestra = finestra;</span>
-<span class="fc" id="L27">        this.massimoPerCoda = massimoPerCoda;</span>
-<span class="fc" id="L28">    }</span>
+<span class="fc" id="L27">    ContatoriTentativi(Duration finestra, int massimoPerCoda) {</span>
+<span class="fc" id="L28">        this.finestra = finestra;</span>
+<span class="fc" id="L29">        this.massimoPerCoda = massimoPerCoda;</span>
+<span class="fc" id="L30">    }</span>
 
     /**
      * Coda dei tentativi della chiave nella finestra, creata se manca. Una chiave che nel frattempo ha ottenuto
      * un account passa tra le registrate con i tentativi che aveva.
      */
     Deque&lt;Instant&gt; coda(String chiave, boolean registrata, Instant ora) {
-<span class="fc" id="L35">        Instant limite = ora.minus(finestra);</span>
-<span class="fc" id="L36">        Deque&lt;Instant&gt; d = registrate.get(chiave);</span>
-<span class="fc bfc" id="L37" title="All 2 branches covered.">        if (d == null) {</span>
-<span class="fc bfc" id="L38" title="All 2 branches covered.">            d = registrata ? sconosciute.remove(chiave) : sconosciute.get(chiave);</span>
-<span class="fc bfc" id="L39" title="All 2 branches covered.">            if (d == null) {</span>
-<span class="fc" id="L40">                d = new ArrayDeque&lt;&gt;();</span>
-<span class="fc bfc" id="L41" title="All 2 branches covered.">                liberaSpazio(registrata ? registrate : sconosciute, registrata, limite);</span>
+<span class="fc" id="L37">        Instant limite = ora.minus(finestra);</span>
+<span class="fc" id="L38">        Deque&lt;Instant&gt; d = registrate.get(chiave);</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">        if (d == null) {</span>
+<span class="fc bfc" id="L40" title="All 2 branches covered.">            d = registrata ? sconosciute.remove(chiave) : sconosciute.get(chiave);</span>
+<span class="fc bfc" id="L41" title="All 2 branches covered.">            if (d == null) {</span>
+<span class="fc" id="L42">                d = new ArrayDeque&lt;&gt;();</span>
+<span class="fc bfc" id="L43" title="All 2 branches covered.">                liberaSpazio(registrata ? registrate : sconosciute, registrata, limite);</span>
             }
-<span class="fc bfc" id="L43" title="All 2 branches covered.">            if (registrata) {</span>
-<span class="fc" id="L44">                registrate.put(chiave, d);</span>
-<span class="fc bfc" id="L45" title="All 2 branches covered.">            } else if (!sconosciute.containsKey(chiave)) {</span>
-<span class="fc" id="L46">                sconosciute.put(chiave, d);</span>
+<span class="fc bfc" id="L45" title="All 2 branches covered.">            if (registrata) {</span>
+<span class="fc" id="L46">                registrate.put(chiave, d);</span>
+<span class="fc bfc" id="L47" title="All 2 branches covered.">            } else if (!sconosciute.containsKey(chiave)) {</span>
+<span class="fc" id="L48">                sconosciute.put(chiave, d);</span>
             }
         }
-<span class="fc bfc" id="L49" title="All 4 branches covered.">        while (!d.isEmpty() &amp;&amp; d.peekFirst().isBefore(limite)) {</span>
-<span class="fc" id="L50">            d.removeFirst();</span>
+<span class="fc bfc" id="L51" title="All 4 branches covered.">        while (!d.isEmpty() &amp;&amp; d.peekFirst().isBefore(limite)) {</span>
+<span class="fc" id="L52">            d.removeFirst();</span>
         }
-<span class="fc" id="L52">        return d;</span>
+<span class="fc" id="L54">        return d;</span>
     }
 
     void registra(Deque&lt;Instant&gt; d, Instant ora) {
-<span class="fc" id="L56">        d.addLast(ora);</span>
-<span class="fc bfc" id="L57" title="All 2 branches covered.">        if (d.size() &gt; massimoPerCoda) {</span>
-<span class="fc" id="L58">            d.removeFirst();</span>
+<span class="fc" id="L58">        d.addLast(ora);</span>
+<span class="fc bfc" id="L59" title="All 2 branches covered.">        if (d.size() &gt; massimoPerCoda) {</span>
+<span class="fc" id="L60">            d.removeFirst();</span>
         }
-<span class="fc" id="L60">    }</span>
+<span class="fc" id="L62">    }</span>
 
     /**
      * Prima di aggiungere una chiave a una mappa piena toglie quelle scadute; tra le sconosciute, se non basta,
      * anche la meno recente. Le registrate con tentativi nella finestra restano tutte.
      */
     private static void liberaSpazio(Map&lt;String, Deque&lt;Instant&gt;&gt; mappa, boolean registrata, Instant limite) {
-<span class="fc bfc" id="L67" title="All 2 branches covered.">        if (mappa.size() &lt; LimitatoreAccessi.MAX_CHIAVI) {</span>
-<span class="fc" id="L68">            return;</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        if (mappa.size() &lt; MAX_CHIAVI) {</span>
+<span class="fc" id="L70">            return;</span>
         }
         // una coda resta vuota se l'altro contatore ha rifiutato il tentativo
-<span class="pc bpc" id="L71" title="1 of 4 branches missed.">        mappa.values().removeIf(q -&gt; q.isEmpty() || q.peekLast().isBefore(limite));</span>
-<span class="fc bfc" id="L72" title="All 4 branches covered.">        if (!registrata &amp;&amp; mappa.size() &gt;= LimitatoreAccessi.MAX_CHIAVI) {</span>
-<span class="fc" id="L73">            Iterator&lt;Deque&lt;Instant&gt;&gt; menoRecente = mappa.values().iterator();</span>
-<span class="fc" id="L74">            menoRecente.next();</span>
-<span class="fc" id="L75">            menoRecente.remove();</span>
+<span class="pc bpc" id="L73" title="1 of 4 branches missed.">        mappa.values().removeIf(q -&gt; q.isEmpty() || q.peekLast().isBefore(limite));</span>
+<span class="fc bfc" id="L74" title="All 4 branches covered.">        if (!registrata &amp;&amp; mappa.size() &gt;= MAX_CHIAVI) {</span>
+<span class="fc" id="L75">            Iterator&lt;Deque&lt;Instant&gt;&gt; menoRecente = mappa.values().iterator();</span>
+<span class="fc" id="L76">            menoRecente.next();</span>
+<span class="fc" id="L77">            menoRecente.remove();</span>
         }
-<span class="fc" id="L77">    }</span>
+<span class="fc" id="L79">    }</span>
 
     void rimuovi(String chiave) {
-<span class="fc" id="L80">        registrate.remove(chiave);</span>
-<span class="fc" id="L81">        sconosciute.remove(chiave);</span>
-<span class="fc" id="L82">    }</span>
+<span class="fc" id="L82">        registrate.remove(chiave);</span>
+<span class="fc" id="L83">        sconosciute.remove(chiave);</span>
+<span class="fc" id="L84">    }</span>
 
     int numero() {
-<span class="fc" id="L85">        return registrate.size() + sconosciute.size();</span>
+<span class="fc" id="L87">        return registrate.size() + sconosciute.size();</span>
     }
 
     void svuota() {
-<span class="fc" id="L89">        registrate.clear();</span>
-<span class="fc" id="L90">        sconosciute.clear();</span>
-<span class="fc" id="L91">    }</span>
+<span class="fc" id="L91">        registrate.clear();</span>
+<span class="fc" id="L92">        sconosciute.clear();</span>
+<span class="fc" id="L93">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

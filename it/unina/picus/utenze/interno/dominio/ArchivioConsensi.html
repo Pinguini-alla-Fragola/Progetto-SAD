@@ -61,7 +61,6 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#registra(java.util.UUID,it.unina.picus.utenze.interno.dominio.TipoConsenso,boolean,java.lang.String,java.time.Instant)" tabindex="0">registra(UUID, TipoConsenso, boolean, String, Instant)</a></li>
-<li><a href="#ultima(java.util.UUID,it.unina.picus.utenze.interno.dominio.TipoConsenso)" tabindex="0">ultima(UUID, TipoConsenso)</a></li>
 </ol>
 </li>
 </ol>
@@ -105,12 +104,6 @@ l'ultima del tipo, e le precedenti restano come prova di ciò che l'account ha s
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Aggiunge una scelta dell'account.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="SceltaConsenso.html" title="class in it.unina.picus.utenze.interno.dominio">SceltaConsenso</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#ultima(java.util.UUID,it.unina.picus.utenze.interno.dominio.TipoConsenso)" class="member-name-link">ultima</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
- <a href="TipoConsenso.html" title="enum class in it.unina.picus.utenze.interno.dominio">TipoConsenso</a>&nbsp;tipo)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Ultima scelta dell'account sul testo.</div>
-</div>
 </div>
 </div>
 </div>
@@ -142,23 +135,6 @@ l'ultima del tipo, e le precedenti restano come prova di ciò che l'account ha s
 <dd><code>accettato</code> - <code>true</code> per accettare o acconsentire</dd>
 <dd><code>versione</code> - versione del testo letto</dd>
 <dd><code>istante</code> - istante della scelta</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="ultima(java.util.UUID,it.unina.picus.utenze.interno.dominio.TipoConsenso)">
-<h3>ultima</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="SceltaConsenso.html" title="class in it.unina.picus.utenze.interno.dominio">SceltaConsenso</a>&gt;</span>&nbsp;<span class="element-name">ultima</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
- <a href="TipoConsenso.html" title="enum class in it.unina.picus.utenze.interno.dominio">TipoConsenso</a>&nbsp;tipo)</span></div>
-<div class="block">Ultima scelta dell'account sul testo.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>accountId</code> - account</dd>
-<dd><code>tipo</code> - testo e scelta</dd>
-<dt>Returns:</dt>
-<dd>la scelta, vuota se l'account non ha mai scelto</dd>
 </dl>
 </div>
 </section>

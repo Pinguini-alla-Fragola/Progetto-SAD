@@ -72,9 +72,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#operatore(java.util.UUID)" tabindex="0">operatore(UUID)</a></li>
 <li><a href="#operatore(java.util.UUID,java.util.UUID)" tabindex="0">operatore(UUID, UUID)</a></li>
-<li><a href="#codice(java.util.UUID)" tabindex="0">codice(UUID)</a></li>
 <li><a href="#codice(java.util.UUID,java.util.UUID)" tabindex="0">codice(UUID, UUID)</a></li>
 </ol>
 </li>
@@ -95,8 +93,8 @@ loadScripts(document, 'script');</script>
 </span><span class="modifiers">class </span><span class="element-name type-name-label">Pseudonimi</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Pseudonimi degli operatori per gli assistenti: «Operatore 7F3A2C», ricavato con un HMAC dell'account e una chiave
-che resta nel server. Lo stesso account ha sempre lo stesso pseudonimo, così l'assistente può dire «l'Operatore
-7F3A2C non ha risposto», ma solo PICUS sa chi è: il nome vero si vede aprendo la pagina in PICUS.</div>
+che resta nel server. Per chi legge, lo stesso account ha sempre lo stesso pseudonimo, così l'assistente può dire
+«l'Operatore 7F3A2C non ha risposto», ma solo PICUS sa chi è: il nome vero si vede aprendo la pagina in PICUS.</div>
 </div>
 </section>
 <section class="summary">
@@ -143,14 +141,8 @@ che resta nel server. Lo stesso account ha sempre lo stesso pseudonimo, così l'
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#codice(java.util.UUID)" class="member-name-link">codice</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#codice(java.util.UUID,java.util.UUID)" class="member-name-link">codice</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#codice(java.util.UUID,java.util.UUID)" class="member-name-link">codice</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;lettore)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#operatore(java.util.UUID)" class="member-name-link">operatore</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#operatore(java.util.UUID,java.util.UUID)" class="member-name-link">operatore</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
@@ -216,20 +208,6 @@ che resta nel server. Lo stesso account ha sempre lo stesso pseudonimo, così l'
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="operatore(java.util.UUID)">
-<h3>operatore</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">operatore</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</span></div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>accountId</code> - account dell'operatore</dd>
-<dt>Returns:</dt>
-<dd>pseudonimo stabile, per esempio «Operatore 7F3A2C»</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
 <section class="detail" id="operatore(java.util.UUID,java.util.UUID)">
 <h3>operatore</h3>
 <div class="horizontal-scroll">
@@ -240,23 +218,8 @@ che resta nel server. Lo stesso account ha sempre lo stesso pseudonimo, così l'
 <dd><code>accountId</code> - account dell'operatore</dd>
 <dd><code>lettore</code> - account per cui l'assistente legge</dd>
 <dt>Returns:</dt>
-<dd>pseudonimo stabile per quel lettore e diverso per un altro: due assistenti di account diversi non
-        possono confrontare gli pseudonimi per riconoscere lo stesso operatore</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="codice(java.util.UUID)">
-<h3>codice</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">codice</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</span></div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>accountId</code> - account</dd>
-<dt>Returns:</dt>
-<dd>sei cifre esadecimali maiuscole: con qualche centinaio di operatori due pseudonimi uguali sono molto
-        improbabili</dd>
+<dd>pseudonimo, per esempio «Operatore 7F3A2C», stabile per quel lettore e diverso per un altro: due
+        assistenti di account diversi non possono confrontare gli pseudonimi per riconoscere lo stesso operatore</dd>
 </dl>
 </div>
 </section>
@@ -270,9 +233,10 @@ che resta nel server. Lo stesso account ha sempre lo stesso pseudonimo, così l'
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>accountId</code> - account</dd>
-<dd><code>lettore</code> - account per cui l'assistente legge; <code>null</code> per uno pseudonimo uguale per tutti</dd>
+<dd><code>lettore</code> - account per cui l'assistente legge</dd>
 <dt>Returns:</dt>
-<dd>sei cifre esadecimali maiuscole</dd>
+<dd>sei cifre esadecimali maiuscole: con qualche centinaio di operatori due pseudonimi uguali sono molto
+        improbabili</dd>
 </dl>
 </div>
 </section>

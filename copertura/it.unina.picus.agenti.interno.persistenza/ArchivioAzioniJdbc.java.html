@@ -88,77 +88,79 @@ class ArchivioAzioniJdbc implements ArchivioAzioni {
      * consente altre conferme e impedisce uno spegnimento tra la verifica e il commit dell'effetto.
      */
     @Override
-    public boolean avvia(UUID id, UUID accountId, RuoloUtente ruolo, Instant adesso) {
+    public boolean avvia(UUID id, UUID accountId, RuoloUtente ruolo, String host, Instant adesso) {
 <span class="fc" id="L92">        return jdbc.sql(&quot;&quot;&quot;</span>
                 update agenti_azioni a set stato = 'IN_CORSO'
                 where a.id = :id and a.account_id = :account and a.ruolo = :ruolo and a.stato = 'IN_ATTESA'
                     and a.scade_il &gt; :adesso
                     and exists (select 1 from agenti_ruoli r
                         where r.ruolo = a.ruolo and r.attivi for share)
+                    and exists (select 1 from agenti_client_ammessi d
+                        where d.host = :host and d.attivo for share)
                     and exists (select 1 from agenti_collegamenti c
                         where c.id = a.collegamento_id and c.revocato_il is null)
                 &quot;&quot;&quot;)
-<span class="fc" id="L101">                .param(&quot;id&quot;, id).param(&quot;account&quot;, accountId).param(&quot;ruolo&quot;, ruolo.name())</span>
-<span class="fc bfc" id="L102" title="All 2 branches covered.">                .param(&quot;adesso&quot;, tempo(adesso)).update() == 1;</span>
+<span class="fc" id="L103">                .param(&quot;id&quot;, id).param(&quot;account&quot;, accountId).param(&quot;ruolo&quot;, ruolo.name())</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">                .param(&quot;host&quot;, host).param(&quot;adesso&quot;, tempo(adesso)).update() == 1;</span>
     }
 
     @Override
     public void concludi(UUID id, StatoAzione stato, String esito, Instant istante) {
-<span class="fc" id="L107">        int modificate = jdbc.sql(&quot;&quot;&quot;</span>
+<span class="fc" id="L109">        int modificate = jdbc.sql(&quot;&quot;&quot;</span>
                 update agenti_azioni set stato = :stato, esito = :esito, esito_il = :istante
                 where id = :id and stato = 'IN_CORSO'
                 &quot;&quot;&quot;)
-<span class="fc" id="L111">                .param(&quot;stato&quot;, stato.name()).param(&quot;esito&quot;, esito).param(&quot;istante&quot;, tempo(istante)).param(&quot;id&quot;, id)</span>
-<span class="fc" id="L112">                .update();</span>
-<span class="pc bpc" id="L113" title="1 of 2 branches missed.">        if (modificate != 1) {</span>
-<span class="nc" id="L114">            throw new IllegalStateException(&quot;L'azione non è in corso&quot;);</span>
+<span class="fc" id="L113">                .param(&quot;stato&quot;, stato.name()).param(&quot;esito&quot;, esito).param(&quot;istante&quot;, tempo(istante)).param(&quot;id&quot;, id)</span>
+<span class="fc" id="L114">                .update();</span>
+<span class="pc bpc" id="L115" title="1 of 2 branches missed.">        if (modificate != 1) {</span>
+<span class="nc" id="L116">            throw new IllegalStateException(&quot;L'azione non è in corso&quot;);</span>
         }
-<span class="fc" id="L116">    }</span>
+<span class="fc" id="L118">    }</span>
 
     @Override
     public boolean respingi(UUID id, String esito, Instant istante) {
-<span class="fc" id="L120">        return jdbc.sql(&quot;&quot;&quot;</span>
+<span class="fc" id="L122">        return jdbc.sql(&quot;&quot;&quot;</span>
                 update agenti_azioni set stato = 'NON_RIUSCITA', esito = :esito, esito_il = :istante
                 where id = :id and stato = 'IN_ATTESA'
                 &quot;&quot;&quot;)
-<span class="pc bpc" id="L124" title="1 of 2 branches missed.">                .param(&quot;id&quot;, id).param(&quot;esito&quot;, esito).param(&quot;istante&quot;, tempo(istante)).update() == 1;</span>
+<span class="pc bpc" id="L126" title="1 of 2 branches missed.">                .param(&quot;id&quot;, id).param(&quot;esito&quot;, esito).param(&quot;istante&quot;, tempo(istante)).update() == 1;</span>
     }
 
     @Override
     public boolean annulla(UUID id, UUID accountId, String esito, Instant istante) {
-<span class="fc" id="L129">        return jdbc.sql(&quot;&quot;&quot;</span>
+<span class="fc" id="L131">        return jdbc.sql(&quot;&quot;&quot;</span>
                 update agenti_azioni set stato = 'ANNULLATA', esito = :esito, esito_il = :istante
                 where id = :id and account_id = :account and stato = 'IN_ATTESA'
                 &quot;&quot;&quot;)
-<span class="fc" id="L133">                .param(&quot;esito&quot;, esito).param(&quot;istante&quot;, tempo(istante)).param(&quot;id&quot;, id).param(&quot;account&quot;, accountId)</span>
-<span class="fc bfc" id="L134" title="All 2 branches covered.">                .update() == 1;</span>
+<span class="fc" id="L135">                .param(&quot;esito&quot;, esito).param(&quot;istante&quot;, tempo(istante)).param(&quot;id&quot;, id).param(&quot;account&quot;, accountId)</span>
+<span class="fc bfc" id="L136" title="All 2 branches covered.">                .update() == 1;</span>
     }
 
     @Override
     public int eliminaPrimaDi(Instant limite, int lotto) {
-<span class="fc" id="L139">        return jdbc.sql(&quot;&quot;&quot;</span>
+<span class="fc" id="L141">        return jdbc.sql(&quot;&quot;&quot;</span>
                 delete from agenti_azioni where id in (
                     select id from agenti_azioni where creata_il &lt; :limite order by creata_il limit :lotto)
                 &quot;&quot;&quot;)
-<span class="fc" id="L143">                .param(&quot;limite&quot;, tempo(limite)).param(&quot;lotto&quot;, lotto).update();</span>
+<span class="fc" id="L145">                .param(&quot;limite&quot;, tempo(limite)).param(&quot;lotto&quot;, lotto).update();</span>
     }
 
     private AzionePreparata leggi(ResultSet rs, int riga) throws SQLException {
-<span class="fc" id="L147">        return new AzionePreparata(rs.getObject(&quot;id&quot;, UUID.class), rs.getObject(&quot;account_id&quot;, UUID.class),</span>
-<span class="fc" id="L148">                RuoloUtente.valueOf(rs.getString(&quot;ruolo&quot;)), rs.getString(&quot;collegamento_id&quot;),</span>
-<span class="fc" id="L149">                TipoAzione.valueOf(rs.getString(&quot;tipo&quot;)), json.readValue(rs.getString(&quot;parametri&quot;), PARAMETRI),</span>
-<span class="fc" id="L150">                istante(rs, &quot;creata_il&quot;), istante(rs, &quot;scade_il&quot;), StatoAzione.valueOf(rs.getString(&quot;stato&quot;)),</span>
-<span class="fc" id="L151">                istante(rs, &quot;esito_il&quot;), rs.getString(&quot;esito&quot;));</span>
+<span class="fc" id="L149">        return new AzionePreparata(rs.getObject(&quot;id&quot;, UUID.class), rs.getObject(&quot;account_id&quot;, UUID.class),</span>
+<span class="fc" id="L150">                RuoloUtente.valueOf(rs.getString(&quot;ruolo&quot;)), rs.getString(&quot;collegamento_id&quot;),</span>
+<span class="fc" id="L151">                TipoAzione.valueOf(rs.getString(&quot;tipo&quot;)), json.readValue(rs.getString(&quot;parametri&quot;), PARAMETRI),</span>
+<span class="fc" id="L152">                istante(rs, &quot;creata_il&quot;), istante(rs, &quot;scade_il&quot;), StatoAzione.valueOf(rs.getString(&quot;stato&quot;)),</span>
+<span class="fc" id="L153">                istante(rs, &quot;esito_il&quot;), rs.getString(&quot;esito&quot;));</span>
     }
 
     private static Instant istante(ResultSet rs, String colonna) throws SQLException {
-<span class="fc" id="L155">        OffsetDateTime valore = rs.getObject(colonna, OffsetDateTime.class);</span>
-<span class="fc bfc" id="L156" title="All 2 branches covered.">        return valore == null ? null : valore.toInstant();</span>
+<span class="fc" id="L157">        OffsetDateTime valore = rs.getObject(colonna, OffsetDateTime.class);</span>
+<span class="fc bfc" id="L158" title="All 2 branches covered.">        return valore == null ? null : valore.toInstant();</span>
     }
 
     /** Converte in UTC gli istanti obbligatori dei comandi e dei filtri temporali. */
     private static OffsetDateTime tempo(Instant istante) {
-<span class="fc" id="L161">        return istante.atOffset(ZoneOffset.UTC);</span>
+<span class="fc" id="L163">        return istante.atOffset(ZoneOffset.UTC);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

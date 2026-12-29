@@ -26,67 +26,70 @@ import it.unina.picus.utenze.api.RuoloUtente;
 class StrumentoChiSono implements StrumentoAssistente {
 
 <span class="fc" id="L28">    private static final Map&lt;RuoloUtente, String&gt; DESCRIZIONI = Map.of(</span>
-            RuoloUtente.BANCO, &quot;Banco Alimentare: coordina le richieste di aiuto, le comunicazioni e la rendicontazione&quot;,
-            RuoloUtente.OPT, &quot;Organizzazione partner territoriale (OPT): riceve le richieste, offre disponibilità e &quot;
-                    + &quot;invia i conteggi&quot;,
-            RuoloUtente.OPERATORE, &quot;Operatore di un servizio sociale: invia le richieste di aiuto e segue gli &quot;
-                    + &quot;appuntamenti&quot;);
+            RuoloUtente.BANCO, &quot;Banco Alimentare: prende in carico le richieste di misure di accompagnamento, contatta &quot;
+                    + &quot;chi può erogarle, conferma gli appuntamenti e gestisce comunicazioni e rendicontazione&quot;,
+            RuoloUtente.OPT, &quot;Organizzazione partner territoriale (OPT): invia le richieste di misure di &quot;
+                    + &quot;accompagnamento e ne segue lo stato; può erogare misure rispondendo alle richieste di &quot;
+                    + &quot;disponibilità; invia i conteggi trimestrali&quot;,
+            RuoloUtente.OPERATORE, &quot;Operatore del Banco, interno o esterno: risponde alle richieste di &quot;
+                    + &quot;disponibilità, eroga le misure assegnate, segue i propri appuntamenti e invia la scheda &quot;
+                    + &quot;trimestrale&quot;);
 
     private final Clock clock;
 
-<span class="fc" id="L37">    StrumentoChiSono(Clock clock) {</span>
-<span class="fc" id="L38">        this.clock = clock;</span>
-<span class="fc" id="L39">    }</span>
+<span class="fc" id="L40">    StrumentoChiSono(Clock clock) {</span>
+<span class="fc" id="L41">        this.clock = clock;</span>
+<span class="fc" id="L42">    }</span>
 
     @Override
     public String nome() {
-<span class="fc" id="L43">        return &quot;chi_sono&quot;;</span>
+<span class="fc" id="L46">        return &quot;chi_sono&quot;;</span>
     }
 
     @Override
     public String titolo() {
-<span class="fc" id="L48">        return &quot;Chi sono in PICUS&quot;;</span>
+<span class="fc" id="L51">        return &quot;Chi sono in PICUS&quot;;</span>
     }
 
     @Override
     public String descrizione() {
-<span class="fc" id="L53">        return &quot;Restituisce il ruolo dell'account PICUS per cui lavori, i permessi che l'utente ti ha concesso e la &quot;</span>
+<span class="fc" id="L56">        return &quot;Restituisce il ruolo dell'account PICUS per cui lavori, i permessi che l'utente ti ha concesso e la &quot;</span>
                 + &quot;data di oggi a Roma. Chiamalo all'inizio per sapere quali domande hanno senso.&quot;;
     }
 
     @Override
     public Map&lt;String, Object&gt; schemaArgomenti() {
-<span class="fc" id="L59">        return SchemaArgomenti.oggetto().mappa();</span>
+<span class="fc" id="L62">        return SchemaArgomenti.oggetto().mappa();</span>
     }
 
     @Override
     public Ambito ambito() {
-<span class="fc" id="L64">        return Ambito.LETTURA;</span>
+<span class="fc" id="L67">        return Ambito.LETTURA;</span>
     }
 
     @Override
     public Set&lt;RuoloUtente&gt; ruoli() {
-<span class="fc" id="L69">        return EnumSet.allOf(RuoloUtente.class);</span>
+<span class="fc" id="L72">        return EnumSet.allOf(RuoloUtente.class);</span>
     }
 
     @Override
     public Object esegui(ChiamataAssistente chiamata, ArgomentiStrumento argomenti) {
-<span class="fc" id="L74">        RuoloUtente ruolo = chiamata.identita().ruolo();</span>
-<span class="fc" id="L75">        List&lt;Permesso&gt; permessi = Arrays.stream(Ambito.values()).filter(chiamata::concede)</span>
-<span class="fc" id="L76">                .map(ambito -&gt; new Permesso(ambito.valore(), ambito.descrizione())).toList();</span>
-<span class="fc" id="L77">        return new Profilo(ruolo.name(), DESCRIZIONI.get(ruolo), permessi, chiamata.concede(Ambito.AZIONI),</span>
-<span class="fc" id="L78">                LocalDate.now(clock.withZone(OraDiRoma.FUSO)), OraDiRoma.FUSO.getId());</span>
+<span class="fc" id="L77">        RuoloUtente ruolo = chiamata.identita().ruolo();</span>
+<span class="fc" id="L78">        List&lt;Permesso&gt; permessi = Arrays.stream(Ambito.values()).filter(chiamata::concede)</span>
+<span class="fc" id="L79">                .map(ambito -&gt; new Permesso(ambito.valore(), ambito.descrizione())).toList();</span>
+<span class="fc" id="L80">        return new Profilo(ruolo.name(), DESCRIZIONI.get(ruolo), permessi, chiamata.concede(Ambito.AZIONI),</span>
+<span class="fc" id="L81">                LocalDate.now(clock.withZone(OraDiRoma.FUSO)), OraDiRoma.FUSO.getId());</span>
     }
 
     /**
      * @param ruolo ruolo dell'account
      * @param descrizioneRuolo cosa fa quel ruolo in PICUS
      * @param permessi permessi concessi all'assistente
-     * @param azioniPreparabili se l'assistente può preparare azioni da confermare in PICUS
+     * @param azioniPreparabili se l'assistente può preparare azioni che l'utente conferma
      * @param oggi data di oggi a Roma
      * @param fusoOrario fuso delle date e degli orari di PICUS
      */
-<span class="fc" id="L89">    record Profilo(String ruolo, String descrizioneRuolo, List&lt;Permesso&gt; permessi, boolean azioniPreparabili,</span>
+<span class="fc" id="L92">    record Profilo(String ruolo, String descrizioneRuolo, List&lt;Permesso&gt; permessi, boolean azioniPreparabili,</span>
             LocalDate oggi, String fusoOrario) {
     }
 
@@ -94,7 +97,7 @@ class StrumentoChiSono implements StrumentoAssistente {
      * @param ambito valore OAuth del permesso
      * @param descrizione cosa permette
      */
-<span class="fc" id="L97">    record Permesso(String ambito, String descrizione) {</span>
+<span class="fc" id="L100">    record Permesso(String ambito, String descrizione) {</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

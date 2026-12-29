@@ -13,7 +13,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.utenze.api.UtenzeApi.StatoUtenza;
-import it.unina.picus.utenze.interno.applicazione.ArchivioAnagraficaOperatori;
+import it.unina.picus.utenze.interno.dominio.ArchivioAnagraficaOperatori;
 import it.unina.picus.utenze.interno.dominio.NomeOperatore;
 import it.unina.picus.utenze.interno.persistenza.OperatoreMisuraRepository.MisuraOperatore;
 import it.unina.picus.utenze.interno.persistenza.ProfiloOperatoreRepository.RigaAnagrafica;

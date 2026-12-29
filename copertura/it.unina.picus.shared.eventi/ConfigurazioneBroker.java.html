@@ -33,17 +33,15 @@ import tools.jackson.databind.json.JsonMapper;
  * serve, con le conferme del broker per il relay, e lo stato di salute di PICUS non dipende dal broker: un broker
  * fermo ritarda gli eventi, che restano nell'outbox, ma non ferma l'applicazione.&lt;/p&gt;
  *
- * &lt;p&gt;Ogni servizio dichiara gli exchange (l'operazione è idempotente): {@value #EXCHANGE} topic e {@value #DLX}
- * diretto, entrambi durevoli e senza argomenti. Le code le dichiara solo chi consuma, ciascuna con il proprio
- * dead-letter verso {@value #DLX}.&lt;/p&gt;
+ * &lt;p&gt;Ogni servizio dichiara gli exchange (l'operazione è idempotente): {@value RelayOutbox#EXCHANGE} topic e
+ * {@value #DLX} diretto, entrambi durevoli e senza argomenti. Le code le dichiara solo chi consuma, ciascuna con il
+ * proprio dead-letter verso {@value #DLX}.&lt;/p&gt;
  */
 @Configuration(proxyBeanMethods = false)
 @Conditional(BrokerConfigurato.class)
 @EnableRabbit
 <span class="fc" id="L43">class ConfigurazioneBroker {</span>
 
-    /** Exchange topic durevole di tutti gli eventi tra PICUS e i servizi. */
-    static final String EXCHANGE = &quot;picus.eventi&quot;;
     /** Exchange diretto dei messaggi morti: ogni coda vi manda i suoi con il proprio nome come chiave. */
     static final String DLX = &quot;picus.eventi.dlx&quot;;
     /** Una consegna e 4 nuovi tentativi (1, 2, 4, 8 secondi) prima della coda dei messaggi morti. */
@@ -51,30 +49,30 @@ import tools.jackson.databind.json.JsonMapper;
 
     @Bean
     CachingConnectionFactory connessioneBroker(@Value(&quot;${&quot; + BrokerConfigurato.PROPRIETA + &quot;}&quot;) URI indirizzo) {
-<span class="fc" id="L54">        CachingConnectionFactory connessione = new CachingConnectionFactory(indirizzo);</span>
-<span class="fc" id="L55">        connessione.setPublisherConfirmType(ConfirmType.SIMPLE);</span>
-<span class="fc" id="L56">        connessione.setConnectionNameStrategy(fabbrica -&gt; &quot;picus&quot;);</span>
-<span class="fc" id="L57">        return connessione;</span>
+<span class="fc" id="L52">        CachingConnectionFactory connessione = new CachingConnectionFactory(indirizzo);</span>
+<span class="fc" id="L53">        connessione.setPublisherConfirmType(ConfirmType.SIMPLE);</span>
+<span class="fc" id="L54">        connessione.setConnectionNameStrategy(fabbrica -&gt; &quot;picus&quot;);</span>
+<span class="fc" id="L55">        return connessione;</span>
     }
 
     @Bean
     RabbitTemplate rabbitTemplate(ConnectionFactory connessione) {
-<span class="fc" id="L62">        return new RabbitTemplate(connessione);</span>
+<span class="fc" id="L60">        return new RabbitTemplate(connessione);</span>
     }
 
     @Bean
     AmqpAdmin amministrazioneBroker(ConnectionFactory connessione) {
-<span class="fc" id="L67">        return new RabbitAdmin(connessione);</span>
+<span class="fc" id="L65">        return new RabbitAdmin(connessione);</span>
     }
 
     @Bean
     TopicExchange exchangeEventi() {
-<span class="fc" id="L72">        return ExchangeBuilder.topicExchange(EXCHANGE).durable(true).build();</span>
+<span class="fc" id="L70">        return ExchangeBuilder.topicExchange(RelayOutbox.EXCHANGE).durable(true).build();</span>
     }
 
     @Bean
     DirectExchange exchangeMessaggiMorti() {
-<span class="fc" id="L77">        return ExchangeBuilder.directExchange(DLX).durable(true).build();</span>
+<span class="fc" id="L75">        return ExchangeBuilder.directExchange(DLX).durable(true).build();</span>
     }
 
     /**
@@ -84,23 +82,23 @@ import tools.jackson.databind.json.JsonMapper;
      */
     @Bean
     SimpleRabbitListenerContainerFactory rabbitListenerContainerFactory(ConnectionFactory connessione) {
-<span class="fc" id="L87">        SimpleRabbitListenerContainerFactory fabbrica = new SimpleRabbitListenerContainerFactory();</span>
-<span class="fc" id="L88">        fabbrica.setConnectionFactory(connessione);</span>
-<span class="fc" id="L89">        fabbrica.setPrefetchCount(10);</span>
-<span class="fc" id="L90">        fabbrica.setMissingQueuesFatal(false);</span>
-<span class="fc" id="L91">        fabbrica.setDefaultRequeueRejected(false);</span>
-<span class="fc" id="L92">        fabbrica.setAdviceChain(RetryInterceptorBuilder.stateless()</span>
-<span class="fc" id="L93">                .maxRetries(NUOVI_TENTATIVI)</span>
-<span class="fc" id="L94">                .backOffOptions(1_000, 2.0, 8_000)</span>
-<span class="fc" id="L95">                .recoverer(new RejectAndDontRequeueRecoverer())</span>
-<span class="fc" id="L96">                .build());</span>
-<span class="fc" id="L97">        return fabbrica;</span>
+<span class="fc" id="L85">        SimpleRabbitListenerContainerFactory fabbrica = new SimpleRabbitListenerContainerFactory();</span>
+<span class="fc" id="L86">        fabbrica.setConnectionFactory(connessione);</span>
+<span class="fc" id="L87">        fabbrica.setPrefetchCount(10);</span>
+<span class="fc" id="L88">        fabbrica.setMissingQueuesFatal(false);</span>
+<span class="fc" id="L89">        fabbrica.setDefaultRequeueRejected(false);</span>
+<span class="fc" id="L90">        fabbrica.setAdviceChain(RetryInterceptorBuilder.stateless()</span>
+<span class="fc" id="L91">                .maxRetries(NUOVI_TENTATIVI)</span>
+<span class="fc" id="L92">                .backOffOptions(1_000, 2.0, 8_000)</span>
+<span class="fc" id="L93">                .recoverer(new RejectAndDontRequeueRecoverer())</span>
+<span class="fc" id="L94">                .build());</span>
+<span class="fc" id="L95">        return fabbrica;</span>
     }
 
     @Bean(destroyMethod = &quot;chiudi&quot;)
     RelayOutbox relayOutbox(JdbcClient jdbc, RabbitTemplate rabbit, TransactionTemplate transazioni, JsonMapper json,
                             Clock orologio) {
-<span class="fc" id="L103">        return new RelayOutbox(jdbc, rabbit, transazioni, json, orologio);</span>
+<span class="fc" id="L101">        return new RelayOutbox(jdbc, rabbit, transazioni, json, orologio);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

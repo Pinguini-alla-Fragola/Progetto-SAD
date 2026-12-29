@@ -102,7 +102,8 @@ public class CatalogoController {
 
     /**
      * Crea una nuova misura attiva nel catalogo persistente su comando del Banco.
-     * Il campo facoltativo {@code erogabileADistanza} assume il valore {@code false} se omesso.
+     * Il campo facoltativo {@code erogabileADistanza} assume il valore {@code false} se omesso; senza {@code codice}
+     * la misura prende il successivo della serie M01, M02 e così via.
      *
      * @param attore identità verificata del Banco di coordinamento
      * @param corpo proprietà JSON della nuova misura
@@ -110,8 +111,8 @@ public class CatalogoController {
      */
     @PostMapping(value = &quot;/misure&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity&lt;Misura&gt; creaMisura(IdentitaAutenticata attore, @RequestBody MisuraJson.Creazione corpo) {
-<span class="fc" id="L113">        Misura creata = gestione.creaMisura(attore, corpo.dati());</span>
-<span class="fc" id="L114">        return ResponseEntity.created(URI.create(&quot;/api/catalogo/misure/&quot; + creata.id())).body(creata);</span>
+<span class="fc" id="L114">        Misura creata = gestione.creaMisura(attore, corpo.dati());</span>
+<span class="fc" id="L115">        return ResponseEntity.created(URI.create(&quot;/api/catalogo/misure/&quot; + creata.id())).body(creata);</span>
     }
 
     /**
@@ -134,7 +135,7 @@ public class CatalogoController {
     @PutMapping(value = &quot;/misure/{id}&quot;, consumes = MediaType.APPLICATION_JSON_VALUE)
     public Misura aggiornaMisura(
             IdentitaAutenticata attore, @PathVariable long id, @RequestBody MisuraJson.Aggiornamento corpo) {
-<span class="fc" id="L137">        return gestione.aggiornaMisura(attore, id, corpo.dati(), corpo.attiva(), corpo.attivaLetta());</span>
+<span class="fc" id="L138">        return gestione.aggiornaMisura(attore, id, corpo.dati(), corpo.attiva(), corpo.attivaLetta());</span>
     }
 
     /**
@@ -151,7 +152,7 @@ public class CatalogoController {
             IdentitaAutenticata attore,
             @PathVariable long id,
             @RequestBody(required = false) ComandoSenzaCampiJson corpo) {
-<span class="fc" id="L154">        return gestione.disattivaMisura(attore, id);</span>
+<span class="fc" id="L155">        return gestione.disattivaMisura(attore, id);</span>
     }
 
     /**
@@ -161,7 +162,7 @@ public class CatalogoController {
      */
     @GetMapping(&quot;/comuni&quot;)
     public List&lt;Comune&gt; elencoComuni() {
-<span class="fc" id="L164">        return catalogo.elencoComuni();</span>
+<span class="fc" id="L165">        return catalogo.elencoComuni();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

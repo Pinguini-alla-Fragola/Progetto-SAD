@@ -62,13 +62,13 @@ loadScripts(document, 'script');</script>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E(java.time.Duration,int)" tabindex="0">DocumentiClientHttp(Duration, int)</a></li>
+<li><a href="#%3Cinit%3E(java.time.Duration,int,java.util.function.Function)" tabindex="0">DocumentiClientHttp(Duration, int, Function)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#leggi(java.net.URI,it.unina.picus.agenti.interno.dominio.DominiAmmessi)" tabindex="0">leggi(URI, DominiAmmessi)</a></li>
 <li><a href="#scarica(java.net.URI)" tabindex="0">scarica(URI)</a></li>
-<li><a href="#scarica(java.net.URI,java.net.InetAddress)" tabindex="0">scarica(URI, InetAddress)</a></li>
 <li><a href="#indirizzoPubblico(java.lang.String)" tabindex="0">indirizzoPubblico(String)</a></li>
 <li><a href="#pubblico(java.net.InetAddress)" tabindex="0">pubblico(InetAddress)</a></li>
 </ol>
@@ -97,7 +97,8 @@ implements <a href="../applicazione/DocumentiClient.html" title="interface in it
 <div class="block">Legge i documenti dei client in HTTPS, con le cautele contro le richieste verso la rete interna: solo domini ammessi
 dal Banco (controllati di nuovo qui), indirizzi risolti una volta sola e tutti pubblici (limiti in ADR-022),
 connessione proprio all'indirizzo verificato, così un DNS che cambia risposta tra controllo e connessione non porta
-altrove, certificato verificato sul nome del dominio, nessun reindirizzamento, tempo massimo breve e documento piccolo.</div>
+altrove, certificato verificato sul nome del dominio, nessun reindirizzamento, tempo massimo breve, che comprende la
+risoluzione del nome, e documento piccolo.</div>
 </div>
 </section>
 <section class="summary">
@@ -113,6 +114,12 @@ altrove, certificato verificato sul nome del dominio, nessun reindirizzamento, t
 <div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.time.Duration,int)" class="member-name-link">DocumentiClientHttp</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;attesa,
  int&nbsp;dimensioneMassima)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(java.time.Duration,int,java.util.function.Function)" class="member-name-link">DocumentiClientHttp</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;attesa,
+ int&nbsp;dimensioneMassima,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Function.html" title="class or interface in java.util.function" class="external-link">Function</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/InetAddress.html" title="class or interface in java.net" class="external-link">InetAddress</a>&gt;&nbsp;risoluzione)</code></div>
+<div class="col-last odd-row-color">
+<div class="block">Con un'altra risoluzione dei nomi, per le prove.</div>
+</div>
 </div>
 </section>
 </li>
@@ -146,12 +153,6 @@ altrove, certificato verificato sul nome del dominio, nessun reindirizzamento, t
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Scarica il documento dall'indirizzo del suo host, risolto qui senza controlli: per le prove su un server locale.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) byte[]</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#scarica(java.net.URI,java.net.InetAddress)" class="member-name-link">scarica</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/URI.html" title="class or interface in java.net" class="external-link">URI</a>&nbsp;indirizzo,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/InetAddress.html" title="class or interface in java.net" class="external-link">InetAddress</a>&nbsp;verso)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Scarica il documento collegandosi all'indirizzo già verificato.</div>
-</div>
 </div>
 </div>
 </div>
@@ -173,10 +174,22 @@ altrove, certificato verificato sul nome del dominio, nessun reindirizzamento, t
 <section class="detail" id="&lt;init&gt;(java.time.Duration,int)">
 <h3>DocumentiClientHttp</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="element-name">DocumentiClientHttp</span><wbr><span class="parameters">(@Value("${picus.agenti.client.attesa:PT3S}")
+<div class="member-signature"><span class="annotations">@Autowired
+</span><span class="element-name">DocumentiClientHttp</span><wbr><span class="parameters">(@Value("${picus.agenti.client.attesa:PT3S}")
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;attesa,
  @Value("${picus.agenti.client.dimensione-massima:5120}")
  int&nbsp;dimensioneMassima)</span></div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="&lt;init&gt;(java.time.Duration,int,java.util.function.Function)">
+<h3>DocumentiClientHttp</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="element-name">DocumentiClientHttp</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;attesa,
+ int&nbsp;dimensioneMassima,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Function.html" title="class or interface in java.util.function" class="external-link">Function</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/InetAddress.html" title="class or interface in java.net" class="external-link">InetAddress</a>&gt;&nbsp;risoluzione)</span></div>
+<div class="block">Con un'altra risoluzione dei nomi, per le prove.</div>
 </div>
 </section>
 </li>
@@ -217,25 +230,6 @@ altrove, certificato verificato sul nome del dominio, nessun reindirizzamento, t
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>indirizzo</code> - indirizzo del documento</dd>
-<dt>Returns:</dt>
-<dd>corpo JSON entro il limite di byte configurato</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="scarica(java.net.URI,java.net.InetAddress)">
-<h3>scarica</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type">byte[]</span>&nbsp;<span class="element-name">scarica</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/URI.html" title="class or interface in java.net" class="external-link">URI</a>&nbsp;indirizzo,
- <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/net/InetAddress.html" title="class or interface in java.net" class="external-link">InetAddress</a>&nbsp;verso)</span></div>
-<div class="block">Scarica il documento collegandosi all'indirizzo già verificato. La stessa scadenza copre connessione,
-intestazioni e corpo, anche se il server continua a inviare piccoli frammenti. La richiesta è HTTP/1.0 con
-<code>Connection: close</code>: il corpo arriva intero fino alla lunghezza dichiarata o alla chiusura.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>indirizzo</code> - indirizzo del documento: nome per l'intestazione Host e il certificato, porta e percorso</dd>
-<dd><code>verso</code> - indirizzo IP a cui collegarsi</dd>
 <dt>Returns:</dt>
 <dd>corpo JSON entro il limite di byte configurato</dd>
 </dl>

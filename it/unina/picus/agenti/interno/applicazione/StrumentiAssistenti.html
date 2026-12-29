@@ -80,6 +80,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#trova(it.unina.picus.utenze.api.RuoloUtente,java.lang.String)" tabindex="0">trova(RuoloUtente, String)</a></li>
 <li><a href="#ambitoDi(java.lang.String)" tabindex="0">ambitoDi(String)</a></li>
 <li><a href="#esegui(it.unina.picus.agenti.interno.applicazione.ChiamataAssistente,java.lang.String,java.util.Map)" tabindex="0">esegui(ChiamataAssistente, String, Map)</a></li>
+<li><a href="#annotaRifiuto(it.unina.picus.agenti.interno.applicazione.ChiamataAssistente,java.lang.String,int)" tabindex="0">annotaRifiuto(ChiamataAssistente, String, int)</a></li>
 <li><a href="#rispostaDallaChat(it.unina.picus.agenti.interno.applicazione.ChiamataAssistente,java.util.UUID,boolean)" tabindex="0">rispostaDallaChat(ChiamataAssistente, UUID, boolean)</a></li>
 <li><a href="#origine(java.lang.RuntimeException)" tabindex="0">origine(RuntimeException)</a></li>
 </ol>
@@ -182,35 +183,42 @@ dell'eccezione; un errore inatteso torna come messaggio generico e i dettagli re
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../dominio/Ambito.html" title="enum class in it.unina.picus.agenti.interno.dominio">Ambito</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ambitoDi(java.lang.String)" class="member-name-link">ambitoDi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="EsitoStrumento.html" title="class in it.unina.picus.agenti.interno.applicazione">EsitoStrumento</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#esegui(it.unina.picus.agenti.interno.applicazione.ChiamataAssistente,java.lang.String,java.util.Map)" class="member-name-link">esegui</a><wbr>(<a href="ChiamataAssistente.html" title="class in it.unina.picus.agenti.interno.applicazione">ChiamataAssistente</a>&nbsp;chiamata,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#annotaRifiuto(it.unina.picus.agenti.interno.applicazione.ChiamataAssistente,java.lang.String,int)" class="member-name-link">annotaRifiuto</a><wbr>(<a href="ChiamataAssistente.html" title="class in it.unina.picus.agenti.interno.applicazione">ChiamataAssistente</a>&nbsp;chiamata,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
+ int&nbsp;stato)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Annota la chiamata a uno strumento respinta prima di arrivare a <a href="#esegui(it.unina.picus.agenti.interno.applicazione.ChiamataAssistente,java.lang.String,java.util.Map)"><code>esegui(ChiamataAssistente, String, Map)</code></a>.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="EsitoStrumento.html" title="class in it.unina.picus.agenti.interno.applicazione">EsitoStrumento</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#esegui(it.unina.picus.agenti.interno.applicazione.ChiamataAssistente,java.lang.String,java.util.Map)" class="member-name-link">esegui</a><wbr>(<a href="ChiamataAssistente.html" title="class in it.unina.picus.agenti.interno.applicazione">ChiamataAssistente</a>&nbsp;chiamata,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;&nbsp;argomenti)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Esegue uno strumento per conto dell'account della chiamata.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#origine(java.lang.RuntimeException)" class="member-name-link">origine</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/RuntimeException.html" title="class or interface in java.lang" class="external-link">RuntimeException</a>&nbsp;errore)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#origine(java.lang.RuntimeException)" class="member-name-link">origine</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/RuntimeException.html" title="class or interface in java.lang" class="external-link">RuntimeException</a>&nbsp;errore)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Se il guasto nasce in una libreria, individua la chiamata di PICUS più vicina.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="StrumentoAssistente.html" title="interface in it.unina.picus.agenti.interno.applicazione">StrumentoAssistente</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#per(it.unina.picus.utenze.api.RuoloUtente)" class="member-name-link">per</a><wbr>(<a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="EsitoStrumento.html" title="class in it.unina.picus.agenti.interno.applicazione">EsitoStrumento</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rispostaDallaChat(it.unina.picus.agenti.interno.applicazione.ChiamataAssistente,java.util.UUID,boolean)" class="member-name-link">rispostaDallaChat</a><wbr>(<a href="ChiamataAssistente.html" title="class in it.unina.picus.agenti.interno.applicazione">ChiamataAssistente</a>&nbsp;chiamata,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="StrumentoAssistente.html" title="interface in it.unina.picus.agenti.interno.applicazione">StrumentoAssistente</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#per(it.unina.picus.utenze.api.RuoloUtente)" class="member-name-link">per</a><wbr>(<a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="EsitoStrumento.html" title="class in it.unina.picus.agenti.interno.applicazione">EsitoStrumento</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rispostaDallaChat(it.unina.picus.agenti.interno.applicazione.ChiamataAssistente,java.util.UUID,boolean)" class="member-name-link">rispostaDallaChat</a><wbr>(<a href="ChiamataAssistente.html" title="class in it.unina.picus.agenti.interno.applicazione">ChiamataAssistente</a>&nbsp;chiamata,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;azione,
  boolean&nbsp;confermata)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Esegue la risposta che la persona ha dato nella chat alla domanda di conferma.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="StrumentoAssistente.html" title="interface in it.unina.picus.agenti.interno.applicazione">StrumentoAssistente</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#trova(it.unina.picus.utenze.api.RuoloUtente,java.lang.String)" class="member-name-link">trova</a><wbr>(<a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="StrumentoAssistente.html" title="interface in it.unina.picus.agenti.interno.applicazione">StrumentoAssistente</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#trova(it.unina.picus.utenze.api.RuoloUtente,java.lang.String)" class="member-name-link">trova</a><wbr>(<a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="StrumentoAssistente.html" title="interface in it.unina.picus.agenti.interno.applicazione">StrumentoAssistente</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tutti()" class="member-name-link">tutti</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="StrumentoAssistente.html" title="interface in it.unina.picus.agenti.interno.applicazione">StrumentoAssistente</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#tutti()" class="member-name-link">tutti</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -377,6 +385,23 @@ dell'eccezione; un errore inatteso torna come messaggio generico e i dettagli re
 <dd><code>argomenti</code> - argomenti ricevuti</dd>
 <dt>Returns:</dt>
 <dd>risultato o messaggio di errore per il modello</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="annotaRifiuto(it.unina.picus.agenti.interno.applicazione.ChiamataAssistente,java.lang.String,int)">
+<h3>annotaRifiuto</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">annotaRifiuto</span><wbr><span class="parameters">(<a href="ChiamataAssistente.html" title="class in it.unina.picus.agenti.interno.applicazione">ChiamataAssistente</a>&nbsp;chiamata,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nome,
+ int&nbsp;stato)</span></div>
+<div class="block">Annota la chiamata a uno strumento respinta prima di arrivare a <a href="#esegui(it.unina.picus.agenti.interno.applicazione.ChiamataAssistente,java.lang.String,java.util.Map)"><code>esegui(ChiamataAssistente, String, Map)</code></a>.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>chiamata</code> - chi chiama</dd>
+<dd><code>nome</code> - nome di uno strumento di PICUS; <code>null</code> se non esiste, mai il testo ricevuto</dd>
+<dd><code>stato</code> - stato HTTP del rifiuto</dd>
 </dl>
 </div>
 </section>

@@ -63,6 +63,7 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#consulta(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" tabindex="0">consulta(IdentitaAutenticata, UUID)</a></li>
 <li><a href="#proponi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta)" tabindex="0">proponi(IdentitaAutenticata, UUID, ProposteAppuntamentoApi.NuovaProposta)</a></li>
+<li><a href="#prepara(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta)" tabindex="0">prepara(IdentitaAutenticata, UUID, ProposteAppuntamentoApi.NuovaProposta)</a></li>
 <li><a href="#assenti(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,int)" tabindex="0">assenti(IdentitaAutenticata, UUID, int)</a></li>
 </ol>
 </li>
@@ -124,14 +125,19 @@ programmazione: l'assenso non è la conferma, che spetta solo al Banco con
 <div class="col-last even-row-color">
 <div class="block">Proposta dello scambio.</div>
 </div>
-<div class="col-first odd-row-color"><code>static enum&nbsp;</code></div>
-<div class="col-second odd-row-color"><code><a href="ProposteAppuntamentoApi.StatoProposta.html" class="type-name-link" title="enum class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.StatoProposta</a></code></div>
+<div class="col-first odd-row-color"><code>static interface&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="ProposteAppuntamentoApi.PropostaPronta.html" class="type-name-link" title="interface in it.unina.picus.richieste.api">ProposteAppuntamentoApi.PropostaPronta</a></code></div>
 <div class="col-last odd-row-color">
+<div class="block">Proposta con le preferenze già trattate, da registrare.</div>
+</div>
+<div class="col-first even-row-color"><code>static enum&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="ProposteAppuntamentoApi.StatoProposta.html" class="type-name-link" title="enum class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.StatoProposta</a></code></div>
+<div class="col-last even-row-color">
 <div class="block">Stato di una proposta.</div>
 </div>
-<div class="col-first even-row-color"><code>static final record&nbsp;</code></div>
-<div class="col-second even-row-color"><code><a href="ProposteAppuntamentoApi.Trattativa.html" class="type-name-link" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Trattativa</a></code></div>
-<div class="col-last even-row-color">
+<div class="col-first odd-row-color"><code>static final record&nbsp;</code></div>
+<div class="col-second odd-row-color"><code><a href="ProposteAppuntamentoApi.Trattativa.html" class="type-name-link" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Trattativa</a></code></div>
+<div class="col-last odd-row-color">
 <div class="block">Scambio di una richiesta come lo vede l'attore.</div>
 </div>
 </div>
@@ -161,11 +167,19 @@ programmazione: l'assenso non è la conferma, che spetta solo al Banco con
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Legge lo scambio della richiesta come lo vede l'attore.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="ProposteAppuntamentoApi.Trattativa.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Trattativa</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#proponi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta)" class="member-name-link">proponi</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="ProposteAppuntamentoApi.PropostaPronta.html" title="interface in it.unina.picus.richieste.api">ProposteAppuntamentoApi.PropostaPronta</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#prepara(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta)" class="member-name-link">prepara</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
  <a href="ProposteAppuntamentoApi.NuovaProposta.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.NuovaProposta</a>&nbsp;proposta)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
+<div class="block">Prepara una proposta da registrare più tardi: i controlli e l'oscuramento delle preferenze avvengono subito, la
+registrazione solo con <a href="ProposteAppuntamentoApi.PropostaPronta.html#registra()"><code>ProposteAppuntamentoApi.PropostaPronta.registra()</code></a>.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="ProposteAppuntamentoApi.Trattativa.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.Trattativa</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#proponi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta)" class="member-name-link">proponi</a><wbr>(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+ <a href="ProposteAppuntamentoApi.NuovaProposta.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.NuovaProposta</a>&nbsp;proposta)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
 <div class="block">Invia una proposta che sostituisce quella corrente e la notifica all'altra parte.</div>
 </div>
 </div>
@@ -226,6 +240,33 @@ programmazione: l'assenso non è la conferma, che spetta solo al Banco con
                                     distanza</dd>
 <dd><code><a href="DatiRichiestaNonValidiException.html" title="class in it.unina.picus.richieste.api">DatiRichiestaNonValidiException</a></code> - se un campo non è valido o la modalità non è quella dell'assegnazione</dd>
 <dd><code><a href="OscuramentoNonDisponibileException.html" title="class in it.unina.picus.richieste.api">OscuramentoNonDisponibileException</a></code> - se le preferenze non si possono oscurare: la proposta non si registra</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="prepara(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta)">
+<h3>prepara</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="return-type"><a href="ProposteAppuntamentoApi.PropostaPronta.html" title="interface in it.unina.picus.richieste.api">ProposteAppuntamentoApi.PropostaPronta</a></span>&nbsp;<span class="element-name">prepara</span><wbr><span class="parameters">(<a href="../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;richiestaId,
+ <a href="ProposteAppuntamentoApi.NuovaProposta.html" title="class in it.unina.picus.richieste.api">ProposteAppuntamentoApi.NuovaProposta</a>&nbsp;proposta)</span></div>
+<div class="block">Prepara una proposta da registrare più tardi: i controlli e l'oscuramento delle preferenze avvengono subito, la
+registrazione solo con <a href="ProposteAppuntamentoApi.PropostaPronta.html#registra()"><code>ProposteAppuntamentoApi.PropostaPronta.registra()</code></a>. Serve a chi registra dentro una propria transazione, che
+così non resta aperta mentre risponde il servizio di oscuramento.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>attore</code> - identità verificata del Banco o dell'erogatore assegnato</dd>
+<dd><code>richiestaId</code> - richiesta In programmazione</dd>
+<dd><code>proposta</code> - dati della proposta e revisione dello scambio vista dall'attore</dd>
+<dt>Returns:</dt>
+<dd>proposta pronta; la registrazione ripete i controlli di <a href="#proponi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta)"><code>proponi(IdentitaAutenticata, UUID, ProposteAppuntamentoApi.NuovaProposta)</code></a></dd>
+<dt>Throws:</dt>
+<dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/SecurityException.html" title="class or interface in java.lang" class="external-link">SecurityException</a></code> - se l'attore non è il Banco né l'erogatore assegnato</dd>
+<dd><code><a href="RisorsaRichiesteNonTrovataException.html" title="class in it.unina.picus.richieste.api">RisorsaRichiesteNonTrovataException</a></code> - se la richiesta non esiste</dd>
+<dd><code><a href="ConflittoRichiestaException.html" title="class in it.unina.picus.richieste.api">ConflittoRichiestaException</a></code> - come in <a href="#proponi(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID,it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta)"><code>proponi(IdentitaAutenticata, UUID, ProposteAppuntamentoApi.NuovaProposta)</code></a></dd>
+<dd><code><a href="DatiRichiestaNonValidiException.html" title="class in it.unina.picus.richieste.api">DatiRichiestaNonValidiException</a></code> - se un campo non è valido o la modalità non è quella dell'assegnazione</dd>
+<dd><code><a href="OscuramentoNonDisponibileException.html" title="class in it.unina.picus.richieste.api">OscuramentoNonDisponibileException</a></code> - se le preferenze non si possono oscurare</dd>
 </dl>
 </div>
 </section>

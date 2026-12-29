@@ -205,16 +205,16 @@ public class ElencoAccountJpa {
      * @param ruoli ruoli degli account elencati
      * @param stato stato cercato; {@code null} per tutti
      * @param parole parole cercate; nessuna per non filtrare
-     * @param comuniDiLavoroScaduti account revocati oltre la conservazione: non si trovano per i comuni di lavoro
-     *                              indicati nel profilo, ma solo per quello scelto dal Banco
+     * @param profiliScaduti account revocati oltre la conservazione: non si trovano per i dati curati nel profilo,
+     *                       referente e comuni di lavoro, ma solo per quelli scelti dal Banco
      */
     public record FiltroAccount(Set&lt;RuoloUtente&gt; ruoli, StatoUtenza stato, List&lt;ParolaAccount&gt; parole,
-            Set&lt;UUID&gt; comuniDiLavoroScaduti) {
+            Set&lt;UUID&gt; profiliScaduti) {
 
 <span class="fc" id="L214">        public FiltroAccount {</span>
 <span class="fc" id="L215">            ruoli = Set.copyOf(ruoli);</span>
 <span class="fc" id="L216">            parole = List.copyOf(parole);</span>
-<span class="fc" id="L217">            comuniDiLavoroScaduti = Set.copyOf(comuniDiLavoroScaduti);</span>
+<span class="fc" id="L217">            profiliScaduti = Set.copyOf(profiliScaduti);</span>
 <span class="fc" id="L218">        }</span>
     }
 
@@ -269,48 +269,49 @@ public class ElencoAccountJpa {
 <span class="fc" id="L269">                clausola.append(&quot; and a.stato = :stato&quot;);</span>
 <span class="fc" id="L270">                valori.put(&quot;stato&quot;, filtro.stato());</span>
             }
-<span class="fc" id="L272">            Set&lt;UUID&gt; scaduti = filtro.comuniDiLavoroScaduti();</span>
-<span class="fc bfc" id="L273" title="All 2 branches covered.">            String comuniDiLavoroConservati = scaduti.isEmpty() ? &quot;&quot; : &quot; and a.id not in :scaduti&quot;;</span>
-<span class="fc bfc" id="L274" title="All 2 branches covered.">            for (int indice = 0; indice &lt; filtro.parole().size(); indice++) {</span>
-<span class="fc" id="L275">                ParolaAccount parola = filtro.parole().get(indice);</span>
-<span class="fc" id="L276">                String modello = &quot;modello&quot; + indice;</span>
-<span class="fc" id="L277">                List&lt;String&gt; alternative = new ArrayList&lt;&gt;(List.of(</span>
-<span class="fc" id="L278">                        RicercaTestuale.contiene(&quot;a.nome&quot;, modello),</span>
-<span class="fc" id="L279">                        RicercaTestuale.contiene(&quot;a.email&quot;, modello),</span>
-<span class="fc" id="L280">                        RicercaTestuale.contiene(&quot;po.codiceStruttura&quot;, modello),</span>
-<span class="fc" id="L281">                        RicercaTestuale.contiene(&quot;po.referenteNome&quot;, modello),</span>
-<span class="fc" id="L282">                        RicercaTestuale.contiene(&quot;po.referenteCognome&quot;, modello),</span>
-<span class="fc" id="L283">                        RicercaTestuale.contiene(&quot;cast(pr.tipologia as String)&quot;, modello)));</span>
-<span class="fc" id="L284">                valori.put(modello, RicercaTestuale.modello(parola.parola()));</span>
-                // Un operatore si trova anche per i comuni in cui lavora oltre a quello del Banco, finché la
-                // conservazione dopo la revoca non è finita (#42).
-<span class="fc" id="L287">                aggiungi(alternative, &quot;(coalesce(po.comuneCodice, pr.comuneCodice) in :comuni&quot; + indice</span>
-                        + &quot; or exists (select 1 from OperatoreComuneJpa oc where oc.id.accountId = a.id&quot;
-                        + &quot; and oc.id.comuneCodice in :comuni&quot; + indice + comuniDiLavoroConservati + &quot;))&quot;,
-<span class="fc" id="L290">                        &quot;comuni&quot; + indice, parola.comuni());</span>
-<span class="fc bfc" id="L291" title="All 4 branches covered.">                if (!parola.comuni().isEmpty() &amp;&amp; !scaduti.isEmpty()) {</span>
-<span class="fc" id="L292">                    valori.put(&quot;scaduti&quot;, scaduti);</span>
-                }
-<span class="fc" id="L294">                aggiungi(alternative, &quot;a.ruolo in :ruoli&quot; + indice, &quot;ruoli&quot; + indice, parola.ruoli());</span>
-<span class="fc" id="L295">                aggiungi(alternative, &quot;a.stato in :stati&quot; + indice, &quot;stati&quot; + indice, parola.stati());</span>
-<span class="fc" id="L296">                clausola.append(&quot; and (&quot;).append(String.join(&quot; or &quot;, alternative)).append(')');</span>
+<span class="fc" id="L272">            Set&lt;UUID&gt; scaduti = filtro.profiliScaduti();</span>
+            // Il referente di un'OPT e i comuni di lavoro di un operatore si cercano finché la conservazione dopo la
+            // revoca non è finita (#42).
+<span class="fc bfc" id="L275" title="All 2 branches covered.">            String soloConservati = scaduti.isEmpty() ? &quot;&quot; : &quot; and a.id not in :scaduti&quot;;</span>
+<span class="pc bpc" id="L276" title="1 of 4 branches missed.">            if (!scaduti.isEmpty() &amp;&amp; !filtro.parole().isEmpty()) {</span>
+<span class="fc" id="L277">                valori.put(&quot;scaduti&quot;, scaduti);</span>
             }
-<span class="fc" id="L298">        }</span>
+<span class="fc bfc" id="L279" title="All 2 branches covered.">            for (int indice = 0; indice &lt; filtro.parole().size(); indice++) {</span>
+<span class="fc" id="L280">                ParolaAccount parola = filtro.parole().get(indice);</span>
+<span class="fc" id="L281">                String modello = &quot;modello&quot; + indice;</span>
+<span class="fc" id="L282">                List&lt;String&gt; alternative = new ArrayList&lt;&gt;(List.of(</span>
+<span class="fc" id="L283">                        RicercaTestuale.contiene(&quot;a.nome&quot;, modello),</span>
+<span class="fc" id="L284">                        RicercaTestuale.contiene(&quot;a.email&quot;, modello),</span>
+<span class="fc" id="L285">                        RicercaTestuale.contiene(&quot;po.codiceStruttura&quot;, modello),</span>
+<span class="fc" id="L286">                        &quot;(&quot; + RicercaTestuale.contiene(&quot;po.referenteNome&quot;, modello) + soloConservati + &quot;)&quot;,</span>
+<span class="fc" id="L287">                        &quot;(&quot; + RicercaTestuale.contiene(&quot;po.referenteCognome&quot;, modello) + soloConservati + &quot;)&quot;,</span>
+<span class="fc" id="L288">                        RicercaTestuale.contiene(&quot;cast(pr.tipologia as String)&quot;, modello)));</span>
+<span class="fc" id="L289">                valori.put(modello, RicercaTestuale.modello(parola.parola()));</span>
+                // Un operatore si trova anche per i comuni in cui lavora oltre a quello del Banco.
+<span class="fc" id="L291">                aggiungi(alternative, &quot;(coalesce(po.comuneCodice, pr.comuneCodice) in :comuni&quot; + indice</span>
+                        + &quot; or exists (select 1 from OperatoreComuneJpa oc where oc.id.accountId = a.id&quot;
+                        + &quot; and oc.id.comuneCodice in :comuni&quot; + indice + soloConservati + &quot;))&quot;,
+<span class="fc" id="L294">                        &quot;comuni&quot; + indice, parola.comuni());</span>
+<span class="fc" id="L295">                aggiungi(alternative, &quot;a.ruolo in :ruoli&quot; + indice, &quot;ruoli&quot; + indice, parola.ruoli());</span>
+<span class="fc" id="L296">                aggiungi(alternative, &quot;a.stato in :stati&quot; + indice, &quot;stati&quot; + indice, parola.stati());</span>
+<span class="fc" id="L297">                clausola.append(&quot; and (&quot;).append(String.join(&quot; or &quot;, alternative)).append(')');</span>
+            }
+<span class="fc" id="L299">        }</span>
 
         private void aggiungi(List&lt;String&gt; alternative, String condizione, String nome, Set&lt;?&gt; ammessi) {
-<span class="fc bfc" id="L301" title="All 2 branches covered.">            if (!ammessi.isEmpty()) {</span>
-<span class="fc" id="L302">                alternative.add(condizione);</span>
-<span class="fc" id="L303">                valori.put(nome, ammessi);</span>
+<span class="fc bfc" id="L302" title="All 2 branches covered.">            if (!ammessi.isEmpty()) {</span>
+<span class="fc" id="L303">                alternative.add(condizione);</span>
+<span class="fc" id="L304">                valori.put(nome, ammessi);</span>
             }
-<span class="fc" id="L305">        }</span>
+<span class="fc" id="L306">        }</span>
 
         String clausola() {
-<span class="fc" id="L308">            return clausola.toString();</span>
+<span class="fc" id="L309">            return clausola.toString();</span>
         }
 
         &lt;T&gt; TypedQuery&lt;T&gt; parametri(TypedQuery&lt;T&gt; query) {
-<span class="fc" id="L312">            valori.forEach(query::setParameter);</span>
-<span class="fc" id="L313">            return query;</span>
+<span class="fc" id="L313">            valori.forEach(query::setParameter);</span>
+<span class="fc" id="L314">            return query;</span>
         }
     }
 }

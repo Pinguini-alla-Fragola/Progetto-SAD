@@ -46,6 +46,38 @@ public interface ProposteAppuntamentoApi {
     Trattativa proponi(IdentitaAutenticata attore, UUID richiestaId, NuovaProposta proposta);
 
     /**
+     * Prepara una proposta da registrare più tardi: i controlli e l'oscuramento delle preferenze avvengono subito, la
+     * registrazione solo con {@link PropostaPronta#registra}. Serve a chi registra dentro una propria transazione, che
+     * così non resta aperta mentre risponde il servizio di oscuramento.
+     *
+     * @param attore identità verificata del Banco o dell'erogatore assegnato
+     * @param richiestaId richiesta In programmazione
+     * @param proposta dati della proposta e revisione dello scambio vista dall'attore
+     * @return proposta pronta; la registrazione ripete i controlli di {@link #proponi}
+     * @throws SecurityException se l'attore non è il Banco né l'erogatore assegnato
+     * @throws RisorsaRichiesteNonTrovataException se la richiesta non esiste
+     * @throws ConflittoRichiestaException come in {@link #proponi}
+     * @throws DatiRichiestaNonValidiException se un campo non è valido o la modalità non è quella dell'assegnazione
+     * @throws OscuramentoNonDisponibileException se le preferenze non si possono oscurare
+     */
+    PropostaPronta prepara(IdentitaAutenticata attore, UUID richiestaId, NuovaProposta proposta);
+
+    /** Proposta con le preferenze già trattate, da registrare. */
+    @FunctionalInterface
+    interface PropostaPronta {
+
+        /**
+         * Registra la proposta e la notifica all'altra parte, con gli stessi controlli ed errori di
+         * {@link ProposteAppuntamentoApi#proponi}.
+         *
+         * @return scambio aggiornato
+         * @throws OscuramentoNonDisponibileException se il Banco ha riattivato l'oscuramento dopo la preparazione: la
+         *                                            proposta non si registra e va preparata di nuovo
+         */
+        Trattativa registra();
+    }
+
+    /**
      * Registra l'assenso alla proposta corrente dell'altra parte e lo notifica a chi l'ha inviata. Un assenso
      * ripetuto non cambia nulla.
      *
@@ -61,37 +93,37 @@ public interface ProposteAppuntamentoApi {
     Trattativa assenti(IdentitaAutenticata attore, UUID richiestaId, int numero);
 
     /** Modalità dell'appuntamento, la stessa della conferma dell'accordo. */
-<span class="fc" id="L64">    enum Modalita {</span>
+<span class="fc" id="L96">    enum Modalita {</span>
         /** Incontro in una sede, con il luogo indicato nella proposta. */
-<span class="fc" id="L66">        IN_PRESENZA,</span>
+<span class="fc" id="L98">        IN_PRESENZA,</span>
         /** Incontro a distanza, solo se l'assegnazione e la misura lo consentono. */
-<span class="fc" id="L68">        A_DISTANZA</span>
+<span class="fc" id="L100">        A_DISTANZA</span>
     }
 
     /** Parti dello scambio. */
-<span class="fc" id="L72">    enum Parte {</span>
+<span class="fc" id="L104">    enum Parte {</span>
         /** Banco di coordinamento, che invia la prima proposta e conferma l'accordo. */
-<span class="fc" id="L74">        BANCO,</span>
+<span class="fc" id="L106">        BANCO,</span>
         /** Erogatore assegnato alla richiesta. */
-<span class="fc" id="L76">        EROGATORE</span>
+<span class="fc" id="L108">        EROGATORE</span>
     }
 
     /** Stato di una proposta. */
-<span class="fc" id="L80">    enum StatoProposta {</span>
+<span class="fc" id="L112">    enum StatoProposta {</span>
         /** Proposta corrente in attesa della risposta dell'altra parte. */
-<span class="fc" id="L82">        IN_ATTESA,</span>
+<span class="fc" id="L114">        IN_ATTESA,</span>
         /** Proposta corrente a cui l'altra parte ha dato l'assenso; il Banco può confermare l'accordo. */
-<span class="fc" id="L84">        ACCETTATA,</span>
+<span class="fc" id="L116">        ACCETTATA,</span>
         /** Sostituita da una proposta successiva: non è più modificabile né accettabile. */
-<span class="fc" id="L86">        SUPERATA</span>
+<span class="fc" id="L118">        SUPERATA</span>
     }
 
     /** Azioni che l'attore può eseguire sullo scambio. */
-<span class="fc" id="L90">    enum AzioneTrattativa {</span>
+<span class="fc" id="L122">    enum AzioneTrattativa {</span>
         /** Inviare una proposta, la prima o una che sostituisce quella corrente. */
-<span class="fc" id="L92">        PROPONI,</span>
+<span class="fc" id="L124">        PROPONI,</span>
         /** Dare l'assenso alla proposta corrente dell'altra parte. */
-<span class="fc" id="L94">        ASSENTI</span>
+<span class="fc" id="L126">        ASSENTI</span>
     }
 
     /**
@@ -106,7 +138,7 @@ public interface ProposteAppuntamentoApi {
      *                   personali si salvano sostituiti da segnaposto, altrimenti non sono ammessi identificativi delle
      *                   persone assistite
      */
-<span class="fc" id="L109">    record NuovaProposta(int revisione, Modalita modalita, Instant dataOra, String luogo, String preferenze) {}</span>
+<span class="fc" id="L141">    record NuovaProposta(int revisione, Modalita modalita, Instant dataOra, String luogo, String preferenze) {}</span>
 
     /**
      * Proposta dello scambio. Non contiene gli account di chi l'ha inviata o accettata, solo la parte.
@@ -122,7 +154,7 @@ public interface ProposteAppuntamentoApi {
      * @param stato stato della proposta
      * @param accettataIl istante dell'assenso, se c'è
      */
-<span class="fc" id="L125">    record Proposta(int numero, Parte autore, Modalita modalita, Instant dataOra, String luogo, String preferenze,</span>
+<span class="fc" id="L157">    record Proposta(int numero, Parte autore, Modalita modalita, Instant dataOra, String luogo, String preferenze,</span>
             Instant propostaIl, StatoProposta stato, Instant accettataIl) {}
 
     /**
@@ -141,10 +173,10 @@ public interface ProposteAppuntamentoApi {
             List&lt;Proposta&gt; proposte, Set&lt;AzioneTrattativa&gt; azioni) {
 
         /** Copie immutabili di proposte e azioni. */
-<span class="fc" id="L144">        public Trattativa {</span>
-<span class="fc" id="L145">            proposte = List.copyOf(proposte);</span>
-<span class="fc" id="L146">            azioni = Set.copyOf(azioni);</span>
-<span class="fc" id="L147">        }</span>
+<span class="fc" id="L176">        public Trattativa {</span>
+<span class="fc" id="L177">            proposte = List.copyOf(proposte);</span>
+<span class="fc" id="L178">            azioni = Set.copyOf(azioni);</span>
+<span class="fc" id="L179">        }</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

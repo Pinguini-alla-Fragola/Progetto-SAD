@@ -18,8 +18,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Pseudonimi degli operatori per gli assistenti: «Operatore 7F3A2C», ricavato con un HMAC dell'account e una chiave
- * che resta nel server. Lo stesso account ha sempre lo stesso pseudonimo, così l'assistente può dire «l'Operatore
- * 7F3A2C non ha risposto», ma solo PICUS sa chi è: il nome vero si vede aprendo la pagina in PICUS.
+ * che resta nel server. Per chi legge, lo stesso account ha sempre lo stesso pseudonimo, così l'assistente può dire
+ * «l'Operatore 7F3A2C non ha risposto», ma solo PICUS sa chi è: il nome vero si vede aprendo la pagina in PICUS.
  */
 @Component
 class Pseudonimi {
@@ -52,49 +52,31 @@ class Pseudonimi {
 
     /**
      * @param accountId account dell'operatore
-     * @return pseudonimo stabile, per esempio «Operatore 7F3A2C»
-     */
-    String operatore(UUID accountId) {
-<span class="fc" id="L58">        return &quot;Operatore &quot; + codice(accountId);</span>
-    }
-
-    /**
-     * @param accountId account dell'operatore
      * @param lettore account per cui l'assistente legge
-     * @return pseudonimo stabile per quel lettore e diverso per un altro: due assistenti di account diversi non
-     *         possono confrontare gli pseudonimi per riconoscere lo stesso operatore
+     * @return pseudonimo, per esempio «Operatore 7F3A2C», stabile per quel lettore e diverso per un altro: due
+     *         assistenti di account diversi non possono confrontare gli pseudonimi per riconoscere lo stesso operatore
      */
     String operatore(UUID accountId, UUID lettore) {
-<span class="fc" id="L68">        return &quot;Operatore &quot; + codice(accountId, lettore);</span>
+<span class="fc" id="L60">        return &quot;Operatore &quot; + codice(accountId, lettore);</span>
     }
 
     /**
      * @param accountId account
+     * @param lettore account per cui l'assistente legge
      * @return sei cifre esadecimali maiuscole: con qualche centinaio di operatori due pseudonimi uguali sono molto
      *         improbabili
      */
-    String codice(UUID accountId) {
-<span class="fc" id="L77">        return codice(accountId, null);</span>
-    }
-
-    /**
-     * @param accountId account
-     * @param lettore account per cui l'assistente legge; {@code null} per uno pseudonimo uguale per tutti
-     * @return sei cifre esadecimali maiuscole
-     */
     String codice(UUID accountId, UUID lettore) {
         try {
-<span class="fc" id="L87">            Mac mac = Mac.getInstance(ALGORITMO);</span>
-<span class="fc" id="L88">            mac.init(chiave);</span>
-<span class="fc bfc" id="L89" title="All 2 branches covered.">            ByteBuffer dati = ByteBuffer.allocate(lettore == null ? 16 : 32)</span>
-<span class="fc" id="L90">                    .putLong(accountId.getMostSignificantBits()).putLong(accountId.getLeastSignificantBits());</span>
-<span class="fc bfc" id="L91" title="All 2 branches covered.">            if (lettore != null) {</span>
-<span class="fc" id="L92">                dati.putLong(lettore.getMostSignificantBits()).putLong(lettore.getLeastSignificantBits());</span>
-            }
-<span class="fc" id="L94">            byte[] impronta = mac.doFinal(dati.array());</span>
-<span class="fc" id="L95">            return ESADECIMALE.formatHex(impronta, 0, CIFRE / 2);</span>
-<span class="nc" id="L96">        } catch (NoSuchAlgorithmException | InvalidKeyException e) {</span>
-<span class="nc" id="L97">            throw new IllegalStateException(&quot;HMAC non disponibile&quot;, e);</span>
+<span class="fc" id="L71">            Mac mac = Mac.getInstance(ALGORITMO);</span>
+<span class="fc" id="L72">            mac.init(chiave);</span>
+<span class="fc" id="L73">            ByteBuffer dati = ByteBuffer.allocate(32)</span>
+<span class="fc" id="L74">                    .putLong(accountId.getMostSignificantBits()).putLong(accountId.getLeastSignificantBits())</span>
+<span class="fc" id="L75">                    .putLong(lettore.getMostSignificantBits()).putLong(lettore.getLeastSignificantBits());</span>
+<span class="fc" id="L76">            byte[] impronta = mac.doFinal(dati.array());</span>
+<span class="fc" id="L77">            return ESADECIMALE.formatHex(impronta, 0, CIFRE / 2);</span>
+<span class="nc" id="L78">        } catch (NoSuchAlgorithmException | InvalidKeyException e) {</span>
+<span class="nc" id="L79">            throw new IllegalStateException(&quot;HMAC non disponibile&quot;, e);</span>
         }
     }
 }

@@ -9,7 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RiferimentiCatalogo;
-import it.unina.picus.utenze.interno.applicazione.ArchivioAnagraficaOpt.AnagraficaCsv;
+import it.unina.picus.utenze.interno.dominio.ArchivioAnagraficaOpt;
+import it.unina.picus.utenze.interno.dominio.ArchivioAnagraficaOpt.AnagraficaCsv;
 import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 
 /** Genera l'anagrafica corrente del Banco direttamente in memoria, senza conservare copie del file. */
@@ -19,10 +20,10 @@ public class EsportazioneOptService {
     private final ArchivioAnagraficaOpt profili;
     private final RiferimentiCatalogo catalogo;
 
-<span class="fc" id="L22">    EsportazioneOptService(ArchivioAnagraficaOpt profili, RiferimentiCatalogo catalogo) {</span>
-<span class="fc" id="L23">        this.profili = profili;</span>
-<span class="fc" id="L24">        this.catalogo = catalogo;</span>
-<span class="fc" id="L25">    }</span>
+<span class="fc" id="L23">    EsportazioneOptService(ArchivioAnagraficaOpt profili, RiferimentiCatalogo catalogo) {</span>
+<span class="fc" id="L24">        this.profili = profili;</span>
+<span class="fc" id="L25">        this.catalogo = catalogo;</span>
+<span class="fc" id="L26">    }</span>
 
     /**
      * Esporta tutte le OPT attive o in attesa, comprese quelle registrate a mano.
@@ -34,20 +35,20 @@ public class EsportazioneOptService {
      */
     @Transactional(readOnly = true)
     public byte[] esporta(IdentitaAutenticata attore) throws IOException {
-<span class="fc" id="L37">        RegoleAccessoUtenze.verificaBanco(attore);</span>
-<span class="fc" id="L38">        var righe = profili.anagraficheEsportabili();</span>
-<span class="fc" id="L39">        var codici = catalogo.codiciIstatComuni(righe.stream().map(AnagraficaCsv::comuneCodice).distinct().toList());</span>
-<span class="fc" id="L40">        var csv = righe.stream().map(riga -&gt; List.of(riga.codiceStruttura(), riga.nome(),</span>
-<span class="fc" id="L41">                istat(codici, riga.comuneCodice()), riga.email())).toList();</span>
-<span class="fc" id="L42">        return LettoreCsvOpt.TRACCIATO.scrivi(csv);</span>
+<span class="fc" id="L38">        RegoleAccessoUtenze.verificaBanco(attore);</span>
+<span class="fc" id="L39">        var righe = profili.anagraficheEsportabili();</span>
+<span class="fc" id="L40">        var codici = catalogo.codiciIstatComuni(righe.stream().map(AnagraficaCsv::comuneCodice).distinct().toList());</span>
+<span class="fc" id="L41">        var csv = righe.stream().map(riga -&gt; List.of(riga.codiceStruttura(), riga.nome(),</span>
+<span class="fc" id="L42">                istat(codici, riga.comuneCodice()), riga.email())).toList();</span>
+<span class="fc" id="L43">        return LettoreCsvOpt.TRACCIATO.scrivi(csv);</span>
     }
 
     private static String istat(Map&lt;String, String&gt; codici, String comuneCodice) {
-<span class="fc" id="L46">        String istat = codici.get(comuneCodice);</span>
-<span class="fc bfc" id="L47" title="All 2 branches covered.">        if (istat == null) {</span>
-<span class="fc" id="L48">            throw new IllegalStateException(&quot;Codice ISTAT non disponibile per l'esportazione delle OPT.&quot;);</span>
+<span class="fc" id="L47">        String istat = codici.get(comuneCodice);</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">        if (istat == null) {</span>
+<span class="fc" id="L49">            throw new IllegalStateException(&quot;Codice ISTAT non disponibile per l'esportazione delle OPT.&quot;);</span>
         }
-<span class="fc" id="L50">        return istat;</span>
+<span class="fc" id="L51">        return istat;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

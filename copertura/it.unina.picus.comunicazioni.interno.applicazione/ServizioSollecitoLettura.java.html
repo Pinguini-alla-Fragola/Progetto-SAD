@@ -13,6 +13,9 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import it.unina.picus.aggiornamenti.api.Argomento;
+import it.unina.picus.aggiornamenti.api.Destinatari;
+import it.unina.picus.aggiornamenti.api.SegnalazioniApi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni;
 import it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni.NonConfermati;
@@ -34,77 +37,79 @@ class ServizioSollecitoLettura implements SollecitoLettura {
     static final String MESSAGGIO_TROPPI = &quot;Il promemoria può andare al massimo a &quot; + RegolaDestinatari.MASSIMO_GRUPPO
             + &quot; account&quot;;
     static final String MESSAGGIO_ILLEGGIBILE = &quot;Il promemoria contiene un account non riconosciuto&quot;;
-    static final String MESSAGGIO_RAVVICINATO =
-            &quot;Hanno già ricevuto un promemoria nelle ultime 24 ore: potrai mandarne un altro più tardi.&quot;;
 
     /** Tempo minimo tra due promemoria della stessa comunicazione allo stesso destinatario. */
-<span class="fc" id="L41">    static final Duration INTERVALLO_MINIMO = Duration.ofHours(24);</span>
+<span class="fc" id="L42">    static final Duration INTERVALLO_MINIMO = Duration.ofHours(24);</span>
 
     private final ArchivioComunicazioni archivio;
     private final ArchivioAvvisi notifiche;
     private final CodaAvvisiEmail codaEmail;
     private final ApplicationEventPublisher eventi;
+    private final SegnalazioniApi segnalazioni;
     private final Clock clock;
 
     ServizioSollecitoLettura(ArchivioComunicazioni archivio, ArchivioAvvisi notifiche, CodaAvvisiEmail codaEmail,
-<span class="fc" id="L50">            ApplicationEventPublisher eventi, Clock clock) {</span>
-<span class="fc" id="L51">        this.archivio = archivio;</span>
-<span class="fc" id="L52">        this.notifiche = notifiche;</span>
-<span class="fc" id="L53">        this.codaEmail = codaEmail;</span>
-<span class="fc" id="L54">        this.eventi = eventi;</span>
-<span class="fc" id="L55">        this.clock = clock;</span>
-<span class="fc" id="L56">    }</span>
+<span class="fc" id="L52">            ApplicationEventPublisher eventi, SegnalazioniApi segnalazioni, Clock clock) {</span>
+<span class="fc" id="L53">        this.archivio = archivio;</span>
+<span class="fc" id="L54">        this.notifiche = notifiche;</span>
+<span class="fc" id="L55">        this.codaEmail = codaEmail;</span>
+<span class="fc" id="L56">        this.eventi = eventi;</span>
+<span class="fc" id="L57">        this.segnalazioni = segnalazioni;</span>
+<span class="fc" id="L58">        this.clock = clock;</span>
+<span class="fc" id="L59">    }</span>
 
     @Override
     @Transactional
     public int sollecita(IdentitaAutenticata attore, UUID comunicazioneId, List&lt;String&gt; destinatari) {
-<span class="fc" id="L61">        RegoleAccessoComunicazione.verificaBanco(attore);</span>
-<span class="fc bfc" id="L62" title="All 2 branches covered.">        Set&lt;UUID&gt; scelti = destinatari == null ? null : leggi(destinatari);</span>
-<span class="fc" id="L63">        Instant istante = clock.instant();</span>
-<span class="fc" id="L64">        NonConfermati daSollecitare = archivio.bloccaChiNonHaLetto(comunicazioneId, scelti)</span>
-<span class="fc" id="L65">                .orElseThrow(RisorsaComunicazioniNonTrovataException::new);</span>
-<span class="fc bfc" id="L66" title="All 2 branches covered.">        if (daSollecitare.destinatari().isEmpty()) {</span>
-<span class="fc" id="L67">            return 0;</span>
+<span class="fc" id="L64">        RegoleAccessoComunicazione.verificaBanco(attore);</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        Set&lt;UUID&gt; scelti = destinatari == null ? null : leggi(destinatari);</span>
+<span class="fc" id="L66">        Instant istante = clock.instant();</span>
+<span class="fc" id="L67">        NonConfermati daSollecitare = archivio.bloccaChiNonHaLetto(comunicazioneId, scelti)</span>
+<span class="fc" id="L68">                .orElseThrow(RisorsaComunicazioniNonTrovataException::new);</span>
+<span class="fc bfc" id="L69" title="All 2 branches covered.">        if (daSollecitare.destinatari().isEmpty()) {</span>
+<span class="fc" id="L70">            return 0;</span>
         }
         // Le righe dei destinatari restano bloccate fino al commit: una conferma o un promemoria concorrenti aspettano.
-<span class="fc" id="L70">        Set&lt;UUID&gt; giaSollecitati = notifiche.sollecitatiDal(comunicazioneId, daSollecitare.destinatari(),</span>
-<span class="fc" id="L71">                istante.minus(INTERVALLO_MINIMO));</span>
-<span class="fc" id="L72">        Set&lt;UUID&gt; destinatariOra = new HashSet&lt;&gt;(daSollecitare.destinatari());</span>
-<span class="fc" id="L73">        destinatariOra.removeAll(giaSollecitati);</span>
-<span class="fc bfc" id="L74" title="All 2 branches covered.">        if (destinatariOra.isEmpty()) {</span>
-<span class="fc" id="L75">            throw new PromemoriaRavvicinatoException();</span>
+<span class="fc" id="L73">        Set&lt;UUID&gt; giaSollecitati = notifiche.sollecitatiDal(comunicazioneId, daSollecitare.destinatari(),</span>
+<span class="fc" id="L74">                istante.minus(INTERVALLO_MINIMO));</span>
+<span class="fc" id="L75">        Set&lt;UUID&gt; destinatariOra = new HashSet&lt;&gt;(daSollecitare.destinatari());</span>
+<span class="fc" id="L76">        destinatariOra.removeAll(giaSollecitati);</span>
+<span class="fc bfc" id="L77" title="All 2 branches covered.">        if (destinatariOra.isEmpty()) {</span>
+<span class="fc" id="L78">            throw new PromemoriaRavvicinatoException();</span>
         }
-<span class="fc" id="L77">        int sollecitati = notifiche.sollecitaComunicazione(comunicazioneId, destinatariOra,</span>
-<span class="fc" id="L78">                daSollecitare.genere().tipoNotifica(), istante);</span>
-<span class="fc" id="L79">        codaEmail.rimettiInCodaNonConfermati(comunicazioneId, destinatariOra, istante);</span>
-<span class="pc bpc" id="L80" title="1 of 2 branches missed.">        if (sollecitati &gt; 0) {</span>
-<span class="fc" id="L81">            eventi.publishEvent(new AvvisiEmailAccodati(comunicazioneId));</span>
-<span class="fc" id="L82">            eventi.publishEvent(NotificheRegistrate.EVENTO);</span>
+<span class="fc" id="L80">        int sollecitati = notifiche.sollecitaComunicazione(comunicazioneId, destinatariOra,</span>
+<span class="fc" id="L81">                daSollecitare.genere().tipoNotifica(), istante);</span>
+<span class="fc" id="L82">        codaEmail.rimettiInCodaNonConfermati(comunicazioneId, destinatariOra, istante);</span>
+<span class="pc bpc" id="L83" title="1 of 2 branches missed.">        if (sollecitati &gt; 0) {</span>
+<span class="fc" id="L84">            eventi.publishEvent(new AvvisiEmailAccodati(comunicazioneId));</span>
+<span class="fc" id="L85">            eventi.publishEvent(NotificheRegistrate.EVENTO);</span>
+            // La notifica torna da leggere: chi ha PICUS aperto rilegge la campanella.
+<span class="fc" id="L87">            segnalazioni.segnala(Argomento.NOTIFICHE, null, Destinatari.account(destinatariOra));</span>
         }
-<span class="fc" id="L84">        return sollecitati;</span>
+<span class="fc" id="L89">        return sollecitati;</span>
     }
 
     /** Gli elementi si contano prima di convertirli: oltre il limite non se ne converte nessuno. */
     private static Set&lt;UUID&gt; leggi(List&lt;String&gt; valori) {
-<span class="fc bfc" id="L89" title="All 2 branches covered.">        if (valori.size() &gt; RegolaDestinatari.MASSIMO_GRUPPO) {</span>
-<span class="fc" id="L90">            throw new DatiComunicazioneNonValidiException(Map.of(CAMPO_DESTINATARI, MESSAGGIO_TROPPI));</span>
+<span class="fc bfc" id="L94" title="All 2 branches covered.">        if (valori.size() &gt; RegolaDestinatari.MASSIMO_GRUPPO) {</span>
+<span class="fc" id="L95">            throw new DatiComunicazioneNonValidiException(Map.of(CAMPO_DESTINATARI, MESSAGGIO_TROPPI));</span>
         }
-<span class="fc" id="L92">        Set&lt;UUID&gt; account = new HashSet&lt;&gt;();</span>
-<span class="fc bfc" id="L93" title="All 2 branches covered.">        for (String valore : valori) {</span>
-<span class="fc" id="L94">            account.add(identificativo(valore));</span>
-<span class="fc" id="L95">        }</span>
-<span class="fc" id="L96">        return Set.copyOf(account);</span>
+<span class="fc" id="L97">        Set&lt;UUID&gt; account = new HashSet&lt;&gt;();</span>
+<span class="fc bfc" id="L98" title="All 2 branches covered.">        for (String valore : valori) {</span>
+<span class="fc" id="L99">            account.add(identificativo(valore));</span>
+<span class="fc" id="L100">        }</span>
+<span class="fc" id="L101">        return Set.copyOf(account);</span>
     }
 
     private static UUID identificativo(String valore) {
         try {
-<span class="fc bfc" id="L101" title="All 2 branches covered.">            if (valore != null) {</span>
-<span class="fc" id="L102">                return UUID.fromString(valore.strip());</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">            if (valore != null) {</span>
+<span class="fc" id="L107">                return UUID.fromString(valore.strip());</span>
             }
-<span class="fc" id="L104">        } catch (IllegalArgumentException e) {</span>
+<span class="fc" id="L109">        } catch (IllegalArgumentException e) {</span>
             // Stesso messaggio di un valore mancante: l'errore non ripete ciò che è arrivato.
-<span class="fc" id="L106">        }</span>
-<span class="fc" id="L107">        throw new DatiComunicazioneNonValidiException(Map.of(CAMPO_DESTINATARI, MESSAGGIO_ILLEGGIBILE));</span>
+<span class="fc" id="L111">        }</span>
+<span class="fc" id="L112">        throw new DatiComunicazioneNonValidiException(Map.of(CAMPO_DESTINATARI, MESSAGGIO_ILLEGGIBILE));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

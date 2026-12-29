@@ -78,8 +78,8 @@ class ServizioElencoAccountBanco implements ElencoAccountBanco {
     }
 
     /**
-     * Account revocati oltre la conservazione (#42): i dati che hanno curato nel profilo, come i comuni di lavoro di
-     * un operatore, non si mostrano e non si cercano più. Chi è stato riattivato non c'è: la riattivazione li ha già
+     * Account revocati oltre la conservazione (#42): i dati che hanno curato nel profilo, cioè il referente di un'OPT e
+     * i comuni di lavoro di un operatore, non si mostrano e non si cercano più. Chi è stato riattivato non c'è: la riattivazione li ha già
      * cancellati.
      */
     private Set&lt;UUID&gt; conservazioneFinita(Instant ora) {
@@ -140,15 +140,16 @@ class ServizioElencoAccountBanco implements ElencoAccountBanco {
     }
 
     private AccountAmministrativo account(RigaAccount riga, Instant ora) {
-<span class="fc bfc" id="L143" title="All 2 branches covered.">        ReferenteOpt referente = riga.referenteNome() == null ? null</span>
-<span class="fc" id="L144">                : new ReferenteOpt(riga.referenteNome(), riga.referenteCognome(), riga.referenteTelefono());</span>
-<span class="fc bfc" id="L145" title="All 2 branches covered.">        RevocaAccount revoca = riga.stato() == StatoUtenza.REVOCATO</span>
-<span class="fc" id="L146">                ? RevocaAccount.di(riga.revocatoIl(), finestra, ora) : null;</span>
-<span class="fc bfc" id="L147" title="All 2 branches covered.">        Invito invito = riga.invitoInviatoIl() == null ? null</span>
-<span class="fc" id="L148">                : new Invito(riga.invitoInviatoIl(), riga.invitoScadenza());</span>
-<span class="fc" id="L149">        return new AccountAmministrativo(riga.id(), riga.nome(), riga.email(), riga.riferimento(),</span>
-<span class="fc" id="L150">                riga.comuneCodice(), riga.ruolo(), riga.stato(), referente, revoca,</span>
-<span class="fc" id="L151">                new Creazione(riga.creatoIl(), riga.autore()), invito);</span>
+<span class="fc bfc" id="L143" title="All 2 branches covered.">        RevocaAccount revoca = riga.stato() == StatoUtenza.REVOCATO</span>
+<span class="fc" id="L144">                ? RevocaAccount.di(riga.revocatoIl(), finestra, ora) : null;</span>
+<span class="fc bfc" id="L145" title="All 4 branches covered.">        boolean conservato = revoca == null || revoca.profiloConservato();</span>
+<span class="fc bfc" id="L146" title="All 4 branches covered.">        ReferenteOpt referente = !conservato || riga.referenteNome() == null ? null</span>
+<span class="fc" id="L147">                : new ReferenteOpt(riga.referenteNome(), riga.referenteCognome(), riga.referenteTelefono());</span>
+<span class="fc bfc" id="L148" title="All 2 branches covered.">        Invito invito = riga.invitoInviatoIl() == null ? null</span>
+<span class="fc" id="L149">                : new Invito(riga.invitoInviatoIl(), riga.invitoScadenza());</span>
+<span class="fc" id="L150">        return new AccountAmministrativo(riga.id(), riga.nome(), riga.email(), riga.riferimento(),</span>
+<span class="fc" id="L151">                riga.comuneCodice(), riga.ruolo(), riga.stato(), referente, revoca,</span>
+<span class="fc" id="L152">                new Creazione(riga.creatoIl(), riga.autore()), invito);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

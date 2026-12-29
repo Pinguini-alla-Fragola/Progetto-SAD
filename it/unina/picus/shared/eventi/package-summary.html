@@ -71,7 +71,7 @@ loadScripts(document, 'script');</script>
 <div class="block">Eventi che PICUS pubblica verso gli altri servizi, con il pattern transactional outbox.
 
 <p>Un modulo scrive l'evento con <a href="OutboxEventi.html" title="class in it.unina.picus.shared.eventi"><code>OutboxEventi</code></a> nella stessa transazione che
-cambia i suoi dati; il relay lo pubblica sul broker (RabbitMQ, exchange <a href="ConfigurazioneBroker.html#EXCHANGE">"picus.eventi"</a>) dopo il commit, in ordine di sequenza e con la conferma
+cambia i suoi dati; il relay lo pubblica sul broker (RabbitMQ, exchange <a href="RelayOutbox.html#EXCHANGE">"picus.eventi"</a>) dopo il commit, in ordine di sequenza e con la conferma
 del broker. Il broker si attiva solo con <code>picus.broker.url</code>: senza, PICUS funziona come prima e le righe
 restano nell'outbox. Nessuna dipendenza dai moduli: il contenuto degli eventi lo decide chi li scrive.</p></div>
 </section>

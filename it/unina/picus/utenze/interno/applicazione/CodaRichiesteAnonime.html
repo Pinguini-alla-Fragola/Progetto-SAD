@@ -87,7 +87,8 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="modifiers">final class </span><span class="element-name type-name-label">CodaRichiesteAnonime</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Lavoro in secondo piano delle richieste fatte senza sessione che mandano un link per email (recupero della
-password, nuovo link di attivazione).
+password, nuovo link di attivazione). La usano anche gli avvisi di sicurezza (<a href="AvvisiCambioCredenziali.html" title="class in it.unina.picus.utenze.interno.applicazione"><code>AvvisiCambioCredenziali</code></a>), che
+partono dopo un'operazione già conclusa: se la coda è piena si perde solo l'avviso.
 
 <p>La richiesta accoda il lavoro e ritorna subito, così la risposta ha gli stessi tempi per ogni indirizzo. Il
 lavoro gira su un esecutore con pochi thread e una coda limitata: un server di posta lento non può far crescere la

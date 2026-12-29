@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.Periodo,it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.Avanzamento,it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.Avanzamento,it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.OreECosto,java.lang.String)" tabindex="0">Quadro(LettureMonitoraggioApi.Periodo, LettureMonitoraggioApi.Avanzamento, LettureMonitoraggioApi.Avanzamento, LettureMonitoraggioApi.OreECosto, String)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.Periodo,it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.Avanzamento,it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.Avanzamento,java.lang.String)" tabindex="0">Quadro(LettureMonitoraggioApi.Periodo, LettureMonitoraggioApi.Avanzamento, LettureMonitoraggioApi.Avanzamento, String)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -73,7 +73,6 @@ loadScripts(document, 'script');</script>
 <li><a href="#periodo()" tabindex="0">periodo()</a></li>
 <li><a href="#operatori()" tabindex="0">operatori()</a></li>
 <li><a href="#opt()" tabindex="0">opt()</a></li>
-<li><a href="#oreECosto()" tabindex="0">oreECosto()</a></li>
 <li><a href="#nota()" tabindex="0">nota()</a></li>
 </ol>
 </li>
@@ -95,7 +94,6 @@ loadScripts(document, 'script');</script>
 <dd><code><span id="param-periodo">periodo</span></code> - trimestre</dd>
 <dd><code><span id="param-operatori">operatori</span></code> - schede degli operatori</dd>
 <dd><code><span id="param-opt">opt</span></code> - schede delle OPT</dd>
-<dd><code><span id="param-oreECosto">oreECosto</span></code> - campo mantenuto per compatibilità, <code>null</code> in assenza di totali definitivi</dd>
 <dd><code><span id="param-nota">nota</span></code> - perché ore e costo mancano</dd>
 </dl>
 <dl class="notes">
@@ -104,7 +102,7 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">StrumentoQuadroTrimestre.Quadro</span>(<a href="../../../../monitoraggio/api/LettureMonitoraggioApi.Periodo.html" title="class in it.unina.picus.monitoraggio.api">LettureMonitoraggioApi.Periodo</a>&nbsp;periodo, <a href="../../../../monitoraggio/api/LettureMonitoraggioApi.Avanzamento.html" title="class in it.unina.picus.monitoraggio.api">LettureMonitoraggioApi.Avanzamento</a>&nbsp;operatori, <a href="../../../../monitoraggio/api/LettureMonitoraggioApi.Avanzamento.html" title="class in it.unina.picus.monitoraggio.api">LettureMonitoraggioApi.Avanzamento</a>&nbsp;opt, <a href="../../../../monitoraggio/api/LettureMonitoraggioApi.OreECosto.html" title="class in it.unina.picus.monitoraggio.api">LettureMonitoraggioApi.OreECosto</a>&nbsp;oreECosto, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nota)
+<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">StrumentoQuadroTrimestre.Quadro</span>(<a href="../../../../monitoraggio/api/LettureMonitoraggioApi.Periodo.html" title="class in it.unina.picus.monitoraggio.api">LettureMonitoraggioApi.Periodo</a>&nbsp;periodo, <a href="../../../../monitoraggio/api/LettureMonitoraggioApi.Avanzamento.html" title="class in it.unina.picus.monitoraggio.api">LettureMonitoraggioApi.Avanzamento</a>&nbsp;operatori, <a href="../../../../monitoraggio/api/LettureMonitoraggioApi.Avanzamento.html" title="class in it.unina.picus.monitoraggio.api">LettureMonitoraggioApi.Avanzamento</a>&nbsp;opt, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nota)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
 </div>
 </section>
@@ -118,10 +116,9 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.Periodo,it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.Avanzamento,it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.Avanzamento,it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.OreECosto,java.lang.String)" class="member-name-link">Quadro</a><wbr>(<a href="../../../../monitoraggio/api/LettureMonitoraggioApi.Periodo.html" title="class in it.unina.picus.monitoraggio.api">LettureMonitoraggioApi.Periodo</a>&nbsp;periodo,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.Periodo,it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.Avanzamento,it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.Avanzamento,java.lang.String)" class="member-name-link">Quadro</a><wbr>(<a href="../../../../monitoraggio/api/LettureMonitoraggioApi.Periodo.html" title="class in it.unina.picus.monitoraggio.api">LettureMonitoraggioApi.Periodo</a>&nbsp;periodo,
  <a href="../../../../monitoraggio/api/LettureMonitoraggioApi.Avanzamento.html" title="class in it.unina.picus.monitoraggio.api">LettureMonitoraggioApi.Avanzamento</a>&nbsp;operatori,
  <a href="../../../../monitoraggio/api/LettureMonitoraggioApi.Avanzamento.html" title="class in it.unina.picus.monitoraggio.api">LettureMonitoraggioApi.Avanzamento</a>&nbsp;opt,
- <a href="../../../../monitoraggio/api/LettureMonitoraggioApi.OreECosto.html" title="class in it.unina.picus.monitoraggio.api">LettureMonitoraggioApi.OreECosto</a>&nbsp;oreECosto,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nota)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>Quadro</code> record class.</div>
@@ -165,19 +162,14 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-opt"><code>opt</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../../monitoraggio/api/LettureMonitoraggioApi.OreECosto.html" title="class in it.unina.picus.monitoraggio.api">LettureMonitoraggioApi.OreECosto</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#oreECosto()" class="member-name-link">oreECosto</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../../monitoraggio/api/LettureMonitoraggioApi.Periodo.html" title="class in it.unina.picus.monitoraggio.api">LettureMonitoraggioApi.Periodo</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#periodo()" class="member-name-link">periodo</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <a href="#param-oreECosto"><code>oreECosto</code></a> record component.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../../../../monitoraggio/api/LettureMonitoraggioApi.Periodo.html" title="class in it.unina.picus.monitoraggio.api">LettureMonitoraggioApi.Periodo</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#periodo()" class="member-name-link">periodo</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-periodo"><code>periodo</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
 </div>
@@ -198,13 +190,12 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.Periodo,it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.Avanzamento,it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.Avanzamento,it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.OreECosto,java.lang.String)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.Periodo,it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.Avanzamento,it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.Avanzamento,java.lang.String)">
 <h3>Quadro</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">Quadro</span><wbr><span class="parameters">(<a href="../../../../monitoraggio/api/LettureMonitoraggioApi.Periodo.html" title="class in it.unina.picus.monitoraggio.api">LettureMonitoraggioApi.Periodo</a>&nbsp;periodo,
  <a href="../../../../monitoraggio/api/LettureMonitoraggioApi.Avanzamento.html" title="class in it.unina.picus.monitoraggio.api">LettureMonitoraggioApi.Avanzamento</a>&nbsp;operatori,
  <a href="../../../../monitoraggio/api/LettureMonitoraggioApi.Avanzamento.html" title="class in it.unina.picus.monitoraggio.api">LettureMonitoraggioApi.Avanzamento</a>&nbsp;opt,
- <a href="../../../../monitoraggio/api/LettureMonitoraggioApi.OreECosto.html" title="class in it.unina.picus.monitoraggio.api">LettureMonitoraggioApi.OreECosto</a>&nbsp;oreECosto,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;nota)</span></div>
 <div class="block">Creates an instance of a <code>Quadro</code> record class.</div>
 <dl class="notes">
@@ -212,7 +203,6 @@ loadScripts(document, 'script');</script>
 <dd><code>periodo</code> - the value for the <a href="#param-periodo"><code>periodo</code></a> record component</dd>
 <dd><code>operatori</code> - the value for the <a href="#param-operatori"><code>operatori</code></a> record component</dd>
 <dd><code>opt</code> - the value for the <a href="#param-opt"><code>opt</code></a> record component</dd>
-<dd><code>oreECosto</code> - the value for the <a href="#param-oreECosto"><code>oreECosto</code></a> record component</dd>
 <dd><code>nota</code> - the value for the <a href="#param-nota"><code>nota</code></a> record component</dd>
 </dl>
 </div>
@@ -308,19 +298,6 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the value of the <a href="#param-opt"><code>opt</code></a> record component</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="oreECosto()">
-<h3>oreECosto</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="../../../../monitoraggio/api/LettureMonitoraggioApi.OreECosto.html" title="class in it.unina.picus.monitoraggio.api">LettureMonitoraggioApi.OreECosto</a></span>&nbsp;<span class="element-name">oreECosto</span>()</div>
-<div class="block">Returns the value of the <a href="#param-oreECosto"><code>oreECosto</code></a> record component.</div>
-<dl class="notes">
-<dt>Returns:</dt>
-<dd>the value of the <a href="#param-oreECosto"><code>oreECosto</code></a> record component</dd>
 </dl>
 </div>
 </section>

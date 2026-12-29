@@ -60,11 +60,6 @@ loadScripts(document, 'script');</script>
 <li><a href="#field-summary" tabindex="0">Field Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
-<li><a href="#field-detail" tabindex="0">Field Details</a>
-<ol class="toc-list">
-<li><a href="#DIMENSIONE_MASSIMA" tabindex="0">DIMENSIONE_MASSIMA</a></li>
-</ol>
-</li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E(it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti,it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti,it.unina.picus.agenti.interno.applicazione.StrumentiAssistenti,it.unina.picus.utenze.api.AccessiAssistentiApi,it.unina.picus.agenti.web.LimitiChiamate,org.springframework.security.web.AuthenticationEntryPoint,it.unina.picus.agenti.web.IndirizziAssistenti,tools.jackson.databind.json.JsonMapper)" tabindex="0">FiltroChiamateAssistenti(ServizioCollegamenti, ServizioImpostazioniAssistenti, StrumentiAssistenti, AccessiAssistentiApi, LimitiChiamate, AuthenticationEntryPoint, IndirizziAssistenti, JsonMapper)</a></li>
@@ -109,6 +104,7 @@ minuti. Le copie di impostazioni e collegamenti durano al massimo due secondi.
   <li>uno strumento di azione richiede il permesso delle azioni, altrimenti <code>403 insufficient_scope</code>, così il
       client chiede all'utente di concederlo (step-up).</li>
 </ol>
+Una chiamata a uno strumento respinta qui o dal server MCP lascia la sua voce nel registro, senza il testo ricevuto.
 Superati i controlli, la chiamata verificata passa al server MCP come attributo della richiesta.</div>
 </div>
 </section>
@@ -118,17 +114,6 @@ Superati i controlli, la chiamata verificata passa al server MCP come attributo 
 <li>
 <section class="field-summary" id="field-summary">
 <h2>Field Summary</h2>
-<div class="caption"><span>Fields</span></div>
-<div class="summary-table three-column-summary">
-<div class="table-header col-first">Modifier and Type</div>
-<div class="table-header col-second">Field</div>
-<div class="table-header col-last">Description</div>
-<div class="col-first even-row-color"><code>(package private) static final int</code></div>
-<div class="col-second even-row-color"><code><a href="#DIMENSIONE_MASSIMA" class="member-name-link">DIMENSIONE_MASSIMA</a></code></div>
-<div class="col-last even-row-color">
-<div class="block">Corpo massimo di una richiesta all'endpoint MCP.</div>
-</div>
-</div>
 <div class="inherited-list">
 <h3 id="fields-inherited-from-class-org.springframework.web.filter.OncePerRequestFilter">Fields inherited from class&nbsp;org.springframework.web.filter.OncePerRequestFilter</h3>
 <code>ALREADY_FILTERED_SUFFIX</code></div>
@@ -191,31 +176,6 @@ Superati i controlli, la chiamata verificata passa al server MCP come attributo 
 </section>
 <section class="details">
 <ul class="details-list">
-<!-- ============ FIELD DETAIL =========== -->
-<li>
-<section class="field-details" id="field-detail">
-<h2>Field Details</h2>
-<ul class="member-list">
-<li>
-<section class="detail" id="DIMENSIONE_MASSIMA">
-<h3>DIMENSIONE_MASSIMA</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">DIMENSIONE_MASSIMA</span></div>
-<div class="block">Corpo massimo di una richiesta all'endpoint MCP.</div>
-<dl class="notes">
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list">
-<li><a href="../../../../../constant-values.html#it.unina.picus.agenti.web.FiltroChiamateAssistenti.DIMENSIONE_MASSIMA">Constant Field Values</a></li>
-</ul>
-</dd>
-</dl>
-</div>
-</section>
-</li>
-</ul>
-</section>
-</li>
 <!-- ========= CONSTRUCTOR DETAIL ======== -->
 <li>
 <section class="constructor-details" id="constructor-detail">

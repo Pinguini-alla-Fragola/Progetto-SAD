@@ -72,8 +72,6 @@ loadScripts(document, 'script');</script>
 <li><a href="#rigeneraTokenPerAccount(java.util.UUID,it.unina.picus.utenze.api.RuoloUtente)" tabindex="0">rigeneraTokenPerAccount(UUID, RuoloUtente)</a></li>
 <li><a href="#preparaTokenPerEmail(java.lang.String)" tabindex="0">preparaTokenPerEmail(String)</a></li>
 <li><a href="#preparaReinvio(java.util.UUID,it.unina.picus.utenze.api.RuoloUtente)" tabindex="0">preparaReinvio(UUID, RuoloUtente)</a></li>
-<li><a href="#isTokenValido(java.lang.String)" tabindex="0">isTokenValido(String)</a></li>
-<li><a href="#emailDaAttivare(java.lang.String)" tabindex="0">emailDaAttivare(String)</a></li>
 <li><a href="#daAttivare(java.lang.String)" tabindex="0">daAttivare(String)</a></li>
 <li><a href="#attivaAccount(java.lang.String,java.lang.String,it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.SceltaAttivazione)" tabindex="0">attivaAccount(String, String, AttivazioneUtenzaService.SceltaAttivazione)</a></li>
 <li><a href="#preparaTokenImportazioneOpt(it.unina.picus.utenze.interno.persistenza.AccountJpa)" tabindex="0">preparaTokenImportazioneOpt(AccountJpa)</a></li>
@@ -195,18 +193,7 @@ viene scartato e restano validi quelli di prima.</div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#daAttivare(java.lang.String)" class="member-name-link">daAttivare</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Account che il link attiva, se il link si può ancora usare: la pagina mostra l'email e, a OPT e operatori, i
-testi da leggere con le due caselle e le loro versioni, che tornano con le scelte.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#emailDaAttivare(java.lang.String)" class="member-name-link">emailDaAttivare</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Email dell'account che il link attiva, se il link si può ancora usare: la pagina la mostra in sola lettura sopra
-la scelta della password.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#isTokenValido(java.lang.String)" class="member-name-link">isTokenValido</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Verifica che un token esista, non sia scaduto e non sia già stato usato.</div>
+Termini da leggere con la casella da spuntare e la loro versione, che torna con la scelta.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="AttivazioneUtenzaService.DatiInvioAttivazione.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.DatiInvioAttivazione</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#preparaReinvio(java.util.UUID,it.unina.picus.utenze.api.RuoloUtente)" class="member-name-link">preparaReinvio</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
@@ -365,40 +352,14 @@ link che ha ricevuto davvero.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="isTokenValido(java.lang.String)">
-<h3>isTokenValido</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">isTokenValido</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro)</span></div>
-<div class="block">Verifica che un token esista, non sia scaduto e non sia già stato usato.</div>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="emailDaAttivare(java.lang.String)">
-<h3>emailDaAttivare</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name">emailDaAttivare</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro)</span></div>
-<div class="block">Email dell'account che il link attiva, se il link si può ancora usare: la pagina la mostra in sola lettura sopra
-la scelta della password. Chi ha il link ha ricevuto l'email a quell'indirizzo.</div>
-<dl class="notes">
-<dt>Parameters:</dt>
-<dd><code>tokenInChiaro</code> - token del link, può essere nullo</dd>
-<dt>Returns:</dt>
-<dd>l'email, vuota se il link è scaduto, già usato, inventato o l'account non è più da attivare</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
 <section class="detail" id="daAttivare(java.lang.String)">
 <h3>daAttivare</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Transactional(readOnly=true)
+<div class="member-signature"><span class="annotations">@Transactional(propagation=SUPPORTS,
+               readOnly=true)
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="AttivazioneUtenzaService.AccountDaAttivare.html" title="class in it.unina.picus.utenze.interno.applicazione">AttivazioneUtenzaService.AccountDaAttivare</a>&gt;</span>&nbsp;<span class="element-name">daAttivare</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;tokenInChiaro)</span></div>
 <div class="block">Account che il link attiva, se il link si può ancora usare: la pagina mostra l'email e, a OPT e operatori, i
-testi da leggere con le due caselle e le loro versioni, che tornano con le scelte.</div>
+Termini da leggere con la casella da spuntare e la loro versione, che torna con la scelta.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>tokenInChiaro</code> - token del link, può essere nullo</dd>
@@ -420,7 +381,9 @@ testi da leggere con le due caselle e le loro versioni, che tornano con le scelt
 <a href="ConsumoTokenMonouso.html" title="class in it.unina.picus.utenze.interno.applicazione"><code>ConsumoTokenMonouso</code></a>), imposta l'hash BCrypt della nuova password e attiva l'account.
 
 <p>L'hash si calcola prima di aprire la transazione: BCrypt dura centinaia di millisecondi e non deve tenere
-una connessione né il lock dell'account.</p>
+una connessione né il lock dell'account. Si calcola solo se il link si può usare, così un link inventato non
+costa nulla; il controllo che vale resta quello sotto lock. Va chiamato fuori da una transazione: altrimenti la
+prima lettura lascerebbe il link in memoria e quella sotto lock non vedrebbe un uso concorrente.</p>
 
 <p>OPT e operatori attivano solo accettando i Termini: senza, il link resta valido e l'account in attesa.
 L'accettazione si registra nella transazione dell'attivazione e vale solo sul testo mostrato: se i Termini non

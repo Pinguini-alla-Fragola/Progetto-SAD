@@ -66,10 +66,10 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#registra(it.unina.picus.utenze.interno.applicazione.DispositivoConnesso)" tabindex="0">registra(DispositivoConnesso)</a></li>
+<li><a href="#registra(it.unina.picus.utenze.interno.dominio.DispositivoConnesso)" tabindex="0">registra(DispositivoConnesso)</a></li>
 <li><a href="#bloccaPerAggiornare(java.util.UUID)" tabindex="0">bloccaPerAggiornare(UUID)</a></li>
-<li><a href="#aggiorna(it.unina.picus.utenze.interno.applicazione.DispositivoConnesso)" tabindex="0">aggiorna(DispositivoConnesso)</a></li>
-<li><a href="#dimentica(it.unina.picus.utenze.interno.applicazione.DispositivoConnesso)" tabindex="0">dimentica(DispositivoConnesso)</a></li>
+<li><a href="#aggiorna(it.unina.picus.utenze.interno.dominio.DispositivoConnesso)" tabindex="0">aggiorna(DispositivoConnesso)</a></li>
+<li><a href="#dimentica(it.unina.picus.utenze.interno.dominio.DispositivoConnesso)" tabindex="0">dimentica(DispositivoConnesso)</a></li>
 <li><a href="#dimentica(java.util.UUID)" tabindex="0">dimentica(UUID)</a></li>
 <li><a href="#esiste(java.util.UUID,java.util.UUID)" tabindex="0">esiste(UUID, UUID)</a></li>
 <li><a href="#dimenticaTuttiDellAccount(java.util.UUID)" tabindex="0">dimenticaTuttiDellAccount(UUID)</a></li>
@@ -90,14 +90,14 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <dl class="notes">
 <dt>All Implemented Interfaces:</dt>
-<dd><code><a href="../applicazione/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioDispositivi</a></code></dd>
+<dd><code><a href="../dominio/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.dominio">ArchivioDispositivi</a></code></dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations">@Repository
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ArchivioDispositiviJpa</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
-implements <a href="../applicazione/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioDispositivi</a></span></div>
+implements <a href="../dominio/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.dominio">ArchivioDispositivi</a></span></div>
 <div class="block">Dispositivi connessi su PostgreSQL, tabella <code>utenze_accessi_persistenti</code> (V80).</div>
 </div>
 </section>
@@ -128,17 +128,17 @@ implements <a href="../applicazione/ArchivioDispositivi.html" title="interface i
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiorna(it.unina.picus.utenze.interno.applicazione.DispositivoConnesso)" class="member-name-link">aggiorna</a><wbr>(<a href="../applicazione/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.applicazione">DispositivoConnesso</a>&nbsp;dispositivo)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#aggiorna(it.unina.picus.utenze.interno.dominio.DispositivoConnesso)" class="member-name-link">aggiorna</a><wbr>(<a href="../dominio/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.dominio">DispositivoConnesso</a>&nbsp;dispositivo)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Salva segreto, versione e scadenza di un dispositivo letto con <a href="../applicazione/ArchivioDispositivi.html#bloccaPerAggiornare(java.util.UUID)"><code>ArchivioDispositivi.bloccaPerAggiornare(UUID)</code></a>.</div>
+<div class="block">Salva segreto, versione e scadenza di un dispositivo letto con <a href="../dominio/ArchivioDispositivi.html#bloccaPerAggiornare(java.util.UUID)"><code>ArchivioDispositivi.bloccaPerAggiornare(UUID)</code></a>.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../applicazione/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.applicazione">DispositivoConnesso</a>&gt;</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../dominio/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.dominio">DispositivoConnesso</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#bloccaPerAggiornare(java.util.UUID)" class="member-name-link">bloccaPerAggiornare</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Legge il dispositivo con il lock della riga: due ripristini concorrenti dello stesso cookie si alternano.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dimentica(it.unina.picus.utenze.interno.applicazione.DispositivoConnesso)" class="member-name-link">dimentica</a><wbr>(<a href="../applicazione/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.applicazione">DispositivoConnesso</a>&nbsp;dispositivo)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dimentica(it.unina.picus.utenze.interno.dominio.DispositivoConnesso)" class="member-name-link">dimentica</a><wbr>(<a href="../dominio/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.dominio">DispositivoConnesso</a>&nbsp;dispositivo)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dimentica(java.util.UUID)" class="member-name-link">dimentica</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</code></div>
@@ -163,7 +163,7 @@ implements <a href="../applicazione/ArchivioDispositivi.html" title="interface i
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registra(it.unina.picus.utenze.interno.applicazione.DispositivoConnesso)" class="member-name-link">registra</a><wbr>(<a href="../applicazione/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.applicazione">DispositivoConnesso</a>&nbsp;dispositivo)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registra(it.unina.picus.utenze.interno.dominio.DispositivoConnesso)" class="member-name-link">registra</a><wbr>(<a href="../dominio/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.dominio">DispositivoConnesso</a>&nbsp;dispositivo)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
@@ -199,13 +199,13 @@ implements <a href="../applicazione/ArchivioDispositivi.html" title="interface i
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="registra(it.unina.picus.utenze.interno.applicazione.DispositivoConnesso)">
+<section class="detail" id="registra(it.unina.picus.utenze.interno.dominio.DispositivoConnesso)">
 <h3>registra</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">registra</span><wbr><span class="parameters">(<a href="../applicazione/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.applicazione">DispositivoConnesso</a>&nbsp;dispositivo)</span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">registra</span><wbr><span class="parameters">(<a href="../dominio/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.dominio">DispositivoConnesso</a>&nbsp;dispositivo)</span></div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../applicazione/ArchivioDispositivi.html#registra(it.unina.picus.utenze.interno.applicazione.DispositivoConnesso)">registra</a></code>&nbsp;in interface&nbsp;<code><a href="../applicazione/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioDispositivi</a></code></dd>
+<dd><code><a href="../dominio/ArchivioDispositivi.html#registra(it.unina.picus.utenze.interno.dominio.DispositivoConnesso)">registra</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.dominio">ArchivioDispositivi</a></code></dd>
 </dl>
 </div>
 </section>
@@ -214,12 +214,12 @@ implements <a href="../applicazione/ArchivioDispositivi.html" title="interface i
 <section class="detail" id="bloccaPerAggiornare(java.util.UUID)">
 <h3>bloccaPerAggiornare</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../applicazione/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.applicazione">DispositivoConnesso</a>&gt;</span>&nbsp;<span class="element-name">bloccaPerAggiornare</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../applicazione/ArchivioDispositivi.html#bloccaPerAggiornare(java.util.UUID)">ArchivioDispositivi</a></code></span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../dominio/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.dominio">DispositivoConnesso</a>&gt;</span>&nbsp;<span class="element-name">bloccaPerAggiornare</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioDispositivi.html#bloccaPerAggiornare(java.util.UUID)">ArchivioDispositivi</a></code></span></div>
 <div class="block">Legge il dispositivo con il lock della riga: due ripristini concorrenti dello stesso cookie si alternano.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../applicazione/ArchivioDispositivi.html#bloccaPerAggiornare(java.util.UUID)">bloccaPerAggiornare</a></code>&nbsp;in interface&nbsp;<code><a href="../applicazione/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioDispositivi</a></code></dd>
+<dd><code><a href="../dominio/ArchivioDispositivi.html#bloccaPerAggiornare(java.util.UUID)">bloccaPerAggiornare</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.dominio">ArchivioDispositivi</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>id</code> - identificativo letto dal cookie</dd>
 <dt>Returns:</dt>
@@ -229,27 +229,27 @@ implements <a href="../applicazione/ArchivioDispositivi.html" title="interface i
 </section>
 </li>
 <li>
-<section class="detail" id="aggiorna(it.unina.picus.utenze.interno.applicazione.DispositivoConnesso)">
+<section class="detail" id="aggiorna(it.unina.picus.utenze.interno.dominio.DispositivoConnesso)">
 <h3>aggiorna</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">aggiorna</span><wbr><span class="parameters">(<a href="../applicazione/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.applicazione">DispositivoConnesso</a>&nbsp;dispositivo)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../applicazione/ArchivioDispositivi.html#aggiorna(it.unina.picus.utenze.interno.applicazione.DispositivoConnesso)">ArchivioDispositivi</a></code></span></div>
-<div class="block">Salva segreto, versione e scadenza di un dispositivo letto con <a href="../applicazione/ArchivioDispositivi.html#bloccaPerAggiornare(java.util.UUID)"><code>ArchivioDispositivi.bloccaPerAggiornare(UUID)</code></a>.</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">aggiorna</span><wbr><span class="parameters">(<a href="../dominio/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.dominio">DispositivoConnesso</a>&nbsp;dispositivo)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioDispositivi.html#aggiorna(it.unina.picus.utenze.interno.dominio.DispositivoConnesso)">ArchivioDispositivi</a></code></span></div>
+<div class="block">Salva segreto, versione e scadenza di un dispositivo letto con <a href="../dominio/ArchivioDispositivi.html#bloccaPerAggiornare(java.util.UUID)"><code>ArchivioDispositivi.bloccaPerAggiornare(UUID)</code></a>.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../applicazione/ArchivioDispositivi.html#aggiorna(it.unina.picus.utenze.interno.applicazione.DispositivoConnesso)">aggiorna</a></code>&nbsp;in interface&nbsp;<code><a href="../applicazione/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioDispositivi</a></code></dd>
+<dd><code><a href="../dominio/ArchivioDispositivi.html#aggiorna(it.unina.picus.utenze.interno.dominio.DispositivoConnesso)">aggiorna</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.dominio">ArchivioDispositivi</a></code></dd>
 </dl>
 </div>
 </section>
 </li>
 <li>
-<section class="detail" id="dimentica(it.unina.picus.utenze.interno.applicazione.DispositivoConnesso)">
+<section class="detail" id="dimentica(it.unina.picus.utenze.interno.dominio.DispositivoConnesso)">
 <h3>dimentica</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">dimentica</span><wbr><span class="parameters">(<a href="../applicazione/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.applicazione">DispositivoConnesso</a>&nbsp;dispositivo)</span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">dimentica</span><wbr><span class="parameters">(<a href="../dominio/DispositivoConnesso.html" title="class in it.unina.picus.utenze.interno.dominio">DispositivoConnesso</a>&nbsp;dispositivo)</span></div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../applicazione/ArchivioDispositivi.html#dimentica(it.unina.picus.utenze.interno.applicazione.DispositivoConnesso)">dimentica</a></code>&nbsp;in interface&nbsp;<code><a href="../applicazione/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioDispositivi</a></code></dd>
+<dd><code><a href="../dominio/ArchivioDispositivi.html#dimentica(it.unina.picus.utenze.interno.dominio.DispositivoConnesso)">dimentica</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.dominio">ArchivioDispositivi</a></code></dd>
 </dl>
 </div>
 </section>
@@ -259,11 +259,11 @@ implements <a href="../applicazione/ArchivioDispositivi.html" title="interface i
 <h3>dimentica</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">dimentica</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../applicazione/ArchivioDispositivi.html#dimentica(java.util.UUID)">ArchivioDispositivi</a></code></span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioDispositivi.html#dimentica(java.util.UUID)">ArchivioDispositivi</a></code></span></div>
 <div class="block">Dimentica il dispositivo con questo identificativo, se esiste ancora.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../applicazione/ArchivioDispositivi.html#dimentica(java.util.UUID)">dimentica</a></code>&nbsp;in interface&nbsp;<code><a href="../applicazione/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioDispositivi</a></code></dd>
+<dd><code><a href="../dominio/ArchivioDispositivi.html#dimentica(java.util.UUID)">dimentica</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.dominio">ArchivioDispositivi</a></code></dd>
 </dl>
 </div>
 </section>
@@ -276,7 +276,7 @@ implements <a href="../applicazione/ArchivioDispositivi.html" title="interface i
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</span></div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../applicazione/ArchivioDispositivi.html#esiste(java.util.UUID,java.util.UUID)">esiste</a></code>&nbsp;in interface&nbsp;<code><a href="../applicazione/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioDispositivi</a></code></dd>
+<dd><code><a href="../dominio/ArchivioDispositivi.html#esiste(java.util.UUID,java.util.UUID)">esiste</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.dominio">ArchivioDispositivi</a></code></dd>
 <dt>Returns:</dt>
 <dd>vero se il dispositivo esiste ed è dell'account indicato</dd>
 </dl>
@@ -290,7 +290,7 @@ implements <a href="../applicazione/ArchivioDispositivi.html" title="interface i
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">dimenticaTuttiDellAccount</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</span></div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../applicazione/ArchivioDispositivi.html#dimenticaTuttiDellAccount(java.util.UUID)">dimenticaTuttiDellAccount</a></code>&nbsp;in interface&nbsp;<code><a href="../applicazione/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioDispositivi</a></code></dd>
+<dd><code><a href="../dominio/ArchivioDispositivi.html#dimenticaTuttiDellAccount(java.util.UUID)">dimenticaTuttiDellAccount</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.dominio">ArchivioDispositivi</a></code></dd>
 </dl>
 </div>
 </section>
@@ -302,11 +302,11 @@ implements <a href="../applicazione/ArchivioDispositivi.html" title="interface i
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">dimenticaNonPiuValidi</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
  long&nbsp;versioneCredenziali,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../applicazione/ArchivioDispositivi.html#dimenticaNonPiuValidi(java.util.UUID,long,java.time.Instant)">ArchivioDispositivi</a></code></span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioDispositivi.html#dimenticaNonPiuValidi(java.util.UUID,long,java.time.Instant)">ArchivioDispositivi</a></code></span></div>
 <div class="block">Dimentica i dispositivi dell'account scaduti o con una versione delle credenziali diversa da quella data.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../applicazione/ArchivioDispositivi.html#dimenticaNonPiuValidi(java.util.UUID,long,java.time.Instant)">dimenticaNonPiuValidi</a></code>&nbsp;in interface&nbsp;<code><a href="../applicazione/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioDispositivi</a></code></dd>
+<dd><code><a href="../dominio/ArchivioDispositivi.html#dimenticaNonPiuValidi(java.util.UUID,long,java.time.Instant)">dimenticaNonPiuValidi</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.dominio">ArchivioDispositivi</a></code></dd>
 </dl>
 </div>
 </section>
@@ -318,7 +318,7 @@ implements <a href="../applicazione/ArchivioDispositivi.html" title="interface i
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">dimenticaScaduti</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;ora)</span></div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../applicazione/ArchivioDispositivi.html#dimenticaScaduti(java.time.Instant)">dimenticaScaduti</a></code>&nbsp;in interface&nbsp;<code><a href="../applicazione/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioDispositivi</a></code></dd>
+<dd><code><a href="../dominio/ArchivioDispositivi.html#dimenticaScaduti(java.time.Instant)">dimenticaScaduti</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioDispositivi.html" title="interface in it.unina.picus.utenze.interno.dominio">ArchivioDispositivi</a></code></dd>
 <dt>Returns:</dt>
 <dd>quanti dispositivi scaduti sono stati dimenticati, di tutti gli account</dd>
 </dl>

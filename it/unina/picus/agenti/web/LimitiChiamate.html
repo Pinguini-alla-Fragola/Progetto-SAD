@@ -71,7 +71,6 @@ loadScripts(document, 'script');</script>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
 <li><a href="#%3Cinit%3E(java.time.Clock)" tabindex="0">LimitiChiamate(Clock)</a></li>
-<li><a href="#%3Cinit%3E(java.time.Clock,int)" tabindex="0">LimitiChiamate(Clock, int)</a></li>
 <li><a href="#%3Cinit%3E(java.time.Clock,int,int)" tabindex="0">LimitiChiamate(Clock, int, int)</a></li>
 </ol>
 </li>
@@ -135,7 +134,8 @@ resto dei limitatori di PICUS, che gira in una sola istanza.</div>
 <div class="col-first odd-row-color"><code>(package private) static final int</code></div>
 <div class="col-second odd-row-color"><code><a href="#IN_TOTALE" class="member-name-link">IN_TOTALE</a></code></div>
 <div class="col-last odd-row-color">
-<div class="block">Chiamate in corso per tutti gli account insieme: un picco di molti account non ferma il resto di PICUS.</div>
+<div class="block">Chiamate in corso per tutti gli account insieme, se chi crea i limiti non ne indica altre: un
+  picco di molti account non ferma il resto di PICUS.</div>
 </div>
 <div class="col-first even-row-color"><code>(package private) static final int</code></div>
 <div class="col-second even-row-color"><code><a href="#PER_MINUTO" class="member-name-link">PER_MINUTO</a></code></div>
@@ -153,13 +153,10 @@ resto dei limitatori di PICUS, che gira in una sola istanza.</div>
 <div class="table-header col-last">Description</div>
 <div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.time.Clock)" class="member-name-link">LimitiChiamate</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
-<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(java.time.Clock,int)" class="member-name-link">LimitiChiamate</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
- int&nbsp;perMinuto)</code></div>
-<div class="col-last odd-row-color">&nbsp;</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(java.time.Clock,int,int)" class="member-name-link">LimitiChiamate</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
+<div class="col-constructor-name odd-row-color"><code><a href="#%3Cinit%3E(java.time.Clock,int,int)" class="member-name-link">LimitiChiamate</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
  int&nbsp;perMinuto,
  int&nbsp;inTotale)</code></div>
-<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-last odd-row-color">&nbsp;</div>
 </div>
 </section>
 </li>
@@ -236,7 +233,8 @@ resto dei limitatori di PICUS, che gira in una sola istanza.</div>
 <h3>IN_TOTALE</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">IN_TOTALE</span></div>
-<div class="block">Chiamate in corso per tutti gli account insieme: un picco di molti account non ferma il resto di PICUS.</div>
+<div class="block">Chiamate in corso per tutti gli account insieme, se chi crea i limiti non ne indica altre: un
+  picco di molti account non ferma il resto di PICUS.</div>
 <dl class="notes">
 <dt>See Also:</dt>
 <dd>
@@ -261,15 +259,6 @@ resto dei limitatori di PICUS, che gira in una sola istanza.</div>
 <h3>LimitiChiamate</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">LimitiChiamate</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="&lt;init&gt;(java.time.Clock,int)">
-<h3>LimitiChiamate</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="element-name">LimitiChiamate</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock,
- int&nbsp;perMinuto)</span></div>
 </div>
 </section>
 </li>
@@ -301,8 +290,8 @@ resto dei limitatori di PICUS, che gira in una sola istanza.</div>
 <dt>Parameters:</dt>
 <dd><code>account</code> - account che chiama</dd>
 <dt>Returns:</dt>
-<dd>il permesso da restituire a fine chiamata; vuoto se l'account ha superato un limite o PICUS ha già
-        <a href="#IN_TOTALE">20</a>&lt;<a href="#type-param-K" title="type parameter in LimitiChiamate">K</a>&gt; chiamate in corso</dd>
+<dd>il permesso da restituire a fine chiamata; vuoto se l'account ha superato un limite o i posti
+        per le chiamate in corso sono finiti</dd>
 </dl>
 </div>
 </section>

@@ -23,11 +23,6 @@ public record FigureProfessionali(List&lt;FiguraProfessionale&gt; figure, long r
 <span class="fc" id="L23">        figure = List.copyOf(figure);</span>
 <span class="fc" id="L24">    }</span>
 
-    /** {@return le figure che gli operatori possono scegliere, in ordine} */
-    public List&lt;FiguraProfessionale&gt; attive() {
-<span class="nc" id="L28">        return figure.stream().filter(FiguraProfessionale::attiva).toList();</span>
-    }
-
     /**
      * Le figure di una scheda: quelle che l'operatore può scegliere e quelle che la scheda dichiara già, anche se il
      * Banco le ha disattivate dopo. Sono le figure del modulo, di una rettifica e del file Excel della scheda.
@@ -36,9 +31,9 @@ public record FigureProfessionali(List&lt;FiguraProfessionale&gt; figure, long r
      * @return le figure attive e quelle dichiarate, in ordine
      */
     public List&lt;FiguraProfessionale&gt; perScheda(DatiScheda dati) {
-<span class="fc bfc" id="L39" title="All 2 branches covered.">        Set&lt;UUID&gt; dichiarate = dati == null ? Set.of()</span>
-<span class="fc" id="L40">                : dati.figure().stream().map(OreFigura::figura).collect(Collectors.toSet());</span>
-<span class="fc bfc" id="L41" title="All 4 branches covered.">        return figure.stream().filter(figura -&gt; figura.attiva() || dichiarate.contains(figura.id())).toList();</span>
+<span class="fc bfc" id="L34" title="All 2 branches covered.">        Set&lt;UUID&gt; dichiarate = dati == null ? Set.of()</span>
+<span class="fc" id="L35">                : dati.figure().stream().map(OreFigura::figura).collect(Collectors.toSet());</span>
+<span class="fc bfc" id="L36" title="All 4 branches covered.">        return figure.stream().filter(figura -&gt; figura.attiva() || dichiarate.contains(figura.id())).toList();</span>
     }
 
     /**
@@ -46,7 +41,7 @@ public record FigureProfessionali(List&lt;FiguraProfessionale&gt; figure, long r
      * @return la figura, se è nell'elenco
      */
     public Optional&lt;FiguraProfessionale&gt; cerca(UUID id) {
-<span class="fc" id="L49">        return figure.stream().filter(figura -&gt; figura.id().equals(id)).findFirst();</span>
+<span class="fc" id="L44">        return figure.stream().filter(figura -&gt; figura.id().equals(id)).findFirst();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

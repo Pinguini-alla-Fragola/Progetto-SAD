@@ -156,22 +156,20 @@ public class AccountJpa {
 <span class="fc" id="L156">    public long getVersioneCredenziali() { return versioneCredenziali; }</span>
 <span class="fc" id="L157">    public Instant getRevocatoIl() { return revocatoIl; }</span>
 <span class="fc" id="L158">    public Instant getDatiScadutiFinoA() { return datiScadutiFinoA; }</span>
-<span class="nc" id="L159">    public Instant getCreatoIl() { return creatoIl; }</span>
-<span class="nc" id="L160">    public UUID getCreatoDa() { return creatoDa; }</span>
 
     /** @return vero se l'account può accedere */
     public boolean isAttivo() {
-<span class="fc bfc" id="L164" title="All 2 branches covered.">        return stato == StatoUtenza.ATTIVO;</span>
+<span class="fc bfc" id="L162" title="All 2 branches covered.">        return stato == StatoUtenza.ATTIVO;</span>
     }
 
     /** @return vero se l'account aspetta ancora di scegliere la password */
     public boolean isInAttesaDiAttivazione() {
-<span class="fc bfc" id="L169" title="All 2 branches covered.">        return stato == StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE;</span>
+<span class="fc bfc" id="L167" title="All 2 branches covered.">        return stato == StatoUtenza.IN_ATTESA_DI_ATTIVAZIONE;</span>
     }
 
     /** @return vero se l'account è stato revocato e non può più accedere */
     public boolean isRevocato() {
-<span class="fc bfc" id="L174" title="All 2 branches covered.">        return stato == StatoUtenza.REVOCATO;</span>
+<span class="fc bfc" id="L172" title="All 2 branches covered.">        return stato == StatoUtenza.REVOCATO;</span>
     }
 
     /**
@@ -179,7 +177,7 @@ public class AccountJpa {
      * @return vero se l'account ha il ruolo indicato
      */
     public boolean haRuolo(RuoloUtente atteso) {
-<span class="fc bfc" id="L182" title="All 2 branches covered.">        return ruolo == atteso;</span>
+<span class="fc bfc" id="L180" title="All 2 branches covered.">        return ruolo == atteso;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -63,9 +63,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#field-detail" tabindex="0">Field Details</a>
 <ol class="toc-list">
-<li><a href="#ATTRIBUTO_CHIAMATA" tabindex="0">ATTRIBUTO_CHIAMATA</a></li>
 <li><a href="#VERSIONE_MODERNA" tabindex="0">VERSIONE_MODERNA</a></li>
-<li><a href="#INTESTAZIONE_VERSIONE" tabindex="0">INTESTAZIONE_VERSIONE</a></li>
 <li><a href="#CONFERMA" tabindex="0">CONFERMA</a></li>
 </ol>
 </li>
@@ -77,6 +75,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#handleRequest(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse)" tabindex="0">handleRequest(HttpServletRequest, HttpServletResponse)</a></li>
+<li><a href="#moderna(jakarta.servlet.http.HttpServletRequest)" tabindex="0">moderna(HttpServletRequest)</a></li>
 <li><a href="#chiudi()" tabindex="0">chiudi()</a></li>
 </ol>
 </li>
@@ -141,19 +140,9 @@ l'azione parte o si annulla una volta sola, perché la conferma è un comando co
 <div class="table-header col-second">Field</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color"><code><a href="#ATTRIBUTO_CHIAMATA" class="member-name-link">ATTRIBUTO_CHIAMATA</a></code></div>
+<div class="col-second even-row-color"><code><a href="#CONFERMA" class="member-name-link">CONFERMA</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Attributo della richiesta con la <a href="../interno/applicazione/ChiamataAssistente.html" title="class in it.unina.picus.agenti.interno.applicazione"><code>ChiamataAssistente</code></a> verificata.</div>
-</div>
-<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color"><code><a href="#CONFERMA" class="member-name-link">CONFERMA</a></code></div>
-<div class="col-last odd-row-color">
 <div class="block">Chiave della domanda di conferma nella chat.</div>
-</div>
-<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color"><code><a href="#INTESTAZIONE_VERSIONE" class="member-name-link">INTESTAZIONE_VERSIONE</a></code></div>
-<div class="col-last even-row-color">
-<div class="block">Intestazione con la versione del protocollo.</div>
 </div>
 <div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second odd-row-color"><code><a href="#VERSIONE_MODERNA" class="member-name-link">VERSIONE_MODERNA</a></code></div>
@@ -184,7 +173,7 @@ l'azione parte o si annulla una volta sola, perché la conferma è un comando co
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
 <div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab1" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab1', 3)" class="table-tab">Static Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
 <div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
@@ -200,6 +189,11 @@ l'azione parte o si annulla una volta sola, perché la conferma è un comando co
  jakarta.servlet.http.HttpServletResponse&nbsp;risposta)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Serve le chiamate POST a <code>/mcp</code>.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#moderna(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">moderna</a><wbr>(jakarta.servlet.http.HttpServletRequest&nbsp;richiesta)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Returns se la richiesta va al server nuovo.</div>
 </div>
 </div>
 </div>
@@ -219,15 +213,6 @@ l'azione parte o si annulla una volta sola, perché la conferma è un comando co
 <h2>Field Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="ATTRIBUTO_CHIAMATA">
-<h3>ATTRIBUTO_CHIAMATA</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">ATTRIBUTO_CHIAMATA</span></div>
-<div class="block">Attributo della richiesta con la <a href="../interno/applicazione/ChiamataAssistente.html" title="class in it.unina.picus.agenti.interno.applicazione"><code>ChiamataAssistente</code></a> verificata.</div>
-</div>
-</section>
-</li>
-<li>
 <section class="detail" id="VERSIONE_MODERNA">
 <h3>VERSIONE_MODERNA</h3>
 <div class="horizontal-scroll">
@@ -238,23 +223,6 @@ l'azione parte o si annulla una volta sola, perché la conferma è un comando co
 <dd>
 <ul class="tag-list">
 <li><a href="../../../../../constant-values.html#it.unina.picus.agenti.web.ServerMcp.VERSIONE_MODERNA">Constant Field Values</a></li>
-</ul>
-</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="INTESTAZIONE_VERSIONE">
-<h3>INTESTAZIONE_VERSIONE</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">INTESTAZIONE_VERSIONE</span></div>
-<div class="block">Intestazione con la versione del protocollo.</div>
-<dl class="notes">
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list">
-<li><a href="../../../../../constant-values.html#it.unina.picus.agenti.web.ServerMcp.INTESTAZIONE_VERSIONE">Constant Field Values</a></li>
 </ul>
 </dd>
 </dl>
@@ -326,6 +294,19 @@ il nome locale del trasporto e l'esito HTTP, senza campi del client né messaggi
 <dt>Throws:</dt>
 <dd><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/io/IOException.html" title="class or interface in java.io" class="external-link">IOException</a></code> - se la risposta non si può scrivere</dd>
 <dd><code>jakarta.servlet.ServletException</code> - se il trasporto fallisce</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="moderna(jakarta.servlet.http.HttpServletRequest)">
+<h3>moderna</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">moderna</span><wbr><span class="parameters">(jakarta.servlet.http.HttpServletRequest&nbsp;richiesta)</span></div>
+<div class="block">Returns se la richiesta va al server nuovo.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>se la richiesta va al server nuovo</dd>
 </dl>
 </div>
 </section>

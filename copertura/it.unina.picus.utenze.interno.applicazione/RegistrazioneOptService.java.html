@@ -59,7 +59,7 @@ public class RegistrazioneOptService {
      */
     public EsitoRegistrazioneOpt registraOpt(IdentitaAutenticata attore, ComandoRegistrazioneOpt comando) {
 <span class="fc" id="L61">        RegoleAccessoUtenze.verificaBanco(attore);</span>
-<span class="fc" id="L62">        UUID accountId = creaAccount(conComuneCanonico(ValidazioneAnagraficaOpt.valida(comando)),</span>
+<span class="fc" id="L62">        UUID accountId = creaAccount(conComuneCanonico(DatiOpt.valida(comando)),</span>
 <span class="fc" id="L63">                attore.accountId());</span>
 <span class="fc" id="L64">        return new EsitoRegistrazioneOpt(accountId, attivazioneService.rigeneraTokenPerAccount(accountId, RuoloUtente.OPT));</span>
     }
@@ -124,6 +124,21 @@ public class RegistrazioneOptService {
 
     /** Anagrafica normalizzata secondo le regole condivise delle OPT. */
 <span class="fc" id="L126">    record DatiOpt(String codiceStruttura, String nome, String comuneCodice, String email) {</span>
+
+        /**
+         * Applica le regole condivise della registrazione manuale e dell'importazione, nell'ordine del modulo.
+         *
+         * @param comando anagrafica di ingresso
+         * @return anagrafica normalizzata
+         * @throws DatiOptNonValidiException per il primo campo non valido
+         */
+        static DatiOpt valida(ComandoRegistrazioneOpt comando) {
+<span class="fc" id="L136">            Objects.requireNonNull(comando, &quot;comando obbligatorio&quot;);</span>
+<span class="fc" id="L137">            return new DatiOpt(ValidazioneAnagraficaOpt.codiceStruttura(comando.codiceStruttura()),</span>
+<span class="fc" id="L138">                    ValidazioneAnagraficaOpt.nome(comando.nome()),</span>
+<span class="fc" id="L139">                    ValidazioneAnagraficaOpt.comune(comando.comuneCodice()),</span>
+<span class="fc" id="L140">                    ValidazioneAnagraficaOpt.email(comando.email()));</span>
+        }
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

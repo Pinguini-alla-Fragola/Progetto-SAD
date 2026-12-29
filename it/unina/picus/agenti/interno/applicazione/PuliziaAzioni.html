@@ -68,12 +68,12 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.agenti.interno.applicazione.ArchivioAzioni,java.time.Clock)" tabindex="0">PuliziaAzioni(ArchivioAzioni, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.agenti.interno.applicazione.ArchivioAzioni,it.unina.picus.agenti.interno.applicazione.ArchivioAssistenti,java.time.Clock)" tabindex="0">PuliziaAzioni(ArchivioAzioni, ArchivioAssistenti, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#eliminaAzioniVecchie()" tabindex="0">eliminaAzioniVecchie()</a></li>
+<li><a href="#elimina()" tabindex="0">elimina()</a></li>
 </ol>
 </li>
 </ol>
@@ -94,7 +94,9 @@ loadScripts(document, 'script');</script>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Elimina ogni giorno, a lotti, le azioni preparate da più di <a href="#CONSERVAZIONE"><code>CONSERVAZIONE</code></a>: servono all'utente e
 all'assistente per vedere come è andata, non come registro. Il registro delle operazioni conserva le conferme.
-Più istanze possono eseguirla insieme: eliminare due volte la stessa azione non ha effetti.</div>
+Elimina poi i collegamenti chiusi o scaduti e i tentativi decisi dal Banco dallo stesso tempo: legano un account
+agli assistenti che ha usato e non servono più. Un collegamento porta con sé le sue azioni, che a quel punto sono
+più vecchie della sua chiusura. Più istanze possono eseguirla insieme: eliminare due volte non ha effetti.</div>
 </div>
 </section>
 <section class="summary">
@@ -111,7 +113,7 @@ Più istanze possono eseguirla insieme: eliminare due volte la stessa azione non
 <div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></code></div>
 <div class="col-second even-row-color"><code><a href="#CONSERVAZIONE" class="member-name-link">CONSERVAZIONE</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Per quanto tempo un'azione resta consultabile dopo la preparazione.</div>
+<div class="block">Per quanto tempo restano un'azione dopo la preparazione e un collegamento o un tentativo dopo la chiusura.</div>
 </div>
 <div class="col-first odd-row-color"><code>(package private) static final int</code></div>
 <div class="col-second odd-row-color"><code><a href="#LOTTO" class="member-name-link">LOTTO</a></code></div>
@@ -127,7 +129,8 @@ Più istanze possono eseguirla insieme: eliminare due volte la stessa azione non
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.agenti.interno.applicazione.ArchivioAzioni,java.time.Clock)" class="member-name-link">PuliziaAzioni</a><wbr>(<a href="ArchivioAzioni.html" title="interface in it.unina.picus.agenti.interno.applicazione">ArchivioAzioni</a>&nbsp;archivio,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.agenti.interno.applicazione.ArchivioAzioni,it.unina.picus.agenti.interno.applicazione.ArchivioAssistenti,java.time.Clock)" class="member-name-link">PuliziaAzioni</a><wbr>(<a href="ArchivioAzioni.html" title="interface in it.unina.picus.agenti.interno.applicazione">ArchivioAzioni</a>&nbsp;archivio,
+ <a href="ArchivioAssistenti.html" title="interface in it.unina.picus.agenti.interno.applicazione">ArchivioAssistenti</a>&nbsp;assistenti,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
@@ -145,7 +148,7 @@ Più istanze possono eseguirla insieme: eliminare due volte la stessa azione non
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#eliminaAzioniVecchie()" class="member-name-link">eliminaAzioniVecchie</a>()</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#elimina()" class="member-name-link">elimina</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">La prima volta qualche minuto dopo l'avvio, poi una volta al giorno.</div>
 </div>
@@ -171,7 +174,7 @@ Più istanze possono eseguirla insieme: eliminare due volte la stessa azione non
 <h3>CONSERVAZIONE</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></span>&nbsp;<span class="element-name">CONSERVAZIONE</span></div>
-<div class="block">Per quanto tempo un'azione resta consultabile dopo la preparazione.</div>
+<div class="block">Per quanto tempo restano un'azione dopo la preparazione e un collegamento o un tentativo dopo la chiusura.</div>
 </div>
 </section>
 </li>
@@ -200,10 +203,11 @@ Più istanze possono eseguirla insieme: eliminare due volte la stessa azione non
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.agenti.interno.applicazione.ArchivioAzioni,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.agenti.interno.applicazione.ArchivioAzioni,it.unina.picus.agenti.interno.applicazione.ArchivioAssistenti,java.time.Clock)">
 <h3>PuliziaAzioni</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">PuliziaAzioni</span><wbr><span class="parameters">(<a href="ArchivioAzioni.html" title="interface in it.unina.picus.agenti.interno.applicazione">ArchivioAzioni</a>&nbsp;archivio,
+ <a href="ArchivioAssistenti.html" title="interface in it.unina.picus.agenti.interno.applicazione">ArchivioAssistenti</a>&nbsp;assistenti,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
 </div>
 </section>
@@ -217,12 +221,12 @@ Più istanze possono eseguirla insieme: eliminare due volte la stessa azione non
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="eliminaAzioniVecchie()">
-<h3>eliminaAzioniVecchie</h3>
+<section class="detail" id="elimina()">
+<h3>elimina</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Scheduled(fixedDelayString="${picus.agenti.azioni.pulizia:P1D}",
            initialDelayString="${picus.agenti.azioni.pulizia-attesa:PT15M}")
-</span><span class="return-type">void</span>&nbsp;<span class="element-name">eliminaAzioniVecchie</span>()</div>
+</span><span class="return-type">void</span>&nbsp;<span class="element-name">elimina</span>()</div>
 <div class="block">La prima volta qualche minuto dopo l'avvio, poi una volta al giorno.</div>
 </div>
 </section>

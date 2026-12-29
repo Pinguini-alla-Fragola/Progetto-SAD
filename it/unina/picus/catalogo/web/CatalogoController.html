@@ -292,7 +292,8 @@ Gli identificativi sconosciuti sono omessi.</div>
  @RequestBody
  <a href="MisuraJson.Creazione.html" title="class in it.unina.picus.catalogo.web">MisuraJson.Creazione</a>&nbsp;corpo)</span></div>
 <div class="block">Crea una nuova misura attiva nel catalogo persistente su comando del Banco.
-Il campo facoltativo <code>erogabileADistanza</code> assume il valore <code>false</code> se omesso.</div>
+Il campo facoltativo <code>erogabileADistanza</code> assume il valore <code>false</code> se omesso; senza <code>codice</code>
+la misura prende il successivo della serie M01, M02 e così via.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - identità verificata del Banco di coordinamento</dd>

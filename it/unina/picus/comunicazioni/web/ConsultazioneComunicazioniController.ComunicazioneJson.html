@@ -68,6 +68,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#da(it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata)" tabindex="0">da(ComunicazioneSalvata)</a></li>
+<li><a href="#perElenco(it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata)" tabindex="0">perElenco(ComunicazioneSalvata)</a></li>
 <li><a href="#toString()" tabindex="0">toString()</a></li>
 <li><a href="#hashCode()" tabindex="0">hashCode()</a></li>
 <li><a href="#equals(java.lang.Object)" tabindex="0">equals(Object)</a></li>
@@ -101,7 +102,8 @@ loadScripts(document, 'script');</script>
 <dt>Record Components:</dt>
 <dd><code><span id="param-id">id</span></code> - identificativo della comunicazione</dd>
 <dd><code><span id="param-titolo">titolo</span></code> - oggetto, se indicato</dd>
-<dd><code><span id="param-contenuto">contenuto</span></code> - testo della comunicazione, come l'ha scritto il Banco (Markdown)</dd>
+<dd><code><span id="param-contenuto">contenuto</span></code> - testo della comunicazione, come l'ha scritto il Banco (Markdown): solo nella lettura di una
+                 comunicazione, assente negli elenchi, che mostrano l'anteprima</dd>
 <dd><code><span id="param-anteprima">anteprima</span></code> - testo senza i segni della formattazione, su una riga, per le righe degli elenchi</dd>
 <dd><code><span id="param-inviataIl">inviataIl</span></code> - istante dell'invio</dd>
 <dd><code><span id="param-destinatariTipo">destinatariTipo</span></code> - tipo di destinatari scelto</dd>
@@ -189,7 +191,9 @@ gli identificativi degli allegati in <code>allegati</code> e i loro dati in <cod
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="ConsultazioneComunicazioniController.ComunicazioneJson.html" title="class in it.unina.picus.comunicazioni.web">ConsultazioneComunicazioniController.ComunicazioneJson</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#da(it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata)" class="member-name-link">da</a><wbr>(<a href="../interno/dominio/ComunicazioneSalvata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ComunicazioneSalvata</a>&nbsp;comunicazione)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">La comunicazione completa.</div>
+</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#destinatari()" class="member-name-link">destinatari</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
@@ -225,14 +229,19 @@ gli identificativi degli allegati in <code>allegati</code> e i loro dati in <cod
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-inviataIl"><code>inviataIl</code></a> record component.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#titolo()" class="member-name-link">titolo</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="ConsultazioneComunicazioniController.ComunicazioneJson.html" title="class in it.unina.picus.comunicazioni.web">ConsultazioneComunicazioniController.ComunicazioneJson</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#perElenco(it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata)" class="member-name-link">perElenco</a><wbr>(<a href="../interno/dominio/ComunicazioneSalvata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ComunicazioneSalvata</a>&nbsp;comunicazione)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Una riga degli elenchi: fino a cento per pagina, ciascuna senza il testo completo.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#titolo()" class="member-name-link">titolo</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns the value of the <a href="#param-titolo"><code>titolo</code></a> record component.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
 </div>
 </div>
@@ -298,6 +307,16 @@ gli identificativi degli allegati in <code>allegati</code> e i loro dati in <cod
 <h3>da</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="ConsultazioneComunicazioniController.ComunicazioneJson.html" title="class in it.unina.picus.comunicazioni.web">ConsultazioneComunicazioniController.ComunicazioneJson</a></span>&nbsp;<span class="element-name">da</span><wbr><span class="parameters">(<a href="../interno/dominio/ComunicazioneSalvata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ComunicazioneSalvata</a>&nbsp;comunicazione)</span></div>
+<div class="block">La comunicazione completa.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="perElenco(it.unina.picus.comunicazioni.interno.dominio.ComunicazioneSalvata)">
+<h3>perElenco</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type"><a href="ConsultazioneComunicazioniController.ComunicazioneJson.html" title="class in it.unina.picus.comunicazioni.web">ConsultazioneComunicazioniController.ComunicazioneJson</a></span>&nbsp;<span class="element-name">perElenco</span><wbr><span class="parameters">(<a href="../interno/dominio/ComunicazioneSalvata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ComunicazioneSalvata</a>&nbsp;comunicazione)</span></div>
+<div class="block">Una riga degli elenchi: fino a cento per pagina, ciascuna senza il testo completo.</div>
 </div>
 </section>
 </li>

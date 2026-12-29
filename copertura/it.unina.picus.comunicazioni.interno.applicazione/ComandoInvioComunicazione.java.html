@@ -18,27 +18,13 @@ import it.unina.picus.comunicazioni.interno.dominio.AllegatoRicevuto;
         List&lt;AllegatoRicevuto&gt; allegati, String genere) {
 
     /**
-     * Comunicazione scritta liberamente, come la inviano i client che non indicano il genere.
-     *
-     * @param titolo oggetto facoltativo
-     * @param contenuto testo della comunicazione
-     * @param destinatariTipo nome del tipo di destinatari scelto
-     * @param gruppo identificativi degli account scelti, solo per l'invio a un gruppo
-     * @param allegati file allegati; vuoto se non ce ne sono
-     */
-    public ComandoInvioComunicazione(String titolo, String contenuto, String destinatariTipo, List&lt;String&gt; gruppo,
-            List&lt;AllegatoRicevuto&gt; allegati) {
-<span class="fc" id="L31">        this(titolo, contenuto, destinatariTipo, gruppo, allegati, null);</span>
-<span class="fc" id="L32">    }</span>
-
-    /**
      * Stessa richiesta, con i file allegati.
      *
      * @param file allegati ricevuti
      * @return un nuovo comando con gli stessi campi e questi allegati
      */
     public ComandoInvioComunicazione conAllegati(List&lt;AllegatoRicevuto&gt; file) {
-<span class="fc" id="L41">        return new ComandoInvioComunicazione(titolo, contenuto, destinatariTipo, gruppo, file, genere);</span>
+<span class="fc" id="L27">        return new ComandoInvioComunicazione(titolo, contenuto, destinatariTipo, gruppo, file, genere);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

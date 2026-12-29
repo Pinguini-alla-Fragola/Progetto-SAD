@@ -62,18 +62,19 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.web.LimitatoreRichieste,it.unina.picus.utenze.web.LimitatoreRichieste)" tabindex="0">LimitiPerEmail(LimitatoreRichieste, LimitatoreRichieste)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.web.LimitatoreRichieste,it.unina.picus.utenze.web.LimitatoreRichieste,it.unina.picus.utenze.web.LimitatoreRichieste)" tabindex="0">LimitiPerEmail(LimitatoreRichieste, LimitatoreRichieste, LimitatoreRichieste)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#ammetti(java.lang.String)" tabindex="0">ammetti(String)</a></li>
+<li><a href="#ammetti(java.lang.String,java.lang.String)" tabindex="0">ammetti(String, String)</a></li>
 <li><a href="#rilascia(it.unina.picus.utenze.web.LimitiPerEmail.Ammissioni)" tabindex="0">rilascia(LimitiPerEmail.Ammissioni)</a></li>
 <li><a href="#toString()" tabindex="0">toString()</a></li>
 <li><a href="#hashCode()" tabindex="0">hashCode()</a></li>
 <li><a href="#equals(java.lang.Object)" tabindex="0">equals(Object)</a></li>
 <li><a href="#breve()" tabindex="0">breve()</a></li>
-<li><a href="#giornaliero()" tabindex="0">giornaliero()</a></li>
+<li><a href="#perOrigine()" tabindex="0">perOrigine()</a></li>
+<li><a href="#totale()" tabindex="0">totale()</a></li>
 </ol>
 </li>
 </ol>
@@ -91,16 +92,19 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <dl class="notes">
 <dt>Record Components:</dt>
-<dd><code><span id="param-breve">breve</span></code> - limite su pochi minuti</dd>
-<dd><code><span id="param-giornaliero">giornaliero</span></code> - limite sulle 24 ore</dd>
+<dd><code><span id="param-breve">breve</span></code> - limite su pochi minuti per email e origine</dd>
+<dd><code><span id="param-perOrigine">perOrigine</span></code> - limite sulle 24 ore per email e origine</dd>
+<dd><code><span id="param-totale">totale</span></code> - limite sulle 24 ore per email, da qualsiasi origine</dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">record </span><span class="element-name type-name-label">LimitiPerEmail</span>(<a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;breve, <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;giornaliero)
+<div class="type-signature"><span class="modifiers">record </span><span class="element-name type-name-label">LimitiPerEmail</span>(<a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;breve, <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;perOrigine, <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;totale)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
-<div class="block">Due limiti sulla stessa email digitata: uno breve, che ferma le raffiche, e uno giornaliero, che tiene basso il
-numero di email che un anonimo può far arrivare a un indirizzo in un giorno. Una richiesta passa solo se li supera
-entrambi; se uno la rifiuta, l'altro non la conta.</div>
+<div class="block">Tre limiti sulla stessa email digitata. Due contano le richieste di ciascuna origine: uno breve, che ferma le
+raffiche, e uno giornaliero. Il terzo conta nelle 24 ore le richieste di tutte le origini e tiene basso il numero di
+email che un anonimo può far arrivare a un indirizzo; è più alto del secondo, così chi esaurisce il proprio non
+blocca il titolare che scrive da un'altra origine. Una richiesta passa solo se li supera tutti; se uno la rifiuta,
+gli altri non la contano.</div>
 </div>
 </section>
 <section class="summary">
@@ -117,7 +121,7 @@ entrambi; se uno la rifiuta, l'altro non la conta.</div>
 <div class="col-first even-row-color"><code>(package private) static final record&nbsp;</code></div>
 <div class="col-second even-row-color"><code><a href="LimitiPerEmail.Ammissioni.html" class="type-name-link" title="class in it.unina.picus.utenze.web">LimitiPerEmail.Ammissioni</a></code></div>
 <div class="col-last even-row-color">
-<div class="block">Posti riservati nei due limiti.</div>
+<div class="block">Posti riservati nei tre limiti.</div>
 </div>
 </div>
 </section>
@@ -130,8 +134,9 @@ entrambi; se uno la rifiuta, l'altro non la conta.</div>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.web.LimitatoreRichieste,it.unina.picus.utenze.web.LimitatoreRichieste)" class="member-name-link">LimitiPerEmail</a><wbr>(<a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;breve,
- <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;giornaliero)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.web.LimitatoreRichieste,it.unina.picus.utenze.web.LimitatoreRichieste,it.unina.picus.utenze.web.LimitatoreRichieste)" class="member-name-link">LimitiPerEmail</a><wbr>(<a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;breve,
+ <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;perOrigine,
+ <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;totale)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>LimitiPerEmail</code> record class.</div>
 </div>
@@ -150,9 +155,10 @@ entrambi; se uno la rifiuta, l'altro non la conta.</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="LimitiPerEmail.Ammissioni.html" title="class in it.unina.picus.utenze.web">LimitiPerEmail.Ammissioni</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ammetti(java.lang.String)" class="member-name-link">ammetti</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ammetti(java.lang.String,java.lang.String)" class="member-name-link">ammetti</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;origine)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Prova a riservare un posto in entrambi i limiti.</div>
+<div class="block">Prova a riservare un posto in tutti i limiti.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#breve()" class="member-name-link">breve</a>()</code></div>
@@ -164,15 +170,15 @@ entrambi; se uno la rifiuta, l'altro non la conta.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#giornaliero()" class="member-name-link">giornaliero</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <a href="#param-giornaliero"><code>giornaliero</code></a> record component.</div>
-</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a hash code value for this object.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#perOrigine()" class="member-name-link">perOrigine</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-perOrigine"><code>perOrigine</code></a> record component.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#rilascia(it.unina.picus.utenze.web.LimitiPerEmail.Ammissioni)" class="member-name-link">rilascia</a><wbr>(<a href="LimitiPerEmail.Ammissioni.html" title="class in it.unina.picus.utenze.web">LimitiPerEmail.Ammissioni</a>&nbsp;ammissioni)</code></div>
@@ -183,6 +189,11 @@ entrambi; se uno la rifiuta, l'altro non la conta.</div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#totale()" class="member-name-link">totale</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-totale"><code>totale</code></a> record component.</div>
 </div>
 </div>
 </div>
@@ -202,16 +213,18 @@ entrambi; se uno la rifiuta, l'altro non la conta.</div>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.web.LimitatoreRichieste,it.unina.picus.utenze.web.LimitatoreRichieste)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.web.LimitatoreRichieste,it.unina.picus.utenze.web.LimitatoreRichieste,it.unina.picus.utenze.web.LimitatoreRichieste)">
 <h3>LimitiPerEmail</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">LimitiPerEmail</span><wbr><span class="parameters">(<a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;breve,
- <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;giornaliero)</span></div>
+ <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;perOrigine,
+ <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;totale)</span></div>
 <div class="block">Creates an instance of a <code>LimitiPerEmail</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>breve</code> - the value for the <a href="#param-breve"><code>breve</code></a> record component</dd>
-<dd><code>giornaliero</code> - the value for the <a href="#param-giornaliero"><code>giornaliero</code></a> record component</dd>
+<dd><code>perOrigine</code> - the value for the <a href="#param-perOrigine"><code>perOrigine</code></a> record component</dd>
+<dd><code>totale</code> - the value for the <a href="#param-totale"><code>totale</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -225,16 +238,18 @@ entrambi; se uno la rifiuta, l'altro non la conta.</div>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="ammetti(java.lang.String)">
+<section class="detail" id="ammetti(java.lang.String,java.lang.String)">
 <h3>ammetti</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="LimitiPerEmail.Ammissioni.html" title="class in it.unina.picus.utenze.web">LimitiPerEmail.Ammissioni</a>&gt;</span>&nbsp;<span class="element-name">ammetti</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email)</span></div>
-<div class="block">Prova a riservare un posto in entrambi i limiti.</div>
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="LimitiPerEmail.Ammissioni.html" title="class in it.unina.picus.utenze.web">LimitiPerEmail.Ammissioni</a>&gt;</span>&nbsp;<span class="element-name">ammetti</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;origine)</span></div>
+<div class="block">Prova a riservare un posto in tutti i limiti.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>email</code> - email digitata, esista o no l'account</dd>
+<dd><code>origine</code> - origine della richiesta (<a href="../../shared/OrigineRichiesta.html" title="class in it.unina.picus.shared"><code>OrigineRichiesta</code></a>)</dd>
 <dt>Returns:</dt>
-<dd>i posti riservati, oppure vuoto se la richiesta supera uno dei due limiti</dd>
+<dd>i posti riservati, oppure vuoto se la richiesta supera uno dei limiti</dd>
 </dl>
 </div>
 </section>
@@ -247,7 +262,7 @@ entrambi; se uno la rifiuta, l'altro non la conta.</div>
 <div class="block">Restituisce i posti di una richiesta che non è stata presa in carico.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>ammissioni</code> - posti riservati da <a href="#ammetti(java.lang.String)"><code>ammetti(String)</code></a></dd>
+<dd><code>ammissioni</code> - posti riservati da <a href="#ammetti(java.lang.String,java.lang.String)"><code>ammetti(String, String)</code></a></dd>
 </dl>
 </div>
 </section>
@@ -313,14 +328,27 @@ entrambi; se uno la rifiuta, l'altro non la conta.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="giornaliero()">
-<h3>giornaliero</h3>
+<section class="detail" id="perOrigine()">
+<h3>perOrigine</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></span>&nbsp;<span class="element-name">giornaliero</span>()</div>
-<div class="block">Returns the value of the <a href="#param-giornaliero"><code>giornaliero</code></a> record component.</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></span>&nbsp;<span class="element-name">perOrigine</span>()</div>
+<div class="block">Returns the value of the <a href="#param-perOrigine"><code>perOrigine</code></a> record component.</div>
 <dl class="notes">
 <dt>Returns:</dt>
-<dd>the value of the <a href="#param-giornaliero"><code>giornaliero</code></a> record component</dd>
+<dd>the value of the <a href="#param-perOrigine"><code>perOrigine</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="totale()">
+<h3>totale</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a></span>&nbsp;<span class="element-name">totale</span>()</div>
+<div class="block">Returns the value of the <a href="#param-totale"><code>totale</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-totale"><code>totale</code></a> record component</dd>
 </dl>
 </div>
 </section>

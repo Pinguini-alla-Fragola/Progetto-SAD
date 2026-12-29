@@ -10,7 +10,6 @@ import it.unina.picus.agenti.interno.applicazione.ChiamataAssistente;
 import it.unina.picus.agenti.interno.applicazione.SchemaArgomenti;
 import it.unina.picus.monitoraggio.api.LettureMonitoraggioApi;
 import it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.Avanzamento;
-import it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.OreECosto;
 import it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.Periodo;
 import it.unina.picus.utenze.api.RuoloUtente;
 
@@ -25,20 +24,20 @@ class StrumentoQuadroTrimestre extends StrumentoDiLettura {
     private final Clock clock;
 
     StrumentoQuadroTrimestre(LettureMonitoraggioApi monitoraggio, Clock clock) {
-<span class="fc" id="L28">        super(&quot;quadro_trimestre&quot;, &quot;Quadro del trimestre&quot;,</span>
+<span class="fc" id="L27">        super(&quot;quadro_trimestre&quot;, &quot;Quadro del trimestre&quot;,</span>
                 &quot;Restituisce il quadro di un trimestre del monitoraggio: schede ricevute e attese di operatori e OPT, &quot;
                         + &quot;somme di ogni voce dell'attività (nuclei, destinatari, fasce d'età, di cui). &quot;
                         + &quot;Esclude ore e costo. Senza argomenti vale l'ultimo trimestre concluso.&quot;,
-<span class="fc" id="L32">                Trimestri.argomenti(SchemaArgomenti.oggetto()), EnumSet.of(RuoloUtente.BANCO));</span>
-<span class="fc" id="L33">        this.monitoraggio = monitoraggio;</span>
-<span class="fc" id="L34">        this.clock = clock;</span>
-<span class="fc" id="L35">    }</span>
+<span class="fc" id="L31">                Trimestri.argomenti(SchemaArgomenti.oggetto()), EnumSet.of(RuoloUtente.BANCO));</span>
+<span class="fc" id="L32">        this.monitoraggio = monitoraggio;</span>
+<span class="fc" id="L33">        this.clock = clock;</span>
+<span class="fc" id="L34">    }</span>
 
     @Override
     public Object esegui(ChiamataAssistente chiamata, ArgomentiStrumento argomenti) {
-<span class="fc" id="L39">        Trimestri.Scelta scelto = Trimestri.sceltoOUltimo(argomenti, clock);</span>
-<span class="fc" id="L40">        var quadro = monitoraggio.quadro(chiamata.identita(), scelto.anno(), scelto.numero());</span>
-<span class="fc" id="L41">        return new Quadro(quadro.periodo(), quadro.operatori(), quadro.opt(), null,</span>
+<span class="fc" id="L38">        Trimestri.Scelta scelto = Trimestri.sceltoOUltimo(argomenti, clock);</span>
+<span class="fc" id="L39">        var quadro = monitoraggio.quadro(chiamata.identita(), scelto.anno(), scelto.numero());</span>
+<span class="fc" id="L40">        return new Quadro(quadro.periodo(), quadro.operatori(), quadro.opt(),</span>
                 &quot;Ore e costo sono consultabili in PICUS. I totali possono ancora cambiare per invii e rettifiche.&quot;);
     }
 
@@ -46,10 +45,9 @@ class StrumentoQuadroTrimestre extends StrumentoDiLettura {
      * @param periodo trimestre
      * @param operatori schede degli operatori
      * @param opt schede delle OPT
-     * @param oreECosto campo mantenuto per compatibilità, {@code null} in assenza di totali definitivi
      * @param nota perché ore e costo mancano
      */
-<span class="fc" id="L52">    record Quadro(Periodo periodo, Avanzamento operatori, Avanzamento opt, OreECosto oreECosto, String nota) {</span>
+<span class="fc" id="L50">    record Quadro(Periodo periodo, Avanzamento operatori, Avanzamento opt, String nota) {</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

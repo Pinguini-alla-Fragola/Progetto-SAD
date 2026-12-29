@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.springframework.stereotype.Component;
 
@@ -28,6 +29,7 @@ import it.unina.picus.richieste.api.ProposteAppuntamentoApi;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.AzioneTrattativa;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Modalita;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.NuovaProposta;
+import it.unina.picus.richieste.api.ProposteAppuntamentoApi.PropostaPronta;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Proposta;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.StatoProposta;
 import it.unina.picus.richieste.api.ProposteAppuntamentoApi.Trattativa;
@@ -59,100 +61,115 @@ class StrumentoProponiAppuntamento extends StrumentoDiAzione {
 
     StrumentoProponiAppuntamento(ProposteAppuntamentoApi proposte, PreparazioneAzioni preparazione,
             Riferimenti riferimenti) {
-<span class="fc" id="L62">        super(TipoAzione.PROPONI_APPUNTAMENTO, &quot;Proporre un appuntamento&quot;,</span>
+<span class="fc" id="L64">        super(TipoAzione.PROPONI_APPUNTAMENTO, &quot;Proporre un appuntamento&quot;,</span>
                 &quot;Prepara una proposta di appuntamento per una richiesta in programmazione (vedi &quot;
-                        + &quot;proposte_appuntamento: serve l'azione PROPONI). Sostituisce la proposta corrente. La &quot;
+                        + &quot;proposte_appuntamento o, per il Banco, dettaglio_richiesta: serve l'azione &quot;
+                        + &quot;PROPONI). Sostituisce la proposta corrente. La &quot;
                         + &quot;modalità è quella dell'assegnazione; luogo e preferenze li scrive l'utente in PICUS.&quot;,
-<span class="fc" id="L66">                SchemaArgomenti.oggetto()</span>
-<span class="fc" id="L67">                        .identificativo(RICHIESTA, &quot;Identificativo della richiesta.&quot;, true)</span>
-<span class="fc" id="L68">                        .testo(DATA_ORA, &quot;Giorno e ora proposti, ora di Roma, nel formato AAAA-MM-GGTHH:MM &quot;</span>
+<span class="fc" id="L69">                SchemaArgomenti.oggetto()</span>
+<span class="fc" id="L70">                        .identificativo(RICHIESTA, &quot;Identificativo della richiesta.&quot;, true)</span>
+<span class="fc" id="L71">                        .testo(DATA_ORA, &quot;Giorno e ora proposti, ora di Roma, nel formato AAAA-MM-GGTHH:MM &quot;</span>
                                 + &quot;(per esempio 2027-01-15T10:30). Non ancora passati.&quot;, true),
-<span class="fc" id="L70">                EnumSet.of(RuoloUtente.BANCO, RuoloUtente.OPT, RuoloUtente.OPERATORE), preparazione, riferimenti);</span>
-<span class="fc" id="L71">        this.proposte = proposte;</span>
-<span class="fc" id="L72">    }</span>
+<span class="fc" id="L73">                EnumSet.of(RuoloUtente.BANCO, RuoloUtente.OPT, RuoloUtente.OPERATORE), preparazione, riferimenti);</span>
+<span class="fc" id="L74">        this.proposte = proposte;</span>
+<span class="fc" id="L75">    }</span>
 
     @Override
     Preparazione prepara(ChiamataAssistente chiamata, ArgomentiStrumento argomenti) {
-<span class="fc" id="L76">        UUID id = argomenti.identificativo(RICHIESTA);</span>
-<span class="fc" id="L77">        Instant dataOra = dataOra(argomenti);</span>
-<span class="fc bfc" id="L78" title="All 2 branches covered.">        if (!dataOra.isAfter(adesso())) {</span>
-<span class="fc" id="L79">            throw new StrumentoNonEseguibileException(&quot;Giorno e ora devono essere nel futuro.&quot;);</span>
+<span class="fc" id="L79">        UUID id = argomenti.identificativo(RICHIESTA);</span>
+<span class="fc" id="L80">        Instant dataOra = dataOra(argomenti);</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        if (!dataOra.isAfter(adesso())) {</span>
+<span class="fc" id="L82">            throw new StrumentoNonEseguibileException(&quot;Giorno e ora devono essere nel futuro.&quot;);</span>
         }
-<span class="fc" id="L81">        Trattativa trattativa = proposte.consulta(chiamata.identita(), id);</span>
-<span class="pc bpc" id="L82" title="2 of 4 branches missed.">        if (!trattativa.azioni().contains(AzioneTrattativa.PROPONI) || trattativa.modalita() == null) {</span>
-<span class="nc" id="L83">            throw new StrumentoNonEseguibileException(&quot;Per questa richiesta ora non si può proporre un appuntamento.&quot;,</span>
+<span class="fc" id="L84">        Trattativa trattativa = proposte.consulta(chiamata.identita(), id);</span>
+<span class="pc bpc" id="L85" title="2 of 4 branches missed.">        if (!trattativa.azioni().contains(AzioneTrattativa.PROPONI) || trattativa.modalita() == null) {</span>
+<span class="nc" id="L86">            throw new StrumentoNonEseguibileException(&quot;Per questa richiesta ora non si può proporre un appuntamento.&quot;,</span>
                     409);
         }
-<span class="fc" id="L86">        return new Preparazione(Map.of(RICHIESTA, id.toString(), DATA_ORA, dataOra.toString(), MODALITA,</span>
-<span class="fc" id="L87">                trattativa.modalita().name(), REVISIONE, String.valueOf(trattativa.revisione())),</span>
-<span class="fc" id="L88">                &quot;Proposta di appuntamento &quot; + modalita(trattativa.modalita()) + &quot; per &quot;</span>
-<span class="fc" id="L89">                        + dataOra(dataOra) + &quot;. Luogo e preferenze li scrive l'utente nella pagina di conferma.&quot;);</span>
+<span class="fc" id="L89">        return new Preparazione(Map.of(RICHIESTA, id.toString(), DATA_ORA, dataOra.toString(), MODALITA,</span>
+<span class="fc" id="L90">                trattativa.modalita().name(), REVISIONE, String.valueOf(trattativa.revisione())),</span>
+<span class="fc" id="L91">                &quot;Proposta di appuntamento &quot; + modalita(trattativa.modalita()) + &quot; per &quot;</span>
+<span class="fc" id="L92">                        + dataOra(dataOra) + &quot;. Luogo e preferenze li scrive l'utente nella pagina di conferma.&quot;);</span>
     }
 
     @Override
     public DescrizioneAzione descrivi(IdentitaAutenticata attore, AzionePreparata azione) {
-<span class="fc" id="L94">        UUID id = id(azione, RICHIESTA);</span>
-<span class="fc" id="L95">        Modalita modalita = Modalita.valueOf(azione.parametro(MODALITA));</span>
-<span class="fc" id="L96">        Trattativa trattativa = proposte.consulta(attore, id);</span>
-<span class="fc" id="L97">        List&lt;Dato&gt; dati = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L98">        dati.add(new Dato(&quot;Giorno e ora&quot;, dataOra(Instant.parse(azione.parametro(DATA_ORA)))));</span>
-<span class="fc" id="L99">        dati.add(new Dato(&quot;Modalità&quot;, modalita(modalita)));</span>
-<span class="pc" id="L100">        corrente(trattativa).ifPresent(proposta -&gt; dati.add(new Dato(&quot;Sostituisce&quot;, &quot;la proposta n. &quot;</span>
-<span class="nc" id="L101">                + proposta.numero() + &quot; per &quot; + dataOra(proposta.dataOra()))));</span>
-<span class="fc" id="L102">        List&lt;CampoAzione&gt; campi = new ArrayList&lt;&gt;();</span>
-<span class="pc bpc" id="L103" title="1 of 2 branches missed.">        if (modalita == Modalita.IN_PRESENZA) {</span>
-<span class="fc" id="L104">            campi.add(new CampoAzione(LUOGO, &quot;Luogo&quot;, &quot;Dove vi incontrate: sede o indirizzo.&quot;, true,</span>
+<span class="fc" id="L97">        UUID id = id(azione, RICHIESTA);</span>
+<span class="fc" id="L98">        Modalita modalita = Modalita.valueOf(azione.parametro(MODALITA));</span>
+<span class="fc" id="L99">        Trattativa trattativa = proposte.consulta(attore, id);</span>
+<span class="fc" id="L100">        List&lt;Dato&gt; dati = new ArrayList&lt;&gt;();</span>
+<span class="fc" id="L101">        dati.add(new Dato(&quot;Giorno e ora&quot;, dataOra(Instant.parse(azione.parametro(DATA_ORA)))));</span>
+<span class="fc" id="L102">        dati.add(new Dato(&quot;Modalità&quot;, modalita(modalita)));</span>
+<span class="pc" id="L103">        corrente(trattativa).ifPresent(proposta -&gt; dati.add(new Dato(&quot;Sostituisce&quot;, &quot;la proposta n. &quot;</span>
+<span class="nc" id="L104">                + proposta.numero() + &quot; per &quot; + dataOra(proposta.dataOra()))));</span>
+<span class="fc" id="L105">        List&lt;CampoAzione&gt; campi = new ArrayList&lt;&gt;();</span>
+<span class="pc bpc" id="L106" title="1 of 2 branches missed.">        if (modalita == Modalita.IN_PRESENZA) {</span>
+<span class="fc" id="L107">            campi.add(new CampoAzione(LUOGO, &quot;Luogo&quot;, &quot;Dove vi incontrate: sede o indirizzo.&quot;, true,</span>
                     LUNGHEZZA_MASSIMA, 1));
         }
-<span class="fc" id="L107">        campi.add(new CampoAzione(PREFERENZE, &quot;Preferenze&quot;, &quot;Facoltative: indicazioni per organizzarsi. Non &quot;</span>
+<span class="fc" id="L110">        campi.add(new CampoAzione(PREFERENZE, &quot;Preferenze&quot;, &quot;Facoltative: indicazioni per organizzarsi. Non &quot;</span>
                 + &quot;scrivere dati delle persone assistite.&quot;, false, LUNGHEZZA_MASSIMA, 3));
-<span class="pc bpc" id="L109" title="1 of 2 branches missed.">        String nota = trattativa.revisione() == Integer.parseInt(azione.parametro(REVISIONE))</span>
-<span class="fc" id="L110">                ? &quot;La proposta arriva all'altra parte, che può dare l'assenso o rispondere con un'altra proposta.&quot;</span>
-<span class="pc" id="L111">                : &quot;Dopo la preparazione è arrivata un'altra proposta o un assenso: la conferma non andrà a buon &quot;</span>
+<span class="pc bpc" id="L112" title="1 of 2 branches missed.">        String nota = trattativa.revisione() == Integer.parseInt(azione.parametro(REVISIONE))</span>
+<span class="fc" id="L113">                ? &quot;La proposta arriva all'altra parte, che può dare l'assenso o rispondere con un'altra proposta.&quot;</span>
+<span class="pc" id="L114">                : &quot;Dopo la preparazione è arrivata un'altra proposta o un assenso: la conferma non andrà a buon &quot;</span>
                         + &quot;fine. Annulla e chiedi all'assistente di preparare di nuovo la proposta.&quot;;
-<span class="fc" id="L113">        return new DescrizioneAzione(&quot;Inviare questa proposta di appuntamento?&quot;, dati, &quot;/richieste/&quot; + id,</span>
+<span class="fc" id="L116">        return new DescrizioneAzione(&quot;Inviare questa proposta di appuntamento?&quot;, dati, &quot;/richieste/&quot; + id,</span>
                 &quot;Apri la richiesta&quot;, campi, nota);
     }
 
     @Override
     public Esito esegui(IdentitaAutenticata attore, AzionePreparata azione, Map&lt;String, String&gt; campi) {
-<span class="fc" id="L119">        Instant dataOra = Instant.parse(azione.parametro(DATA_ORA));</span>
-<span class="fc" id="L120">        NuovaProposta proposta = new NuovaProposta(Integer.parseInt(azione.parametro(REVISIONE)),</span>
-<span class="fc" id="L121">                Modalita.valueOf(azione.parametro(MODALITA)), dataOra, campi.get(LUOGO), campi.get(PREFERENZE));</span>
+<span class="nc" id="L122">        return predisponi(attore, azione, campi).get();</span>
+    }
+
+    /** L'oscuramento delle preferenze avviene qui, prima della transazione della conferma. */
+    @Override
+    public Supplier&lt;Esito&gt; predisponi(IdentitaAutenticata attore, AzionePreparata azione,
+            Map&lt;String, String&gt; campi) {
+<span class="fc" id="L129">        Instant dataOra = Instant.parse(azione.parametro(DATA_ORA));</span>
+<span class="fc" id="L130">        NuovaProposta proposta = new NuovaProposta(Integer.parseInt(azione.parametro(REVISIONE)),</span>
+<span class="fc" id="L131">                Modalita.valueOf(azione.parametro(MODALITA)), dataOra, campi.get(LUOGO), campi.get(PREFERENZE));</span>
+<span class="fc" id="L132">        PropostaPronta pronta = conErroriTradotti(() -&gt; proposte.prepara(attore, id(azione, RICHIESTA), proposta));</span>
+<span class="fc" id="L133">        return () -&gt; {</span>
+<span class="fc" id="L134">            Trattativa trattativa = conErroriTradotti(pronta::registra);</span>
+<span class="pc bpc" id="L135" title="1 of 2 branches missed.">            return Esito.eseguita(trattativa.proposte().isEmpty() ? &quot;Proposta inviata.&quot;</span>
+<span class="fc" id="L136">                    : &quot;Proposta n. &quot; + trattativa.proposte().getFirst().numero() + &quot; inviata per &quot;</span>
+<span class="fc" id="L137">                            + dataOra(dataOra) + &quot;.&quot;);</span>
+        };
+    }
+
+    private static &lt;T&gt; T conErroriTradotti(Supplier&lt;T&gt; passo) {
         try {
-<span class="fc" id="L123">            Trattativa trattativa = proposte.proponi(attore, id(azione, RICHIESTA), proposta);</span>
-<span class="pc bpc" id="L124" title="1 of 2 branches missed.">            return Esito.eseguita(trattativa.proposte().isEmpty() ? &quot;Proposta inviata.&quot;</span>
-<span class="fc" id="L125">                    : &quot;Proposta n. &quot; + trattativa.proposte().getFirst().numero() + &quot; inviata per &quot;</span>
-<span class="fc" id="L126">                            + dataOra(dataOra) + &quot;.&quot;);</span>
-<span class="nc" id="L127">        } catch (DatiRichiestaNonValidiException e) {</span>
-<span class="nc bnc" id="L128" title="All 2 branches missed.">            for (String campo : List.of(LUOGO, PREFERENZE)) {</span>
-<span class="nc bnc" id="L129" title="All 2 branches missed.">                if (e.campi().containsKey(campo)) {</span>
-<span class="nc" id="L130">                    throw new CampiAzioneNonValidiException(campo, e.campi().get(campo) + &quot;.&quot;);</span>
+<span class="fc" id="L143">            return passo.get();</span>
+<span class="nc" id="L144">        } catch (DatiRichiestaNonValidiException e) {</span>
+<span class="nc bnc" id="L145" title="All 2 branches missed.">            for (String campo : List.of(LUOGO, PREFERENZE)) {</span>
+<span class="nc bnc" id="L146" title="All 2 branches missed.">                if (e.campi().containsKey(campo)) {</span>
+<span class="nc" id="L147">                    throw new CampiAzioneNonValidiException(campo, e.campi().get(campo) + &quot;.&quot;);</span>
                 }
-<span class="nc" id="L132">            }</span>
-<span class="nc" id="L133">            String motivo = e.campi().values().stream().findFirst().orElse(&quot;I dati non sono validi&quot;);</span>
-<span class="nc" id="L134">            throw new AzioneRespintaException(400, &quot;Proposta non inviata. &quot; + motivo + &quot;.&quot;);</span>
-<span class="nc" id="L135">        } catch (OscuramentoNonDisponibileException e) {</span>
-<span class="nc" id="L136">            throw new CampiAzioneNonValidiException(PREFERENZE, &quot;Il servizio che oscura i dati personali non &quot;</span>
+<span class="nc" id="L149">            }</span>
+<span class="nc" id="L150">            String motivo = e.campi().values().stream().findFirst().orElse(&quot;I dati non sono validi&quot;);</span>
+<span class="nc" id="L151">            throw new AzioneRespintaException(400, &quot;Proposta non inviata. &quot; + motivo + &quot;.&quot;);</span>
+<span class="nc" id="L152">        } catch (OscuramentoNonDisponibileException e) {</span>
+<span class="nc" id="L153">            throw new CampiAzioneNonValidiException(PREFERENZE, &quot;Il servizio che oscura i dati personali non &quot;</span>
                     + &quot;risponde: riprova tra poco oppure lascia vuote le preferenze.&quot;);
         }
     }
 
     private static Instant dataOra(ArgomentiStrumento argomenti) {
-<span class="fc" id="L142">        String testo = argomenti.testo(DATA_ORA).orElseThrow(</span>
-<span class="nc" id="L143">                () -&gt; new StrumentoNonEseguibileException(&quot;Manca l'argomento &quot; + DATA_ORA + &quot;.&quot;));</span>
+<span class="fc" id="L159">        String testo = argomenti.testo(DATA_ORA).orElseThrow(</span>
+<span class="nc" id="L160">                () -&gt; new StrumentoNonEseguibileException(&quot;Manca l'argomento &quot; + DATA_ORA + &quot;.&quot;));</span>
         try {
-<span class="fc" id="L145">            return LocalDateTime.parse(testo).truncatedTo(ChronoUnit.MINUTES).atZone(OraDiRoma.FUSO).toInstant();</span>
-<span class="nc" id="L146">        } catch (DateTimeParseException e) {</span>
-<span class="nc" id="L147">            throw new StrumentoNonEseguibileException(&quot;L'argomento &quot; + DATA_ORA</span>
+<span class="fc" id="L162">            return LocalDateTime.parse(testo).truncatedTo(ChronoUnit.MINUTES).atZone(OraDiRoma.FUSO).toInstant();</span>
+<span class="nc" id="L163">        } catch (DateTimeParseException e) {</span>
+<span class="nc" id="L164">            throw new StrumentoNonEseguibileException(&quot;L'argomento &quot; + DATA_ORA</span>
                     + &quot; deve essere nel formato AAAA-MM-GGTHH:MM, ora di Roma.&quot;);
         }
     }
 
     private static Optional&lt;Proposta&gt; corrente(Trattativa trattativa) {
-<span class="fc" id="L153">        return trattativa.proposte().stream()</span>
-<span class="pc bnc" id="L154" title="All 4 branches missed.">                .filter(p -&gt; p.stato() == StatoProposta.IN_ATTESA || p.stato() == StatoProposta.ACCETTATA)</span>
-<span class="fc" id="L155">                .findFirst();</span>
+<span class="fc" id="L170">        return trattativa.proposte().stream()</span>
+<span class="pc bnc" id="L171" title="All 4 branches missed.">                .filter(p -&gt; p.stato() == StatoProposta.IN_ATTESA || p.stato() == StatoProposta.ACCETTATA)</span>
+<span class="fc" id="L172">                .findFirst();</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

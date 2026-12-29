@@ -10,7 +10,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RiferimentiCatalogo;
-import it.unina.picus.utenze.interno.applicazione.ArchivioAnagraficaOperatori.AnagraficaOperatore;
+import it.unina.picus.utenze.interno.dominio.ArchivioAnagraficaOperatori;
+import it.unina.picus.utenze.interno.dominio.ArchivioAnagraficaOperatori.AnagraficaOperatore;
 import it.unina.picus.utenze.interno.dominio.RegoleAccessoUtenze;
 
 /**
@@ -23,10 +24,10 @@ public class EsportazioneOperatoriService {
     private final ArchivioAnagraficaOperatori operatori;
     private final RiferimentiCatalogo catalogo;
 
-<span class="fc" id="L26">    EsportazioneOperatoriService(ArchivioAnagraficaOperatori operatori, RiferimentiCatalogo catalogo) {</span>
-<span class="fc" id="L27">        this.operatori = operatori;</span>
-<span class="fc" id="L28">        this.catalogo = catalogo;</span>
-<span class="fc" id="L29">    }</span>
+<span class="fc" id="L27">    EsportazioneOperatoriService(ArchivioAnagraficaOperatori operatori, RiferimentiCatalogo catalogo) {</span>
+<span class="fc" id="L28">        this.operatori = operatori;</span>
+<span class="fc" id="L29">        this.catalogo = catalogo;</span>
+<span class="fc" id="L30">    }</span>
 
     /**
      * Esporta tutti gli operatori attivi o in attesa di attivazione. Se manca un codice ISTAT non consegna un file
@@ -39,22 +40,22 @@ public class EsportazioneOperatoriService {
      */
     @Transactional(readOnly = true)
     public byte[] esporta(IdentitaAutenticata attore) throws IOException {
-<span class="fc" id="L42">        RegoleAccessoUtenze.verificaBanco(attore);</span>
-<span class="fc" id="L43">        List&lt;AnagraficaOperatore&gt; righe = operatori.esportabili();</span>
-<span class="fc" id="L44">        Map&lt;String, String&gt; istat = catalogo.codiciIstatComuni(</span>
-<span class="fc" id="L45">                righe.stream().map(AnagraficaOperatore::comuneCodice).distinct().toList());</span>
-<span class="fc" id="L46">        Map&lt;Long, String&gt; misure = catalogo.codiciMisure(</span>
-<span class="fc" id="L47">                righe.stream().map(AnagraficaOperatore::misure).flatMap(Collection::stream).distinct().toList());</span>
-<span class="fc" id="L48">        return TracciatoCsvOperatori.TRACCIATO.scrivi(righe.stream()</span>
-<span class="fc" id="L49">                .map(riga -&gt; TracciatoCsvOperatori.riga(riga, istat(istat, riga.comuneCodice()), misure)).toList());</span>
+<span class="fc" id="L43">        RegoleAccessoUtenze.verificaBanco(attore);</span>
+<span class="fc" id="L44">        List&lt;AnagraficaOperatore&gt; righe = operatori.esportabili();</span>
+<span class="fc" id="L45">        Map&lt;String, String&gt; istat = catalogo.codiciIstatComuni(</span>
+<span class="fc" id="L46">                righe.stream().map(AnagraficaOperatore::comuneCodice).distinct().toList());</span>
+<span class="fc" id="L47">        Map&lt;Long, String&gt; misure = catalogo.codiciMisure(</span>
+<span class="fc" id="L48">                righe.stream().map(AnagraficaOperatore::misure).flatMap(Collection::stream).distinct().toList());</span>
+<span class="fc" id="L49">        return TracciatoCsvOperatori.TRACCIATO.scrivi(righe.stream()</span>
+<span class="fc" id="L50">                .map(riga -&gt; TracciatoCsvOperatori.riga(riga, istat(istat, riga.comuneCodice()), misure)).toList());</span>
     }
 
     private static String istat(Map&lt;String, String&gt; codici, String comuneCodice) {
-<span class="fc" id="L53">        String istat = codici.get(comuneCodice);</span>
-<span class="pc bpc" id="L54" title="1 of 2 branches missed.">        if (istat == null) {</span>
-<span class="nc" id="L55">            throw new IllegalStateException(&quot;Codice ISTAT non disponibile per l'esportazione degli operatori.&quot;);</span>
+<span class="fc" id="L54">        String istat = codici.get(comuneCodice);</span>
+<span class="pc bpc" id="L55" title="1 of 2 branches missed.">        if (istat == null) {</span>
+<span class="nc" id="L56">            throw new IllegalStateException(&quot;Codice ISTAT non disponibile per l'esportazione degli operatori.&quot;);</span>
         }
-<span class="fc" id="L57">        return istat;</span>
+<span class="fc" id="L58">        return istat;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

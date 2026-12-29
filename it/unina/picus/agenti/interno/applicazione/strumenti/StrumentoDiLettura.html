@@ -73,12 +73,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#nome()" tabindex="0">nome()</a></li>
-<li><a href="#titolo()" tabindex="0">titolo()</a></li>
-<li><a href="#descrizione()" tabindex="0">descrizione()</a></li>
-<li><a href="#schemaArgomenti()" tabindex="0">schemaArgomenti()</a></li>
 <li><a href="#ambito()" tabindex="0">ambito()</a></li>
-<li><a href="#ruoli()" tabindex="0">ruoli()</a></li>
 <li><a href="#conPagina(it.unina.picus.agenti.interno.applicazione.SchemaArgomenti)" tabindex="0">conPagina(SchemaArgomenti)</a></li>
 <li><a href="#leggiPaginazione(it.unina.picus.agenti.interno.applicazione.ArgomentiStrumento)" tabindex="0">leggiPaginazione(ArgomentiStrumento)</a></li>
 <li><a href="#conOrdine(it.unina.picus.agenti.interno.applicazione.SchemaArgomenti,boolean)" tabindex="0">conOrdine(SchemaArgomenti, boolean)</a></li>
@@ -93,7 +88,9 @@ loadScripts(document, 'script');</script>
 <h1 title="Class StrumentoDiLettura" class="title">Class StrumentoDiLettura</h1>
 </div>
 <div class="inheritance" title="Inheritance Tree"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">java.lang.Object</a>
+<div class="inheritance"><a href="StrumentoBase.html" title="class in it.unina.picus.agenti.interno.applicazione.strumenti">it.unina.picus.agenti.interno.applicazione.strumenti.StrumentoBase</a>
 <div class="inheritance">it.unina.picus.agenti.interno.applicazione.strumenti.StrumentoDiLettura</div>
+</div>
 </div>
 <section class="class-description" id="class-description">
 <dl class="notes">
@@ -107,8 +104,7 @@ loadScripts(document, 'script');</script>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="modifiers">abstract class </span><span class="element-name type-name-label">StrumentoDiLettura</span>
-<span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
-implements <a href="../StrumentoAssistente.html" title="interface in it.unina.picus.agenti.interno.applicazione">StrumentoAssistente</a></span></div>
+<span class="extends-implements">extends <a href="StrumentoBase.html" title="class in it.unina.picus.agenti.interno.applicazione.strumenti">StrumentoBase</a></span></div>
 <div class="block">Base degli strumenti di sola lettura: nome, titolo, descrizione, argomenti e ruoli fissati nel codice, così un testo
 letto in PICUS non può cambiare quello che l'assistente crede di poter fare.</div>
 </div>
@@ -179,33 +175,21 @@ letto in PICUS non può cambiare quello che l'assistente crede di poter fare.</d
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Aggiunge allo schema l'argomento della pagina.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#descrizione()" class="member-name-link">descrizione</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="../../../../shared/Paginazione.html" title="class in it.unina.picus.shared">Paginazione</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#leggiPaginazione(it.unina.picus.agenti.interno.applicazione.ArgomentiStrumento)" class="member-name-link">leggiPaginazione</a><wbr>(<a href="../ArgomentiStrumento.html" title="class in it.unina.picus.agenti.interno.applicazione">ArgomentiStrumento</a>&nbsp;argomenti)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static <a href="../../../../shared/Paginazione.html" title="class in it.unina.picus.shared">Paginazione</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#leggiPaginazione(it.unina.picus.agenti.interno.applicazione.ArgomentiStrumento)" class="member-name-link">leggiPaginazione</a><wbr>(<a href="../ArgomentiStrumento.html" title="class in it.unina.picus.agenti.interno.applicazione">ArgomentiStrumento</a>&nbsp;argomenti)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
 <div class="block">Converte il numero di pagina esposto dallo strumento, da 1, nell'indice interno da 0.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#nome()" class="member-name-link">nome</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static boolean</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#piuRecenti(it.unina.picus.agenti.interno.applicazione.ArgomentiStrumento,boolean)" class="member-name-link">piuRecenti</a><wbr>(<a href="../ArgomentiStrumento.html" title="class in it.unina.picus.agenti.interno.applicazione">ArgomentiStrumento</a>&nbsp;argomenti,
  boolean&nbsp;predefinito)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a><wbr>&lt;<a href="../../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#ruoli()" class="member-name-link">ruoli</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#schemaArgomenti()" class="member-name-link">schemaArgomenti</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#titolo()" class="member-name-link">titolo</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
+<div class="inherited-list">
+<h3 id="methods-inherited-from-class-it.unina.picus.agenti.interno.applicazione.strumenti.StrumentoBase">Methods inherited from class&nbsp;<a href="StrumentoBase.html#method-summary" title="class in it.unina.picus.agenti.interno.applicazione.strumenti">StrumentoBase</a></h3>
+<code><a href="StrumentoBase.html#descrizione()" title="descrizione()">descrizione</a>, <a href="StrumentoBase.html#nome()" title="nome()">nome</a>, <a href="StrumentoBase.html#ruoli()" title="ruoli()">ruoli</a>, <a href="StrumentoBase.html#schemaArgomenti()" title="schemaArgomenti()">schemaArgomenti</a>, <a href="StrumentoBase.html#titolo()" title="titolo()">titolo</a></code></div>
 <div class="inherited-list">
 <h3 id="methods-inherited-from-class-java.lang.Object">Methods inherited from class&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#method-summary" title="class or interface in java.lang" class="external-link">Object</a></h3>
 <code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#clone()" title="class or interface in java.lang" class="external-link">clone</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#equals(java.lang.Object)" title="class or interface in java.lang" class="external-link">equals</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#finalize()" title="class or interface in java.lang" class="external-link">finalize</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#getClass()" title="class or interface in java.lang" class="external-link">getClass</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#hashCode()" title="class or interface in java.lang" class="external-link">hashCode</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notify()" title="class or interface in java.lang" class="external-link">notify</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notifyAll()" title="class or interface in java.lang" class="external-link">notifyAll</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#toString()" title="class or interface in java.lang" class="external-link">toString</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait()" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long)" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long,int)" title="class or interface in java.lang" class="external-link">wait</a></code></div>
@@ -286,85 +270,13 @@ letto in PICUS non può cambiare quello che l'assistente crede di poter fare.</d
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="nome()">
-<h3>nome</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">nome</span>()</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../StrumentoAssistente.html#nome()">nome</a></code>&nbsp;in interface&nbsp;<code><a href="../StrumentoAssistente.html" title="interface in it.unina.picus.agenti.interno.applicazione">StrumentoAssistente</a></code></dd>
-<dt>Returns:</dt>
-<dd>nome dello strumento, in minuscolo con trattini bassi</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="titolo()">
-<h3>titolo</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">titolo</span>()</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../StrumentoAssistente.html#titolo()">titolo</a></code>&nbsp;in interface&nbsp;<code><a href="../StrumentoAssistente.html" title="interface in it.unina.picus.agenti.interno.applicazione">StrumentoAssistente</a></code></dd>
-<dt>Returns:</dt>
-<dd>titolo breve, per le persone</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="descrizione()">
-<h3>descrizione</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">descrizione</span>()</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../StrumentoAssistente.html#descrizione()">descrizione</a></code>&nbsp;in interface&nbsp;<code><a href="../StrumentoAssistente.html" title="interface in it.unina.picus.agenti.interno.applicazione">StrumentoAssistente</a></code></dd>
-<dt>Returns:</dt>
-<dd>descrizione per il modello: cosa fa, quando usarlo, cosa restituisce</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="schemaArgomenti()">
-<h3>schemaArgomenti</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Map.html" title="class or interface in java.util" class="external-link">Map</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>,<wbr><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</span>&nbsp;<span class="element-name">schemaArgomenti</span>()</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../StrumentoAssistente.html#schemaArgomenti()">schemaArgomenti</a></code>&nbsp;in interface&nbsp;<code><a href="../StrumentoAssistente.html" title="interface in it.unina.picus.agenti.interno.applicazione">StrumentoAssistente</a></code></dd>
-<dt>Returns:</dt>
-<dd>schema JSON degli argomenti, un oggetto</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
 <section class="detail" id="ambito()">
 <h3>ambito</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public final</span>&nbsp;<span class="return-type"><a href="../../dominio/Ambito.html" title="enum class in it.unina.picus.agenti.interno.dominio">Ambito</a></span>&nbsp;<span class="element-name">ambito</span>()</div>
 <dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../StrumentoAssistente.html#ambito()">ambito</a></code>&nbsp;in interface&nbsp;<code><a href="../StrumentoAssistente.html" title="interface in it.unina.picus.agenti.interno.applicazione">StrumentoAssistente</a></code></dd>
 <dt>Returns:</dt>
 <dd>ambito richiesto: lettura o azioni</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="ruoli()">
-<h3>ruoli</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="../../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&gt;</span>&nbsp;<span class="element-name">ruoli</span>()</div>
-<dl class="notes">
-<dt>Specified by:</dt>
-<dd><code><a href="../StrumentoAssistente.html#ruoli()">ruoli</a></code>&nbsp;in interface&nbsp;<code><a href="../StrumentoAssistente.html" title="interface in it.unina.picus.agenti.interno.applicazione">StrumentoAssistente</a></code></dd>
-<dt>Returns:</dt>
-<dd>ruoli che possono usarlo</dd>
 </dl>
 </div>
 </section>

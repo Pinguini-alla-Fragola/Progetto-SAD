@@ -92,14 +92,43 @@ class ProposteConOscuramento implements ProposteAppuntamentoApi {
                         + &quot;registrarle&quot;);
             }
         }
-<span class="fc" id="L95">        var oscurate = PreferenzeProposta.oscurate(testo,</span>
-<span class="fc" id="L96">                scritto -&gt; DescrizioneOscurata.componi(riconoscimento.scomponi(scritto)));</span>
-<span class="fc" id="L97">        return proposte.proponi(attore, richiestaId, proposta, oscurate, false);</span>
+<span class="fc" id="L95">        return proposte.proponi(attore, richiestaId, proposta, oscura(testo), false);</span>
+    }
+
+    @Override
+    public PropostaPronta prepara(IdentitaAutenticata attore, UUID richiestaId, NuovaProposta proposta) {
+<span class="pc bpc" id="L100" title="1 of 2 branches missed.">        String testo = proposta == null ? null : proposta.preferenze();</span>
+<span class="fc" id="L101">        var scritte = PreferenzeProposta.scritte(testo);</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        if (scritte.vuote()) {</span>
+<span class="fc" id="L103">            return () -&gt; proposte.proponi(attore, richiestaId, proposta, scritte, false);</span>
+        }
+<span class="fc" id="L105">        proposte.verificaProposta(attore, richiestaId, proposta);</span>
+<span class="fc bfc" id="L106" title="All 2 branches covered.">        if (!privacy.oscuramentoAttivo()) {</span>
+<span class="pc" id="L107">            return () -&gt; registraScritte(attore, richiestaId, proposta, scritte);</span>
+        }
+<span class="fc" id="L109">        var oscurate = oscura(testo);</span>
+<span class="fc" id="L110">        return () -&gt; proposte.proponi(attore, richiestaId, proposta, oscurate, false);</span>
+    }
+
+    /** Oscurare qui terrebbe aperta la transazione di chi registra: la proposta va preparata di nuovo. */
+    private Trattativa registraScritte(IdentitaAutenticata attore, UUID richiestaId, NuovaProposta proposta,
+            PreferenzeProposta scritte) {
+        try {
+<span class="nc" id="L117">            return proposte.proponi(attore, richiestaId, proposta, scritte, true);</span>
+<span class="fc" id="L118">        } catch (OscuramentoRiattivatoException e) {</span>
+<span class="fc" id="L119">            LOG.info(&quot;Oscuramento riattivato dopo la preparazione di una proposta: la proposta non si registra&quot;);</span>
+<span class="fc" id="L120">            throw new OscuramentoNonDisponibileException();</span>
+        }
+    }
+
+    private PreferenzeProposta oscura(String testo) {
+<span class="fc" id="L125">        return PreferenzeProposta.oscurate(testo,</span>
+<span class="fc" id="L126">                scritto -&gt; DescrizioneOscurata.componi(riconoscimento.scomponi(scritto)));</span>
     }
 
     @Override
     public Trattativa assenti(IdentitaAutenticata attore, UUID richiestaId, int numero) {
-<span class="fc" id="L102">        return proposte.assenti(attore, richiestaId, numero);</span>
+<span class="fc" id="L131">        return proposte.assenti(attore, richiestaId, numero);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

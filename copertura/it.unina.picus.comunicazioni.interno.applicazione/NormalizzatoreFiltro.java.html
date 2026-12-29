@@ -26,13 +26,13 @@ final class NormalizzatoreFiltro {
     static final String CAMPO_RICEZIONE = &quot;ricezione&quot;;
     static final String CAMPO_GENERE = &quot;genere&quot;;
 
-<span class="fc" id="L29">    private static final Map&lt;String, TipoDestinatari&gt; DESTINATARI = Arrays.stream(TipoDestinatari.values())</span>
+<span class="fc" id="L29">    static final Map&lt;String, TipoDestinatari&gt; DESTINATARI = Arrays.stream(TipoDestinatari.values())</span>
 <span class="fc" id="L30">            .collect(Collectors.toUnmodifiableMap(tipo -&gt; tipo.name().toLowerCase(Locale.ROOT), Function.identity()));</span>
 <span class="fc" id="L31">    private static final Map&lt;String, FiltroAllegati&gt; ALLEGATI =</span>
 <span class="fc" id="L32">            Map.of(&quot;con&quot;, FiltroAllegati.CON, &quot;senza&quot;, FiltroAllegati.SENZA);</span>
 <span class="fc" id="L33">    private static final Map&lt;String, FiltroRicezione&gt; RICEZIONE =</span>
 <span class="fc" id="L34">            Map.of(&quot;confermata&quot;, FiltroRicezione.CONFERMATA, &quot;da-confermare&quot;, FiltroRicezione.DA_CONFERMARE);</span>
-<span class="fc" id="L35">    private static final Map&lt;String, GenereComunicazione&gt; GENERE =</span>
+<span class="fc" id="L35">    static final Map&lt;String, GenereComunicazione&gt; GENERE =</span>
 <span class="fc" id="L36">            Map.of(&quot;comunicazioni&quot;, GenereComunicazione.COMUNICAZIONE, &quot;promemoria&quot;, GenereComunicazione.PROMEMORIA);</span>
 
     /**

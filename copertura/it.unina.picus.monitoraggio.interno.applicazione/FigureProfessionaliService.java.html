@@ -9,7 +9,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import it.unina.picus.monitoraggio.interno.dominio.CatalogoFigure;
 import it.unina.picus.monitoraggio.interno.dominio.ConflittoMonitoraggioException;
-import it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException;
 import it.unina.picus.monitoraggio.interno.dominio.FiguraProfessionale;
 import it.unina.picus.monitoraggio.interno.dominio.FigureProfessionali;
 import it.unina.picus.monitoraggio.interno.dominio.RegoleAccessoMonitoraggio;
@@ -28,10 +27,10 @@ public class FigureProfessionaliService {
     private final CatalogoFigure catalogo;
     private final SegnaliMonitoraggio segnali;
 
-<span class="fc" id="L31">    FigureProfessionaliService(CatalogoFigure catalogo, SegnaliMonitoraggio segnali) {</span>
-<span class="fc" id="L32">        this.catalogo = catalogo;</span>
-<span class="fc" id="L33">        this.segnali = segnali;</span>
-<span class="fc" id="L34">    }</span>
+<span class="fc" id="L30">    FigureProfessionaliService(CatalogoFigure catalogo, SegnaliMonitoraggio segnali) {</span>
+<span class="fc" id="L31">        this.catalogo = catalogo;</span>
+<span class="fc" id="L32">        this.segnali = segnali;</span>
+<span class="fc" id="L33">    }</span>
 
     /**
      * @param attore identità verificata del Banco
@@ -40,8 +39,8 @@ public class FigureProfessionaliService {
      */
     @Transactional(readOnly = true)
     public StatoFigure leggi(IdentitaAutenticata attore) {
-<span class="fc" id="L43">        RegoleAccessoMonitoraggio.verificaBanco(attore);</span>
-<span class="fc" id="L44">        return StatoFigure.di(catalogo.figure(), catalogo.schedePerFigura());</span>
+<span class="fc" id="L42">        RegoleAccessoMonitoraggio.verificaBanco(attore);</span>
+<span class="fc" id="L43">        return StatoFigure.di(catalogo.figure(), catalogo.schedePerFigura());</span>
     }
 
     /**
@@ -55,12 +54,13 @@ public class FigureProfessionaliService {
      * @throws SecurityException se l'attore non è il Banco
      * @throws ConflittoMonitoraggioException se la revisione manca o è superata, oppure se l'elenco toglie una figura
      *         che una scheda dichiara
-     * @throws DatiSchedaNonValidiException se l'elenco non rispetta le regole
+     * @throws it.unina.picus.monitoraggio.interno.dominio.DatiSchedaNonValidiException se l'elenco non rispetta
+     *         le regole
      */
     @Transactional
     public StatoFigure aggiorna(IdentitaAutenticata attore, List&lt;FiguraRicevuta&gt; ricevute, Long versioneAttesa) {
 <span class="fc" id="L62">        RegoleAccessoMonitoraggio.verificaBanco(attore);</span>
-<span class="fc" id="L63">        long attesa = revisioneAttesa(versioneAttesa);</span>
+<span class="fc" id="L63">        long attesa = RevisioneAttesa.verifica(versioneAttesa, &quot;Revisione delle figure non valida.&quot;);</span>
 <span class="fc" id="L64">        FigureProfessionali attuali = catalogo.bloccaInScrittura();</span>
 <span class="fc bfc" id="L65" title="All 2 branches covered.">        if (attuali.revisione() != attesa) {</span>
 <span class="fc" id="L66">            throw new ConflittoMonitoraggioException(&quot;Le figure professionali sono cambiate. Ricaricale e riprova.&quot;);</span>
@@ -70,18 +70,6 @@ public class FigureProfessionaliService {
 <span class="fc" id="L70">        StatoFigure stato = StatoFigure.di(catalogo.salva(figure), usi);</span>
 <span class="fc" id="L71">        segnali.figure();</span>
 <span class="fc" id="L72">        return stato;</span>
-    }
-
-    private static long revisioneAttesa(Long attesa) {
-<span class="fc bfc" id="L76" title="All 2 branches covered.">        if (attesa == null) {</span>
-<span class="fc" id="L77">            throw new ConflittoMonitoraggioException(</span>
-                    &quot;La pagina è stata aperta prima di un aggiornamento. Ricaricala e ripeti l'operazione.&quot;);
-        }
-<span class="fc bfc" id="L80" title="All 2 branches covered.">        if (attesa &lt; 0) {</span>
-<span class="fc" id="L81">            throw new DatiSchedaNonValidiException(&quot;Revisione delle figure non valida.&quot;,</span>
-<span class="fc" id="L82">                    Map.of(&quot;versioneRecord&quot;, RegoleRettificheService.REVISIONE_NON_NEGATIVA));</span>
-        }
-<span class="fc" id="L84">        return attesa;</span>
     }
 
     /**
@@ -96,14 +84,14 @@ public class FigureProfessionaliService {
          * @param figure figure in ordine
          * @param versioneRecord revisione dell'elenco
          */
-<span class="fc" id="L99">        public StatoFigure {</span>
-<span class="fc" id="L100">            figure = List.copyOf(figure);</span>
-<span class="fc" id="L101">        }</span>
+<span class="fc" id="L87">        public StatoFigure {</span>
+<span class="fc" id="L88">            figure = List.copyOf(figure);</span>
+<span class="fc" id="L89">        }</span>
 
         static StatoFigure di(FigureProfessionali elenco, Map&lt;UUID, Long&gt; usi) {
-<span class="fc" id="L104">            return new StatoFigure(elenco.figure().stream()</span>
-<span class="fc" id="L105">                    .map(figura -&gt; new FiguraInUso(figura, usi.getOrDefault(figura.id(), 0L)))</span>
-<span class="fc" id="L106">                    .toList(), elenco.revisione());</span>
+<span class="fc" id="L92">            return new StatoFigure(elenco.figure().stream()</span>
+<span class="fc" id="L93">                    .map(figura -&gt; new FiguraInUso(figura, usi.getOrDefault(figura.id(), 0L)))</span>
+<span class="fc" id="L94">                    .toList(), elenco.revisione());</span>
         }
     }
 
@@ -111,6 +99,6 @@ public class FigureProfessionaliService {
      * @param figura figura professionale
      * @param schede schede che la dichiarano: se ce n'è almeno una, la figura non si elimina
      */
-<span class="fc" id="L114">    public record FiguraInUso(FiguraProfessionale figura, long schede) {}</span>
+<span class="fc" id="L102">    public record FiguraInUso(FiguraProfessionale figura, long schede) {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

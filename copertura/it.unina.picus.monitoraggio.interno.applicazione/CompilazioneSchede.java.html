@@ -33,11 +33,11 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 
 /**
  * Compilazione della scheda trimestrale da parte di operatori e OPT: modulo, primo invio e rettifiche. Ogni account
- * invia una sola scheda per trimestre, e per la prima volta solo per l'ultimo concluso: un trimestre precedente mai
- * inviato non si rendiconta più, uno già inviato si rettifica nella finestra aperta dal Banco. L'operatore invia con
- * l'anagrafica registrata dal Banco, che resta quella dell'invio anche se il profilo cambia dopo. Le figure
- * professionali si scelgono fra quelle attive nell'elenco del Banco; una rettifica tiene anche quelle che la scheda
- * dichiarava, se nel frattempo il Banco le ha disattivate.
+ * invia una sola scheda per trimestre. Il primo invio vale per l'ultimo trimestre concluso; uno precedente rimasto
+ * senza scheda si recupera solo mentre il Banco tiene aperte le rettifiche, che servono anche a correggere quelli già
+ * inviati. L'operatore invia con l'anagrafica registrata dal Banco, che resta quella dell'invio anche se il profilo
+ * cambia dopo. Le figure professionali si scelgono fra quelle attive nell'elenco del Banco; una rettifica tiene anche
+ * quelle che la scheda dichiarava, se nel frattempo il Banco le ha disattivate.
  */
 @Service
 public class CompilazioneSchede {

@@ -203,7 +203,7 @@ public class InoltroRendicontazione {
 <span class="fc" id="L203">        return restituite;</span>
     }
 
-    /** Richiude subito l'interruttore e ne dimentica le chiamate: dopo un intervento sul servizio e nei test. */
+    /** Richiude subito l'interruttore e ne dimentica le chiamate: serve ai test, in esercizio si richiude da solo. */
     public void richiudiInterruttore() {
 <span class="fc" id="L208">        interruttore.reset();</span>
 <span class="fc" id="L209">    }</span>

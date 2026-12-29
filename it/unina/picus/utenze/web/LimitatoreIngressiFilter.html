@@ -63,6 +63,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#field-detail" tabindex="0">Field Details</a>
 <ol class="toc-list">
 <li><a href="#MESSAGGIO_TROPPE_RICHIESTE" tabindex="0">MESSAGGIO_TROPPE_RICHIESTE</a></li>
+<li><a href="#FINESTRA" tabindex="0">FINESTRA</a></li>
 </ol>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
@@ -108,7 +109,7 @@ soglia l'API risponde <code>429</code> con <code>Retry-After</code> e il corpo c
 login da modulo torna alla pagina di accesso con l'avviso di attesa. Dietro un reverse proxy l'indirizzo è quello del client solo se il proxy è configurato
 (<code>PICUS_FORWARD_HEADERS</code>); altrimenti tutte le richieste risultano dal proxy.</p>
 
-<p>È registrato come filtro servlet da <a href="ConfigurazioneLimitatori.html" title="class in it.unina.picus.utenze.web"><code>ConfigurazioneLimitatori</code></a>, subito prima della catena di sicurezza.</p></div>
+<p>È registrato come filtro servlet da <code>ConfigurazioneLimitatori</code>, subito prima della catena di sicurezza.</p></div>
 </div>
 </section>
 <section class="summary">
@@ -122,9 +123,12 @@ login da modulo torna alla pagina di accesso con l'avviso di attesa. Dietro un r
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Field</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color"><code><a href="#MESSAGGIO_TROPPE_RICHIESTE" class="member-name-link">MESSAGGIO_TROPPE_RICHIESTE</a></code></div>
+<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></code></div>
+<div class="col-second even-row-color"><code><a href="#FINESTRA" class="member-name-link">FINESTRA</a></code></div>
 <div class="col-last even-row-color">&nbsp;</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#MESSAGGIO_TROPPE_RICHIESTE" class="member-name-link">MESSAGGIO_TROPPE_RICHIESTE</a></code></div>
+<div class="col-last odd-row-color">&nbsp;</div>
 </div>
 <div class="inherited-list">
 <h3 id="fields-inherited-from-class-org.springframework.web.filter.OncePerRequestFilter">Fields inherited from class&nbsp;org.springframework.web.filter.OncePerRequestFilter</h3>
@@ -203,6 +207,14 @@ login da modulo torna alla pagina di accesso con l'avviso di attesa. Dietro un r
 </ul>
 </dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="FINESTRA">
+<h3>FINESTRA</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></span>&nbsp;<span class="element-name">FINESTRA</span></div>
 </div>
 </section>
 </li>

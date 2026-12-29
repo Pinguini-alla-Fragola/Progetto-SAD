@@ -70,7 +70,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#aggiungi(it.unina.picus.agenti.interno.dominio.AzionePreparata)" tabindex="0">aggiungi(AzionePreparata)</a></li>
 <li><a href="#azione(java.util.UUID)" tabindex="0">azione(UUID)</a></li>
 <li><a href="#inAttesaDi(java.util.UUID,java.time.Instant)" tabindex="0">inAttesaDi(UUID, Instant)</a></li>
-<li><a href="#avvia(java.util.UUID,java.util.UUID,it.unina.picus.utenze.api.RuoloUtente,java.time.Instant)" tabindex="0">avvia(UUID, UUID, RuoloUtente, Instant)</a></li>
+<li><a href="#avvia(java.util.UUID,java.util.UUID,it.unina.picus.utenze.api.RuoloUtente,java.lang.String,java.time.Instant)" tabindex="0">avvia(UUID, UUID, RuoloUtente, String, Instant)</a></li>
 <li><a href="#concludi(java.util.UUID,it.unina.picus.agenti.interno.dominio.StatoAzione,java.lang.String,java.time.Instant)" tabindex="0">concludi(UUID, StatoAzione, String, Instant)</a></li>
 <li><a href="#respingi(java.util.UUID,java.lang.String,java.time.Instant)" tabindex="0">respingi(UUID, String, Instant)</a></li>
 <li><a href="#annulla(java.util.UUID,java.util.UUID,java.lang.String,java.time.Instant)" tabindex="0">annulla(UUID, UUID, String, Instant)</a></li>
@@ -141,9 +141,10 @@ implements <a href="../applicazione/ArchivioAzioni.html" title="interface in it.
 <div class="block">Annulla un'azione dell'account ancora in attesa.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#avvia(java.util.UUID,java.util.UUID,it.unina.picus.utenze.api.RuoloUtente,java.time.Instant)" class="member-name-link">avvia</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#avvia(java.util.UUID,java.util.UUID,it.unina.picus.utenze.api.RuoloUtente,java.lang.String,java.time.Instant)" class="member-name-link">avvia</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
  <a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;host,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;adesso)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Rilegge l'interruttore nella stessa istruzione che riserva l'azione.</div>
@@ -281,18 +282,21 @@ implements <a href="../applicazione/ArchivioAzioni.html" title="interface in it.
 </section>
 </li>
 <li>
-<section class="detail" id="avvia(java.util.UUID,java.util.UUID,it.unina.picus.utenze.api.RuoloUtente,java.time.Instant)">
+<section class="detail" id="avvia(java.util.UUID,java.util.UUID,it.unina.picus.utenze.api.RuoloUtente,java.lang.String,java.time.Instant)">
 <h3>avvia</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">avvia</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;id,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId,
  <a href="../../../utenze/api/RuoloUtente.html" title="enum class in it.unina.picus.utenze.api">RuoloUtente</a>&nbsp;ruolo,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;host,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;adesso)</span></div>
 <div class="block">Rilegge l'interruttore nella stessa istruzione che riserva l'azione. Il blocco condiviso sul ruolo
 consente altre conferme e impedisce uno spegnimento tra la verifica e il commit dell'effetto.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../applicazione/ArchivioAzioni.html#avvia(java.util.UUID,java.util.UUID,it.unina.picus.utenze.api.RuoloUtente,java.time.Instant)">avvia</a></code>&nbsp;in interface&nbsp;<code><a href="../applicazione/ArchivioAzioni.html" title="interface in it.unina.picus.agenti.interno.applicazione">ArchivioAzioni</a></code></dd>
+<dd><code><a href="../applicazione/ArchivioAzioni.html#avvia(java.util.UUID,java.util.UUID,it.unina.picus.utenze.api.RuoloUtente,java.lang.String,java.time.Instant)">avvia</a></code>&nbsp;in interface&nbsp;<code><a href="../applicazione/ArchivioAzioni.html" title="interface in it.unina.picus.agenti.interno.applicazione">ArchivioAzioni</a></code></dd>
+<dt>Parameters:</dt>
+<dd><code>host</code> - dominio del client che ha preparato l'azione, in minuscolo</dd>
 <dt>Returns:</dt>
 <dd>falso se una di queste condizioni non vale, anche perché un'altra conferma è arrivata prima</dd>
 </dl>

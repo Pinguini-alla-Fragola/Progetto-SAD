@@ -2,6 +2,7 @@
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 import it.unina.picus.agenti.interno.dominio.AzionePreparata;
 import it.unina.picus.agenti.interno.dominio.TipoAzione;
@@ -37,18 +38,33 @@ public interface EsecutoreAzione {
     Esito esegui(IdentitaAutenticata attore, AzionePreparata azione, Map&lt;String, String&gt; campi);
 
     /**
+     * Prepara l'esecuzione di un'azione confermata, prima della transazione della conferma. Chi deve attendere un
+     * servizio esterno lo fa qui, così l'attesa non tiene occupata una connessione al database.
+     *
+     * @param attore account della sessione
+     * @param azione azione preparata
+     * @param campi valori dei campi della pagina di conferma
+     * @return esecuzione da avviare nella transazione della conferma, con le stesse regole di {@link #esegui}
+     * @throws CampiAzioneNonValidiException se un campo va corretto: l'azione resta in attesa
+     */
+    default Supplier&lt;Esito&gt; predisponi(IdentitaAutenticata attore, AzionePreparata azione,
+            Map&lt;String, String&gt; campi) {
+<span class="fc" id="L52">        return () -&gt; esegui(attore, azione, campi);</span>
+    }
+
+    /**
      * Risultato che il modulo vuole conservare anche quando l’operazione è stata respinta.
      *
      * @param stato codice HTTP per la conferma
      * @param frase messaggio prestabilito che può leggere anche l’assistente
      */
-<span class="fc" id="L45">    record Esito(int stato, String frase) {</span>
+<span class="fc" id="L61">    record Esito(int stato, String frase) {</span>
         public static Esito eseguita(String frase) {
-<span class="fc" id="L47">            return new Esito(200, frase);</span>
+<span class="fc" id="L63">            return new Esito(200, frase);</span>
         }
 
         public boolean riuscita() {
-<span class="fc bfc" id="L51" title="All 2 branches covered.">            return stato == 200;</span>
+<span class="fc bfc" id="L67" title="All 2 branches covered.">            return stato == 200;</span>
         }
     }
 
@@ -65,10 +81,10 @@ public interface EsecutoreAzione {
     record DescrizioneAzione(String titolo, List&lt;Dato&gt; dati, String pagina, String etichettaPagina,
             List&lt;CampoAzione&gt; campi, String nota) {
 
-<span class="fc" id="L68">        public DescrizioneAzione {</span>
-<span class="fc" id="L69">            dati = List.copyOf(dati);</span>
-<span class="fc" id="L70">            campi = List.copyOf(campi);</span>
-<span class="fc" id="L71">        }</span>
+<span class="fc" id="L84">        public DescrizioneAzione {</span>
+<span class="fc" id="L85">            dati = List.copyOf(dati);</span>
+<span class="fc" id="L86">            campi = List.copyOf(campi);</span>
+<span class="fc" id="L87">        }</span>
     }
 
     /**
@@ -77,7 +93,7 @@ public interface EsecutoreAzione {
      * @param etichetta nome del dato
      * @param valore valore come lo mostra PICUS
      */
-<span class="fc" id="L80">    record Dato(String etichetta, String valore) {</span>
+<span class="fc" id="L96">    record Dato(String etichetta, String valore) {</span>
     }
 
     /**
@@ -90,7 +106,7 @@ public interface EsecutoreAzione {
      * @param massimo lunghezza massima in caratteri
      * @param righe righe dell'area di testo; 1 per una sola riga
      */
-<span class="fc" id="L93">    record CampoAzione(String nome, String etichetta, String aiuto, boolean obbligatorio, int massimo, int righe) {</span>
+<span class="fc" id="L109">    record CampoAzione(String nome, String etichetta, String aiuto, boolean obbligatorio, int massimo, int righe) {</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

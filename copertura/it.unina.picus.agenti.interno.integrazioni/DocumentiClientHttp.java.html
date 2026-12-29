@@ -17,17 +17,28 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.SynchronousQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.function.Function;
 
 import javax.net.ssl.SNIHostName;
 import javax.net.ssl.SSLParameters;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import it.unina.picus.agenti.interno.applicazione.DocumentiClient;
 import it.unina.picus.agenti.interno.dominio.DocumentoClient;
+import it.unina.picus.agenti.interno.dominio.DocumentoClientNonLeggibileException;
 import it.unina.picus.agenti.interno.dominio.DocumentoClientNonValidoException;
 import it.unina.picus.agenti.interno.dominio.DominiAmmessi;
 import tools.jackson.core.JacksonException;
@@ -38,37 +49,77 @@ import tools.jackson.databind.json.JsonMapper;
  * Legge i documenti dei client in HTTPS, con le cautele contro le richieste verso la rete interna: solo domini ammessi
  * dal Banco (controllati di nuovo qui), indirizzi risolti una volta sola e tutti pubblici (limiti in ADR-022),
  * connessione proprio all'indirizzo verificato, così un DNS che cambia risposta tra controllo e connessione non porta
- * altrove, certificato verificato sul nome del dominio, nessun reindirizzamento, tempo massimo breve e documento piccolo.
+ * altrove, certificato verificato sul nome del dominio, nessun reindirizzamento, tempo massimo breve, che comprende la
+ * risoluzione del nome, e documento piccolo.
  */
 @Component
 class DocumentiClientHttp implements DocumentiClient {
 
-<span class="fc" id="L46">    private static final TypeReference&lt;Map&lt;String, Object&gt;&gt; OGGETTO = new TypeReference&lt;&gt;() {</span>
+<span class="fc" id="L58">    private static final TypeReference&lt;Map&lt;String, Object&gt;&gt; OGGETTO = new TypeReference&lt;&gt;() {</span>
     };
     private static final int INTESTAZIONI_MASSIME = 16 * 1024;
     private static final String TROPPO_LENTO = &quot;documento troppo lento&quot;;
 
+    /** Risoluzioni dei nomi insieme: una bloccata tiene il suo thread finché il sistema non rinuncia. */
+    private static final int RISOLUZIONI_MASSIME = 16;
+
     private final Duration attesa;
     private final int dimensioneMassima;
-<span class="fc" id="L53">    private final JsonMapper json = JsonMapper.builder().build();</span>
+    private final Function&lt;String, InetAddress&gt; risoluzione;
+<span class="fc" id="L69">    private final ExecutorService risoluzioni = new ThreadPoolExecutor(0, RISOLUZIONI_MASSIME, 30, TimeUnit.SECONDS,</span>
+<span class="fc" id="L70">            new SynchronousQueue&lt;&gt;(), Thread.ofPlatform().daemon().name(&quot;agenti-dns-&quot;, 0).factory());</span>
+<span class="fc" id="L71">    private final JsonMapper json = JsonMapper.builder().build();</span>
 
+    @Autowired
     DocumentiClientHttp(@Value(&quot;${picus.agenti.client.attesa:PT3S}&quot;) Duration attesa,
-<span class="fc" id="L56">            @Value(&quot;${picus.agenti.client.dimensione-massima:5120}&quot;) int dimensioneMassima) {</span>
-<span class="fc" id="L57">        this.attesa = attesa;</span>
-<span class="fc" id="L58">        this.dimensioneMassima = dimensioneMassima;</span>
-<span class="fc" id="L59">    }</span>
+            @Value(&quot;${picus.agenti.client.dimensione-massima:5120}&quot;) int dimensioneMassima) {
+<span class="fc" id="L76">        this(attesa, dimensioneMassima, DocumentiClientHttp::indirizzoPubblico);</span>
+<span class="fc" id="L77">    }</span>
+
+    /** Con un'altra risoluzione dei nomi, per le prove. */
+<span class="fc" id="L80">    DocumentiClientHttp(Duration attesa, int dimensioneMassima, Function&lt;String, InetAddress&gt; risoluzione) {</span>
+<span class="fc" id="L81">        this.attesa = attesa;</span>
+<span class="fc" id="L82">        this.dimensioneMassima = dimensioneMassima;</span>
+<span class="fc" id="L83">        this.risoluzione = risoluzione;</span>
+<span class="fc" id="L84">    }</span>
 
     @Override
     public DocumentoClient leggi(URI clientId, DominiAmmessi ammessi) {
-<span class="pc bpc" id="L63" title="1 of 2 branches missed.">        if (!ammessi.contains(clientId)) {</span>
-<span class="fc" id="L64">            throw new DocumentoClientNonValidoException(&quot;dominio non ammesso&quot;);</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">        if (!ammessi.contains(clientId)) {</span>
+<span class="fc" id="L89">            throw new DocumentoClientNonValidoException(&quot;dominio non ammesso&quot;);</span>
         }
-<span class="nc" id="L66">        InetAddress verificato = indirizzoPubblico(clientId.getHost());</span>
-<span class="nc" id="L67">        byte[] corpo = scarica(clientId, verificato);</span>
+<span class="fc" id="L91">        long scadenza = System.nanoTime() + attesa.toNanos();</span>
+<span class="nc" id="L92">        InetAddress verificato = risolvi(clientId.getHost(), scadenza);</span>
+<span class="nc" id="L93">        byte[] corpo = scarica(clientId, verificato, scadenza);</span>
         try {
-<span class="nc" id="L69">            return DocumentoClient.leggi(clientId, json.readValue(corpo, OGGETTO));</span>
-<span class="nc" id="L70">        } catch (JacksonException e) {</span>
-<span class="nc" id="L71">            throw new DocumentoClientNonValidoException(&quot;JSON non leggibile&quot;);</span>
+<span class="nc" id="L95">            return DocumentoClient.leggi(clientId, json.readValue(corpo, OGGETTO));</span>
+<span class="nc" id="L96">        } catch (JacksonException e) {</span>
+<span class="nc" id="L97">            throw new DocumentoClientNonValidoException(&quot;JSON non leggibile&quot;);</span>
+        }
+    }
+
+    /** Risolve e verifica l'host entro la scadenza: la risoluzione di sistema non ha un tempo massimo proprio. */
+    private InetAddress risolvi(String host, long scadenza) {
+        Future&lt;InetAddress&gt; risolto;
+        try {
+<span class="fc" id="L105">            risolto = risoluzioni.submit(() -&gt; risoluzione.apply(host));</span>
+<span class="nc" id="L106">        } catch (RejectedExecutionException e) {</span>
+<span class="nc" id="L107">            throw new DocumentoClientNonLeggibileException(&quot;troppe risoluzioni di nomi in corso&quot;);</span>
+<span class="fc" id="L108">        }</span>
+        try {
+<span class="nc" id="L110">            return risolto.get(restante(scadenza), TimeUnit.MILLISECONDS);</span>
+<span class="fc" id="L111">        } catch (TimeoutException | SocketTimeoutException e) {</span>
+<span class="fc" id="L112">            risolto.cancel(true);</span>
+<span class="fc" id="L113">            throw new DocumentoClientNonLeggibileException(TROPPO_LENTO);</span>
+<span class="nc" id="L114">        } catch (InterruptedException e) {</span>
+<span class="nc" id="L115">            risolto.cancel(true);</span>
+<span class="nc" id="L116">            Thread.currentThread().interrupt();</span>
+<span class="nc" id="L117">            throw new DocumentoClientNonLeggibileException(&quot;lettura interrotta&quot;);</span>
+<span class="fc" id="L118">        } catch (ExecutionException e) {</span>
+<span class="pc bpc" id="L119" title="1 of 2 branches missed.">            if (e.getCause() instanceof DocumentoClientNonValidoException motivo) {</span>
+<span class="fc" id="L120">                throw motivo;</span>
+            }
+<span class="nc" id="L122">            throw new IllegalStateException(&quot;Risoluzione del nome non riuscita&quot;, e.getCause());</span>
         }
     }
 
@@ -80,9 +131,10 @@ class DocumentiClientHttp implements DocumentiClient {
      */
     byte[] scarica(URI indirizzo) {
         try {
-<span class="fc" id="L83">            return scarica(indirizzo, InetAddress.getByName(indirizzo.getHost()));</span>
-<span class="nc" id="L84">        } catch (UnknownHostException e) {</span>
-<span class="nc" id="L85">            throw new DocumentoClientNonValidoException(&quot;host sconosciuto&quot;);</span>
+<span class="fc" id="L134">            return scarica(indirizzo, InetAddress.getByName(indirizzo.getHost()),</span>
+<span class="fc" id="L135">                    System.nanoTime() + attesa.toNanos());</span>
+<span class="nc" id="L136">        } catch (UnknownHostException e) {</span>
+<span class="nc" id="L137">            throw new DocumentoClientNonLeggibileException(&quot;host sconosciuto&quot;);</span>
         }
     }
 
@@ -93,151 +145,158 @@ class DocumentiClientHttp implements DocumentiClient {
      *
      * @param indirizzo indirizzo del documento: nome per l'intestazione Host e il certificato, porta e percorso
      * @param verso indirizzo IP a cui collegarsi
+     * @param scadenza istante di {@link System#nanoTime()} entro cui finire
      * @return corpo JSON entro il limite di byte configurato
      */
-    byte[] scarica(URI indirizzo, InetAddress verso) {
-<span class="fc" id="L99">        long scadenza = System.nanoTime() + attesa.toNanos();</span>
-<span class="fc" id="L100">        boolean https = &quot;https&quot;.equalsIgnoreCase(indirizzo.getScheme());</span>
-<span class="pc bpc" id="L101" title="3 of 4 branches missed.">        int porta = indirizzo.getPort() != -1 ? indirizzo.getPort() : (https ? 443 : 80);</span>
-<span class="fc" id="L102">        try (Socket diretta = new Socket()) {</span>
-<span class="fc" id="L103">            diretta.connect(new InetSocketAddress(verso, porta), restante(scadenza));</span>
-<span class="fc" id="L104">            diretta.setSoTimeout(restante(scadenza));</span>
-<span class="fc bfc" id="L105" title="All 2 branches covered.">            if (!https) {</span>
-<span class="fc" id="L106">                return scambia(diretta, indirizzo, scadenza);</span>
+    private byte[] scarica(URI indirizzo, InetAddress verso, long scadenza) {
+<span class="fc" id="L152">        boolean https = &quot;https&quot;.equalsIgnoreCase(indirizzo.getScheme());</span>
+<span class="pc bpc" id="L153" title="3 of 4 branches missed.">        int porta = indirizzo.getPort() != -1 ? indirizzo.getPort() : (https ? 443 : 80);</span>
+<span class="fc" id="L154">        try (Socket diretta = new Socket()) {</span>
+<span class="fc" id="L155">            diretta.connect(new InetSocketAddress(verso, porta), restante(scadenza));</span>
+<span class="fc" id="L156">            diretta.setSoTimeout(restante(scadenza));</span>
+<span class="fc bfc" id="L157" title="All 2 branches covered.">            if (!https) {</span>
+<span class="fc" id="L158">                return scambia(diretta, indirizzo, scadenza);</span>
             }
-<span class="fc" id="L108">            SSLSocketFactory fabbrica = (SSLSocketFactory) SSLSocketFactory.getDefault();</span>
-<span class="fc" id="L109">            try (SSLSocket tls = (SSLSocket) fabbrica.createSocket(diretta, indirizzo.getHost(), porta, true)) {</span>
-<span class="nc" id="L110">                verificaNome(tls, indirizzo.getHost());</span>
-<span class="nc" id="L111">                return scambia(tls, indirizzo, scadenza);</span>
+<span class="fc" id="L160">            SSLSocketFactory fabbrica = (SSLSocketFactory) SSLSocketFactory.getDefault();</span>
+<span class="fc" id="L161">            try (SSLSocket tls = (SSLSocket) fabbrica.createSocket(diretta, indirizzo.getHost(), porta, true)) {</span>
+<span class="nc" id="L162">                verificaNome(tls, indirizzo.getHost());</span>
+<span class="nc" id="L163">                return scambia(tls, indirizzo, scadenza);</span>
             }
-<span class="fc" id="L113">        } catch (SocketTimeoutException e) {</span>
-<span class="fc" id="L114">            throw new DocumentoClientNonValidoException(TROPPO_LENTO);</span>
-<span class="fc" id="L115">        } catch (IOException e) {</span>
-<span class="fc" id="L116">            throw new DocumentoClientNonValidoException(&quot;lettura non riuscita (limite &quot; + dimensioneMassima</span>
+<span class="fc" id="L165">        } catch (SocketTimeoutException e) {</span>
+<span class="fc" id="L166">            throw new DocumentoClientNonLeggibileException(TROPPO_LENTO);</span>
+<span class="fc" id="L167">        } catch (IOException e) {</span>
+<span class="fc" id="L168">            throw new DocumentoClientNonLeggibileException(&quot;lettura non riuscita (limite &quot; + dimensioneMassima</span>
                     + &quot; byte)&quot;);
         }
     }
 
     private static String richiesta(URI indirizzo) {
-<span class="pc bpc" id="L122" title="2 of 4 branches missed.">        String percorso = indirizzo.getRawPath() == null || indirizzo.getRawPath().isEmpty() ? &quot;/&quot;</span>
-<span class="fc" id="L123">                : indirizzo.getRawPath();</span>
-<span class="pc bpc" id="L124" title="1 of 2 branches missed.">        if (indirizzo.getRawQuery() != null) {</span>
-<span class="nc" id="L125">            percorso += &quot;?&quot; + indirizzo.getRawQuery();</span>
+<span class="pc bpc" id="L174" title="2 of 4 branches missed.">        String percorso = indirizzo.getRawPath() == null || indirizzo.getRawPath().isEmpty() ? &quot;/&quot;</span>
+<span class="fc" id="L175">                : indirizzo.getRawPath();</span>
+<span class="pc bpc" id="L176" title="1 of 2 branches missed.">        if (indirizzo.getRawQuery() != null) {</span>
+<span class="nc" id="L177">            percorso += &quot;?&quot; + indirizzo.getRawQuery();</span>
         }
-<span class="pc bpc" id="L127" title="1 of 2 branches missed.">        String host = indirizzo.getHost() + (indirizzo.getPort() == -1 ? &quot;&quot; : &quot;:&quot; + indirizzo.getPort());</span>
-<span class="fc" id="L128">        return &quot;GET &quot; + percorso + &quot; HTTP/1.0\r\nHost: &quot; + host</span>
+<span class="pc bpc" id="L179" title="1 of 2 branches missed.">        String host = indirizzo.getHost() + (indirizzo.getPort() == -1 ? &quot;&quot; : &quot;:&quot; + indirizzo.getPort());</span>
+<span class="fc" id="L180">        return &quot;GET &quot; + percorso + &quot; HTTP/1.0\r\nHost: &quot; + host</span>
                 + &quot;\r\nAccept: application/json\r\nConnection: close\r\n\r\n&quot;;
     }
 
     /** Invia la richiesta e legge la risposta sulla connessione, in chiaro o TLS. */
     private byte[] scambia(Socket socket, URI indirizzo, long scadenza) throws IOException {
-<span class="fc" id="L134">        OutputStream uscita = socket.getOutputStream();</span>
-<span class="fc" id="L135">        uscita.write(richiesta(indirizzo).getBytes(StandardCharsets.US_ASCII));</span>
-<span class="fc" id="L136">        uscita.flush();</span>
-<span class="fc" id="L137">        return leggiRisposta(socket, scadenza);</span>
+<span class="fc" id="L186">        OutputStream uscita = socket.getOutputStream();</span>
+<span class="fc" id="L187">        uscita.write(richiesta(indirizzo).getBytes(StandardCharsets.US_ASCII));</span>
+<span class="fc" id="L188">        uscita.flush();</span>
+<span class="fc" id="L189">        return leggiRisposta(socket, scadenza);</span>
     }
 
     /** SNI e verifica del certificato sul nome del dominio, poi l'handshake sulla connessione già aperta. */
     private static void verificaNome(SSLSocket tls, String host) throws IOException {
-<span class="fc" id="L142">        SSLParameters parametri = tls.getSSLParameters();</span>
-<span class="fc" id="L143">        parametri.setEndpointIdentificationAlgorithm(&quot;HTTPS&quot;);</span>
-<span class="fc" id="L144">        parametri.setServerNames(List.of(new SNIHostName(host)));</span>
-<span class="fc" id="L145">        tls.setSSLParameters(parametri);</span>
-<span class="nc" id="L146">        tls.startHandshake();</span>
-<span class="nc" id="L147">    }</span>
+<span class="fc" id="L194">        SSLParameters parametri = tls.getSSLParameters();</span>
+<span class="fc" id="L195">        parametri.setEndpointIdentificationAlgorithm(&quot;HTTPS&quot;);</span>
+<span class="fc" id="L196">        parametri.setServerNames(List.of(new SNIHostName(host)));</span>
+<span class="fc" id="L197">        tls.setSSLParameters(parametri);</span>
+<span class="nc" id="L198">        tls.startHandshake();</span>
+<span class="nc" id="L199">    }</span>
 
     private byte[] leggiRisposta(Socket socket, long scadenza) throws IOException {
-<span class="fc" id="L150">        InputStream entrata = socket.getInputStream();</span>
-<span class="fc" id="L151">        String[] righe = intestazioni(socket, entrata, scadenza).split(&quot;\r\n&quot;);</span>
-<span class="fc" id="L152">        String[] stato = righe[0].split(&quot; &quot;);</span>
-<span class="pc bpc" id="L153" title="2 of 4 branches missed.">        if (stato.length &lt; 2 || !stato[0].startsWith(&quot;HTTP/&quot;)) {</span>
-<span class="nc" id="L154">            throw new DocumentoClientNonValidoException(&quot;risposta non valida&quot;);</span>
+<span class="fc" id="L202">        InputStream entrata = socket.getInputStream();</span>
+<span class="fc" id="L203">        String[] righe = intestazioni(socket, entrata, scadenza).split(&quot;\r\n&quot;);</span>
+<span class="fc" id="L204">        String[] stato = righe[0].split(&quot; &quot;);</span>
+<span class="pc bpc" id="L205" title="2 of 4 branches missed.">        if (stato.length &lt; 2 || !stato[0].startsWith(&quot;HTTP/&quot;)) {</span>
+<span class="nc" id="L206">            throw new DocumentoClientNonValidoException(&quot;risposta non valida&quot;);</span>
         }
-<span class="pc bpc" id="L156" title="1 of 2 branches missed.">        if (!&quot;200&quot;.equals(stato[1])) {</span>
-<span class="nc" id="L157">            throw new DocumentoClientNonValidoException(&quot;risposta &quot; + stato[1]);</span>
+<span class="fc bfc" id="L208" title="All 2 branches covered.">        if (!&quot;200&quot;.equals(stato[1])) {</span>
+<span class="fc" id="L209">            String motivo = &quot;risposta &quot; + stato[1];</span>
+<span class="fc bfc" id="L210" title="All 2 branches covered.">            throw provvisorio(stato[1]) ? new DocumentoClientNonLeggibileException(motivo)</span>
+<span class="fc" id="L211">                    : new DocumentoClientNonValidoException(motivo);</span>
         }
-<span class="fc" id="L159">        String tipo = &quot;&quot;;</span>
-<span class="fc" id="L160">        long lunghezza = -1;</span>
-<span class="fc bfc" id="L161" title="All 2 branches covered.">        for (int i = 1; i &lt; righe.length; i++) {</span>
-<span class="fc" id="L162">            int separatore = righe[i].indexOf(':');</span>
-<span class="pc bpc" id="L163" title="1 of 2 branches missed.">            if (separatore &lt;= 0) {</span>
-<span class="nc" id="L164">                continue;</span>
+<span class="fc" id="L213">        String tipo = &quot;&quot;;</span>
+<span class="fc" id="L214">        long lunghezza = -1;</span>
+<span class="fc bfc" id="L215" title="All 2 branches covered.">        for (int i = 1; i &lt; righe.length; i++) {</span>
+<span class="fc" id="L216">            int separatore = righe[i].indexOf(':');</span>
+<span class="pc bpc" id="L217" title="1 of 2 branches missed.">            if (separatore &lt;= 0) {</span>
+<span class="nc" id="L218">                continue;</span>
             }
-<span class="fc" id="L166">            String nome = righe[i].substring(0, separatore).strip().toLowerCase(Locale.ROOT);</span>
-<span class="fc" id="L167">            String valore = righe[i].substring(separatore + 1).strip();</span>
-<span class="fc bfc" id="L168" title="All 2 branches covered.">            if (nome.equals(&quot;content-type&quot;)) {</span>
-<span class="fc" id="L169">                tipo = valore.toLowerCase(Locale.ROOT);</span>
-<span class="fc bfc" id="L170" title="All 2 branches covered.">            } else if (nome.equals(&quot;content-length&quot;)) {</span>
+<span class="fc" id="L220">            String nome = righe[i].substring(0, separatore).strip().toLowerCase(Locale.ROOT);</span>
+<span class="fc" id="L221">            String valore = righe[i].substring(separatore + 1).strip();</span>
+<span class="fc bfc" id="L222" title="All 2 branches covered.">            if (nome.equals(&quot;content-type&quot;)) {</span>
+<span class="fc" id="L223">                tipo = valore.toLowerCase(Locale.ROOT);</span>
+<span class="fc bfc" id="L224" title="All 2 branches covered.">            } else if (nome.equals(&quot;content-length&quot;)) {</span>
                 try {
-<span class="fc" id="L172">                    lunghezza = Long.parseLong(valore);</span>
-<span class="nc" id="L173">                } catch (NumberFormatException e) {</span>
-<span class="nc" id="L174">                    throw new DocumentoClientNonValidoException(&quot;risposta non valida&quot;);</span>
-<span class="fc" id="L175">                }</span>
-<span class="pc bpc" id="L176" title="1 of 2 branches missed.">            } else if (nome.equals(&quot;transfer-encoding&quot;)) {</span>
-<span class="nc" id="L177">                throw new DocumentoClientNonValidoException(&quot;risposta non valida&quot;);</span>
+<span class="fc" id="L226">                    lunghezza = Long.parseLong(valore);</span>
+<span class="nc" id="L227">                } catch (NumberFormatException e) {</span>
+<span class="nc" id="L228">                    throw new DocumentoClientNonValidoException(&quot;risposta non valida&quot;);</span>
+<span class="fc" id="L229">                }</span>
+<span class="pc bpc" id="L230" title="1 of 2 branches missed.">            } else if (nome.equals(&quot;transfer-encoding&quot;)) {</span>
+<span class="nc" id="L231">                throw new DocumentoClientNonValidoException(&quot;risposta non valida&quot;);</span>
             }
         }
-<span class="pc bpc" id="L180" title="1 of 2 branches missed.">        if (!tipo.contains(&quot;json&quot;)) {</span>
-<span class="nc" id="L181">            throw new DocumentoClientNonValidoException(&quot;il documento non è JSON&quot;);</span>
+<span class="pc bpc" id="L234" title="1 of 2 branches missed.">        if (!tipo.contains(&quot;json&quot;)) {</span>
+<span class="nc" id="L235">            throw new DocumentoClientNonValidoException(&quot;il documento non è JSON&quot;);</span>
         }
-<span class="pc bpc" id="L183" title="1 of 2 branches missed.">        if (lunghezza &gt; dimensioneMassima) {</span>
-<span class="nc" id="L184">            throw new DocumentoClientNonValidoException(&quot;lettura non riuscita (limite &quot; + dimensioneMassima</span>
+<span class="pc bpc" id="L237" title="1 of 2 branches missed.">        if (lunghezza &gt; dimensioneMassima) {</span>
+<span class="nc" id="L238">            throw new DocumentoClientNonValidoException(&quot;lettura non riuscita (limite &quot; + dimensioneMassima</span>
                     + &quot; byte)&quot;);
         }
-<span class="fc" id="L187">        return corpo(socket, entrata, scadenza, lunghezza);</span>
+<span class="fc" id="L241">        return corpo(socket, entrata, scadenza, lunghezza);</span>
+    }
+
+    /** Stati che parlano del sito e non del documento: attesa scaduta, troppe richieste, errore del server. */
+    private static boolean provvisorio(String stato) {
+<span class="fc bfc" id="L246" title="All 6 branches covered.">        return stato.equals(&quot;408&quot;) || stato.equals(&quot;429&quot;) || stato.startsWith(&quot;5&quot;);</span>
     }
 
     private static String intestazioni(Socket socket, InputStream entrata, long scadenza) throws IOException {
-<span class="fc" id="L191">        ByteArrayOutputStream letti = new ByteArrayOutputStream();</span>
-<span class="fc" id="L192">        int ultimi = 0;</span>
-<span class="fc bfc" id="L193" title="All 2 branches covered.">        while (ultimi != 0x0d0a0d0a) {</span>
-<span class="fc" id="L194">            int letto = leggiByte(socket, entrata, scadenza);</span>
-<span class="pc bpc" id="L195" title="1 of 2 branches missed.">            if (letto &lt; 0) {</span>
-<span class="nc" id="L196">                throw new DocumentoClientNonValidoException(&quot;risposta incompleta&quot;);</span>
+<span class="fc" id="L250">        ByteArrayOutputStream letti = new ByteArrayOutputStream();</span>
+<span class="fc" id="L251">        int ultimi = 0;</span>
+<span class="fc bfc" id="L252" title="All 2 branches covered.">        while (ultimi != 0x0d0a0d0a) {</span>
+<span class="fc" id="L253">            int letto = leggiByte(socket, entrata, scadenza);</span>
+<span class="pc bpc" id="L254" title="1 of 2 branches missed.">            if (letto &lt; 0) {</span>
+<span class="nc" id="L255">                throw new DocumentoClientNonLeggibileException(&quot;risposta incompleta&quot;);</span>
             }
-<span class="fc" id="L198">            letti.write(letto);</span>
-<span class="pc bpc" id="L199" title="1 of 2 branches missed.">            if (letti.size() &gt; INTESTAZIONI_MASSIME) {</span>
-<span class="nc" id="L200">                throw new DocumentoClientNonValidoException(&quot;intestazioni troppo lunghe&quot;);</span>
+<span class="fc" id="L257">            letti.write(letto);</span>
+<span class="pc bpc" id="L258" title="1 of 2 branches missed.">            if (letti.size() &gt; INTESTAZIONI_MASSIME) {</span>
+<span class="nc" id="L259">                throw new DocumentoClientNonValidoException(&quot;intestazioni troppo lunghe&quot;);</span>
             }
-<span class="fc" id="L202">            ultimi = (ultimi &lt;&lt; 8) | letto;</span>
-<span class="fc" id="L203">        }</span>
-<span class="fc" id="L204">        byte[] tutto = letti.toByteArray();</span>
-<span class="fc" id="L205">        return new String(tutto, 0, tutto.length - 4, StandardCharsets.ISO_8859_1);</span>
+<span class="fc" id="L261">            ultimi = (ultimi &lt;&lt; 8) | letto;</span>
+<span class="fc" id="L262">        }</span>
+<span class="fc" id="L263">        byte[] tutto = letti.toByteArray();</span>
+<span class="fc" id="L264">        return new String(tutto, 0, tutto.length - 4, StandardCharsets.ISO_8859_1);</span>
     }
 
     private byte[] corpo(Socket socket, InputStream entrata, long scadenza, long lunghezza) throws IOException {
-<span class="fc" id="L209">        ByteArrayOutputStream corpo = new ByteArrayOutputStream();</span>
-<span class="fc" id="L210">        byte[] blocco = new byte[1024];</span>
-<span class="pc bpc" id="L211" title="1 of 4 branches missed.">        while (lunghezza &lt; 0 || corpo.size() &lt; lunghezza) {</span>
-<span class="fc" id="L212">            socket.setSoTimeout(restante(scadenza));</span>
-<span class="fc" id="L213">            int letti = entrata.read(blocco);</span>
-<span class="fc bfc" id="L214" title="All 2 branches covered.">            if (letti &lt; 0) {</span>
-<span class="pc bpc" id="L215" title="1 of 2 branches missed.">                if (lunghezza &gt;= 0) {</span>
-<span class="nc" id="L216">                    throw new DocumentoClientNonValidoException(&quot;risposta incompleta&quot;);</span>
+<span class="fc" id="L268">        ByteArrayOutputStream corpo = new ByteArrayOutputStream();</span>
+<span class="fc" id="L269">        byte[] blocco = new byte[1024];</span>
+<span class="pc bpc" id="L270" title="1 of 4 branches missed.">        while (lunghezza &lt; 0 || corpo.size() &lt; lunghezza) {</span>
+<span class="fc" id="L271">            socket.setSoTimeout(restante(scadenza));</span>
+<span class="fc" id="L272">            int letti = entrata.read(blocco);</span>
+<span class="fc bfc" id="L273" title="All 2 branches covered.">            if (letti &lt; 0) {</span>
+<span class="pc bpc" id="L274" title="1 of 2 branches missed.">                if (lunghezza &gt;= 0) {</span>
+<span class="nc" id="L275">                    throw new DocumentoClientNonLeggibileException(&quot;risposta incompleta&quot;);</span>
                 }
                 break;
             }
-<span class="fc" id="L220">            corpo.write(blocco, 0, letti);</span>
-<span class="fc bfc" id="L221" title="All 2 branches covered.">            if (corpo.size() &gt; dimensioneMassima) {</span>
-<span class="fc" id="L222">                throw new DocumentoClientNonValidoException(&quot;lettura non riuscita (limite &quot; + dimensioneMassima</span>
+<span class="fc" id="L279">            corpo.write(blocco, 0, letti);</span>
+<span class="fc bfc" id="L280" title="All 2 branches covered.">            if (corpo.size() &gt; dimensioneMassima) {</span>
+<span class="fc" id="L281">                throw new DocumentoClientNonValidoException(&quot;lettura non riuscita (limite &quot; + dimensioneMassima</span>
                         + &quot; byte)&quot;);
             }
-<span class="fc" id="L225">        }</span>
-<span class="fc" id="L226">        return corpo.toByteArray();</span>
+<span class="fc" id="L284">        }</span>
+<span class="fc" id="L285">        return corpo.toByteArray();</span>
     }
 
     private static int leggiByte(Socket socket, InputStream entrata, long scadenza) throws IOException {
-<span class="fc" id="L230">        socket.setSoTimeout(restante(scadenza));</span>
-<span class="fc" id="L231">        return entrata.read();</span>
+<span class="fc" id="L289">        socket.setSoTimeout(restante(scadenza));</span>
+<span class="fc" id="L290">        return entrata.read();</span>
     }
 
     /** {@return millisecondi alla scadenza, almeno uno} */
     private static int restante(long scadenza) throws SocketTimeoutException {
-<span class="fc" id="L236">        long nanosecondi = scadenza - System.nanoTime();</span>
-<span class="pc bpc" id="L237" title="1 of 2 branches missed.">        if (nanosecondi &lt;= 0) {</span>
-<span class="nc" id="L238">            throw new SocketTimeoutException(TROPPO_LENTO);</span>
+<span class="fc" id="L295">        long nanosecondi = scadenza - System.nanoTime();</span>
+<span class="pc bpc" id="L296" title="1 of 2 branches missed.">        if (nanosecondi &lt;= 0) {</span>
+<span class="nc" id="L297">            throw new SocketTimeoutException(TROPPO_LENTO);</span>
         }
-<span class="fc" id="L240">        return (int) Math.max(1, Math.min(Integer.MAX_VALUE, nanosecondi / 1_000_000));</span>
+<span class="fc" id="L299">        return (int) Math.max(1, Math.min(Integer.MAX_VALUE, nanosecondi / 1_000_000));</span>
     }
 
     /**
@@ -249,38 +308,38 @@ class DocumentiClientHttp implements DocumentiClient {
     static InetAddress indirizzoPubblico(String host) {
         InetAddress[] indirizzi;
         try {
-<span class="fc" id="L252">            indirizzi = InetAddress.getAllByName(host);</span>
-<span class="nc" id="L253">        } catch (UnknownHostException e) {</span>
-<span class="nc" id="L254">            throw new DocumentoClientNonValidoException(&quot;host sconosciuto&quot;);</span>
-<span class="fc" id="L255">        }</span>
-<span class="fc bfc" id="L256" title="All 2 branches covered.">        for (InetAddress indirizzo : indirizzi) {</span>
-<span class="fc bfc" id="L257" title="All 2 branches covered.">            if (!pubblico(indirizzo)) {</span>
-<span class="fc" id="L258">                throw new DocumentoClientNonValidoException(&quot;host con un indirizzo non pubblico&quot;);</span>
+<span class="fc" id="L311">            indirizzi = InetAddress.getAllByName(host);</span>
+<span class="nc" id="L312">        } catch (UnknownHostException e) {</span>
+<span class="nc" id="L313">            throw new DocumentoClientNonLeggibileException(&quot;host sconosciuto&quot;);</span>
+<span class="fc" id="L314">        }</span>
+<span class="fc bfc" id="L315" title="All 2 branches covered.">        for (InetAddress indirizzo : indirizzi) {</span>
+<span class="fc bfc" id="L316" title="All 2 branches covered.">            if (!pubblico(indirizzo)) {</span>
+<span class="fc" id="L317">                throw new DocumentoClientNonValidoException(&quot;host con un indirizzo non pubblico&quot;);</span>
             }
         }
-<span class="fc" id="L261">        return indirizzi[0];</span>
+<span class="fc" id="L320">        return indirizzi[0];</span>
     }
 
     static boolean pubblico(InetAddress indirizzo) {
-<span class="fc bfc" id="L265" title="All 6 branches covered.">        if (indirizzo.isAnyLocalAddress() || indirizzo.isLoopbackAddress() || indirizzo.isLinkLocalAddress()</span>
-<span class="pc bpc" id="L266" title="1 of 4 branches missed.">                || indirizzo.isSiteLocalAddress() || indirizzo.isMulticastAddress()) {</span>
-<span class="fc" id="L267">            return false;</span>
+<span class="fc bfc" id="L324" title="All 6 branches covered.">        if (indirizzo.isAnyLocalAddress() || indirizzo.isLoopbackAddress() || indirizzo.isLinkLocalAddress()</span>
+<span class="pc bpc" id="L325" title="1 of 4 branches missed.">                || indirizzo.isSiteLocalAddress() || indirizzo.isMulticastAddress()) {</span>
+<span class="fc" id="L326">            return false;</span>
         }
-<span class="fc" id="L269">        byte[] b = indirizzo.getAddress();</span>
-<span class="fc bfc" id="L270" title="All 2 branches covered.">        if (indirizzo instanceof Inet4Address) {</span>
-<span class="fc" id="L271">            int primo = b[0] &amp; 0xff;</span>
-<span class="fc" id="L272">            int secondo = b[1] &amp; 0xff;</span>
+<span class="fc" id="L328">        byte[] b = indirizzo.getAddress();</span>
+<span class="fc bfc" id="L329" title="All 2 branches covered.">        if (indirizzo instanceof Inet4Address) {</span>
+<span class="fc" id="L330">            int primo = b[0] &amp; 0xff;</span>
+<span class="fc" id="L331">            int secondo = b[1] &amp; 0xff;</span>
             // 0/8, 100.64/10 (CGNAT), 192.0.0/24, 198.18/15 (prove), 240/4 (riservati)
-<span class="pc bpc" id="L274" title="11 of 22 branches missed.">            return primo != 0 &amp;&amp; !(primo == 100 &amp;&amp; secondo &gt;= 64 &amp;&amp; secondo &lt;= 127)</span>
+<span class="pc bpc" id="L333" title="11 of 22 branches missed.">            return primo != 0 &amp;&amp; !(primo == 100 &amp;&amp; secondo &gt;= 64 &amp;&amp; secondo &lt;= 127)</span>
                     &amp;&amp; !(primo == 192 &amp;&amp; secondo == 0 &amp;&amp; (b[2] &amp; 0xff) == 0)
                     &amp;&amp; !(primo == 198 &amp;&amp; (secondo == 18 || secondo == 19)) &amp;&amp; primo &lt; 240;
         }
-<span class="pc bpc" id="L278" title="1 of 2 branches missed.">        if (indirizzo instanceof Inet6Address) {</span>
-<span class="fc" id="L279">            int primo = b[0] &amp; 0xff;</span>
+<span class="pc bpc" id="L337" title="1 of 2 branches missed.">        if (indirizzo instanceof Inet6Address) {</span>
+<span class="fc" id="L338">            int primo = b[0] &amp; 0xff;</span>
             // Solo unicast globale 2000::/3. Esclude anche NAT64 e indirizzi compatibili IPv4.
-<span class="fc bfc" id="L281" title="All 2 branches covered.">            return (primo &amp; 0xe0) == 0x20;</span>
+<span class="fc bfc" id="L340" title="All 2 branches covered.">            return (primo &amp; 0xe0) == 0x20;</span>
         }
-<span class="nc" id="L283">        return false;</span>
+<span class="nc" id="L342">        return false;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -23,16 +23,12 @@ class DestinatarioComunicazioneJpa {
 <span class="fc" id="L23">    protected DestinatarioComunicazioneJpa() {</span>
 <span class="fc" id="L24">    }</span>
 
-<span class="fc" id="L26">    public DestinatarioComunicazioneJpa(UUID comunicazioneId, UUID destinatarioId) {</span>
-<span class="fc" id="L27">        this.id = new Chiave(comunicazioneId, destinatarioId);</span>
-<span class="fc" id="L28">    }</span>
+<span class="fc" id="L26">    public Instant getConfermataIl() { return confermataIl; }</span>
 
-<span class="fc" id="L30">    public Instant getConfermataIl() { return confermataIl; }</span>
-
-<span class="fc" id="L32">    public boolean isConfermataAllApertura() { return confermataAllApertura; }</span>
+<span class="fc" id="L28">    public boolean isConfermataAllApertura() { return confermataAllApertura; }</span>
 
     /** Coppia comunicazione e account destinatario. */
     @Embeddable
-<span class="fc" id="L36">    public record Chiave(UUID comunicazioneId, UUID destinatarioId) implements Serializable {}</span>
+<span class="fc" id="L32">    public record Chiave(UUID comunicazioneId, UUID destinatarioId) implements Serializable {}</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

@@ -3,6 +3,7 @@
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.function.IntSupplier;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -12,38 +13,50 @@ import org.springframework.stereotype.Component;
 /**
  * Elimina ogni giorno, a lotti, le azioni preparate da più di {@link #CONSERVAZIONE}: servono all'utente e
  * all'assistente per vedere come è andata, non come registro. Il registro delle operazioni conserva le conferme.
- * Più istanze possono eseguirla insieme: eliminare due volte la stessa azione non ha effetti.
+ * Elimina poi i collegamenti chiusi o scaduti e i tentativi decisi dal Banco dallo stesso tempo: legano un account
+ * agli assistenti che ha usato e non servono più. Un collegamento porta con sé le sue azioni, che a quel punto sono
+ * più vecchie della sua chiusura. Più istanze possono eseguirla insieme: eliminare due volte non ha effetti.
  */
 @Component
 class PuliziaAzioni {
 
-    /** Per quanto tempo un'azione resta consultabile dopo la preparazione. */
-<span class="fc" id="L21">    static final Duration CONSERVAZIONE = Duration.ofDays(30);</span>
+    /** Per quanto tempo restano un'azione dopo la preparazione e un collegamento o un tentativo dopo la chiusura. */
+<span class="fc" id="L24">    static final Duration CONSERVAZIONE = Duration.ofDays(30);</span>
     static final int LOTTO = 1_000;
-<span class="fc" id="L23">    private static final Logger LOG = LoggerFactory.getLogger(PuliziaAzioni.class);</span>
+<span class="fc" id="L26">    private static final Logger LOG = LoggerFactory.getLogger(PuliziaAzioni.class);</span>
 
     private final ArchivioAzioni archivio;
+    private final ArchivioAssistenti assistenti;
     private final Clock clock;
 
-<span class="fc" id="L28">    PuliziaAzioni(ArchivioAzioni archivio, Clock clock) {</span>
-<span class="fc" id="L29">        this.archivio = archivio;</span>
-<span class="fc" id="L30">        this.clock = clock;</span>
-<span class="fc" id="L31">    }</span>
+<span class="fc" id="L32">    PuliziaAzioni(ArchivioAzioni archivio, ArchivioAssistenti assistenti, Clock clock) {</span>
+<span class="fc" id="L33">        this.archivio = archivio;</span>
+<span class="fc" id="L34">        this.assistenti = assistenti;</span>
+<span class="fc" id="L35">        this.clock = clock;</span>
+<span class="fc" id="L36">    }</span>
 
     /** La prima volta qualche minuto dopo l'avvio, poi una volta al giorno. */
     @Scheduled(fixedDelayString = &quot;${picus.agenti.azioni.pulizia:P1D}&quot;,
             initialDelayString = &quot;${picus.agenti.azioni.pulizia-attesa:PT15M}&quot;)
-    void eliminaAzioniVecchie() {
-<span class="fc" id="L37">        Instant limite = clock.instant().minus(CONSERVAZIONE);</span>
-<span class="fc" id="L38">        long eliminate = 0;</span>
+    void elimina() {
+<span class="fc" id="L42">        Instant limite = clock.instant().minus(CONSERVAZIONE);</span>
+<span class="fc" id="L43">        long azioni = aLotti(() -&gt; archivio.eliminaPrimaDi(limite, LOTTO));</span>
+<span class="fc" id="L44">        long collegamenti = aLotti(() -&gt; assistenti.eliminaCollegamentiChiusiPrimaDi(limite, LOTTO));</span>
+<span class="fc" id="L45">        long tentativi = aLotti(() -&gt; assistenti.eliminaTentativiDecisiPrimaDi(limite, LOTTO));</span>
+<span class="fc bfc" id="L46" title="All 2 branches covered.">        if (azioni + collegamenti + tentativi &gt; 0) {</span>
+<span class="fc" id="L47">            LOG.info(&quot;Assistenti AI: eliminati {} azioni, {} collegamenti chiusi e {} tentativi decisi prima di {}&quot;,</span>
+<span class="fc" id="L48">                    azioni, collegamenti, tentativi, limite);</span>
+        }
+<span class="fc" id="L50">    }</span>
+
+    private static long aLotti(IntSupplier eliminazione) {
+<span class="fc" id="L53">        long eliminati = 0;</span>
         int lotto;
         do {
-<span class="fc" id="L41">            lotto = archivio.eliminaPrimaDi(limite, LOTTO);</span>
-<span class="fc" id="L42">            eliminate += lotto;</span>
-<span class="fc bfc" id="L43" title="All 2 branches covered.">        } while (lotto == LOTTO);</span>
-<span class="fc bfc" id="L44" title="All 2 branches covered.">        if (eliminate &gt; 0) {</span>
-<span class="fc" id="L45">            LOG.info(&quot;Assistenti AI: {} azioni preparate prima di {} eliminate&quot;, eliminate, limite);</span>
-        }
-<span class="fc" id="L47">    }</span>
+<span class="fc" id="L56">            lotto = eliminazione.getAsInt();</span>
+<span class="fc" id="L57">            eliminati += lotto;</span>
+<span class="fc bfc" id="L58" title="All 2 branches covered.">        } while (lotto == LOTTO);</span>
+<span class="fc" id="L59">        return eliminati;</span>
+    }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

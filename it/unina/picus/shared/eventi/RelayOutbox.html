@@ -63,7 +63,9 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#field-detail" tabindex="0">Field Details</a>
 <ol class="toc-list">
+<li><a href="#EXCHANGE" tabindex="0">EXCHANGE</a></li>
 <li><a href="#VERSIONE_SCHEMA" tabindex="0">VERSIONE_SCHEMA</a></li>
+<li><a href="#CONSERVAZIONE" tabindex="0">CONSERVAZIONE</a></li>
 </ol>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
@@ -75,6 +77,7 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#sveglia()" tabindex="0">sveglia()</a></li>
 <li><a href="#controlloPeriodico()" tabindex="0">controlloPeriodico()</a></li>
+<li><a href="#pulisci()" tabindex="0">pulisci()</a></li>
 <li><a href="#chiudi()" tabindex="0">chiudi()</a></li>
 <li><a href="#giro()" tabindex="0">giro()</a></li>
 <li><a href="#statoTentativi()" tabindex="0">statoTentativi()</a></li>
@@ -136,6 +139,16 @@ non si perde, uno non confermato si ripubblica (consegna almeno una volta, il co
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Field</div>
 <div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></code></div>
+<div class="col-second even-row-color"><code><a href="#CONSERVAZIONE" class="member-name-link">CONSERVAZIONE</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Quanto resta un evento inviato, per ricostruire una consegna.</div>
+</div>
+<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="#EXCHANGE" class="member-name-link">EXCHANGE</a></code></div>
+<div class="col-last odd-row-color">
+<div class="block">Exchange topic durevole di tutti gli eventi tra PICUS e i servizi.</div>
+</div>
 <div class="col-first even-row-color"><code>(package private) static final int</code></div>
 <div class="col-second even-row-color"><code><a href="#VERSIONE_SCHEMA" class="member-name-link">VERSIONE_SCHEMA</a></code></div>
 <div class="col-last even-row-color">
@@ -185,14 +198,19 @@ non si perde, uno non confermato si ripubblica (consegna almeno una volta, il co
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Un giro di pubblicazione.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="StatoTentativi.html" title="class in it.unina.picus.shared.eventi">StatoTentativi</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#statoTentativi()" class="member-name-link">statoTentativi</a>()</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#pulisci()" class="member-name-link">pulisci</a>()</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Ogni notte toglie gli eventi inviati da più di <a href="#CONSERVAZIONE"><code>CONSERVAZIONE</code></a>.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) <a href="StatoTentativi.html" title="class in it.unina.picus.shared.eventi">StatoTentativi</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#statoTentativi()" class="member-name-link">statoTentativi</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Lo stato dei tentativi in questo momento.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sveglia()" class="member-name-link">sveglia</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#sveglia()" class="member-name-link">sveglia</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Chiede un giro di pubblicazione, senza aspettarlo.</div>
 </div>
 </div>
@@ -213,6 +231,23 @@ non si perde, uno non confermato si ripubblica (consegna almeno una volta, il co
 <h2>Field Details</h2>
 <ul class="member-list">
 <li>
+<section class="detail" id="EXCHANGE">
+<h3>EXCHANGE</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">EXCHANGE</span></div>
+<div class="block">Exchange topic durevole di tutti gli eventi tra PICUS e i servizi.</div>
+<dl class="notes">
+<dt>See Also:</dt>
+<dd>
+<ul class="tag-list">
+<li><a href="../../../../../constant-values.html#it.unina.picus.shared.eventi.RelayOutbox.EXCHANGE">Constant Field Values</a></li>
+</ul>
+</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="VERSIONE_SCHEMA">
 <h3>VERSIONE_SCHEMA</h3>
 <div class="horizontal-scroll">
@@ -226,6 +261,15 @@ non si perde, uno non confermato si ripubblica (consegna almeno una volta, il co
 </ul>
 </dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="CONSERVAZIONE">
+<h3>CONSERVAZIONE</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a></span>&nbsp;<span class="element-name">CONSERVAZIONE</span></div>
+<div class="block">Quanto resta un evento inviato, per ricostruire una consegna.</div>
 </div>
 </section>
 </li>
@@ -279,6 +323,18 @@ non si perde, uno non confermato si ripubblica (consegna almeno una volta, il co
            initialDelayString="PT5S")
 </span><span class="return-type">void</span>&nbsp;<span class="element-name">controlloPeriodico</span>()</div>
 <div class="block">Ripresa dopo un riavvio o un broker fermo: gli eventi scritti senza sveglia partono entro pochi secondi.</div>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="pulisci()">
+<h3>pulisci</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Scheduled(cron="0 45 3 * * *",
+           zone="Europe/Rome")
+</span><span class="return-type">void</span>&nbsp;<span class="element-name">pulisci</span>()</div>
+<div class="block">Ogni notte toglie gli eventi inviati da più di <a href="#CONSERVAZIONE"><code>CONSERVAZIONE</code></a>. L'ultimo di ogni tipo e chiave resta:
+le fotografie ne leggono la sequenza (<a href="OutboxEventi.html#ultimeSequenze(it.unina.picus.shared.eventi.TipoEvento,java.util.List)"><code>OutboxEventi.ultimeSequenze(TipoEvento, List)</code></a>).</div>
 </div>
 </section>
 </li>

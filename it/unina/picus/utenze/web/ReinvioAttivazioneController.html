@@ -70,12 +70,12 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.ReinvioLinkSuRichiesta,it.unina.picus.utenze.web.LimitatoreRichieste,it.unina.picus.utenze.web.LimitatoreRichieste)" tabindex="0">ReinvioAttivazioneController(ReinvioLinkSuRichiesta, LimitatoreRichieste, LimitatoreRichieste)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.ReinvioLinkSuRichiesta,it.unina.picus.utenze.web.LimitatoreRichieste,it.unina.picus.utenze.web.LimitatoreRichieste,it.unina.picus.utenze.web.LimitatoreRichieste)" tabindex="0">ReinvioAttivazioneController(ReinvioLinkSuRichiesta, LimitatoreRichieste, LimitatoreRichieste, LimitatoreRichieste)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
-<li><a href="#richiediNuovoLink(it.unina.picus.utenze.web.ReinvioAttivazioneController.RichiestaReinvio)" tabindex="0">richiediNuovoLink(ReinvioAttivazioneController.RichiestaReinvio)</a></li>
+<li><a href="#richiediNuovoLink(it.unina.picus.utenze.web.ReinvioAttivazioneController.RichiestaReinvio,jakarta.servlet.http.HttpServletRequest)" tabindex="0">richiediNuovoLink(ReinvioAttivazioneController.RichiestaReinvio, HttpServletRequest)</a></li>
 </ol>
 </li>
 </ol>
@@ -151,9 +151,10 @@ Se la coda del lavoro in secondo piano è piena rispondono <code>503</code> tutt
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.ReinvioLinkSuRichiesta,it.unina.picus.utenze.web.LimitatoreRichieste,it.unina.picus.utenze.web.LimitatoreRichieste)" class="member-name-link">ReinvioAttivazioneController</a><wbr>(<a href="../interno/applicazione/ReinvioLinkSuRichiesta.html" title="class in it.unina.picus.utenze.interno.applicazione">ReinvioLinkSuRichiesta</a>&nbsp;reinvio,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.interno.applicazione.ReinvioLinkSuRichiesta,it.unina.picus.utenze.web.LimitatoreRichieste,it.unina.picus.utenze.web.LimitatoreRichieste,it.unina.picus.utenze.web.LimitatoreRichieste)" class="member-name-link">ReinvioAttivazioneController</a><wbr>(<a href="../interno/applicazione/ReinvioLinkSuRichiesta.html" title="class in it.unina.picus.utenze.interno.applicazione">ReinvioLinkSuRichiesta</a>&nbsp;reinvio,
  <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;limitatore,
- <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;limitatoreGiornaliero)</code></div>
+ <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;limitatoreGiornaliero,
+ <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;limitatoreTotale)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -170,7 +171,8 @@ Se la coda del lavoro in secondo piano è piena rispondono <code>503</code> tutt
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>(package private) org.springframework.http.ResponseEntity<wbr>&lt;?&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#richiediNuovoLink(it.unina.picus.utenze.web.ReinvioAttivazioneController.RichiestaReinvio)" class="member-name-link">richiediNuovoLink</a><wbr>(<a href="ReinvioAttivazioneController.RichiestaReinvio.html" title="class in it.unina.picus.utenze.web">ReinvioAttivazioneController.RichiestaReinvio</a>&nbsp;corpo)</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#richiediNuovoLink(it.unina.picus.utenze.web.ReinvioAttivazioneController.RichiestaReinvio,jakarta.servlet.http.HttpServletRequest)" class="member-name-link">richiediNuovoLink</a><wbr>(<a href="ReinvioAttivazioneController.RichiestaReinvio.html" title="class in it.unina.picus.utenze.web">ReinvioAttivazioneController.RichiestaReinvio</a>&nbsp;corpo,
+ jakarta.servlet.http.HttpServletRequest&nbsp;richiestaHttp)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
@@ -246,14 +248,16 @@ Se la coda del lavoro in secondo piano è piena rispondono <code>503</code> tutt
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.applicazione.ReinvioLinkSuRichiesta,it.unina.picus.utenze.web.LimitatoreRichieste,it.unina.picus.utenze.web.LimitatoreRichieste)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.interno.applicazione.ReinvioLinkSuRichiesta,it.unina.picus.utenze.web.LimitatoreRichieste,it.unina.picus.utenze.web.LimitatoreRichieste,it.unina.picus.utenze.web.LimitatoreRichieste)">
 <h3>ReinvioAttivazioneController</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">ReinvioAttivazioneController</span><wbr><span class="parameters">(<a href="../interno/applicazione/ReinvioLinkSuRichiesta.html" title="class in it.unina.picus.utenze.interno.applicazione">ReinvioLinkSuRichiesta</a>&nbsp;reinvio,
  @Qualifier("limitatoreReinvioAttivazione")
  <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;limitatore,
  @Qualifier("limitatoreEmailSenzaSessioneGiornaliere")
- <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;limitatoreGiornaliero)</span></div>
+ <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;limitatoreGiornaliero,
+ @Qualifier("limitatoreEmailSenzaSessioneTotale")
+ <a href="LimitatoreRichieste.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste</a>&nbsp;limitatoreTotale)</span></div>
 </div>
 </section>
 </li>
@@ -266,12 +270,13 @@ Se la coda del lavoro in secondo piano è piena rispondono <code>503</code> tutt
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="richiediNuovoLink(it.unina.picus.utenze.web.ReinvioAttivazioneController.RichiestaReinvio)">
+<section class="detail" id="richiediNuovoLink(it.unina.picus.utenze.web.ReinvioAttivazioneController.RichiestaReinvio,jakarta.servlet.http.HttpServletRequest)">
 <h3>richiediNuovoLink</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@PostMapping("/api/auth/attiva/reinvio")
 </span><span class="return-type">org.springframework.http.ResponseEntity&lt;?&gt;</span>&nbsp;<span class="element-name">richiediNuovoLink</span><wbr><span class="parameters">(@RequestBody
- <a href="ReinvioAttivazioneController.RichiestaReinvio.html" title="class in it.unina.picus.utenze.web">ReinvioAttivazioneController.RichiestaReinvio</a>&nbsp;corpo)</span></div>
+ <a href="ReinvioAttivazioneController.RichiestaReinvio.html" title="class in it.unina.picus.utenze.web">ReinvioAttivazioneController.RichiestaReinvio</a>&nbsp;corpo,
+ jakarta.servlet.http.HttpServletRequest&nbsp;richiestaHttp)</span></div>
 </div>
 </section>
 </li>

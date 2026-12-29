@@ -78,11 +78,6 @@ class TemaAccountController {
 <span class="fc" id="L78">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), ex.campi());</span>
     }
 
-    @ExceptionHandler(UtenzaNonTrovataException.class)
-    ResponseEntity&lt;ErroreApi&gt; accountNonTrovato(UtenzaNonTrovataException ex) {
-<span class="fc" id="L83">        return ErroreApi.risposta(HttpStatus.NOT_FOUND, ex.getMessage());</span>
-    }
-
     /**
      * Tema e aspetto dell'account, con i temi e gli aspetti fra cui può scegliere.
      *
@@ -91,10 +86,10 @@ class TemaAccountController {
      * @param temi temi disponibili, nell'ordine in cui mostrarli
      * @param aspetti aspetti disponibili, nell'ordine in cui mostrarli
      */
-<span class="fc" id="L94">    record TemaAccount(String tema, String aspetto, List&lt;Opzione&gt; temi, List&lt;Opzione&gt; aspetti) {</span>
+<span class="fc" id="L89">    record TemaAccount(String tema, String aspetto, List&lt;Opzione&gt; temi, List&lt;Opzione&gt; aspetti) {</span>
 
         static TemaAccount di(TemaInterfaccia tema, AspettoInterfaccia aspetto) {
-<span class="fc" id="L97">            return new TemaAccount(tema.name(), aspetto.name(), OpzioniInterfaccia.TEMI, OpzioniInterfaccia.ASPETTI);</span>
+<span class="fc" id="L92">            return new TemaAccount(tema.name(), aspetto.name(), OpzioniInterfaccia.TEMI, OpzioniInterfaccia.ASPETTI);</span>
         }
     }
 
@@ -105,7 +100,7 @@ class TemaAccountController {
      * @param aspetto codice di un aspetto dell'elenco
      */
     @JsonRigoroso(campo = CAMPO_TEMA, messaggio = MESSAGGIO_CORPO)
-<span class="fc" id="L108">    record CorpoTema(@FormatoJson(MESSAGGIO_TEMA) String tema, @FormatoJson(MESSAGGIO_ASPETTO) String aspetto) {}</span>
+<span class="fc" id="L103">    record CorpoTema(@FormatoJson(MESSAGGIO_TEMA) String tema, @FormatoJson(MESSAGGIO_ASPETTO) String aspetto) {}</span>
 
     /** Tema o aspetto assente o fuori dal suo elenco: l'errore indica ogni campo da correggere. */
     static final class SceltaNonDisponibileException extends RuntimeException {
@@ -115,27 +110,27 @@ class TemaAccountController {
         private final boolean aspettoMancante;
 
         SceltaNonDisponibileException(boolean temaMancante, boolean aspettoMancante) {
-<span class="fc" id="L118">            super(messaggio(temaMancante, aspettoMancante));</span>
-<span class="fc" id="L119">            this.temaMancante = temaMancante;</span>
-<span class="fc" id="L120">            this.aspettoMancante = aspettoMancante;</span>
-<span class="fc" id="L121">        }</span>
+<span class="fc" id="L113">            super(messaggio(temaMancante, aspettoMancante));</span>
+<span class="fc" id="L114">            this.temaMancante = temaMancante;</span>
+<span class="fc" id="L115">            this.aspettoMancante = aspettoMancante;</span>
+<span class="fc" id="L116">        }</span>
 
         private static String messaggio(boolean temaMancante, boolean aspettoMancante) {
-<span class="fc bfc" id="L124" title="All 4 branches covered.">            if (temaMancante &amp;&amp; aspettoMancante) {</span>
-<span class="fc" id="L125">                return MESSAGGIO_ENTRAMBI;</span>
+<span class="fc bfc" id="L119" title="All 4 branches covered.">            if (temaMancante &amp;&amp; aspettoMancante) {</span>
+<span class="fc" id="L120">                return MESSAGGIO_ENTRAMBI;</span>
             }
-<span class="fc bfc" id="L127" title="All 2 branches covered.">            return temaMancante ? MESSAGGIO_TEMA : MESSAGGIO_ASPETTO;</span>
+<span class="fc bfc" id="L122" title="All 2 branches covered.">            return temaMancante ? MESSAGGIO_TEMA : MESSAGGIO_ASPETTO;</span>
         }
 
         Map&lt;String, String&gt; campi() {
-<span class="fc" id="L131">            Map&lt;String, String&gt; campi = new LinkedHashMap&lt;&gt;();</span>
-<span class="fc bfc" id="L132" title="All 2 branches covered.">            if (temaMancante) {</span>
-<span class="fc" id="L133">                campi.put(CAMPO_TEMA, MESSAGGIO_TEMA);</span>
+<span class="fc" id="L126">            Map&lt;String, String&gt; campi = new LinkedHashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L127" title="All 2 branches covered.">            if (temaMancante) {</span>
+<span class="fc" id="L128">                campi.put(CAMPO_TEMA, MESSAGGIO_TEMA);</span>
             }
-<span class="fc bfc" id="L135" title="All 2 branches covered.">            if (aspettoMancante) {</span>
-<span class="fc" id="L136">                campi.put(CAMPO_ASPETTO, MESSAGGIO_ASPETTO);</span>
+<span class="fc bfc" id="L130" title="All 2 branches covered.">            if (aspettoMancante) {</span>
+<span class="fc" id="L131">                campi.put(CAMPO_ASPETTO, MESSAGGIO_ASPETTO);</span>
             }
-<span class="fc" id="L138">            return campi;</span>
+<span class="fc" id="L133">            return campi;</span>
         }
     }
 }

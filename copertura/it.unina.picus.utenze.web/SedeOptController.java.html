@@ -9,7 +9,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -25,7 +24,7 @@ import it.unina.picus.utenze.interno.dominio.SedeOptNonValidaException;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.interno.dominio.FotoProfiloOpt;
 
-/** Sede e foto profilo dell'OPT autenticata: la sede si legge qui e si sceglie dal profilo, la foto si cambia qui. */
+/** Foto profilo dell'OPT autenticata. La sede si legge e si sceglie dal profilo ({@link ProfiloOptController}). */
 @RestController
 @RequestMapping(value = &quot;/api/opt/profilo&quot;, produces = MediaType.APPLICATION_JSON_VALUE)
 class SedeOptController {
@@ -36,35 +35,30 @@ class SedeOptController {
     private final LimitatoreRichieste limitatoreFoto;
 
     SedeOptController(SediOptApi sedi,
-<span class="fc" id="L39">            @Qualifier(ConfigurazioneLimitatori.FOTO_PROFILO) LimitatoreRichieste limitatoreFoto) {</span>
-<span class="fc" id="L40">        this.sedi = sedi;</span>
-<span class="fc" id="L41">        this.limitatoreFoto = limitatoreFoto;</span>
-<span class="fc" id="L42">    }</span>
-
-    @GetMapping(&quot;/sede&quot;)
-    SedeOpt sede(IdentitaAutenticata opt) {
-<span class="nc" id="L46">        return sedi.consultaSede(opt);</span>
-    }
+<span class="fc" id="L38">            @Qualifier(ConfigurazioneLimitatori.FOTO_PROFILO) LimitatoreRichieste limitatoreFoto) {</span>
+<span class="fc" id="L39">        this.sedi = sedi;</span>
+<span class="fc" id="L40">        this.limitatoreFoto = limitatoreFoto;</span>
+<span class="fc" id="L41">    }</span>
 
     @PutMapping(value = &quot;/foto&quot;, consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     SedeOpt aggiornaFoto(IdentitaAutenticata opt, @RequestPart(FotoProfiloOpt.CAMPO) MultipartFile file) {
         // Ogni caricamento decodifica e ricodifica l'immagine: un limite per account evita molte decodifiche di fila.
-<span class="fc bfc" id="L52" title="All 2 branches covered.">        if (limitatoreFoto.ammetti(opt.accountId().toString()).isEmpty()) {</span>
-<span class="fc" id="L53">            throw new TroppiCaricamentiException();</span>
+<span class="fc bfc" id="L46" title="All 2 branches covered.">        if (limitatoreFoto.ammetti(opt.accountId().toString()).isEmpty()) {</span>
+<span class="fc" id="L47">            throw new TroppiCaricamentiException();</span>
         }
-<span class="pc bpc" id="L55" title="1 of 2 branches missed.">        if (file.getSize() &gt; FotoProfiloOpt.MASSIMO_BYTE) {</span>
-<span class="nc" id="L56">            throw new SedeOptNonValidaException(FotoProfiloOpt.CAMPO, FotoProfiloOpt.MESSAGGIO_TROPPO_GRANDE);</span>
+<span class="pc bpc" id="L49" title="1 of 2 branches missed.">        if (file.getSize() &gt; FotoProfiloOpt.MASSIMO_BYTE) {</span>
+<span class="nc" id="L50">            throw new SedeOptNonValidaException(FotoProfiloOpt.CAMPO, FotoProfiloOpt.MESSAGGIO_TROPPO_GRANDE);</span>
         }
         try {
-<span class="fc" id="L59">            return sedi.aggiornaFoto(opt, file.getBytes());</span>
-<span class="nc" id="L60">        } catch (IOException e) {</span>
-<span class="nc" id="L61">            throw new SedeOptNonValidaException(FotoProfiloOpt.CAMPO, &quot;Impossibile leggere l'immagine caricata&quot;);</span>
+<span class="fc" id="L53">            return sedi.aggiornaFoto(opt, file.getBytes());</span>
+<span class="nc" id="L54">        } catch (IOException e) {</span>
+<span class="nc" id="L55">            throw new SedeOptNonValidaException(FotoProfiloOpt.CAMPO, &quot;Impossibile leggere l'immagine caricata&quot;);</span>
         }
     }
 
     @DeleteMapping(&quot;/foto&quot;)
     SedeOpt rimuoviFoto(IdentitaAutenticata opt) {
-<span class="fc" id="L67">        return sedi.rimuoviFoto(opt);</span>
+<span class="fc" id="L61">        return sedi.rimuoviFoto(opt);</span>
     }
 
     /** Caricamenti della foto oltre il limite per account. */
@@ -72,26 +66,26 @@ class SedeOptController {
         private static final long serialVersionUID = 1L;
 
         TroppiCaricamentiException() {
-<span class="fc" id="L75">            super(MESSAGGIO_TROPPI_CARICAMENTI, null, false, false);</span>
-<span class="fc" id="L76">        }</span>
+<span class="fc" id="L69">            super(MESSAGGIO_TROPPI_CARICAMENTI, null, false, false);</span>
+<span class="fc" id="L70">        }</span>
     }
 
     @ExceptionHandler(TroppiCaricamentiException.class)
     ResponseEntity&lt;ErroreApi&gt; troppiCaricamenti() {
-<span class="fc" id="L81">        return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_CARICAMENTI,</span>
-<span class="fc" id="L82">                Map.of(FotoProfiloOpt.CAMPO, MESSAGGIO_TROPPI_CARICAMENTI));</span>
+<span class="fc" id="L75">        return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_CARICAMENTI,</span>
+<span class="fc" id="L76">                Map.of(FotoProfiloOpt.CAMPO, MESSAGGIO_TROPPI_CARICAMENTI));</span>
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     ResponseEntity&lt;ErroreApi&gt; troppoGrande() {
-<span class="nc" id="L87">        String messaggio = FotoProfiloOpt.MESSAGGIO_TROPPO_GRANDE;</span>
-<span class="nc" id="L88">        return ErroreApi.risposta(HttpStatus.CONTENT_TOO_LARGE, messaggio, Map.of(FotoProfiloOpt.CAMPO, messaggio));</span>
+<span class="nc" id="L81">        String messaggio = FotoProfiloOpt.MESSAGGIO_TROPPO_GRANDE;</span>
+<span class="nc" id="L82">        return ErroreApi.risposta(HttpStatus.CONTENT_TOO_LARGE, messaggio, Map.of(FotoProfiloOpt.CAMPO, messaggio));</span>
     }
 
     @ExceptionHandler(MultipartException.class)
     ResponseEntity&lt;ErroreApi&gt; multipartNonValido() {
-<span class="nc" id="L93">        String messaggio = &quot;Impossibile leggere l'immagine caricata&quot;;</span>
-<span class="nc" id="L94">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, messaggio, Map.of(FotoProfiloOpt.CAMPO, messaggio));</span>
+<span class="nc" id="L87">        String messaggio = &quot;Impossibile leggere l'immagine caricata&quot;;</span>
+<span class="nc" id="L88">        return ErroreApi.risposta(HttpStatus.BAD_REQUEST, messaggio, Map.of(FotoProfiloOpt.CAMPO, messaggio));</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

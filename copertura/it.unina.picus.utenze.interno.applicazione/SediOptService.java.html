@@ -51,84 +51,64 @@ class SediOptService implements SediOptApi {
 <span class="fc" id="L51">    }</span>
 
     @Override
-    public SedeOpt consultaSede(IdentitaAutenticata opt) {
-<span class="nc" id="L55">        return lettura.execute(stato -&gt; sede(profiloAttivo(opt)));</span>
-    }
-
-    @Override
     public SedeOpt aggiornaFoto(IdentitaAutenticata opt, byte[] contenuto) {
         // La ricodifica dell'immagine richiede tempo di calcolo: si fa prima di aprire la transazione.
-<span class="fc" id="L61">        var nuova = FotoProfiloOpt.normalizza(contenuto);</span>
-<span class="fc" id="L62">        return scrittura.execute(stato -&gt; {</span>
-<span class="fc" id="L63">            ProfiloOptJpa profilo = profiloAttivoBloccato(opt);</span>
-<span class="fc" id="L64">            foto.findById(profilo.getAccountId()).ifPresentOrElse(</span>
-<span class="fc" id="L65">                    esistente -&gt; esistente.sostituisci(nuova.tipoMime(), nuova.contenuto()),</span>
-<span class="fc" id="L66">                    () -&gt; foto.save(new FotoOptJpa(profilo.getAccountId(), nuova.tipoMime(), nuova.contenuto())));</span>
-<span class="fc" id="L67">            profilo.nuovaVersioneFoto(clock.millis());</span>
-<span class="fc" id="L68">            eventi.publishEvent(new AccountAggiornato(opt.accountId()));</span>
-<span class="fc" id="L69">            return sede(profilo);</span>
+<span class="fc" id="L56">        var nuova = FotoProfiloOpt.normalizza(contenuto);</span>
+<span class="fc" id="L57">        return scrittura.execute(stato -&gt; {</span>
+<span class="fc" id="L58">            ProfiloOptJpa profilo = profiloAttivoBloccato(opt);</span>
+<span class="fc" id="L59">            foto.findById(profilo.getAccountId()).ifPresentOrElse(</span>
+<span class="fc" id="L60">                    esistente -&gt; esistente.sostituisci(nuova.tipoMime(), nuova.contenuto()),</span>
+<span class="fc" id="L61">                    () -&gt; foto.save(new FotoOptJpa(profilo.getAccountId(), nuova.tipoMime(), nuova.contenuto())));</span>
+<span class="fc" id="L62">            profilo.nuovaVersioneFoto(clock.millis());</span>
+<span class="fc" id="L63">            eventi.publishEvent(new AccountAggiornato(opt.accountId()));</span>
+<span class="fc" id="L64">            return sede(profilo);</span>
         });
     }
 
     @Override
     public SedeOpt rimuoviFoto(IdentitaAutenticata opt) {
-<span class="fc" id="L75">        return scrittura.execute(stato -&gt; {</span>
-<span class="fc" id="L76">            ProfiloOptJpa profilo = profiloAttivoBloccato(opt);</span>
-<span class="fc" id="L77">            foto.deleteById(profilo.getAccountId());</span>
-<span class="fc" id="L78">            profilo.rimuoviFoto();</span>
-<span class="fc" id="L79">            eventi.publishEvent(new AccountAggiornato(opt.accountId()));</span>
-<span class="fc" id="L80">            return sede(profilo);</span>
+<span class="fc" id="L70">        return scrittura.execute(stato -&gt; {</span>
+<span class="fc" id="L71">            ProfiloOptJpa profilo = profiloAttivoBloccato(opt);</span>
+<span class="fc" id="L72">            foto.deleteById(profilo.getAccountId());</span>
+<span class="fc" id="L73">            profilo.rimuoviFoto();</span>
+<span class="fc" id="L74">            eventi.publishEvent(new AccountAggiornato(opt.accountId()));</span>
+<span class="fc" id="L75">            return sede(profilo);</span>
         });
     }
 
     @Override
     public List&lt;PosizioneOpt&gt; posizioniOpt(IdentitaAutenticata banco, Set&lt;UUID&gt; ids) {
-<span class="pc bpc" id="L86" title="2 of 4 branches missed.">        ControlloAccesso.richiedi(banco != null &amp;&amp; banco.ruolo() == RuoloUtente.BANCO,</span>
+<span class="pc bpc" id="L81" title="2 of 4 branches missed.">        ControlloAccesso.richiedi(banco != null &amp;&amp; banco.ruolo() == RuoloUtente.BANCO,</span>
                 &quot;Le posizioni delle OPT sono riservate al Banco&quot;);
-<span class="pc bpc" id="L88" title="2 of 4 branches missed.">        if (ids == null || ids.isEmpty()) {</span>
-<span class="nc" id="L89">            return List.of();</span>
+<span class="pc bpc" id="L83" title="2 of 4 branches missed.">        if (ids == null || ids.isEmpty()) {</span>
+<span class="nc" id="L84">            return List.of();</span>
         }
-<span class="fc" id="L91">        return lettura.execute(stato -&gt; profili.sediAttive(ids).stream()</span>
-<span class="fc" id="L92">                .map(s -&gt; new PosizioneOpt(s.getAccountId(), s.getIndirizzo(), s.getLatitudine(), s.getLongitudine(),</span>
-<span class="fc" id="L93">                        s.getFotoVersione()))</span>
-<span class="fc" id="L94">                .toList());</span>
-    }
-
-    @Override
-    public Optional&lt;FotoOpt&gt; foto(IdentitaAutenticata attore, UUID optId) {
-<span class="pc bpc" id="L99" title="1 of 4 branches missed.">        boolean banco = attore != null &amp;&amp; attore.ruolo() == RuoloUtente.BANCO;</span>
-<span class="pc bpc" id="L100" title="1 of 6 branches missed.">        boolean stessa = attore != null &amp;&amp; attore.ruolo() == RuoloUtente.OPT &amp;&amp; attore.accountId().equals(optId);</span>
-<span class="fc bfc" id="L101" title="All 4 branches covered.">        ControlloAccesso.richiedi(banco || stessa, &quot;La foto di un'OPT è visibile al Banco e all'OPT stessa&quot;);</span>
-<span class="fc" id="L102">        return lettura.execute(stato -&gt; profili.findById(optId)</span>
-<span class="fc bfc" id="L103" title="All 2 branches covered.">                .filter(profilo -&gt; profilo.getFotoVersione() != null)</span>
-<span class="fc" id="L104">                .flatMap(profilo -&gt; foto.findById(optId).map(f -&gt;</span>
-<span class="fc" id="L105">                        new FotoOpt(f.getTipoMime(), f.getContenuto(), profilo.getFotoVersione()))));</span>
+<span class="fc" id="L86">        return lettura.execute(stato -&gt; profili.sediAttive(ids).stream()</span>
+<span class="fc" id="L87">                .map(s -&gt; new PosizioneOpt(s.getAccountId(), s.getIndirizzo(), s.getLatitudine(), s.getLongitudine(),</span>
+<span class="fc" id="L88">                        s.getFotoVersione()))</span>
+<span class="fc" id="L89">                .toList());</span>
     }
 
     /** Il lock dell'account serializza le modifiche della sede e della foto con revoca e cambio dell'email. */
     private ProfiloOptJpa profiloAttivoBloccato(IdentitaAutenticata opt) {
-<span class="fc" id="L110">        return profiloAttivo(opt, accounts::findByIdForUpdate);</span>
-    }
-
-    private ProfiloOptJpa profiloAttivo(IdentitaAutenticata opt) {
-<span class="nc" id="L114">        return profiloAttivo(opt, accounts::findById);</span>
+<span class="fc" id="L94">        return profiloAttivo(opt, accounts::findByIdForUpdate);</span>
     }
 
     private ProfiloOptJpa profiloAttivo(IdentitaAutenticata opt, Function&lt;UUID, Optional&lt;AccountJpa&gt;&gt; lettura) {
-<span class="pc bpc" id="L118" title="2 of 4 branches missed.">        ControlloAccesso.richiedi(opt != null &amp;&amp; opt.ruolo() == RuoloUtente.OPT, SOLO_OPT);</span>
-<span class="fc" id="L119">        boolean attiva = lettura.apply(opt.accountId())</span>
-<span class="fc" id="L120">                .filter(a -&gt; a.haRuolo(RuoloUtente.OPT))</span>
-<span class="fc" id="L121">                .filter(AccountJpa::isAttivo)</span>
-<span class="fc" id="L122">                .isPresent();</span>
-<span class="fc" id="L123">        ControlloAccesso.richiedi(attiva, SOLO_OPT);</span>
+<span class="pc bpc" id="L98" title="2 of 4 branches missed.">        ControlloAccesso.richiedi(opt != null &amp;&amp; opt.ruolo() == RuoloUtente.OPT, SOLO_OPT);</span>
+<span class="fc" id="L99">        boolean attiva = lettura.apply(opt.accountId())</span>
+<span class="fc" id="L100">                .filter(a -&gt; a.haRuolo(RuoloUtente.OPT))</span>
+<span class="fc" id="L101">                .filter(AccountJpa::isAttivo)</span>
+<span class="fc" id="L102">                .isPresent();</span>
+<span class="fc" id="L103">        ControlloAccesso.richiedi(attiva, SOLO_OPT);</span>
         // Ogni OPT attiva ha il suo profilo dalla registrazione: se manca, i dati sono incoerenti, non la richiesta.
-<span class="fc" id="L125">        return profili.findById(opt.accountId())</span>
-<span class="pc" id="L126">                .orElseThrow(() -&gt; new IllegalStateException(&quot;Profilo mancante per l'OPT &quot; + opt.accountId()));</span>
+<span class="fc" id="L105">        return profili.findById(opt.accountId())</span>
+<span class="pc" id="L106">                .orElseThrow(() -&gt; new IllegalStateException(&quot;Profilo mancante per l'OPT &quot; + opt.accountId()));</span>
     }
 
     private static SedeOpt sede(ProfiloOptJpa profilo) {
-<span class="fc" id="L130">        return new SedeOpt(profilo.getSedeIndirizzo(), profilo.getSedeLatitudine(), profilo.getSedeLongitudine(),</span>
-<span class="fc" id="L131">                profilo.getFotoVersione());</span>
+<span class="fc" id="L110">        return new SedeOpt(profilo.getSedeIndirizzo(), profilo.getSedeLatitudine(), profilo.getSedeLongitudine(),</span>
+<span class="fc" id="L111">                profilo.getFotoVersione());</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

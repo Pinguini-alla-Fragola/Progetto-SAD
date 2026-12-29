@@ -18,7 +18,7 @@ import jakarta.servlet.http.HttpServletRequestWrapper;
 final class RichiestaTrasportoMcp extends HttpServletRequestWrapper {
 
 <span class="fc" id="L20">    private static final List&lt;String&gt; AMMESSE = List.of(HttpHeaders.ORIGIN, HttpHeaders.HOST, HttpHeaders.ACCEPT,</span>
-            HttpHeaders.CONTENT_TYPE, HttpHeaders.CONTENT_LENGTH, ServerMcp.INTESTAZIONE_VERSIONE,
+            HttpHeaders.CONTENT_TYPE, HttpHeaders.CONTENT_LENGTH, ProtocolloMcp.INTESTAZIONE_VERSIONE,
             &quot;Mcp-Method&quot;, &quot;Mcp-Name&quot;);
 
     RichiestaTrasportoMcp(HttpServletRequest richiesta) {

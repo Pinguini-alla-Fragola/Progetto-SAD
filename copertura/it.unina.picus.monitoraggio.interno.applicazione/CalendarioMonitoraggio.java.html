@@ -11,7 +11,7 @@ import it.unina.picus.shared.OraDiRoma;
 /**
  * Trimestri che si rendicontano adesso, sul calendario di Roma dell'orologio del server: è l'unica fonte di «ultimo
  * trimestre concluso» per il Banco, per operatori e OPT e per il browser, che lo riceve dalle API. L'ultimo concluso
- * è anche il solo che operatori e OPT inviano per la prima volta.
+ * è anche il solo che operatori e OPT inviano per la prima volta fuori dalle rettifiche.
  */
 @Component
 public class CalendarioMonitoraggio {

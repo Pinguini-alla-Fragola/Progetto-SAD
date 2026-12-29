@@ -42,8 +42,8 @@ class StrumentoDaiAssenso extends StrumentoDiAzione {
     StrumentoDaiAssenso(ProposteAppuntamentoApi proposte, PreparazioneAzioni preparazione, Riferimenti riferimenti) {
 <span class="fc" id="L43">        super(TipoAzione.DAI_ASSENSO, &quot;Dare l'assenso a una proposta di appuntamento&quot;,</span>
                 &quot;Prepara l'assenso alla proposta di appuntamento corrente dell'altra parte (vedi &quot;
-                        + &quot;proposte_appuntamento: serve l'azione ASSENTI). L'assenso non conferma l'appuntamento: &quot;
-                        + &quot;l'accordo lo conferma il Banco.&quot;,
+                        + &quot;proposte_appuntamento o, per il Banco, dettaglio_richiesta: serve l'azione &quot;
+                        + &quot;ASSENTI). L'assenso non conferma l'appuntamento: l'accordo lo conferma il Banco.&quot;,
 <span class="fc" id="L47">                SchemaArgomenti.oggetto().identificativo(RICHIESTA, &quot;Identificativo della richiesta.&quot;, true),</span>
 <span class="fc" id="L48">                EnumSet.of(RuoloUtente.BANCO, RuoloUtente.OPT, RuoloUtente.OPERATORE), preparazione, riferimenti);</span>
 <span class="fc" id="L49">        this.proposte = proposte;</span>

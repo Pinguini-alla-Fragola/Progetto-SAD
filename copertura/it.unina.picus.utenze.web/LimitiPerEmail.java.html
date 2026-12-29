@@ -5,40 +5,52 @@ import java.util.Optional;
 import it.unina.picus.utenze.web.LimitatoreRichieste.Ammissione;
 
 /**
- * Due limiti sulla stessa email digitata: uno breve, che ferma le raffiche, e uno giornaliero, che tiene basso il
- * numero di email che un anonimo può far arrivare a un indirizzo in un giorno. Una richiesta passa solo se li supera
- * entrambi; se uno la rifiuta, l'altro non la conta.
+ * Tre limiti sulla stessa email digitata. Due contano le richieste di ciascuna origine: uno breve, che ferma le
+ * raffiche, e uno giornaliero. Il terzo conta nelle 24 ore le richieste di tutte le origini e tiene basso il numero di
+ * email che un anonimo può far arrivare a un indirizzo; è più alto del secondo, così chi esaurisce il proprio non
+ * blocca il titolare che scrive da un'altra origine. Una richiesta passa solo se li supera tutti; se uno la rifiuta,
+ * gli altri non la contano.
  *
- * @param breve limite su pochi minuti
- * @param giornaliero limite sulle 24 ore
+ * @param breve limite su pochi minuti per email e origine
+ * @param perOrigine limite sulle 24 ore per email e origine
+ * @param totale limite sulle 24 ore per email, da qualsiasi origine
  */
-<span class="fc" id="L15">record LimitiPerEmail(LimitatoreRichieste breve, LimitatoreRichieste giornaliero) {</span>
+<span class="fc" id="L18">record LimitiPerEmail(LimitatoreRichieste breve, LimitatoreRichieste perOrigine, LimitatoreRichieste totale) {</span>
 
     /**
-     * Posti riservati nei due limiti.
+     * Posti riservati nei tre limiti.
      *
      * @param breve posto nel limite breve
-     * @param giornaliero posto nel limite giornaliero
+     * @param perOrigine posto nel limite giornaliero dell'origine
+     * @param totale posto nel limite giornaliero dell'email
      */
-<span class="fc" id="L23">    record Ammissioni(Ammissione breve, Ammissione giornaliero) {}</span>
+<span class="fc" id="L27">    record Ammissioni(Ammissione breve, Ammissione perOrigine, Ammissione totale) {}</span>
 
     /**
-     * Prova a riservare un posto in entrambi i limiti.
+     * Prova a riservare un posto in tutti i limiti.
      *
      * @param email email digitata, esista o no l'account
-     * @return i posti riservati, oppure vuoto se la richiesta supera uno dei due limiti
+     * @param origine origine della richiesta ({@link it.unina.picus.shared.OrigineRichiesta})
+     * @return i posti riservati, oppure vuoto se la richiesta supera uno dei limiti
      */
-    Optional&lt;Ammissioni&gt; ammetti(String email) {
-<span class="fc" id="L32">        Optional&lt;Ammissione&gt; nelBreve = breve.ammetti(email);</span>
-<span class="fc bfc" id="L33" title="All 2 branches covered.">        if (nelBreve.isEmpty()) {</span>
-<span class="fc" id="L34">            return Optional.empty();</span>
+    Optional&lt;Ammissioni&gt; ammetti(String email, String origine) {
+<span class="fc" id="L37">        String coppia = origine + '|' + email;</span>
+<span class="fc" id="L38">        Optional&lt;Ammissione&gt; nelBreve = breve.ammetti(coppia);</span>
+<span class="fc bfc" id="L39" title="All 2 branches covered.">        if (nelBreve.isEmpty()) {</span>
+<span class="fc" id="L40">            return Optional.empty();</span>
         }
-<span class="fc" id="L36">        Optional&lt;Ammissione&gt; nelGiorno = giornaliero.ammetti(email);</span>
-<span class="fc bfc" id="L37" title="All 2 branches covered.">        if (nelGiorno.isEmpty()) {</span>
-<span class="fc" id="L38">            breve.rilascia(nelBreve.get());</span>
-<span class="fc" id="L39">            return Optional.empty();</span>
+<span class="fc" id="L42">        Optional&lt;Ammissione&gt; daOrigine = perOrigine.ammetti(coppia);</span>
+<span class="fc bfc" id="L43" title="All 2 branches covered.">        if (daOrigine.isEmpty()) {</span>
+<span class="fc" id="L44">            breve.rilascia(nelBreve.get());</span>
+<span class="fc" id="L45">            return Optional.empty();</span>
         }
-<span class="fc" id="L41">        return Optional.of(new Ammissioni(nelBreve.get(), nelGiorno.get()));</span>
+<span class="fc" id="L47">        Optional&lt;Ammissione&gt; nelTotale = totale.ammetti(email);</span>
+<span class="fc bfc" id="L48" title="All 2 branches covered.">        if (nelTotale.isEmpty()) {</span>
+<span class="fc" id="L49">            breve.rilascia(nelBreve.get());</span>
+<span class="fc" id="L50">            perOrigine.rilascia(daOrigine.get());</span>
+<span class="fc" id="L51">            return Optional.empty();</span>
+        }
+<span class="fc" id="L53">        return Optional.of(new Ammissioni(nelBreve.get(), daOrigine.get(), nelTotale.get()));</span>
     }
 
     /**
@@ -47,8 +59,9 @@ import it.unina.picus.utenze.web.LimitatoreRichieste.Ammissione;
      * @param ammissioni posti riservati da {@link #ammetti}
      */
     void rilascia(Ammissioni ammissioni) {
-<span class="fc" id="L50">        breve.rilascia(ammissioni.breve());</span>
-<span class="fc" id="L51">        giornaliero.rilascia(ammissioni.giornaliero());</span>
-<span class="fc" id="L52">    }</span>
+<span class="fc" id="L62">        breve.rilascia(ammissioni.breve());</span>
+<span class="fc" id="L63">        perOrigine.rilascia(ammissioni.perOrigine());</span>
+<span class="fc" id="L64">        totale.rilascia(ammissioni.totale());</span>
+<span class="fc" id="L65">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

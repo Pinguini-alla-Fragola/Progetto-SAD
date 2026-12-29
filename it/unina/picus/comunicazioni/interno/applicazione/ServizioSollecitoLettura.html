@@ -64,13 +64,12 @@ loadScripts(document, 'script');</script>
 <ol class="toc-list">
 <li><a href="#MESSAGGIO_TROPPI" tabindex="0">MESSAGGIO_TROPPI</a></li>
 <li><a href="#MESSAGGIO_ILLEGGIBILE" tabindex="0">MESSAGGIO_ILLEGGIBILE</a></li>
-<li><a href="#MESSAGGIO_RAVVICINATO" tabindex="0">MESSAGGIO_RAVVICINATO</a></li>
 <li><a href="#INTERVALLO_MINIMO" tabindex="0">INTERVALLO_MINIMO</a></li>
 </ol>
 </li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni,it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi,it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail,org.springframework.context.ApplicationEventPublisher,java.time.Clock)" tabindex="0">ServizioSollecitoLettura(ArchivioComunicazioni, ArchivioAvvisi, CodaAvvisiEmail, ApplicationEventPublisher, Clock)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni,it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi,it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail,org.springframework.context.ApplicationEventPublisher,it.unina.picus.aggiornamenti.api.SegnalazioniApi,java.time.Clock)" tabindex="0">ServizioSollecitoLettura(ArchivioComunicazioni, ArchivioAvvisi, CodaAvvisiEmail, ApplicationEventPublisher, SegnalazioniApi, Clock)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -126,11 +125,8 @@ riceve un altro: un doppio clic o un nuovo tentativo non moltiplicano le email.<
 <div class="col-second odd-row-color"><code><a href="#MESSAGGIO_ILLEGGIBILE" class="member-name-link">MESSAGGIO_ILLEGGIBILE</a></code></div>
 <div class="col-last odd-row-color">&nbsp;</div>
 <div class="col-first even-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color"><code><a href="#MESSAGGIO_RAVVICINATO" class="member-name-link">MESSAGGIO_RAVVICINATO</a></code></div>
+<div class="col-second even-row-color"><code><a href="#MESSAGGIO_TROPPI" class="member-name-link">MESSAGGIO_TROPPI</a></code></div>
 <div class="col-last even-row-color">&nbsp;</div>
-<div class="col-first odd-row-color"><code>(package private) static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color"><code><a href="#MESSAGGIO_TROPPI" class="member-name-link">MESSAGGIO_TROPPI</a></code></div>
-<div class="col-last odd-row-color">&nbsp;</div>
 </div>
 <div class="inherited-list">
 <h3 id="fields-inherited-from-class-it.unina.picus.comunicazioni.interno.applicazione.SollecitoLettura">Fields inherited from interface&nbsp;<a href="SollecitoLettura.html#field-summary" title="interface in it.unina.picus.comunicazioni.interno.applicazione">SollecitoLettura</a></h3>
@@ -145,10 +141,11 @@ riceve un altro: un doppio clic o un nuovo tentativo non moltiplicano le email.<
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni,it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi,it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail,org.springframework.context.ApplicationEventPublisher,java.time.Clock)" class="member-name-link">ServizioSollecitoLettura</a><wbr>(<a href="../dominio/ArchivioComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni</a>&nbsp;archivio,
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni,it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi,it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail,org.springframework.context.ApplicationEventPublisher,it.unina.picus.aggiornamenti.api.SegnalazioniApi,java.time.Clock)" class="member-name-link">ServizioSollecitoLettura</a><wbr>(<a href="../dominio/ArchivioComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni</a>&nbsp;archivio,
  <a href="../dominio/ArchivioAvvisi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAvvisi</a>&nbsp;notifiche,
  <a href="../dominio/CodaAvvisiEmail.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail</a>&nbsp;codaEmail,
  org.springframework.context.ApplicationEventPublisher&nbsp;eventi,
+ <a href="../../../aggiornamenti/api/SegnalazioniApi.html" title="interface in it.unina.picus.aggiornamenti.api">SegnalazioniApi</a>&nbsp;segnalazioni,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
@@ -178,9 +175,6 @@ riceve un altro: un doppio clic o un nuovo tentativo non moltiplicano le email.<
 <div class="inherited-list">
 <h3 id="methods-inherited-from-class-java.lang.Object">Methods inherited from class&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#method-summary" title="class or interface in java.lang" class="external-link">Object</a></h3>
 <code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#clone()" title="class or interface in java.lang" class="external-link">clone</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#equals(java.lang.Object)" title="class or interface in java.lang" class="external-link">equals</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#finalize()" title="class or interface in java.lang" class="external-link">finalize</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#getClass()" title="class or interface in java.lang" class="external-link">getClass</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#hashCode()" title="class or interface in java.lang" class="external-link">hashCode</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notify()" title="class or interface in java.lang" class="external-link">notify</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#notifyAll()" title="class or interface in java.lang" class="external-link">notifyAll</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#toString()" title="class or interface in java.lang" class="external-link">toString</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait()" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long)" title="class or interface in java.lang" class="external-link">wait</a>, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html#wait(long,int)" title="class or interface in java.lang" class="external-link">wait</a></code></div>
-<div class="inherited-list">
-<h3 id="methods-inherited-from-class-it.unina.picus.comunicazioni.interno.applicazione.SollecitoLettura">Methods inherited from interface&nbsp;<a href="SollecitoLettura.html#method-summary" title="interface in it.unina.picus.comunicazioni.interno.applicazione">SollecitoLettura</a></h3>
-<code><a href="SollecitoLettura.html#sollecita(it.unina.picus.utenze.api.IdentitaAutenticata,java.util.UUID)" title="sollecita(IdentitaAutenticata, UUID)">sollecita</a></code></div>
 </section>
 </li>
 </ul>
@@ -225,22 +219,6 @@ riceve un altro: un doppio clic o un nuovo tentativo non moltiplicano le email.<
 </section>
 </li>
 <li>
-<section class="detail" id="MESSAGGIO_RAVVICINATO">
-<h3>MESSAGGIO_RAVVICINATO</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">MESSAGGIO_RAVVICINATO</span></div>
-<dl class="notes">
-<dt>See Also:</dt>
-<dd>
-<ul class="tag-list">
-<li><a href="../../../../../../constant-values.html#it.unina.picus.comunicazioni.interno.applicazione.ServizioSollecitoLettura.MESSAGGIO_RAVVICINATO">Constant Field Values</a></li>
-</ul>
-</dd>
-</dl>
-</div>
-</section>
-</li>
-<li>
 <section class="detail" id="INTERVALLO_MINIMO">
 <h3>INTERVALLO_MINIMO</h3>
 <div class="horizontal-scroll">
@@ -258,13 +236,14 @@ riceve un altro: un doppio clic o un nuovo tentativo non moltiplicano le email.<
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni,it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi,it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail,org.springframework.context.ApplicationEventPublisher,java.time.Clock)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.comunicazioni.interno.dominio.ArchivioComunicazioni,it.unina.picus.comunicazioni.interno.dominio.ArchivioAvvisi,it.unina.picus.comunicazioni.interno.dominio.CodaAvvisiEmail,org.springframework.context.ApplicationEventPublisher,it.unina.picus.aggiornamenti.api.SegnalazioniApi,java.time.Clock)">
 <h3>ServizioSollecitoLettura</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">ServizioSollecitoLettura</span><wbr><span class="parameters">(<a href="../dominio/ArchivioComunicazioni.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioComunicazioni</a>&nbsp;archivio,
  <a href="../dominio/ArchivioAvvisi.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">ArchivioAvvisi</a>&nbsp;notifiche,
  <a href="../dominio/CodaAvvisiEmail.html" title="interface in it.unina.picus.comunicazioni.interno.dominio">CodaAvvisiEmail</a>&nbsp;codaEmail,
  org.springframework.context.ApplicationEventPublisher&nbsp;eventi,
+ <a href="../../../aggiornamenti/api/SegnalazioniApi.html" title="interface in it.unina.picus.aggiornamenti.api">SegnalazioniApi</a>&nbsp;segnalazioni,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Clock.html" title="class or interface in java.time" class="external-link">Clock</a>&nbsp;clock)</span></div>
 </div>
 </section>

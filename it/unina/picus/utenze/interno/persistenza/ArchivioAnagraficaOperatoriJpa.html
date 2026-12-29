@@ -85,7 +85,7 @@ loadScripts(document, 'script');</script>
 <section class="class-description" id="class-description">
 <dl class="notes">
 <dt>All Implemented Interfaces:</dt>
-<dd><code><a href="../applicazione/ArchivioAnagraficaOperatori.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioAnagraficaOperatori</a></code></dd>
+<dd><code><a href="../dominio/ArchivioAnagraficaOperatori.html" title="interface in it.unina.picus.utenze.interno.dominio">ArchivioAnagraficaOperatori</a></code></dd>
 </dl>
 <hr>
 <div class="horizontal-scroll">
@@ -93,7 +93,7 @@ loadScripts(document, 'script');</script>
 @Transactional(readOnly=true)
 </span><span class="modifiers">class </span><span class="element-name type-name-label">ArchivioAnagraficaOperatoriJpa</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
-implements <a href="../applicazione/ArchivioAnagraficaOperatori.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioAnagraficaOperatori</a></span></div>
+implements <a href="../dominio/ArchivioAnagraficaOperatori.html" title="interface in it.unina.picus.utenze.interno.dominio">ArchivioAnagraficaOperatori</a></span></div>
 <div class="block">Anagrafica degli operatori su PostgreSQL: tabelle <code>utenze_profili_operatore</code>, <code>utenze_account</code> e
 <code>utenze_operatori_misure</code>. L'intero elenco costa due query, qualunque sia il numero di operatori.</div>
 </div>
@@ -105,8 +105,8 @@ implements <a href="../applicazione/ArchivioAnagraficaOperatori.html" title="int
 <section class="nested-class-summary" id="nested-class-summary">
 <h2>Nested Class Summary</h2>
 <div class="inherited-list">
-<h3 id="nested-classes-inherited-from-class-it.unina.picus.utenze.interno.applicazione.ArchivioAnagraficaOperatori">Nested classes/interfaces inherited from interface&nbsp;<a href="../applicazione/ArchivioAnagraficaOperatori.html#nested-class-summary" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioAnagraficaOperatori</a></h3>
-<code><a href="../applicazione/ArchivioAnagraficaOperatori.AnagraficaOperatore.html" title="class in it.unina.picus.utenze.interno.applicazione">ArchivioAnagraficaOperatori.AnagraficaOperatore</a></code></div>
+<h3 id="nested-classes-inherited-from-class-it.unina.picus.utenze.interno.dominio.ArchivioAnagraficaOperatori">Nested classes/interfaces inherited from interface&nbsp;<a href="../dominio/ArchivioAnagraficaOperatori.html#nested-class-summary" title="interface in it.unina.picus.utenze.interno.dominio">ArchivioAnagraficaOperatori</a></h3>
+<code><a href="../dominio/ArchivioAnagraficaOperatori.AnagraficaOperatore.html" title="class in it.unina.picus.utenze.interno.dominio">ArchivioAnagraficaOperatori.AnagraficaOperatore</a></code></div>
 </section>
 </li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
@@ -134,15 +134,15 @@ implements <a href="../applicazione/ArchivioAnagraficaOperatori.html" title="int
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../applicazione/ArchivioAnagraficaOperatori.AnagraficaOperatore.html" title="class in it.unina.picus.utenze.interno.applicazione">ArchivioAnagraficaOperatori.AnagraficaOperatore</a>&gt;</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../dominio/ArchivioAnagraficaOperatori.AnagraficaOperatore.html" title="class in it.unina.picus.utenze.interno.dominio">ArchivioAnagraficaOperatori.AnagraficaOperatore</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#esportabili()" class="member-name-link">esportabili</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../applicazione/ArchivioAnagraficaOperatori.AnagraficaOperatore.html" title="class in it.unina.picus.utenze.interno.applicazione">ArchivioAnagraficaOperatori.AnagraficaOperatore</a>&gt;</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../dominio/ArchivioAnagraficaOperatori.AnagraficaOperatore.html" title="class in it.unina.picus.utenze.interno.dominio">ArchivioAnagraficaOperatori.AnagraficaOperatore</a>&gt;</code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#perCodiceFiscale(java.lang.String)" class="member-name-link">perCodiceFiscale</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codiceFiscale)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Operatore registrato con il codice fiscale indicato, in qualsiasi stato.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../applicazione/ArchivioAnagraficaOperatori.AnagraficaOperatore.html" title="class in it.unina.picus.utenze.interno.applicazione">ArchivioAnagraficaOperatori.AnagraficaOperatore</a>&gt;</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../dominio/ArchivioAnagraficaOperatori.AnagraficaOperatore.html" title="class in it.unina.picus.utenze.interno.dominio">ArchivioAnagraficaOperatori.AnagraficaOperatore</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#perEmail(java.lang.String)" class="member-name-link">perEmail</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Operatore registrato con l'email indicata, in qualsiasi stato: serve per chi non ha il codice fiscale, che un
@@ -186,10 +186,10 @@ tempo era facoltativo.</div>
 <section class="detail" id="esportabili()">
 <h3>esportabili</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../applicazione/ArchivioAnagraficaOperatori.AnagraficaOperatore.html" title="class in it.unina.picus.utenze.interno.applicazione">ArchivioAnagraficaOperatori.AnagraficaOperatore</a>&gt;</span>&nbsp;<span class="element-name">esportabili</span>()</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="../dominio/ArchivioAnagraficaOperatori.AnagraficaOperatore.html" title="class in it.unina.picus.utenze.interno.dominio">ArchivioAnagraficaOperatori.AnagraficaOperatore</a>&gt;</span>&nbsp;<span class="element-name">esportabili</span>()</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../applicazione/ArchivioAnagraficaOperatori.html#esportabili()">esportabili</a></code>&nbsp;in interface&nbsp;<code><a href="../applicazione/ArchivioAnagraficaOperatori.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioAnagraficaOperatori</a></code></dd>
+<dd><code><a href="../dominio/ArchivioAnagraficaOperatori.html#esportabili()">esportabili</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAnagraficaOperatori.html" title="interface in it.unina.picus.utenze.interno.dominio">ArchivioAnagraficaOperatori</a></code></dd>
 <dt>Returns:</dt>
 <dd>anagrafiche degli operatori attivi e in attesa di attivazione, ordinate per cognome e nome</dd>
 </dl>
@@ -200,12 +200,12 @@ tempo era facoltativo.</div>
 <section class="detail" id="perCodiceFiscale(java.lang.String)">
 <h3>perCodiceFiscale</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../applicazione/ArchivioAnagraficaOperatori.AnagraficaOperatore.html" title="class in it.unina.picus.utenze.interno.applicazione">ArchivioAnagraficaOperatori.AnagraficaOperatore</a>&gt;</span>&nbsp;<span class="element-name">perCodiceFiscale</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codiceFiscale)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../applicazione/ArchivioAnagraficaOperatori.html#perCodiceFiscale(java.lang.String)">ArchivioAnagraficaOperatori</a></code></span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../dominio/ArchivioAnagraficaOperatori.AnagraficaOperatore.html" title="class in it.unina.picus.utenze.interno.dominio">ArchivioAnagraficaOperatori.AnagraficaOperatore</a>&gt;</span>&nbsp;<span class="element-name">perCodiceFiscale</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codiceFiscale)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAnagraficaOperatori.html#perCodiceFiscale(java.lang.String)">ArchivioAnagraficaOperatori</a></code></span></div>
 <div class="block">Operatore registrato con il codice fiscale indicato, in qualsiasi stato.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../applicazione/ArchivioAnagraficaOperatori.html#perCodiceFiscale(java.lang.String)">perCodiceFiscale</a></code>&nbsp;in interface&nbsp;<code><a href="../applicazione/ArchivioAnagraficaOperatori.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioAnagraficaOperatori</a></code></dd>
+<dd><code><a href="../dominio/ArchivioAnagraficaOperatori.html#perCodiceFiscale(java.lang.String)">perCodiceFiscale</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAnagraficaOperatori.html" title="interface in it.unina.picus.utenze.interno.dominio">ArchivioAnagraficaOperatori</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>codiceFiscale</code> - codice fiscale in maiuscolo</dd>
 <dt>Returns:</dt>
@@ -218,13 +218,13 @@ tempo era facoltativo.</div>
 <section class="detail" id="perEmail(java.lang.String)">
 <h3>perEmail</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../applicazione/ArchivioAnagraficaOperatori.AnagraficaOperatore.html" title="class in it.unina.picus.utenze.interno.applicazione">ArchivioAnagraficaOperatori.AnagraficaOperatore</a>&gt;</span>&nbsp;<span class="element-name">perEmail</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email)</span></div>
-<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../applicazione/ArchivioAnagraficaOperatori.html#perEmail(java.lang.String)">ArchivioAnagraficaOperatori</a></code></span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;<a href="../dominio/ArchivioAnagraficaOperatori.AnagraficaOperatore.html" title="class in it.unina.picus.utenze.interno.dominio">ArchivioAnagraficaOperatori.AnagraficaOperatore</a>&gt;</span>&nbsp;<span class="element-name">perEmail</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;email)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/ArchivioAnagraficaOperatori.html#perEmail(java.lang.String)">ArchivioAnagraficaOperatori</a></code></span></div>
 <div class="block">Operatore registrato con l'email indicata, in qualsiasi stato: serve per chi non ha il codice fiscale, che un
 tempo era facoltativo.</div>
 <dl class="notes">
 <dt>Specified by:</dt>
-<dd><code><a href="../applicazione/ArchivioAnagraficaOperatori.html#perEmail(java.lang.String)">perEmail</a></code>&nbsp;in interface&nbsp;<code><a href="../applicazione/ArchivioAnagraficaOperatori.html" title="interface in it.unina.picus.utenze.interno.applicazione">ArchivioAnagraficaOperatori</a></code></dd>
+<dd><code><a href="../dominio/ArchivioAnagraficaOperatori.html#perEmail(java.lang.String)">perEmail</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/ArchivioAnagraficaOperatori.html" title="interface in it.unina.picus.utenze.interno.dominio">ArchivioAnagraficaOperatori</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>email</code> - email di accesso in minuscolo</dd>
 <dt>Returns:</dt>

@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import it.unina.picus.shared.ErroreApi;
 import it.unina.picus.shared.FormatoJson;
 import it.unina.picus.shared.JsonRigoroso;
+import it.unina.picus.shared.OrigineRichiesta;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService;
 import it.unina.picus.utenze.interno.applicazione.AttivazioneUtenzaService.SceltaAttivazione;
 import it.unina.picus.utenze.interno.applicazione.PasswordNonValidaException;
@@ -51,34 +52,35 @@ class AttivazioneController {
     private final LimitatoreRichieste limitatoreLink;
 
     AttivazioneController(AttivazioneUtenzaService attivazioneService,
-<span class="fc" id="L54">            @Qualifier(ConfigurazioneLimitatori.USO_LINK_ATTIVAZIONE) LimitatoreRichieste limitatoreLink) {</span>
-<span class="fc" id="L55">        this.attivazioneService = attivazioneService;</span>
-<span class="fc" id="L56">        this.limitatoreLink = limitatoreLink;</span>
-<span class="fc" id="L57">    }</span>
+<span class="fc" id="L55">            @Qualifier(ConfigurazioneLimitatori.USO_LINK_ATTIVAZIONE) LimitatoreRichieste limitatoreLink) {</span>
+<span class="fc" id="L56">        this.attivazioneService = attivazioneService;</span>
+<span class="fc" id="L57">        this.limitatoreLink = limitatoreLink;</span>
+<span class="fc" id="L58">    }</span>
 
     /** Il token resta un valore JSON generico fino al controllo del tipo: un numero o un booleano non diventano testo. */
-<span class="fc" id="L60">    record VerificaLink(Object token) {</span>
+<span class="fc" id="L61">    record VerificaLink(Object token) {</span>
         @Override
         public String toString() {
-<span class="nc" id="L63">            return &quot;VerificaLink[...]&quot;;</span>
+<span class="nc" id="L64">            return &quot;VerificaLink[...]&quot;;</span>
         }
     }
 
     /**
      * Dice se il link di attivazione si può ancora usare, senza consumarlo. Un link valido risponde anche con l'email
      * dell'account, che la pagina mostra in sola lettura; un link scaduto, già usato o inventato risponde allo stesso
-     * modo, {@code valido: false}, senza altri dati. Le verifiche sono limitate per indirizzo IP.
+     * modo, {@code valido: false}, senza altri dati. Verifiche e attivazioni condividono il limite per
+     * indirizzo IP.
      */
     @PostMapping(&quot;/api/auth/attiva/verifica&quot;)
     ResponseEntity&lt;?&gt; verificaLink(@RequestBody VerificaLink corpo, HttpServletRequest richiestaHttp) {
-<span class="fc bfc" id="L74" title="All 2 branches covered.">        if (limitatoreLink.ammetti(richiestaHttp.getRemoteAddr()).isEmpty()) {</span>
-<span class="fc" id="L75">            return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_TENTATIVI);</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">        if (limitatoreLink.ammetti(OrigineRichiesta.di(richiestaHttp.getRemoteAddr())).isEmpty()) {</span>
+<span class="fc" id="L77">            return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_TENTATIVI);</span>
         }
-<span class="fc bfc" id="L77" title="All 2 branches covered.">        String token = corpo.token() instanceof String testo ? testo : null;</span>
-<span class="fc" id="L78">        return ResponseEntity.ok(attivazioneService.daAttivare(token)</span>
-<span class="fc" id="L79">                .map(account -&gt; new EsitoVerifica(true, account.email(), account.consensiRichiesti(),</span>
-<span class="fc" id="L80">                        account.versioneTermini()))</span>
-<span class="fc" id="L81">                .orElse(EsitoVerifica.NON_VALIDO));</span>
+<span class="fc bfc" id="L79" title="All 2 branches covered.">        String token = corpo.token() instanceof String testo ? testo : null;</span>
+<span class="fc" id="L80">        return ResponseEntity.ok(attivazioneService.daAttivare(token)</span>
+<span class="fc" id="L81">                .map(account -&gt; new EsitoVerifica(true, account.email(), account.consensiRichiesti(),</span>
+<span class="fc" id="L82">                        account.versioneTermini()))</span>
+<span class="fc" id="L83">                .orElse(EsitoVerifica.NON_VALIDO));</span>
     }
 
     /**
@@ -92,8 +94,8 @@ class AttivazioneController {
      * @param versioneTermini versione dei Termini mostrati, solo con la casella
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-<span class="fc" id="L95">    record EsitoVerifica(boolean valido, String email, Boolean consensiRichiesti, String versioneTermini) {</span>
-<span class="fc" id="L96">        static final EsitoVerifica NON_VALIDO = new EsitoVerifica(false, null, null, null);</span>
+<span class="fc" id="L97">    record EsitoVerifica(boolean valido, String email, Boolean consensiRichiesti, String versioneTermini) {</span>
+<span class="fc" id="L98">        static final EsitoVerifica NON_VALIDO = new EsitoVerifica(false, null, null, null);</span>
     }
 
     /**
@@ -106,33 +108,36 @@ class AttivazioneController {
      * @param versioneTermini versione dei Termini mostrata dalla verifica del link
      */
     @JsonRigoroso(campo = &quot;token&quot;, messaggio = MESSAGGIO_TOKEN)
-<span class="fc" id="L109">    record RichiestaAttivazione(@FormatoJson(MESSAGGIO_TOKEN) String token,</span>
+<span class="fc" id="L111">    record RichiestaAttivazione(@FormatoJson(MESSAGGIO_TOKEN) String token,</span>
             @FormatoJson(MESSAGGIO_PASSWORD) String nuovaPassword,
             @FormatoJson(MESSAGGIO_SCELTA) Boolean accettaTermini,
             @FormatoJson(MESSAGGIO_VERSIONE) String versioneTermini) {
 
         SceltaAttivazione scelte() {
-<span class="fc" id="L115">            return new SceltaAttivazione(Boolean.TRUE.equals(accettaTermini), versioneTermini);</span>
+<span class="fc" id="L117">            return new SceltaAttivazione(Boolean.TRUE.equals(accettaTermini), versioneTermini);</span>
         }
 
         @Override
         public String toString() {
-<span class="nc" id="L120">            return &quot;RichiestaAttivazione[...]&quot;;</span>
+<span class="nc" id="L122">            return &quot;RichiestaAttivazione[...]&quot;;</span>
         }
     }
 
     @PostMapping(&quot;/api/auth/attiva/conferma&quot;)
-    ResponseEntity&lt;?&gt; confermaAttivazione(@RequestBody RichiestaAttivazione body) {
+    ResponseEntity&lt;?&gt; confermaAttivazione(@RequestBody RichiestaAttivazione body, HttpServletRequest richiestaHttp) {
+<span class="fc bfc" id="L128" title="All 2 branches covered.">        if (limitatoreLink.ammetti(OrigineRichiesta.di(richiestaHttp.getRemoteAddr())).isEmpty()) {</span>
+<span class="fc" id="L129">            return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPI_TENTATIVI);</span>
+        }
         try {
-<span class="fc" id="L127">            attivazioneService.attivaAccount(body.token(), body.nuovaPassword(), body.scelte());</span>
-<span class="fc" id="L128">            return ResponseEntity.ok(new MessaggioJson(&quot;Account attivato con successo. Ora puoi accedere da Accedi.&quot;));</span>
-<span class="fc" id="L129">        } catch (TokenAttivazioneNonValidoException | PasswordNonValidaException ex) {</span>
-<span class="fc" id="L130">            return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage());</span>
-<span class="nc" id="L131">        } catch (TerminiNonAccettatiException ex) {</span>
-<span class="nc" id="L132">            return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), Map.of(CAMPO_TERMINI, ex.getMessage()));</span>
-<span class="nc" id="L133">        } catch (TestiCambiatiException ex) {</span>
-<span class="nc" id="L134">            return ResponseEntity.status(HttpStatus.CONFLICT)</span>
-<span class="nc" id="L135">                    .body(new ErroreApi(TestiCambiatiException.CODICE, ex.getMessage(), Map.of()));</span>
+<span class="fc" id="L132">            attivazioneService.attivaAccount(body.token(), body.nuovaPassword(), body.scelte());</span>
+<span class="fc" id="L133">            return ResponseEntity.ok(new MessaggioJson(&quot;Account attivato con successo. Ora puoi accedere da Accedi.&quot;));</span>
+<span class="fc" id="L134">        } catch (TokenAttivazioneNonValidoException | PasswordNonValidaException ex) {</span>
+<span class="fc" id="L135">            return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage());</span>
+<span class="nc" id="L136">        } catch (TerminiNonAccettatiException ex) {</span>
+<span class="nc" id="L137">            return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), Map.of(CAMPO_TERMINI, ex.getMessage()));</span>
+<span class="nc" id="L138">        } catch (TestiCambiatiException ex) {</span>
+<span class="nc" id="L139">            return ResponseEntity.status(HttpStatus.CONFLICT)</span>
+<span class="nc" id="L140">                    .body(new ErroreApi(TestiCambiatiException.CODICE, ex.getMessage(), Map.of()));</span>
         }
     }
 }

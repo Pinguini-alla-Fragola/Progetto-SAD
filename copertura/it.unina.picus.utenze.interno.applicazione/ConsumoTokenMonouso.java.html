@@ -60,7 +60,7 @@ final class ConsumoTokenMonouso {
      */
     &lt;T extends TokenMonousoJpa&gt; Optional&lt;AccountJpa&gt; leggiValido(String tokenInChiaro,
             TokenMonousoRepository&lt;T&gt; tokens, Predicate&lt;AccountJpa&gt; idoneo) {
-<span class="pc bpc" id="L63" title="1 of 4 branches missed.">        if (tokenInChiaro == null || tokenInChiaro.isBlank()) {</span>
+<span class="fc bfc" id="L63" title="All 4 branches covered.">        if (tokenInChiaro == null || tokenInChiaro.isBlank()) {</span>
 <span class="fc" id="L64">            return Optional.empty();</span>
         }
 <span class="fc" id="L66">        Instant ora = Instant.now(clock);</span>

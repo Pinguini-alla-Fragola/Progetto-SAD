@@ -21,15 +21,6 @@ public interface ProfiloOperatoreRepository extends JpaRepository&lt;ProfiloOper
             from ProfiloOperatoreJpa p, OperatoreMisuraJpa m, AccountJpa a
             where p.accountId = m.id.accountId and p.accountId = a.id and m.id.misuraId = :misura
               and a.stato = ATTIVO and a.ruolo = OPERATORE
-            &quot;&quot;&quot;)
-    List&lt;ProfiloCompatibile&gt; perMisura(@Param(&quot;misura&quot;) long misuraId);
-
-    @Query(&quot;&quot;&quot;
-            select p.accountId as accountId, a.nome as nome, p.tipologia as tipologia,
-                   p.comuneCodice as comuneCodice, p.centroPicus as centroPicus
-            from ProfiloOperatoreJpa p, OperatoreMisuraJpa m, AccountJpa a
-            where p.accountId = m.id.accountId and p.accountId = a.id and m.id.misuraId = :misura
-              and a.stato = ATTIVO and a.ruolo = OPERATORE
               and (p.comuneCodice in :comuni
                    or exists (select 1 from OperatoreComuneJpa c
                               where c.id.accountId = p.accountId and c.id.comuneCodice in :comuni)
@@ -56,7 +47,7 @@ public interface ProfiloOperatoreRepository extends JpaRepository&lt;ProfiloOper
             &quot;&quot;&quot;;
 
     /** Profilo e account di un operatore; nome e cognome mancano solo negli operatori creati prima dei campi separati. */
-<span class="fc" id="L59">    record RigaAnagrafica(UUID accountId, String nome, String cognome, String nomeAccount, String codiceFiscale,</span>
+<span class="fc" id="L50">    record RigaAnagrafica(UUID accountId, String nome, String cognome, String nomeAccount, String codiceFiscale,</span>
             String email, String telefono, TipoErogatore tipologia, String comuneCodice, boolean centroPicus,
             StatoUtenza stato) {}
 

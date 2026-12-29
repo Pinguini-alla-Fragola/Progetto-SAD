@@ -78,6 +78,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#assetStatico(jakarta.servlet.http.HttpServletRequest)" tabindex="0">assetStatico(HttpServletRequest)</a></li>
 <li><a href="#doFilterInternal(jakarta.servlet.http.HttpServletRequest,jakarta.servlet.http.HttpServletResponse,jakarta.servlet.FilterChain)" tabindex="0">doFilterInternal(HttpServletRequest, HttpServletResponse, FilterChain)</a></li>
 <li><a href="#scaduta(jakarta.servlet.http.HttpSession)" tabindex="0">scaduta(HttpSession)</a></li>
+<li><a href="#ricomincia(jakarta.servlet.http.HttpServletRequest)" tabindex="0">ricomincia(HttpServletRequest)</a></li>
 <li><a href="#attivitaDellUtente(jakarta.servlet.http.HttpServletRequest)" tabindex="0">attivitaDellUtente(HttpServletRequest)</a></li>
 </ol>
 </li>
@@ -108,7 +109,8 @@ loadScripts(document, 'script');</script>
 implements <a href="../../shared/ControlloSessione.html" title="interface in it.unina.picus.shared">ControlloSessione</a></span></div>
 <div class="block">A ogni richiesta conferma che l'account della sessione esista ancora, sia attivo e abbia la stessa password
 dell'accesso: una revoca o un cambio di password chiude la sessione alla richiesta successiva (302 al login per le pagine HTML, 401 per le API,
-come in <a href="../../shared/RichiestaApi.html" title="class in it.unina.picus.shared"><code>RichiestaApi</code></a>). Fa parte della catena di Spring Security, subito dopo il caricamento
+come in <a href="../../shared/RichiestaApi.html" title="class in it.unina.picus.shared"><code>RichiestaApi</code></a>). Il login dice solo che la sessione è terminata, con lo stesso testo per ogni causa,
+così non rivela lo stato dell'account. Fa parte della catena di Spring Security, subito dopo il caricamento
 della sessione e prima di CSRF e dei permessi di ruolo. Solo le due informative pubbliche di collaudo
 restano consultabili come anonimo dopo la chiusura della sessione.
 
@@ -203,15 +205,20 @@ allungano la sessione né ripristinano l'accesso dal dispositivo (<a href="Resta
  jakarta.servlet.http.HttpServletResponse&nbsp;response,
  jakarta.servlet.FilterChain&nbsp;chain)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#scaduta(jakarta.servlet.http.HttpSession)" class="member-name-link">scaduta</a><wbr>(jakarta.servlet.http.HttpSession&nbsp;sessione)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>(package private) static void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#ricomincia(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">ricomincia</a><wbr>(jakarta.servlet.http.HttpServletRequest&nbsp;request)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Un nuovo accesso sulla stessa sessione fa ripartire durata massima e inattività: li fissa la prossima richiesta.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#scaduta(jakarta.servlet.http.HttpSession)" class="member-name-link">scaduta</a><wbr>(jakarta.servlet.http.HttpSession&nbsp;sessione)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Dice, con i soli dati in memoria, se la sessione ha superato l'inattività o la durata massima, oppure è già
 invalidata: la sua prossima richiesta la chiuderà.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>protected boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#shouldNotFilter(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">shouldNotFilter</a><wbr>(jakarta.servlet.http.HttpServletRequest&nbsp;request)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>protected boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#shouldNotFilter(jakarta.servlet.http.HttpServletRequest)" class="member-name-link">shouldNotFilter</a><wbr>(jakarta.servlet.http.HttpServletRequest&nbsp;request)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -361,6 +368,15 @@ valida.</p></div>
 <dt>Returns:</dt>
 <dd>vero se la sessione non è più utilizzabile</dd>
 </dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="ricomincia(jakarta.servlet.http.HttpServletRequest)">
+<h3>ricomincia</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">ricomincia</span><wbr><span class="parameters">(jakarta.servlet.http.HttpServletRequest&nbsp;request)</span></div>
+<div class="block">Un nuovo accesso sulla stessa sessione fa ripartire durata massima e inattività: li fissa la prossima richiesta.</div>
 </div>
 </section>
 </li>

@@ -69,7 +69,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#elencoInviate(it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni,it.unina.picus.shared.Paginazione)" tabindex="0">elencoInviate(FiltroComunicazioni, Paginazione)</a></li>
 <li><a href="#elencoRicevute(java.util.UUID,it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni,it.unina.picus.shared.Paginazione)" tabindex="0">elencoRicevute(UUID, FiltroComunicazioni, Paginazione)</a></li>
 <li><a href="#cerca(java.util.UUID,java.util.UUID)" tabindex="0">cerca(UUID, UUID)</a></li>
-<li><a href="#destinatari(java.util.UUID)" tabindex="0">destinatari(UUID)</a></li>
+<li><a href="#destinatarioTra(java.util.UUID,java.util.UUID)" tabindex="0">destinatarioTra(UUID, UUID)</a></li>
 <li><a href="#ricezioni(java.util.UUID)" tabindex="0">ricezioni(UUID)</a></li>
 <li><a href="#comunicazioneDellAllegato(java.util.UUID)" tabindex="0">comunicazioneDellAllegato(UUID)</a></li>
 <li><a href="#allegato(java.util.UUID)" tabindex="0">allegato(UUID)</a></li>
@@ -159,9 +159,10 @@ suo destinatario resta fuori, una conferma che arriva dopo aspetta il commit.</d
 <div class="block">Conta le comunicazioni ricevute da un account e non ancora confermate.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#destinatari(java.util.UUID)" class="member-name-link">destinatari</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#destinatarioTra(java.util.UUID,java.util.UUID)" class="member-name-link">destinatarioTra</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">
-<div class="block">Restituisce gli account registrati come destinatari al momento dell'invio.</div>
+<div class="block">Dice se un account è tra i destinatari registrati al momento dell'invio, senza leggere gli altri.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="../../../shared/Pagina.html" title="class in it.unina.picus.shared">Pagina</a><wbr>&lt;<a href="ComunicazioneSalvata.html" title="class in it.unina.picus.comunicazioni.interno.dominio">ComunicazioneSalvata</a>&gt;</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#elencoInviate(it.unina.picus.comunicazioni.interno.dominio.FiltroComunicazioni,it.unina.picus.shared.Paginazione)" class="member-name-link">elencoInviate</a><wbr>(<a href="FiltroComunicazioni.html" title="class in it.unina.picus.comunicazioni.interno.dominio">FiltroComunicazioni</a>&nbsp;filtro,
@@ -363,16 +364,18 @@ recente, ciascuna con la conferma di quell'account.</div>
 </section>
 </li>
 <li>
-<section class="detail" id="destinatari(java.util.UUID)">
-<h3>destinatari</h3>
+<section class="detail" id="destinatarioTra(java.util.UUID,java.util.UUID)">
+<h3>destinatarioTra</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</span>&nbsp;<span class="element-name">destinatari</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId)</span></div>
-<div class="block">Restituisce gli account registrati come destinatari al momento dell'invio.</div>
+<div class="member-signature"><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&gt;</span>&nbsp;<span class="element-name">destinatarioTra</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;comunicazioneId,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</span></div>
+<div class="block">Dice se un account è tra i destinatari registrati al momento dell'invio, senza leggere gli altri.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>comunicazioneId</code> - comunicazione</dd>
+<dd><code>accountId</code> - account da cercare</dd>
 <dt>Returns:</dt>
-<dd>gli account destinatari; vuoto se la comunicazione non esiste</dd>
+<dd>l'account, se è un destinatario; vuoto se non lo è o se la comunicazione non esiste</dd>
 </dl>
 </div>
 </section>

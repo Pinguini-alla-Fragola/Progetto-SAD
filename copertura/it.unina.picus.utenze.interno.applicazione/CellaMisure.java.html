@@ -92,10 +92,13 @@ final class CellaMisure {
 <span class="fc" id="L92">                    .sorted().toList();</span>
         }
 
+        /** Ogni virgola fra due pezzi è una virgola del codice: non serve unire più pezzi di quante ne contiene. */
         private boolean scrittoSenzaProtezione(String codice) {
-<span class="fc" id="L96">            return IntStream.range(0, pezzi.size()).anyMatch(inizio -&gt; IntStream.range(inizio + 1, pezzi.size())</span>
-<span class="fc" id="L97">                    .anyMatch(fine -&gt; String.join(String.valueOf(SEPARATORE), pezzi.subList(inizio, fine + 1))</span>
-<span class="fc" id="L98">                            .strip().equals(codice)));</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">            int virgole = (int) codice.chars().filter(carattere -&gt; carattere == SEPARATORE).count();</span>
+<span class="fc" id="L98">            return IntStream.range(0, pezzi.size()).anyMatch(inizio -&gt; IntStream</span>
+<span class="fc" id="L99">                    .range(inizio + 1, Math.min(inizio + virgole + 1, pezzi.size()))</span>
+<span class="fc" id="L100">                    .anyMatch(fine -&gt; String.join(String.valueOf(SEPARATORE), pezzi.subList(inizio, fine + 1))</span>
+<span class="fc" id="L101">                            .strip().equals(codice)));</span>
         }
     }
 }

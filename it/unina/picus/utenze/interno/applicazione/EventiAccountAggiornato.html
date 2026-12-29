@@ -81,11 +81,16 @@ loadScripts(document, 'script');</script>
 <div class="inheritance">it.unina.picus.utenze.interno.applicazione.EventiAccountAggiornato</div>
 </div>
 <section class="class-description" id="class-description">
+<dl class="notes">
+<dt>All Implemented Interfaces:</dt>
+<dd><code><a href="../dominio/AccountDaSegnalare.html" title="interface in it.unina.picus.utenze.interno.dominio">AccountDaSegnalare</a></code></dd>
+</dl>
 <hr>
 <div class="horizontal-scroll">
 <div class="type-signature"><span class="annotations">@Component
 </span><span class="modifiers">public class </span><span class="element-name type-name-label">EventiAccountAggiornato</span>
-<span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
+<span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
+implements <a href="../dominio/AccountDaSegnalare.html" title="interface in it.unina.picus.utenze.interno.dominio">AccountDaSegnalare</a></span></div>
 <div class="block">Evento <code>AccountAggiornato</code> verso i servizi esterni (event-carried state transfer): una fotografia completa di
 ogni account OPT od operatore cambiato in una transazione, scritta nell'outbox appena prima del commit.
 
@@ -170,8 +175,11 @@ rilegge le fotografie e scrive una riga di outbox per account. Se la transazione
 <h3>segna</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">segna</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../dominio/AccountDaSegnalare.html#segna(java.util.UUID)">AccountDaSegnalare</a></code></span></div>
 <div class="block">Segna un account cambiato nella transazione corrente. Fuori da una transazione non fa nulla.</div>
 <dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/AccountDaSegnalare.html#segna(java.util.UUID)">segna</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/AccountDaSegnalare.html" title="interface in it.unina.picus.utenze.interno.dominio">AccountDaSegnalare</a></code></dd>
 <dt>Parameters:</dt>
 <dd><code>accountId</code> - account cambiato</dd>
 </dl>
@@ -185,6 +193,10 @@ rilegge le fotografie e scrive una riga di outbox per account. Se la transazione
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">pubblicaSegnati</span>()</div>
 <div class="block">Scrive nell'outbox la fotografia degli account segnati nella transazione corrente, una volta sola per account.
 Da chiamare appena prima del commit, dopo l'ultima scrittura delle modifiche.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../dominio/AccountDaSegnalare.html#pubblicaSegnati()">pubblicaSegnati</a></code>&nbsp;in interface&nbsp;<code><a href="../dominio/AccountDaSegnalare.html" title="interface in it.unina.picus.utenze.interno.dominio">AccountDaSegnalare</a></code></dd>
+</dl>
 </div>
 </section>
 </li>

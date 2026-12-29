@@ -72,58 +72,41 @@ public class ImportazioneOperatoriService {
 <span class="fc" id="L72">        RegoleAccessoUtenze.verificaBanco(attore);</span>
 <span class="fc" id="L73">        var traduzione = traduzione();</span>
 <span class="fc" id="L74">        PassoRiga crea = (numero, dati, misure) -&gt; crea(attore, numero, dati, misure);</span>
-<span class="fc" id="L75">        List&lt;RisultatoRiga&gt; esiti = new ArrayList&lt;&gt;();</span>
-<span class="fc" id="L76">        Long rigaInErrore = null;</span>
-<span class="fc bfc" id="L77" title="All 2 branches covered.">        for (Riga riga : TracciatoCsvOperatori.leggi(file)) {</span>
-<span class="pc bpc" id="L78" title="1 of 2 branches missed.">            if (rigaInErrore != null) {</span>
-<span class="nc" id="L79">                esiti.add(ElaborazioneRigaOperatore.scartata(riga.numero(),</span>
-<span class="nc" id="L80">                        List.of(&quot;Riga non elaborata: l'importazione si è interrotta alla riga &quot; + rigaInErrore + &quot;.&quot;)));</span>
-<span class="nc" id="L81">                continue;</span>
-            }
-            try {
-<span class="fc" id="L84">                esiti.add(traduzione.elabora(riga, crea));</span>
-<span class="nc" id="L85">            } catch (RuntimeException ex) {</span>
-                // Solo il tipo di errore: il messaggio di un errore del database può contenere i valori della riga.
-<span class="nc" id="L87">                LOG.error(&quot;Importazione operatori interrotta alla riga {} (causa={})&quot;, riga.numero(),</span>
-<span class="nc" id="L88">                        ex.getClass().getSimpleName());</span>
-<span class="nc" id="L89">                rigaInErrore = riga.numero();</span>
-<span class="nc" id="L90">                esiti.add(ElaborazioneRigaOperatore.scartata(riga.numero(),</span>
-<span class="nc" id="L91">                        List.of(ImportazioneOptService.ERRORE_IMPREVISTO)));</span>
-<span class="fc" id="L92">            }</span>
-<span class="fc" id="L93">        }</span>
-<span class="fc bfc" id="L94" title="All 4 branches covered.">        if (esiti.stream().anyMatch(esito -&gt; esito.esito() == Esito.CREATA)) {</span>
-<span class="fc" id="L95">            eventi.publishEvent(AccountAggiornato.diversi());</span>
+<span class="fc" id="L75">        List&lt;RisultatoRiga&gt; esiti = CicloImportazione.elabora(TracciatoCsvOperatori.leggi(file), Riga::numero,</span>
+<span class="fc" id="L76">                riga -&gt; traduzione.elabora(riga, crea), LOG, &quot;Importazione operatori&quot;);</span>
+<span class="fc bfc" id="L77" title="All 4 branches covered.">        if (esiti.stream().anyMatch(esito -&gt; esito.esito() == Esito.CREATA)) {</span>
+<span class="fc" id="L78">            eventi.publishEvent(AccountAggiornato.diversi());</span>
         }
-<span class="fc" id="L97">        return new ReportImportazioneOpt(esiti);</span>
+<span class="fc" id="L80">        return new ReportImportazioneOpt(esiti);</span>
     }
 
     /** Un conflitto con una creazione contemporanea annulla solo la riga, come nel modulo «Nuovo operatore». */
     private RisultatoRiga crea(IdentitaAutenticata attore, long numero, DatiOperatore dati, MisureRichieste misure) {
         try {
-<span class="fc" id="L103">            return elaborazione.applica(attore.accountId(), numero, dati, misure);</span>
-<span class="nc" id="L104">        } catch (RegistrazioneInConflittoException ex) {</span>
-<span class="nc" id="L105">            return ElaborazioneRigaOperatore.scartata(numero, List.of(TracciatoCsvOperatori.messaggio(ex.campo(),</span>
-<span class="nc" id="L106">                    RegolaUnicita.messaggioDuplicato(ex.campo()))));</span>
+<span class="fc" id="L86">            return elaborazione.applica(attore.accountId(), numero, dati, misure);</span>
+<span class="nc" id="L87">        } catch (RegistrazioneInConflittoException ex) {</span>
+<span class="nc" id="L88">            return ElaborazioneRigaOperatore.scartata(numero, List.of(TracciatoCsvOperatori.messaggio(ex.campo(),</span>
+<span class="nc" id="L89">                    RegolaUnicita.messaggioDuplicato(ex.campo()))));</span>
         }
     }
 
     /** Il catalogo si legge una volta per file, non per riga. */
     private Traduzione traduzione() {
-<span class="fc" id="L112">        return new Traduzione(catalogo, catalogo.misureAttivePerCodice());</span>
+<span class="fc" id="L95">        return new Traduzione(catalogo, catalogo.misureAttivePerCodice());</span>
     }
 
     /** Traduce le righe del file nei dati del modulo e passa al passo solo quelle senza errori. */
-<span class="fc" id="L116">    private record Traduzione(RiferimentiCatalogo catalogo, Map&lt;String, Long&gt; misure) {</span>
+<span class="fc" id="L99">    private record Traduzione(RiferimentiCatalogo catalogo, Map&lt;String, Long&gt; misure) {</span>
 
         RisultatoRiga elabora(Riga riga, PassoRiga passo) {
-<span class="fc" id="L119">            var conversione = TracciatoCsvOperatori.converti(riga.campi(), catalogo::codiceComuneCanonico, misure);</span>
-<span class="fc" id="L120">            var motivi = new ArrayList&lt;&gt;(riga.errori());</span>
-<span class="fc" id="L121">            motivi.addAll(conversione.errori());</span>
-<span class="fc bfc" id="L122" title="All 2 branches covered.">            if (!motivi.isEmpty()) {</span>
-<span class="fc" id="L123">                return ElaborazioneRigaOperatore.scartata(riga.numero(), motivi);</span>
+<span class="fc" id="L102">            var conversione = TracciatoCsvOperatori.converti(riga.campi(), catalogo::codiceComuneCanonico, misure);</span>
+<span class="fc" id="L103">            var motivi = new ArrayList&lt;&gt;(riga.errori());</span>
+<span class="fc" id="L104">            motivi.addAll(conversione.errori());</span>
+<span class="fc bfc" id="L105" title="All 2 branches covered.">            if (!motivi.isEmpty()) {</span>
+<span class="fc" id="L106">                return ElaborazioneRigaOperatore.scartata(riga.numero(), motivi);</span>
             }
-<span class="fc" id="L125">            return passo.esegui(riga.numero(), NormalizzatoreDatiOperatore.normalizza(conversione.comando()),</span>
-<span class="fc" id="L126">                    conversione.misure());</span>
+<span class="fc" id="L108">            return passo.esegui(riga.numero(), NormalizzatoreDatiOperatore.normalizza(conversione.comando()),</span>
+<span class="fc" id="L109">                    conversione.misure());</span>
         }
     }
 

@@ -68,7 +68,6 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
 <li><a href="#existsByCodiceFiscale(java.lang.String)" tabindex="0">existsByCodiceFiscale(String)</a></li>
-<li><a href="#perMisura(long)" tabindex="0">perMisura(long)</a></li>
 <li><a href="#perMisuraNeiComuni(long,java.util.Set,boolean)" tabindex="0">perMisuraNeiComuni(long, Set, boolean)</a></li>
 <li><a href="#anagraficheEsportabili()" tabindex="0">anagraficheEsportabili()</a></li>
 <li><a href="#anagraficaPerCodiceFiscale(java.lang.String)" tabindex="0">anagraficaPerCodiceFiscale(String)</a></li>
@@ -158,13 +157,10 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="Profil
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#existsByCodiceFiscale(java.lang.String)" class="member-name-link">existsByCodiceFiscale</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codiceFiscale)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="ProfiloOperatoreRepository.ProfiloCompatibile.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOperatoreRepository.ProfiloCompatibile</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#perMisura(long)" class="member-name-link">perMisura</a><wbr>(long&nbsp;misuraId)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="ProfiloOperatoreRepository.ProfiloCompatibile.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOperatoreRepository.ProfiloCompatibile</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#perMisuraNeiComuni(long,java.util.Set,boolean)" class="member-name-link">perMisuraNeiComuni</a><wbr>(long&nbsp;misuraId,
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3"><code><a href="#perMisuraNeiComuni(long,java.util.Set,boolean)" class="member-name-link">perMisuraNeiComuni</a><wbr>(long&nbsp;misuraId,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Set.html" title="class or interface in java.util" class="external-link">Set</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;&nbsp;comuni,
  boolean&nbsp;includiCentriPicus)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab3">&nbsp;</div>
 </div>
 </div>
 </div>
@@ -226,16 +222,6 @@ extends org.springframework.data.jpa.repository.JpaRepository&lt;<a href="Profil
 <h3>existsByCodiceFiscale</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">existsByCodiceFiscale</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codiceFiscale)</span></div>
-</div>
-</section>
-</li>
-<li>
-<section class="detail" id="perMisura(long)">
-<h3>perMisura</h3>
-<div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Query("select p.accountId as accountId, a.nome as nome, p.tipologia as tipologia,\n       p.comuneCodice as comuneCodice, p.centroPicus as centroPicus\nfrom ProfiloOperatoreJpa p, OperatoreMisuraJpa m, AccountJpa a\nwhere p.accountId = m.id.accountId and p.accountId = a.id and m.id.misuraId = :misura\n  and a.stato = ATTIVO and a.ruolo = OPERATORE\n")
-</span><span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="ProfiloOperatoreRepository.ProfiloCompatibile.html" title="interface in it.unina.picus.utenze.interno.persistenza">ProfiloOperatoreRepository.ProfiloCompatibile</a>&gt;</span>&nbsp;<span class="element-name">perMisura</span><wbr><span class="parameters">(@Param("misura")
- long&nbsp;misuraId)</span></div>
 </div>
 </section>
 </li>

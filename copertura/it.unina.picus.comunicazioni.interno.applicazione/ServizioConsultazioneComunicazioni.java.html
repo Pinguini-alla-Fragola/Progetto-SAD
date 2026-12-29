@@ -55,7 +55,7 @@ class ServizioConsultazioneComunicazioni implements ConsultazioneComunicazioni {
 
     @Override
     public ComunicazioneSalvata consulta(IdentitaAutenticata attore, UUID comunicazioneId) {
-<span class="fc" id="L58">        RegoleAccessoComunicazione.verificaConsultazione(attore, archivio.destinatari(comunicazioneId));</span>
+<span class="fc" id="L58">        RegoleAccessoComunicazione.verificaConsultazione(attore, relazione(attore, comunicazioneId));</span>
 <span class="fc" id="L59">        return archivio.cerca(comunicazioneId, attore.accountId())</span>
 <span class="fc" id="L60">                .orElseThrow(RisorsaComunicazioniNonTrovataException::new);</span>
     }
@@ -93,8 +93,13 @@ class ServizioConsultazioneComunicazioni implements ConsultazioneComunicazioni {
     @Override
     public void verificaAccessoAllegato(IdentitaAutenticata attore, UUID allegatoId) {
 <span class="fc" id="L95">        Set&lt;UUID&gt; destinatari = archivio.comunicazioneDellAllegato(allegatoId)</span>
-<span class="fc" id="L96">                .map(archivio::destinatari).orElse(Set.of());</span>
+<span class="fc" id="L96">                .map(comunicazioneId -&gt; relazione(attore, comunicazioneId)).orElse(Set.of());</span>
 <span class="fc" id="L97">        RegoleAccessoComunicazione.verificaConsultazione(attore, destinatari);</span>
 <span class="fc" id="L98">    }</span>
+
+    /** L'account di chi chiede, se è tra i destinatari: basta a decidere l'accesso senza leggerli tutti. */
+    private Set&lt;UUID&gt; relazione(IdentitaAutenticata attore, UUID comunicazioneId) {
+<span class="pc bpc" id="L102" title="1 of 2 branches missed.">        return attore == null ? Set.of() : archivio.destinatarioTra(comunicazioneId, attore.accountId());</span>
+    }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

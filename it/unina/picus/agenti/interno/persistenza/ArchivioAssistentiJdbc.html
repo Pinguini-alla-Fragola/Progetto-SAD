@@ -86,7 +86,11 @@ loadScripts(document, 'script');</script>
 <li><a href="#tentativi(int)" tabindex="0">tentativi(int)</a></li>
 <li><a href="#tentativo(java.util.UUID)" tabindex="0">tentativo(UUID)</a></li>
 <li><a href="#tentativoInSospeso(java.lang.String)" tabindex="0">tentativoInSospeso(String)</a></li>
+<li><a href="#dominiInSospeso(java.util.UUID)" tabindex="0">dominiInSospeso(UUID)</a></li>
+<li><a href="#bloccaTentativi(java.util.UUID)" tabindex="0">bloccaTentativi(UUID)</a></li>
 <li><a href="#decidiTentativi(java.lang.String,java.time.Instant)" tabindex="0">decidiTentativi(String, Instant)</a></li>
+<li><a href="#eliminaCollegamentiChiusiPrimaDi(java.time.Instant,int)" tabindex="0">eliminaCollegamentiChiusiPrimaDi(Instant, int)</a></li>
+<li><a href="#eliminaTentativiDecisiPrimaDi(java.time.Instant,int)" tabindex="0">eliminaTentativiDecisiPrimaDi(Instant, int)</a></li>
 <li><a href="#conferma()" tabindex="0">conferma()</a></li>
 <li><a href="#aggiornaConferma(it.unina.picus.agenti.interno.dominio.ModalitaConferma,long,java.util.UUID,java.time.Instant)" tabindex="0">aggiornaConferma(ModalitaConferma, long, UUID, Instant)</a></li>
 </ol>
@@ -173,36 +177,58 @@ implements <a href="../applicazione/ArchivioAssistenti.html" title="interface in
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Ammette un dominio, acceso.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../dominio/Collegamento.html" title="class in it.unina.picus.agenti.interno.dominio">Collegamento</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#collegamentiAttivi(java.time.Instant)" class="member-name-link">collegamentiAttivi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;adesso)</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#bloccaTentativi(java.util.UUID)" class="member-name-link">bloccaTentativi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns i collegamenti non revocati e non scaduti di tutti gli account, dal più recente.</div>
+<div class="block">Mette in fila, fino alla fine della transazione, le registrazioni di tentativi dello stesso account.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../dominio/Collegamento.html" title="class in it.unina.picus.agenti.interno.dominio">Collegamento</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#collegamentiDi(java.util.UUID)" class="member-name-link">collegamentiDi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#collegamentiAttivi(java.time.Instant)" class="member-name-link">collegamentiAttivi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;adesso)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns i collegamenti non revocati e non scaduti di tutti gli account, dal più recente.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../dominio/Collegamento.html" title="class in it.unina.picus.agenti.interno.dominio">Collegamento</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#collegamentiDi(java.util.UUID)" class="member-name-link">collegamentiDi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns i collegamenti dell'account, dal più recente.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../dominio/Collegamento.html" title="class in it.unina.picus.agenti.interno.dominio">Collegamento</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#collegamento(java.lang.String)" class="member-name-link">collegamento</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;id)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a><wbr>&lt;<a href="../dominio/Collegamento.html" title="class in it.unina.picus.agenti.interno.dominio">Collegamento</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#collegamento(java.lang.String)" class="member-name-link">collegamento</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;id)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns il collegamento con questo identificativo, anche revocato.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/ImpostazioneConferma.html" title="class in it.unina.picus.agenti.interno.dominio">ImpostazioneConferma</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#conferma()" class="member-name-link">conferma</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="../dominio/ImpostazioneConferma.html" title="class in it.unina.picus.agenti.interno.dominio">ImpostazioneConferma</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#conferma()" class="member-name-link">conferma</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns dove si confermano le azioni.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#decidiTentativi(java.lang.String,java.time.Instant)" class="member-name-link">decidiTentativi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;host,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#decidiTentativi(java.lang.String,java.time.Instant)" class="member-name-link">decidiTentativi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;host,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;istante)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Chiude i tentativi in sospeso del dominio: ammesso o ignorato, non compare più in «Da decidere».</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../dominio/DominioAmmesso.html" title="class in it.unina.picus.agenti.interno.dominio">DominioAmmesso</a>&gt;</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#domini()" class="member-name-link">domini</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="../dominio/DominioAmmesso.html" title="class in it.unina.picus.agenti.interno.dominio">DominioAmmesso</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#domini()" class="member-name-link">domini</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns gli assistenti ammessi, accesi e spenti, in ordine alfabetico di dominio.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a><wbr>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#dominiInSospeso(java.util.UUID)" class="member-name-link">dominiInSospeso</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns i domini dei tentativi in sospeso dell'account.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#eliminaCollegamentiChiusiPrimaDi(java.time.Instant,int)" class="member-name-link">eliminaCollegamentiChiusiPrimaDi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;limite,
+ int&nbsp;lotto)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Elimina un lotto di collegamenti revocati o scaduti prima del limite, con le azioni che hanno preparato.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>int</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#eliminaTentativiDecisiPrimaDi(java.time.Instant,int)" class="member-name-link">eliminaTentativiDecisiPrimaDi</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;limite,
+ int&nbsp;lotto)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Elimina un lotto di tentativi decisi dal Banco prima del limite.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#impostaAttivo(java.lang.String,boolean)" class="member-name-link">impostaAttivo</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;host,
@@ -654,6 +680,36 @@ lo stesso dominio, ne aggiorna l'ora e, se ora è noto, il nome.</div>
 </section>
 </li>
 <li>
+<section class="detail" id="dominiInSospeso(java.util.UUID)">
+<h3>dominiInSospeso</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&gt;</span>&nbsp;<span class="element-name">dominiInSospeso</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../applicazione/ArchivioAssistenti.html#dominiInSospeso(java.util.UUID)">ArchivioAssistenti</a></code></span></div>
+<div class="block">Returns i domini dei tentativi in sospeso dell'account.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../applicazione/ArchivioAssistenti.html#dominiInSospeso(java.util.UUID)">dominiInSospeso</a></code>&nbsp;in interface&nbsp;<code><a href="../applicazione/ArchivioAssistenti.html" title="interface in it.unina.picus.agenti.interno.applicazione">ArchivioAssistenti</a></code></dd>
+<dt>Returns:</dt>
+<dd>i domini dei tentativi in sospeso dell'account</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="bloccaTentativi(java.util.UUID)">
+<h3>bloccaTentativi</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">bloccaTentativi</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/UUID.html" title="class or interface in java.util" class="external-link">UUID</a>&nbsp;accountId)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../applicazione/ArchivioAssistenti.html#bloccaTentativi(java.util.UUID)">ArchivioAssistenti</a></code></span></div>
+<div class="block">Mette in fila, fino alla fine della transazione, le registrazioni di tentativi dello stesso account.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../applicazione/ArchivioAssistenti.html#bloccaTentativi(java.util.UUID)">bloccaTentativi</a></code>&nbsp;in interface&nbsp;<code><a href="../applicazione/ArchivioAssistenti.html" title="interface in it.unina.picus.agenti.interno.applicazione">ArchivioAssistenti</a></code></dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="decidiTentativi(java.lang.String,java.time.Instant)">
 <h3>decidiTentativi</h3>
 <div class="horizontal-scroll">
@@ -666,6 +722,40 @@ lo stesso dominio, ne aggiorna l'ora e, se ora è noto, il nome.</div>
 <dd><code><a href="../applicazione/ArchivioAssistenti.html#decidiTentativi(java.lang.String,java.time.Instant)">decidiTentativi</a></code>&nbsp;in interface&nbsp;<code><a href="../applicazione/ArchivioAssistenti.html" title="interface in it.unina.picus.agenti.interno.applicazione">ArchivioAssistenti</a></code></dd>
 <dt>Returns:</dt>
 <dd>numero di tentativi chiusi</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="eliminaCollegamentiChiusiPrimaDi(java.time.Instant,int)">
+<h3>eliminaCollegamentiChiusiPrimaDi</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">eliminaCollegamentiChiusiPrimaDi</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;limite,
+ int&nbsp;lotto)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../applicazione/ArchivioAssistenti.html#eliminaCollegamentiChiusiPrimaDi(java.time.Instant,int)">ArchivioAssistenti</a></code></span></div>
+<div class="block">Elimina un lotto di collegamenti revocati o scaduti prima del limite, con le azioni che hanno preparato.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../applicazione/ArchivioAssistenti.html#eliminaCollegamentiChiusiPrimaDi(java.time.Instant,int)">eliminaCollegamentiChiusiPrimaDi</a></code>&nbsp;in interface&nbsp;<code><a href="../applicazione/ArchivioAssistenti.html" title="interface in it.unina.picus.agenti.interno.applicazione">ArchivioAssistenti</a></code></dd>
+<dt>Returns:</dt>
+<dd>numero di collegamenti eliminati</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="eliminaTentativiDecisiPrimaDi(java.time.Instant,int)">
+<h3>eliminaTentativiDecisiPrimaDi</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">int</span>&nbsp;<span class="element-name">eliminaTentativiDecisiPrimaDi</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Instant.html" title="class or interface in java.time" class="external-link">Instant</a>&nbsp;limite,
+ int&nbsp;lotto)</span></div>
+<div class="block"><span class="description-from-type-label">Description copied from interface:&nbsp;<code><a href="../applicazione/ArchivioAssistenti.html#eliminaTentativiDecisiPrimaDi(java.time.Instant,int)">ArchivioAssistenti</a></code></span></div>
+<div class="block">Elimina un lotto di tentativi decisi dal Banco prima del limite. Quelli in sospeso restano.</div>
+<dl class="notes">
+<dt>Specified by:</dt>
+<dd><code><a href="../applicazione/ArchivioAssistenti.html#eliminaTentativiDecisiPrimaDi(java.time.Instant,int)">eliminaTentativiDecisiPrimaDi</a></code>&nbsp;in interface&nbsp;<code><a href="../applicazione/ArchivioAssistenti.html" title="interface in it.unina.picus.agenti.interno.applicazione">ArchivioAssistenti</a></code></dd>
+<dt>Returns:</dt>
+<dd>numero di tentativi eliminati</dd>
 </dl>
 </div>
 </section>

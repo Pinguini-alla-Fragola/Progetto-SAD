@@ -62,7 +62,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(it.unina.picus.utenze.web.LimitatoreRichieste.Ammissione,it.unina.picus.utenze.web.LimitatoreRichieste.Ammissione)" tabindex="0">Ammissioni(LimitatoreRichieste.Ammissione, LimitatoreRichieste.Ammissione)</a></li>
+<li><a href="#%3Cinit%3E(it.unina.picus.utenze.web.LimitatoreRichieste.Ammissione,it.unina.picus.utenze.web.LimitatoreRichieste.Ammissione,it.unina.picus.utenze.web.LimitatoreRichieste.Ammissione)" tabindex="0">Ammissioni(LimitatoreRichieste.Ammissione, LimitatoreRichieste.Ammissione, LimitatoreRichieste.Ammissione)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -71,7 +71,8 @@ loadScripts(document, 'script');</script>
 <li><a href="#hashCode()" tabindex="0">hashCode()</a></li>
 <li><a href="#equals(java.lang.Object)" tabindex="0">equals(Object)</a></li>
 <li><a href="#breve()" tabindex="0">breve()</a></li>
-<li><a href="#giornaliero()" tabindex="0">giornaliero()</a></li>
+<li><a href="#perOrigine()" tabindex="0">perOrigine()</a></li>
+<li><a href="#totale()" tabindex="0">totale()</a></li>
 </ol>
 </li>
 </ol>
@@ -90,7 +91,8 @@ loadScripts(document, 'script');</script>
 <dl class="notes">
 <dt>Record Components:</dt>
 <dd><code><span id="param-breve">breve</span></code> - posto nel limite breve</dd>
-<dd><code><span id="param-giornaliero">giornaliero</span></code> - posto nel limite giornaliero</dd>
+<dd><code><span id="param-perOrigine">perOrigine</span></code> - posto nel limite giornaliero dell'origine</dd>
+<dd><code><span id="param-totale">totale</span></code> - posto nel limite giornaliero dell'email</dd>
 </dl>
 <dl class="notes">
 <dt>Enclosing class:</dt>
@@ -98,9 +100,9 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">LimitiPerEmail.Ammissioni</span>(<a href="LimitatoreRichieste.Ammissione.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste.Ammissione</a>&nbsp;breve, <a href="LimitatoreRichieste.Ammissione.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste.Ammissione</a>&nbsp;giornaliero)
+<div class="type-signature"><span class="modifiers">static record </span><span class="element-name type-name-label">LimitiPerEmail.Ammissioni</span>(<a href="LimitatoreRichieste.Ammissione.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste.Ammissione</a>&nbsp;breve, <a href="LimitatoreRichieste.Ammissione.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste.Ammissione</a>&nbsp;perOrigine, <a href="LimitatoreRichieste.Ammissione.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste.Ammissione</a>&nbsp;totale)
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Record.html" title="class or interface in java.lang" class="external-link">Record</a></span></div>
-<div class="block">Posti riservati nei due limiti.</div>
+<div class="block">Posti riservati nei tre limiti.</div>
 </div>
 </section>
 <section class="summary">
@@ -113,8 +115,9 @@ loadScripts(document, 'script');</script>
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.web.LimitatoreRichieste.Ammissione,it.unina.picus.utenze.web.LimitatoreRichieste.Ammissione)" class="member-name-link">Ammissioni</a><wbr>(<a href="LimitatoreRichieste.Ammissione.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste.Ammissione</a>&nbsp;breve,
- <a href="LimitatoreRichieste.Ammissione.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste.Ammissione</a>&nbsp;giornaliero)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(it.unina.picus.utenze.web.LimitatoreRichieste.Ammissione,it.unina.picus.utenze.web.LimitatoreRichieste.Ammissione,it.unina.picus.utenze.web.LimitatoreRichieste.Ammissione)" class="member-name-link">Ammissioni</a><wbr>(<a href="LimitatoreRichieste.Ammissione.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste.Ammissione</a>&nbsp;breve,
+ <a href="LimitatoreRichieste.Ammissione.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste.Ammissione</a>&nbsp;perOrigine,
+ <a href="LimitatoreRichieste.Ammissione.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste.Ammissione</a>&nbsp;totale)</code></div>
 <div class="col-last even-row-color">
 <div class="block">Creates an instance of a <code>Ammissioni</code> record class.</div>
 </div>
@@ -142,20 +145,25 @@ loadScripts(document, 'script');</script>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Indicates whether some other object is "equal to" this one.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="LimitatoreRichieste.Ammissione.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste.Ammissione</a></code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#giornaliero()" class="member-name-link">giornaliero</a>()</code></div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
-<div class="block">Returns the value of the <a href="#param-giornaliero"><code>giornaliero</code></a> record component.</div>
-</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final int</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#hashCode()" class="member-name-link">hashCode</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a hash code value for this object.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="LimitatoreRichieste.Ammissione.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste.Ammissione</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#perOrigine()" class="member-name-link">perOrigine</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-perOrigine"><code>perOrigine</code></a> record component.</div>
 </div>
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#toString()" class="member-name-link">toString</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Returns a string representation of this record class.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="LimitatoreRichieste.Ammissione.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste.Ammissione</a></code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#totale()" class="member-name-link">totale</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Returns the value of the <a href="#param-totale"><code>totale</code></a> record component.</div>
 </div>
 </div>
 </div>
@@ -175,16 +183,18 @@ loadScripts(document, 'script');</script>
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.web.LimitatoreRichieste.Ammissione,it.unina.picus.utenze.web.LimitatoreRichieste.Ammissione)">
+<section class="detail" id="&lt;init&gt;(it.unina.picus.utenze.web.LimitatoreRichieste.Ammissione,it.unina.picus.utenze.web.LimitatoreRichieste.Ammissione,it.unina.picus.utenze.web.LimitatoreRichieste.Ammissione)">
 <h3>Ammissioni</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="element-name">Ammissioni</span><wbr><span class="parameters">(<a href="LimitatoreRichieste.Ammissione.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste.Ammissione</a>&nbsp;breve,
- <a href="LimitatoreRichieste.Ammissione.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste.Ammissione</a>&nbsp;giornaliero)</span></div>
+ <a href="LimitatoreRichieste.Ammissione.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste.Ammissione</a>&nbsp;perOrigine,
+ <a href="LimitatoreRichieste.Ammissione.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste.Ammissione</a>&nbsp;totale)</span></div>
 <div class="block">Creates an instance of a <code>Ammissioni</code> record class.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>breve</code> - the value for the <a href="#param-breve"><code>breve</code></a> record component</dd>
-<dd><code>giornaliero</code> - the value for the <a href="#param-giornaliero"><code>giornaliero</code></a> record component</dd>
+<dd><code>perOrigine</code> - the value for the <a href="#param-perOrigine"><code>perOrigine</code></a> record component</dd>
+<dd><code>totale</code> - the value for the <a href="#param-totale"><code>totale</code></a> record component</dd>
 </dl>
 </div>
 </section>
@@ -258,14 +268,27 @@ loadScripts(document, 'script');</script>
 </section>
 </li>
 <li>
-<section class="detail" id="giornaliero()">
-<h3>giornaliero</h3>
+<section class="detail" id="perOrigine()">
+<h3>perOrigine</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="LimitatoreRichieste.Ammissione.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste.Ammissione</a></span>&nbsp;<span class="element-name">giornaliero</span>()</div>
-<div class="block">Returns the value of the <a href="#param-giornaliero"><code>giornaliero</code></a> record component.</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="LimitatoreRichieste.Ammissione.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste.Ammissione</a></span>&nbsp;<span class="element-name">perOrigine</span>()</div>
+<div class="block">Returns the value of the <a href="#param-perOrigine"><code>perOrigine</code></a> record component.</div>
 <dl class="notes">
 <dt>Returns:</dt>
-<dd>the value of the <a href="#param-giornaliero"><code>giornaliero</code></a> record component</dd>
+<dd>the value of the <a href="#param-perOrigine"><code>perOrigine</code></a> record component</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="totale()">
+<h3>totale</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="LimitatoreRichieste.Ammissione.html" title="class in it.unina.picus.utenze.web">LimitatoreRichieste.Ammissione</a></span>&nbsp;<span class="element-name">totale</span>()</div>
+<div class="block">Returns the value of the <a href="#param-totale"><code>totale</code></a> record component.</div>
+<dl class="notes">
+<dt>Returns:</dt>
+<dd>the value of the <a href="#param-totale"><code>totale</code></a> record component</dd>
 </dl>
 </div>
 </section>

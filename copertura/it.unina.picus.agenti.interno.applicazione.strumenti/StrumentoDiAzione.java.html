@@ -15,7 +15,6 @@ import it.unina.picus.agenti.interno.applicazione.ConfermaInChat;
 import it.unina.picus.agenti.interno.applicazione.EsecutoreAzione;
 import it.unina.picus.agenti.interno.applicazione.PreparazioneAzioni;
 import it.unina.picus.agenti.interno.applicazione.SchemaArgomenti;
-import it.unina.picus.agenti.interno.applicazione.StrumentoAssistente;
 import it.unina.picus.agenti.interno.dominio.Ambito;
 import it.unina.picus.agenti.interno.dominio.AzionePreparata;
 import it.unina.picus.agenti.interno.dominio.TipoAzione;
@@ -29,95 +28,64 @@ import it.unina.picus.utenze.api.RuoloUtente;
  * PICUS: in quel caso lo strumento restituisce il link della pagina e la persona riceve la notifica «Da confermare».
  * Lo stesso componente descrive l'azione nella pagina e la esegue dopo la conferma, con l'identità della persona.
  */
-abstract class StrumentoDiAzione implements StrumentoAssistente, EsecutoreAzione {
+abstract class StrumentoDiAzione extends StrumentoBase implements EsecutoreAzione {
 
     /** Percorso della pagina di conferma, seguito dall'identificativo. */
     static final String PAGINA_CONFERMA = &quot;/assistenti/azioni/&quot;;
     /** Data e ora nella pagina di conferma, a Roma. */
-<span class="fc" id="L37">    static final DateTimeFormatter DATA_ORA = DateTimeFormatter.ofPattern(&quot;EEEE d MMMM uuuu, 'ore' HH:mm&quot;,</span>
-<span class="fc" id="L38">            Locale.ITALIAN).withZone(OraDiRoma.FUSO);</span>
+<span class="fc" id="L36">    static final DateTimeFormatter DATA_ORA = DateTimeFormatter.ofPattern(&quot;EEEE d MMMM uuuu, 'ore' HH:mm&quot;,</span>
+<span class="fc" id="L37">            Locale.ITALIAN).withZone(OraDiRoma.FUSO);</span>
 
     private static final String ISTRUZIONI = &quot;L'azione non è ancora partita: l'utente ha ricevuto una notifica in &quot;
             + &quot;PICUS, «Da confermare». Parte solo se la conferma entro dieci minuti, dalla notifica o dal link; poi &quot;
             + &quot;esito_azione dice com'è andata.&quot;;
 
     private final TipoAzione tipo;
-    private final String titolo;
-    private final String descrizione;
-    private final Map&lt;String, Object&gt; schema;
-    private final Set&lt;RuoloUtente&gt; ruoli;
     private final PreparazioneAzioni preparazione;
     private final Riferimenti riferimenti;
 
     StrumentoDiAzione(TipoAzione tipo, String titolo, String descrizione, SchemaArgomenti schema,
-<span class="fc" id="L53">            Set&lt;RuoloUtente&gt; ruoli, PreparazioneAzioni preparazione, Riferimenti riferimenti) {</span>
-<span class="fc" id="L54">        this.tipo = tipo;</span>
-<span class="fc" id="L55">        this.titolo = titolo;</span>
-<span class="fc bfc" id="L56" title="All 2 branches covered.">        this.descrizione = descrizione + (tipo.immediata() ? &quot;&quot;</span>
-<span class="fc" id="L57">                : &quot; Non esegue nulla finché l'utente non conferma, entro dieci minuti: PICUS gli chiede conferma &quot;</span>
-                        + &quot;nella chat, se il client lo permette, altrimenti in PICUS con una notifica e un link.&quot;);
-<span class="fc" id="L59">        this.schema = schema.mappa();</span>
-<span class="fc" id="L60">        this.ruoli = Set.copyOf(ruoli);</span>
-<span class="fc" id="L61">        this.preparazione = preparazione;</span>
-<span class="fc" id="L62">        this.riferimenti = riferimenti;</span>
-<span class="fc" id="L63">    }</span>
-
-    @Override
-    public final String nome() {
-<span class="fc" id="L67">        return tipo.strumento();</span>
-    }
-
-    @Override
-    public final String titolo() {
-<span class="fc" id="L72">        return titolo;</span>
-    }
-
-    @Override
-    public final String descrizione() {
-<span class="fc" id="L77">        return descrizione;</span>
-    }
-
-    @Override
-    public final Map&lt;String, Object&gt; schemaArgomenti() {
-<span class="fc" id="L82">        return schema;</span>
-    }
+            Set&lt;RuoloUtente&gt; ruoli, PreparazioneAzioni preparazione, Riferimenti riferimenti) {
+<span class="fc bfc" id="L49" title="All 2 branches covered.">        super(tipo.strumento(), titolo, descrizione + (tipo.immediata() ? &quot;&quot;</span>
+<span class="fc" id="L50">                : &quot; Non esegue nulla finché l'utente non conferma, entro dieci minuti: PICUS gli chiede conferma &quot;</span>
+                        + &quot;nella chat, se il client lo permette, altrimenti in PICUS con una notifica e un link.&quot;),
+                schema, ruoli);
+<span class="fc" id="L53">        this.tipo = tipo;</span>
+<span class="fc" id="L54">        this.preparazione = preparazione;</span>
+<span class="fc" id="L55">        this.riferimenti = riferimenti;</span>
+<span class="fc" id="L56">    }</span>
 
     @Override
     public final Ambito ambito() {
-<span class="fc" id="L87">        return Ambito.AZIONI;</span>
-    }
-
-    @Override
-    public final Set&lt;RuoloUtente&gt; ruoli() {
-<span class="fc" id="L92">        return ruoli;</span>
+<span class="fc" id="L60">        return Ambito.AZIONI;</span>
     }
 
     @Override
     public final TipoAzione tipo() {
-<span class="fc" id="L97">        return tipo;</span>
+<span class="fc" id="L65">        return tipo;</span>
     }
 
     @Override
     public final Object esegui(ChiamataAssistente chiamata, ArgomentiStrumento argomenti) {
-<span class="fc" id="L102">        Preparazione pronta = prepara(chiamata, argomenti);</span>
-<span class="fc" id="L103">        PreparazioneAzioni.Preparata preparata = preparazione.prepara(chiamata, tipo, pronta.parametri(),</span>
-<span class="fc" id="L104">                pronta.riepilogo());</span>
-<span class="fc" id="L105">        AzionePreparata azione = preparata.azione();</span>
-<span class="fc bfc" id="L106" title="All 3 branches covered.">        switch (preparata.modo()) {</span>
+<span class="fc" id="L70">        Preparazione pronta = prepara(chiamata, argomenti);</span>
+<span class="fc" id="L71">        PreparazioneAzioni.Preparata preparata = preparazione.prepara(chiamata, tipo, pronta.parametri(),</span>
+<span class="fc" id="L72">                pronta.riepilogo());</span>
+<span class="fc" id="L73">        AzionePreparata azione = preparata.azione();</span>
+<span class="fc bfc" id="L74" title="All 3 branches covered.">        switch (preparata.modo()) {</span>
             case SUBITO -&gt; {
-<span class="fc" id="L108">                return new AzioneImmediata(azione.id(), nome(), pronta.riepilogo());</span>
+<span class="fc" id="L76">                return new AzioneImmediata(azione.id(), nome(), pronta.riepilogo());</span>
             }
             case CHAT -&gt; {
-<span class="fc" id="L111">                return new ConfermaInChat(azione.id(), nome(), tipo.etichetta(), pronta.riepilogo(),</span>
-<span class="fc" id="L112">                        azione.scadeIl());</span>
+<span class="fc" id="L79">                return new ConfermaInChat(azione.id(), nome(), tipo.etichetta(), pronta.riepilogo(),</span>
+<span class="fc" id="L80">                        azione.scadeIl());</span>
             }
             case PICUS -&gt; {
                 // Prosegue sotto: link e notifica.
             }
         }
-<span class="fc" id="L118">        return new AzioneDaConfermare(azione.id(), nome(), pronta.riepilogo(),</span>
-<span class="fc" id="L119">                riferimenti.pagina(PAGINA_CONFERMA + azione.id()), Riferimenti.roma(azione.scadeIl()),</span>
-<span class="fc" id="L120">                azione.stato().name(), ISTRUZIONI);</span>
+<span class="fc" id="L86">        return new AzioneDaConfermare(azione.id(), nome(), pronta.riepilogo(),</span>
+<span class="fc" id="L87">                riferimenti.pagina(PAGINA_CONFERMA + azione.id()), Riferimenti.roma(azione.scadeIl()),</span>
+<span class="fc" id="L88">                azione.stato().name(), ISTRUZIONI);</span>
     }
 
     /**
@@ -132,20 +100,20 @@ abstract class StrumentoDiAzione implements StrumentoAssistente, EsecutoreAzione
 
     /** @return l'istante attuale, con l'orologio delle scadenze */
     final Instant adesso() {
-<span class="fc" id="L135">        return preparazione.adesso();</span>
+<span class="fc" id="L103">        return preparazione.adesso();</span>
     }
 
     /** @return la pagina di PICUS, con l'indirizzo completo */
     final String pagina(String percorso) {
-<span class="nc" id="L140">        return riferimenti.pagina(percorso);</span>
+<span class="nc" id="L108">        return riferimenti.pagina(percorso);</span>
     }
 
     static String dataOra(Instant istante) {
-<span class="pc bpc" id="L144" title="1 of 2 branches missed.">        return istante == null ? &quot;—&quot; : DATA_ORA.format(istante);</span>
+<span class="pc bpc" id="L112" title="1 of 2 branches missed.">        return istante == null ? &quot;—&quot; : DATA_ORA.format(istante);</span>
     }
 
     static UUID id(AzionePreparata azione, String nome) {
-<span class="fc" id="L148">        return azione.identificativo(nome);</span>
+<span class="fc" id="L116">        return azione.identificativo(nome);</span>
     }
 
     /**
@@ -154,7 +122,7 @@ abstract class StrumentoDiAzione implements StrumentoAssistente, EsecutoreAzione
      * @param parametri identificativi, codici e istanti da salvare con l'azione
      * @param riepilogo cosa farà l'azione, per l'assistente, senza dati personali
      */
-<span class="fc" id="L157">    record Preparazione(Map&lt;String, String&gt; parametri, String riepilogo) {</span>
+<span class="fc" id="L125">    record Preparazione(Map&lt;String, String&gt; parametri, String riepilogo) {</span>
     }
 
     /**
@@ -168,13 +136,13 @@ abstract class StrumentoDiAzione implements StrumentoAssistente, EsecutoreAzione
      * @param stato {@code IN_ATTESA}
      * @param istruzioni cosa fare ora
      */
-<span class="fc" id="L171">    record AzioneDaConfermare(UUID azione, String strumento, String riepilogo, String conferma,</span>
+<span class="fc" id="L139">    record AzioneDaConfermare(UUID azione, String strumento, String riepilogo, String conferma,</span>
             OffsetDateTime scadeIl, String stato, String istruzioni) {
     }
 
     /** Etichetta condivisa da proposta e assenso. */
     static String modalita(Modalita modalita) {
-<span class="pc bpc" id="L177" title="1 of 2 branches missed.">        return modalita == Modalita.A_DISTANZA ? &quot;a distanza&quot; : &quot;in presenza&quot;;</span>
+<span class="pc bpc" id="L145" title="1 of 2 branches missed.">        return modalita == Modalita.A_DISTANZA ? &quot;a distanza&quot; : &quot;in presenza&quot;;</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

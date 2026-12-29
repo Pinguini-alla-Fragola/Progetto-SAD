@@ -19,6 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.UtenzaRevocata;
 import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato;
+import it.unina.picus.utenze.interno.dominio.ArchivioDispositivi;
+import it.unina.picus.utenze.interno.dominio.DispositivoConnesso;
 
 /**
  * Dispositivi su cui gli utenti restano connessi (#532, OWASP Session Management): segreto casuale di 256 bit, solo
@@ -32,10 +34,10 @@ import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVe
 @Service
 class ServizioAccessiPersistenti implements AccessiPersistenti {
 
-<span class="fc" id="L35">    private static final Logger LOG = LoggerFactory.getLogger(ServizioAccessiPersistenti.class);</span>
+<span class="fc" id="L37">    private static final Logger LOG = LoggerFactory.getLogger(ServizioAccessiPersistenti.class);</span>
 
     /** Quanto vale ancora il segreto appena sostituito. */
-<span class="fc" id="L38">    static final Duration TOLLERANZA_ROTAZIONE = Duration.ofSeconds(30);</span>
+<span class="fc" id="L40">    static final Duration TOLLERANZA_ROTAZIONE = Duration.ofSeconds(30);</span>
 
     private static final char SEPARATORE = '.';
 
@@ -45,178 +47,178 @@ class ServizioAccessiPersistenti implements AccessiPersistenti {
     private final Duration durata;
 
     ServizioAccessiPersistenti(ArchivioDispositivi dispositivi, AutenticazioneUtenze accounts, Clock clock,
-<span class="fc" id="L48">            @Value(&quot;${picus.utenze.resta-connesso.durata}&quot;) Duration durata) {</span>
-<span class="fc bfc" id="L49" title="All 4 branches covered.">        if (durata.isNegative() || durata.isZero()) {</span>
-<span class="fc" id="L50">            throw new IllegalArgumentException(&quot;picus.utenze.resta-connesso.durata deve essere positiva&quot;);</span>
+<span class="fc" id="L50">            @Value(&quot;${picus.utenze.resta-connesso.durata}&quot;) Duration durata) {</span>
+<span class="fc bfc" id="L51" title="All 4 branches covered.">        if (durata.isNegative() || durata.isZero()) {</span>
+<span class="fc" id="L52">            throw new IllegalArgumentException(&quot;picus.utenze.resta-connesso.durata deve essere positiva&quot;);</span>
         }
-<span class="fc" id="L52">        this.dispositivi = dispositivi;</span>
-<span class="fc" id="L53">        this.accounts = accounts;</span>
-<span class="fc" id="L54">        this.clock = clock;</span>
-<span class="fc" id="L55">        this.durata = durata;</span>
-<span class="fc" id="L56">    }</span>
+<span class="fc" id="L54">        this.dispositivi = dispositivi;</span>
+<span class="fc" id="L55">        this.accounts = accounts;</span>
+<span class="fc" id="L56">        this.clock = clock;</span>
+<span class="fc" id="L57">        this.durata = durata;</span>
+<span class="fc" id="L58">    }</span>
 
     @Override
     public Duration durata() {
-<span class="fc" id="L60">        return durata;</span>
+<span class="fc" id="L62">        return durata;</span>
     }
 
     @Override
     @Transactional
     public String emetti(AccessoVerificato accesso) {
-<span class="fc" id="L66">        UUID accountId = accesso.identita().accountId();</span>
-<span class="fc" id="L67">        Instant ora = clock.instant();</span>
+<span class="fc" id="L68">        UUID accountId = accesso.identita().accountId();</span>
+<span class="fc" id="L69">        Instant ora = clock.instant();</span>
         // Ogni nuova emissione toglie i dispositivi dell'account che non potrebbero più ripristinare l'accesso.
-<span class="fc" id="L69">        dispositivi.dimenticaNonPiuValidi(accountId, accesso.versioneCredenziali(), ora);</span>
-<span class="fc" id="L70">        String segreto = TokenMonouso.genera();</span>
-<span class="fc" id="L71">        var nuovo = DispositivoConnesso.nuovo(accountId, TokenMonouso.impronta(segreto), accesso.versioneCredenziali(),</span>
+<span class="fc" id="L71">        dispositivi.dimenticaNonPiuValidi(accountId, accesso.versioneCredenziali(), ora);</span>
+<span class="fc" id="L72">        String segreto = TokenMonouso.genera();</span>
+<span class="fc" id="L73">        var nuovo = DispositivoConnesso.nuovo(accountId, TokenMonouso.impronta(segreto), accesso.versioneCredenziali(),</span>
                 ora, durata);
-<span class="fc" id="L73">        dispositivi.registra(nuovo);</span>
-<span class="fc" id="L74">        return valore(nuovo.id(), segreto);</span>
+<span class="fc" id="L75">        dispositivi.registra(nuovo);</span>
+<span class="fc" id="L76">        return valore(nuovo.id(), segreto);</span>
     }
 
     @Override
     @Transactional
     public Optional&lt;Ripristino&gt; ripristina(String valore) {
-<span class="fc" id="L80">        Optional&lt;Cookie&gt; letto = Cookie.leggi(valore);</span>
-<span class="fc bfc" id="L81" title="All 2 branches covered.">        if (letto.isEmpty()) {</span>
-<span class="fc" id="L82">            return Optional.empty();</span>
+<span class="fc" id="L82">        Optional&lt;Cookie&gt; letto = Cookie.leggi(valore);</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">        if (letto.isEmpty()) {</span>
+<span class="fc" id="L84">            return Optional.empty();</span>
         }
-<span class="fc" id="L84">        Cookie cookie = letto.get();</span>
-<span class="fc" id="L85">        DispositivoConnesso dispositivo = dispositivi.bloccaPerAggiornare(cookie.id()).orElse(null);</span>
-<span class="fc bfc" id="L86" title="All 2 branches covered.">        if (dispositivo == null) {</span>
-<span class="fc" id="L87">            return Optional.empty();</span>
+<span class="fc" id="L86">        Cookie cookie = letto.get();</span>
+<span class="fc" id="L87">        DispositivoConnesso dispositivo = dispositivi.bloccaPerAggiornare(cookie.id()).orElse(null);</span>
+<span class="fc bfc" id="L88" title="All 2 branches covered.">        if (dispositivo == null) {</span>
+<span class="fc" id="L89">            return Optional.empty();</span>
         }
-<span class="fc" id="L89">        Instant ora = clock.instant();</span>
-<span class="fc" id="L90">        String impronta = TokenMonouso.impronta(cookie.segreto());</span>
-<span class="fc" id="L91">        boolean corrente = uguali(impronta, dispositivo.impronta());</span>
-<span class="fc bfc" id="L92" title="All 4 branches covered.">        boolean appenaSostituito = !corrente &amp;&amp; appenaSostituito(dispositivo, impronta, ora);</span>
-<span class="fc bfc" id="L93" title="All 4 branches covered.">        if (!corrente &amp;&amp; !appenaSostituito) {</span>
-<span class="fc" id="L94">            LOG.warn(&quot;Ripristino dell'accesso con un segreto non più valido: dispositivo dimenticato (account={})&quot;,</span>
-<span class="fc" id="L95">                    dispositivo.accountId());</span>
-<span class="fc" id="L96">            dispositivi.dimentica(dispositivo);</span>
-<span class="fc" id="L97">            return Optional.empty();</span>
+<span class="fc" id="L91">        Instant ora = clock.instant();</span>
+<span class="fc" id="L92">        String impronta = TokenMonouso.impronta(cookie.segreto());</span>
+<span class="fc" id="L93">        boolean corrente = uguali(impronta, dispositivo.impronta());</span>
+<span class="fc bfc" id="L94" title="All 4 branches covered.">        boolean appenaSostituito = !corrente &amp;&amp; appenaSostituito(dispositivo, impronta, ora);</span>
+<span class="fc bfc" id="L95" title="All 4 branches covered.">        if (!corrente &amp;&amp; !appenaSostituito) {</span>
+<span class="fc" id="L96">            LOG.warn(&quot;Ripristino dell'accesso con un segreto non più valido: dispositivo dimenticato (account={})&quot;,</span>
+<span class="fc" id="L97">                    dispositivo.accountId());</span>
+<span class="fc" id="L98">            dispositivi.dimentica(dispositivo);</span>
+<span class="fc" id="L99">            return Optional.empty();</span>
         }
         // Account attivo e stesse credenziali dell'emissione, come per una sessione aperta (ADR-008).
-<span class="fc bfc" id="L100" title="All 2 branches covered.">        var identita = dispositivo.scaduto(ora) ? Optional.&lt;IdentitaAutenticata&gt;empty()</span>
-<span class="fc" id="L101">                : accounts.verificaAccountSessione(dispositivo.accountId(), dispositivo.versioneCredenziali());</span>
-<span class="fc bfc" id="L102" title="All 2 branches covered.">        if (identita.isEmpty()) {</span>
-<span class="fc" id="L103">            dispositivi.dimentica(dispositivo);</span>
-<span class="fc" id="L104">            return Optional.empty();</span>
+<span class="fc bfc" id="L102" title="All 2 branches covered.">        var identita = dispositivo.scaduto(ora) ? Optional.&lt;IdentitaAutenticata&gt;empty()</span>
+<span class="fc" id="L103">                : accounts.verificaAccountSessione(dispositivo.accountId(), dispositivo.versioneCredenziali());</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">        if (identita.isEmpty()) {</span>
+<span class="fc" id="L105">            dispositivi.dimentica(dispositivo);</span>
+<span class="fc" id="L106">            return Optional.empty();</span>
         }
-<span class="fc" id="L106">        var accesso = new AccessoVerificato(identita.get(), dispositivo.versioneCredenziali());</span>
-<span class="fc bfc" id="L107" title="All 2 branches covered.">        if (appenaSostituito) {</span>
-<span class="fc" id="L108">            return Optional.of(new Ripristino(accesso, Optional.empty()));</span>
+<span class="fc" id="L108">        var accesso = new AccessoVerificato(identita.get(), dispositivo.versioneCredenziali());</span>
+<span class="fc bfc" id="L109" title="All 2 branches covered.">        if (appenaSostituito) {</span>
+<span class="fc" id="L110">            return Optional.of(new Ripristino(accesso, Optional.empty()));</span>
         }
-<span class="fc" id="L110">        String segreto = TokenMonouso.genera();</span>
-<span class="fc" id="L111">        dispositivi.aggiorna(dispositivo.ruotato(TokenMonouso.impronta(segreto), ora, durata));</span>
-<span class="fc" id="L112">        return Optional.of(new Ripristino(accesso, Optional.of(valore(dispositivo.id(), segreto))));</span>
+<span class="fc" id="L112">        String segreto = TokenMonouso.genera();</span>
+<span class="fc" id="L113">        dispositivi.aggiorna(dispositivo.ruotato(TokenMonouso.impronta(segreto), ora, durata));</span>
+<span class="fc" id="L114">        return Optional.of(new Ripristino(accesso, Optional.of(valore(dispositivo.id(), segreto))));</span>
     }
 
     @Override
     @Transactional
     public void revoca(String valore) {
-<span class="fc" id="L118">        Cookie.leggi(valore).flatMap(cookie -&gt; dispositivi.bloccaPerAggiornare(cookie.id())</span>
-<span class="fc" id="L119">                        .filter(dispositivo -&gt; segretoValido(dispositivo, cookie, clock.instant())))</span>
-<span class="fc" id="L120">                .ifPresent(dispositivi::dimentica);</span>
-<span class="fc" id="L121">    }</span>
+<span class="fc" id="L120">        Cookie.leggi(valore).flatMap(cookie -&gt; dispositivi.bloccaPerAggiornare(cookie.id())</span>
+<span class="fc" id="L121">                        .filter(dispositivo -&gt; segretoValido(dispositivo, cookie, clock.instant())))</span>
+<span class="fc" id="L122">                .ifPresent(dispositivi::dimentica);</span>
+<span class="fc" id="L123">    }</span>
 
     @Override
     @Transactional
     public void riallinea(String valore, UUID accountId, long versionePrecedente, long nuovaVersione) {
-<span class="fc" id="L126">        Instant ora = clock.instant();</span>
-<span class="fc" id="L127">        Cookie.leggi(valore).flatMap(cookie -&gt; dispositivi.bloccaPerAggiornare(cookie.id())</span>
-<span class="fc" id="L128">                        .filter(dispositivo -&gt; dispositivo.accountId().equals(accountId))</span>
-<span class="fc bfc" id="L129" title="All 2 branches covered.">                        .filter(dispositivo -&gt; dispositivo.versioneCredenziali() == versionePrecedente)</span>
-<span class="fc" id="L130">                        .filter(dispositivo -&gt; segretoValido(dispositivo, cookie, ora)))</span>
-<span class="fc" id="L131">                .ifPresent(dispositivo -&gt; dispositivi.aggiorna(dispositivo.riallineato(nuovaVersione)));</span>
-<span class="fc" id="L132">    }</span>
+<span class="fc" id="L128">        Instant ora = clock.instant();</span>
+<span class="fc" id="L129">        Cookie.leggi(valore).flatMap(cookie -&gt; dispositivi.bloccaPerAggiornare(cookie.id())</span>
+<span class="fc" id="L130">                        .filter(dispositivo -&gt; dispositivo.accountId().equals(accountId))</span>
+<span class="fc bfc" id="L131" title="All 2 branches covered.">                        .filter(dispositivo -&gt; dispositivo.versioneCredenziali() == versionePrecedente)</span>
+<span class="fc" id="L132">                        .filter(dispositivo -&gt; segretoValido(dispositivo, cookie, ora)))</span>
+<span class="fc" id="L133">                .ifPresent(dispositivo -&gt; dispositivi.aggiorna(dispositivo.riallineato(nuovaVersione)));</span>
+<span class="fc" id="L134">    }</span>
 
     @Override
     @Transactional
     public void dimentica(UUID dispositivo) {
-<span class="fc" id="L137">        dispositivi.dimentica(dispositivo);</span>
-<span class="fc" id="L138">    }</span>
+<span class="fc" id="L139">        dispositivi.dimentica(dispositivo);</span>
+<span class="fc" id="L140">    }</span>
 
     @Override
     public Optional&lt;UUID&gt; dispositivo(String valore) {
-<span class="fc" id="L142">        return Cookie.leggi(valore).map(Cookie::id);</span>
+<span class="fc" id="L144">        return Cookie.leggi(valore).map(Cookie::id);</span>
     }
 
     @Override
     @Transactional(readOnly = true)
     public boolean connesso(UUID dispositivo, UUID accountId) {
-<span class="fc" id="L148">        return dispositivi.esiste(dispositivo, accountId);</span>
+<span class="fc" id="L150">        return dispositivi.esiste(dispositivo, accountId);</span>
     }
 
     /** Nella stessa transazione della revoca: l'account revocato non ha più dispositivi connessi. */
     @EventListener
     void utenzaRevocata(UtenzaRevocata evento) {
-<span class="fc" id="L154">        dispositivi.dimenticaTuttiDellAccount(evento.accountId());</span>
-<span class="fc" id="L155">    }</span>
+<span class="fc" id="L156">        dispositivi.dimenticaTuttiDellAccount(evento.accountId());</span>
+<span class="fc" id="L157">    }</span>
 
     /** La prima volta qualche minuto dopo l'avvio, poi una volta al giorno. */
     @Scheduled(fixedDelayString = &quot;${picus.utenze.resta-connesso.pulizia:P1D}&quot;, initialDelayString = &quot;PT15M&quot;)
     @Transactional
     void eliminaScaduti() {
-<span class="fc" id="L161">        int eliminati = dispositivi.dimenticaScaduti(clock.instant());</span>
-<span class="fc bfc" id="L162" title="All 2 branches covered.">        if (eliminati &gt; 0) {</span>
-<span class="fc" id="L163">            LOG.info(&quot;Resta connesso: {} dispositivi scaduti dimenticati&quot;, eliminati);</span>
+<span class="fc" id="L163">        int eliminati = dispositivi.dimenticaScaduti(clock.instant());</span>
+<span class="fc bfc" id="L164" title="All 2 branches covered.">        if (eliminati &gt; 0) {</span>
+<span class="fc" id="L165">            LOG.info(&quot;Resta connesso: {} dispositivi scaduti dimenticati&quot;, eliminati);</span>
         }
-<span class="fc" id="L165">    }</span>
+<span class="fc" id="L167">    }</span>
 
     private static boolean segretoValido(DispositivoConnesso dispositivo, Cookie cookie, Instant ora) {
-<span class="fc" id="L168">        String impronta = TokenMonouso.impronta(cookie.segreto());</span>
-<span class="pc bpc" id="L169" title="1 of 4 branches missed.">        return uguali(impronta, dispositivo.impronta()) || appenaSostituito(dispositivo, impronta, ora);</span>
+<span class="fc" id="L170">        String impronta = TokenMonouso.impronta(cookie.segreto());</span>
+<span class="pc bpc" id="L171" title="1 of 4 branches missed.">        return uguali(impronta, dispositivo.impronta()) || appenaSostituito(dispositivo, impronta, ora);</span>
     }
 
     private static boolean appenaSostituito(DispositivoConnesso dispositivo, String impronta, Instant ora) {
-<span class="pc bpc" id="L173" title="1 of 4 branches missed.">        return dispositivo.improntaPrecedente() != null &amp;&amp; dispositivo.ruotatoIl() != null</span>
-<span class="fc bfc" id="L174" title="All 2 branches covered.">                &amp;&amp; !ora.isAfter(dispositivo.ruotatoIl().plus(TOLLERANZA_ROTAZIONE))</span>
-<span class="pc bpc" id="L175" title="1 of 2 branches missed.">                &amp;&amp; uguali(impronta, dispositivo.improntaPrecedente());</span>
+<span class="pc bpc" id="L175" title="1 of 4 branches missed.">        return dispositivo.improntaPrecedente() != null &amp;&amp; dispositivo.ruotatoIl() != null</span>
+<span class="fc bfc" id="L176" title="All 2 branches covered.">                &amp;&amp; !ora.isAfter(dispositivo.ruotatoIl().plus(TOLLERANZA_ROTAZIONE))</span>
+<span class="pc bpc" id="L177" title="1 of 2 branches missed.">                &amp;&amp; uguali(impronta, dispositivo.improntaPrecedente());</span>
     }
 
     /** Confronto in tempo costante: il tempo di risposta non dice quanti caratteri dell'impronta coincidono. */
     private static boolean uguali(String una, String altra) {
-<span class="fc" id="L180">        return MessageDigest.isEqual(una.getBytes(StandardCharsets.US_ASCII), altra.getBytes(StandardCharsets.US_ASCII));</span>
+<span class="fc" id="L182">        return MessageDigest.isEqual(una.getBytes(StandardCharsets.US_ASCII), altra.getBytes(StandardCharsets.US_ASCII));</span>
     }
 
     private static String valore(UUID id, String segreto) {
-<span class="fc" id="L184">        return id + String.valueOf(SEPARATORE) + segreto;</span>
+<span class="fc" id="L186">        return id + String.valueOf(SEPARATORE) + segreto;</span>
     }
 
     /** Identificativo e segreto letti dal cookie. */
-<span class="fc" id="L188">    private record Cookie(UUID id, String segreto) {</span>
+<span class="fc" id="L190">    private record Cookie(UUID id, String segreto) {</span>
 
         /** Lunghezza del segreto in base64url senza riempimento: 32 byte. */
         private static final int LUNGHEZZA_SEGRETO = 43;
 
         static Optional&lt;Cookie&gt; leggi(String valore) {
-<span class="fc bfc" id="L194" title="All 2 branches covered.">            if (valore == null) {</span>
-<span class="fc" id="L195">                return Optional.empty();</span>
+<span class="fc bfc" id="L196" title="All 2 branches covered.">            if (valore == null) {</span>
+<span class="fc" id="L197">                return Optional.empty();</span>
             }
-<span class="fc" id="L197">            int separatore = valore.indexOf(SEPARATORE);</span>
-<span class="fc bfc" id="L198" title="All 4 branches covered.">            if (separatore &lt; 0 || valore.length() - separatore - 1 != LUNGHEZZA_SEGRETO) {</span>
-<span class="fc" id="L199">                return Optional.empty();</span>
+<span class="fc" id="L199">            int separatore = valore.indexOf(SEPARATORE);</span>
+<span class="fc bfc" id="L200" title="All 4 branches covered.">            if (separatore &lt; 0 || valore.length() - separatore - 1 != LUNGHEZZA_SEGRETO) {</span>
+<span class="fc" id="L201">                return Optional.empty();</span>
             }
-<span class="fc" id="L201">            String segreto = valore.substring(separatore + 1);</span>
-<span class="fc bfc" id="L202" title="All 2 branches covered.">            if (!segreto.chars().allMatch(Cookie::base64Url)) {</span>
-<span class="fc" id="L203">                return Optional.empty();</span>
+<span class="fc" id="L203">            String segreto = valore.substring(separatore + 1);</span>
+<span class="fc bfc" id="L204" title="All 2 branches covered.">            if (!segreto.chars().allMatch(Cookie::base64Url)) {</span>
+<span class="fc" id="L205">                return Optional.empty();</span>
             }
             try {
-<span class="fc" id="L206">                return Optional.of(new Cookie(UUID.fromString(valore.substring(0, separatore)), segreto));</span>
-<span class="fc" id="L207">            } catch (IllegalArgumentException illeggibile) {</span>
-<span class="fc" id="L208">                return Optional.empty();</span>
+<span class="fc" id="L208">                return Optional.of(new Cookie(UUID.fromString(valore.substring(0, separatore)), segreto));</span>
+<span class="fc" id="L209">            } catch (IllegalArgumentException illeggibile) {</span>
+<span class="fc" id="L210">                return Optional.empty();</span>
             }
         }
 
         private static boolean base64Url(int carattere) {
-<span class="pc bpc" id="L213" title="1 of 16 branches missed.">            return carattere &gt;= 'A' &amp;&amp; carattere &lt;= 'Z' || carattere &gt;= 'a' &amp;&amp; carattere &lt;= 'z'</span>
+<span class="pc bpc" id="L215" title="1 of 16 branches missed.">            return carattere &gt;= 'A' &amp;&amp; carattere &lt;= 'Z' || carattere &gt;= 'a' &amp;&amp; carattere &lt;= 'z'</span>
                     || carattere &gt;= '0' &amp;&amp; carattere &lt;= '9' || carattere == '-' || carattere == '_';
         }
 
         @Override
         public String toString() {
-<span class="nc" id="L219">            return &quot;Cookie[id=&quot; + id + &quot;, segreto=***]&quot;;</span>
+<span class="nc" id="L221">            return &quot;Cookie[id=&quot; + id + &quot;, segreto=***]&quot;;</span>
         }
     }
 }

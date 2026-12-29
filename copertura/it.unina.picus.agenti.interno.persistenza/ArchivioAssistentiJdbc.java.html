@@ -255,65 +255,96 @@ class ArchivioAssistentiJdbc implements ArchivioAssistenti {
     }
 
     @Override
+    public List&lt;String&gt; dominiInSospeso(UUID accountId) {
+<span class="fc" id="L259">        return jdbc.sql(&quot;select host from agenti_tentativi where account_id = :account and deciso_il is null&quot;)</span>
+<span class="fc" id="L260">                .param(&quot;account&quot;, accountId).query(String.class).list();</span>
+    }
+
+    @Override
+    public void bloccaTentativi(UUID accountId) {
+<span class="fc" id="L265">        jdbc.sql(&quot;select 1 from pg_advisory_xact_lock(hashtextextended(:chiave, 0))&quot;)</span>
+<span class="fc" id="L266">                .param(&quot;chiave&quot;, &quot;agenti_tentativi:&quot; + accountId).query(Integer.class).single();</span>
+<span class="fc" id="L267">    }</span>
+
+    @Override
     public int decidiTentativi(String host, Instant istante) {
-<span class="fc" id="L259">        return jdbc.sql(&quot;update agenti_tentativi set deciso_il = :istante where host = :host and deciso_il is null&quot;)</span>
-<span class="fc" id="L260">                .param(&quot;istante&quot;, tempo(istante)).param(&quot;host&quot;, host).update();</span>
+<span class="fc" id="L271">        return jdbc.sql(&quot;update agenti_tentativi set deciso_il = :istante where host = :host and deciso_il is null&quot;)</span>
+<span class="fc" id="L272">                .param(&quot;istante&quot;, tempo(istante)).param(&quot;host&quot;, host).update();</span>
+    }
+
+    @Override
+    public int eliminaCollegamentiChiusiPrimaDi(Instant limite, int lotto) {
+<span class="fc" id="L277">        return jdbc.sql(&quot;&quot;&quot;</span>
+                delete from agenti_collegamenti where id in (
+                    select id from agenti_collegamenti
+                    where coalesce(revocato_il, refresh_scade_il) &lt; :limite limit :lotto)
+                &quot;&quot;&quot;)
+<span class="fc" id="L282">                .param(&quot;limite&quot;, tempo(limite)).param(&quot;lotto&quot;, lotto).update();</span>
+    }
+
+    @Override
+    public int eliminaTentativiDecisiPrimaDi(Instant limite, int lotto) {
+<span class="fc" id="L287">        return jdbc.sql(&quot;&quot;&quot;</span>
+                delete from agenti_tentativi where id in (
+                    select id from agenti_tentativi where deciso_il &lt; :limite limit :lotto)
+                &quot;&quot;&quot;)
+<span class="fc" id="L291">                .param(&quot;limite&quot;, tempo(limite)).param(&quot;lotto&quot;, lotto).update();</span>
     }
 
     @Override
     public ImpostazioneConferma conferma() {
-<span class="fc" id="L265">        return jdbc.sql(&quot;select conferma, versione_record, aggiornata_il from agenti_impostazioni where id = 1&quot;)</span>
-<span class="fc" id="L266">                .query((rs, n) -&gt; new ImpostazioneConferma(ModalitaConferma.valueOf(rs.getString(&quot;conferma&quot;)),</span>
-<span class="fc" id="L267">                        rs.getLong(&quot;versione_record&quot;), istante(rs, &quot;aggiornata_il&quot;)))</span>
-<span class="fc" id="L268">                .single();</span>
+<span class="fc" id="L296">        return jdbc.sql(&quot;select conferma, versione_record, aggiornata_il from agenti_impostazioni where id = 1&quot;)</span>
+<span class="fc" id="L297">                .query((rs, n) -&gt; new ImpostazioneConferma(ModalitaConferma.valueOf(rs.getString(&quot;conferma&quot;)),</span>
+<span class="fc" id="L298">                        rs.getLong(&quot;versione_record&quot;), istante(rs, &quot;aggiornata_il&quot;)))</span>
+<span class="fc" id="L299">                .single();</span>
     }
 
     @Override
     public boolean aggiornaConferma(ModalitaConferma modalita, long versioneLetta, UUID autore, Instant istante) {
-<span class="fc" id="L273">        return jdbc.sql(&quot;&quot;&quot;</span>
+<span class="fc" id="L304">        return jdbc.sql(&quot;&quot;&quot;</span>
                 update agenti_impostazioni
                 set conferma = :conferma, versione_record = versione_record + 1, aggiornata_il = :istante,
                     aggiornata_da = :autore
                 where id = 1 and versione_record = :versione
                 &quot;&quot;&quot;)
-<span class="fc" id="L279">                .param(&quot;conferma&quot;, modalita.name())</span>
-<span class="fc" id="L280">                .param(&quot;istante&quot;, tempo(istante))</span>
-<span class="fc" id="L281">                .param(&quot;autore&quot;, autore)</span>
-<span class="fc" id="L282">                .param(&quot;versione&quot;, versioneLetta)</span>
-<span class="fc bfc" id="L283" title="All 2 branches covered.">                .update() == 1;</span>
+<span class="fc" id="L310">                .param(&quot;conferma&quot;, modalita.name())</span>
+<span class="fc" id="L311">                .param(&quot;istante&quot;, tempo(istante))</span>
+<span class="fc" id="L312">                .param(&quot;autore&quot;, autore)</span>
+<span class="fc" id="L313">                .param(&quot;versione&quot;, versioneLetta)</span>
+<span class="fc bfc" id="L314" title="All 2 branches covered.">                .update() == 1;</span>
     }
 
     private static TentativoCollegamento tentativo(ResultSet rs, int riga) throws SQLException {
-<span class="fc" id="L287">        return new TentativoCollegamento(rs.getObject(&quot;id&quot;, UUID.class), rs.getString(&quot;host&quot;),</span>
-<span class="fc" id="L288">                rs.getString(&quot;client_nome&quot;), rs.getObject(&quot;account_id&quot;, UUID.class),</span>
-<span class="fc" id="L289">                RuoloUtente.valueOf(rs.getString(&quot;ruolo&quot;)), istante(rs, &quot;tentato_il&quot;));</span>
+<span class="fc" id="L318">        return new TentativoCollegamento(rs.getObject(&quot;id&quot;, UUID.class), rs.getString(&quot;host&quot;),</span>
+<span class="fc" id="L319">                rs.getString(&quot;client_nome&quot;), rs.getObject(&quot;account_id&quot;, UUID.class),</span>
+<span class="fc" id="L320">                RuoloUtente.valueOf(rs.getString(&quot;ruolo&quot;)), istante(rs, &quot;tentato_il&quot;));</span>
     }
 
     private static Collegamento collegamento(ResultSet rs, int riga) throws SQLException {
-<span class="fc" id="L293">        return new Collegamento(rs.getString(&quot;id&quot;), rs.getObject(&quot;account_id&quot;, UUID.class),</span>
-<span class="fc" id="L294">                RuoloUtente.valueOf(rs.getString(&quot;ruolo&quot;)), rs.getLong(&quot;versione_credenziali&quot;),</span>
-<span class="fc" id="L295">                rs.getString(&quot;client_id&quot;), rs.getString(&quot;client_nome&quot;), ambiti(rs.getString(&quot;ambiti&quot;)),</span>
-<span class="fc" id="L296">                istante(rs, &quot;creato_il&quot;), istante(rs, &quot;ultimo_uso_il&quot;), istante(rs, &quot;refresh_scade_il&quot;),</span>
-<span class="fc" id="L297">                istante(rs, &quot;revocato_il&quot;));</span>
+<span class="fc" id="L324">        return new Collegamento(rs.getString(&quot;id&quot;), rs.getObject(&quot;account_id&quot;, UUID.class),</span>
+<span class="fc" id="L325">                RuoloUtente.valueOf(rs.getString(&quot;ruolo&quot;)), rs.getLong(&quot;versione_credenziali&quot;),</span>
+<span class="fc" id="L326">                rs.getString(&quot;client_id&quot;), rs.getString(&quot;client_nome&quot;), ambiti(rs.getString(&quot;ambiti&quot;)),</span>
+<span class="fc" id="L327">                istante(rs, &quot;creato_il&quot;), istante(rs, &quot;ultimo_uso_il&quot;), istante(rs, &quot;refresh_scade_il&quot;),</span>
+<span class="fc" id="L328">                istante(rs, &quot;revocato_il&quot;));</span>
     }
 
     private static String ambiti(Set&lt;Ambito&gt; ambiti) {
-<span class="fc" id="L301">        return ambiti.stream().map(Ambito::valore).sorted().collect(Collectors.joining(&quot; &quot;));</span>
+<span class="fc" id="L332">        return ambiti.stream().map(Ambito::valore).sorted().collect(Collectors.joining(&quot; &quot;));</span>
     }
 
     private static Set&lt;Ambito&gt; ambiti(String valori) {
-<span class="fc" id="L305">        Set&lt;Ambito&gt; ambiti = EnumSet.noneOf(Ambito.class);</span>
-<span class="fc" id="L306">        Arrays.stream(valori.split(&quot; &quot;)).map(Ambito::da).flatMap(Optional::stream).forEach(ambiti::add);</span>
-<span class="fc" id="L307">        return ambiti;</span>
+<span class="fc" id="L336">        Set&lt;Ambito&gt; ambiti = EnumSet.noneOf(Ambito.class);</span>
+<span class="fc" id="L337">        Arrays.stream(valori.split(&quot; &quot;)).map(Ambito::da).flatMap(Optional::stream).forEach(ambiti::add);</span>
+<span class="fc" id="L338">        return ambiti;</span>
     }
 
     private static Instant istante(ResultSet rs, String colonna) throws SQLException {
-<span class="fc" id="L311">        OffsetDateTime valore = rs.getObject(colonna, OffsetDateTime.class);</span>
-<span class="fc bfc" id="L312" title="All 2 branches covered.">        return valore == null ? null : valore.toInstant();</span>
+<span class="fc" id="L342">        OffsetDateTime valore = rs.getObject(colonna, OffsetDateTime.class);</span>
+<span class="fc bfc" id="L343" title="All 2 branches covered.">        return valore == null ? null : valore.toInstant();</span>
     }
 
     private static OffsetDateTime tempo(Instant istante) {
-<span class="pc bpc" id="L316" title="1 of 2 branches missed.">        return istante == null ? null : istante.atOffset(ZoneOffset.UTC);</span>
+<span class="pc bpc" id="L347" title="1 of 2 branches missed.">        return istante == null ? null : istante.atOffset(ZoneOffset.UTC);</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

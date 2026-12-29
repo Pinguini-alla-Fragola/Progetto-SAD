@@ -88,8 +88,10 @@ loadScripts(document, 'script');</script>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
 <div class="block">Client degli assistenti riconosciuti da PICUS: niente registrazione dinamica, solo client che pubblicano il proprio
 documento a un indirizzo HTTPS di un dominio ammesso dal Banco, o il cui documento PICUS custodisce
-(<a href="DocumentiCustoditi.html" title="interface in it.unina.picus.agenti.interno.applicazione"><code>DocumentiCustoditi</code></a>). Il documento letto vale dieci minuti; un dominio tolto dall'elenco vale subito, anche
-per i documenti già letti e per quelli custoditi.</div>
+(<a href="DocumentiCustoditi.html" title="interface in it.unina.picus.agenti.interno.applicazione"><code>DocumentiCustoditi</code></a>). Il documento letto vale dieci minuti; se poi il suo sito non risponde vale l'ultima
+copia, per un giorno al massimo, così un collegamento già aperto non si ferma. Un documento che non rispetta più le
+regole non ha questa tolleranza. Un dominio tolto dall'elenco vale subito, anche per i documenti già letti e per
+quelli custoditi.</div>
 </div>
 </section>
 <section class="summary">
@@ -126,7 +128,7 @@ per i documenti già letti e per quelli custoditi.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Client con questo identificativo, se è ammesso e il suo documento è valido.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="EsitoTentativo.html" title="enum class in it.unina.picus.agenti.interno.applicazione">EsitoTentativo</a></code></div>
 <div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#registraTentativo(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)" class="member-name-link">registraTentativo</a><wbr>(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;clientId)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
@@ -187,17 +189,18 @@ per i documenti già letti e per quelli custoditi.</div>
 <section class="detail" id="registraTentativo(it.unina.picus.utenze.api.IdentitaAutenticata,java.lang.String)">
 <h3>registraTentativo</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">registraTentativo</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type"><a href="EsitoTentativo.html" title="enum class in it.unina.picus.agenti.interno.applicazione">EsitoTentativo</a></span>&nbsp;<span class="element-name">registraTentativo</span><wbr><span class="parameters">(<a href="../../../utenze/api/IdentitaAutenticata.html" title="class in it.unina.picus.utenze.api">IdentitaAutenticata</a>&nbsp;attore,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;clientId)</span></div>
 <div class="block">Registra per il Banco il tentativo di collegare un assistente da un dominio non ammesso. Il nome viene dal
 documento custodito, se c'è; altrimenti si legge dal documento del client solo per il primo tentativo in sospeso
-da quel dominio, con le stesse protezioni dei documenti ammessi; se non si legge resta il dominio.</div>
+da quel dominio, con le stesse protezioni dei documenti ammessi; se non si legge resta il dominio.
+Oltre il limite di tentativi in sospeso dell'account non si legge e non si registra nulla.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>attore</code> - account che ha provato a collegarlo</dd>
 <dd><code>clientId</code> - indirizzo del documento del client</dd>
 <dt>Returns:</dt>
-<dd><code>false</code> se l'indirizzo non è quello di un documento</dd>
+<dd>se il Banco ha il tentativo da decidere, o perché non ce l'ha</dd>
 </dl>
 </div>
 </section>

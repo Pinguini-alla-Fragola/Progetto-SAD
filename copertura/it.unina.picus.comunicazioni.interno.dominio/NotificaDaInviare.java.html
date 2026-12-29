@@ -39,26 +39,6 @@ public record NotificaDaInviare(UUID id, UUID destinatarioId, TipoAvviso tipo, I
 <span class="fc" id="L39">    }</span>
 
     /**
-     * Notifica senza dettagli da mostrare.
-     *
-     * @param id notifica
-     * @param destinatarioId account destinatario
-     * @param tipo tipo dell'avviso
-     * @param registrataIl istante della registrazione
-     * @param letta vero se il destinatario l'ha già letta
-     * @param richiestaId pratica, o {@code null}
-     * @param contattoId contatto di disponibilità, o {@code null}
-     * @param comunicazioneId comunicazione o promemoria, o {@code null}
-     * @param anno anno delle schede complete, o {@code null}
-     * @param trimestre trimestre delle schede complete, o {@code null}
-     */
-    public NotificaDaInviare(UUID id, UUID destinatarioId, TipoAvviso tipo, Instant registrataIl, boolean letta,
-            UUID richiestaId, UUID contattoId, UUID comunicazioneId, Integer anno, Integer trimestre) {
-<span class="fc" id="L57">        this(id, destinatarioId, tipo, registrataIl, letta, richiestaId, contattoId, comunicazioneId, anno, trimestre,</span>
-                Dettagli.NESSUNO);
-<span class="fc" id="L59">    }</span>
-
-    /**
      * Dettagli della notifica che non riguardano persone: misura e comune della pratica, data dell'appuntamento e
      * numero degli allegati. Nessun nome, recapito, descrizione o motivo, e nessun oggetto della comunicazione: lo
      * scrive il Banco e può contenere dati personali.
@@ -72,18 +52,18 @@ public record NotificaDaInviare(UUID id, UUID destinatarioId, TipoAvviso tipo, I
     public record Dettagli(String nomeMisura, String comuneCodice, Instant appuntamentoIl, int allegati) {
 
         /** Nessun dettaglio: l'avviso mostra solo il titolo del tipo. */
-<span class="fc" id="L75">        public static final Dettagli NESSUNO = new Dettagli(null, null, null, 0);</span>
+<span class="fc" id="L55">        public static final Dettagli NESSUNO = new Dettagli(null, null, null, 0);</span>
 
         /**
          * Controlla il numero degli allegati.
          *
          * @throws IllegalArgumentException se gli allegati sono negativi
          */
-<span class="fc" id="L82">        public Dettagli {</span>
-<span class="pc bpc" id="L83" title="1 of 2 branches missed.">            if (allegati &lt; 0) {</span>
-<span class="nc" id="L84">                throw new IllegalArgumentException(&quot;Allegati negativi&quot;);</span>
+<span class="fc" id="L62">        public Dettagli {</span>
+<span class="pc bpc" id="L63" title="1 of 2 branches missed.">            if (allegati &lt; 0) {</span>
+<span class="nc" id="L64">                throw new IllegalArgumentException(&quot;Allegati negativi&quot;);</span>
             }
-<span class="fc" id="L86">        }</span>
+<span class="fc" id="L66">        }</span>
     }
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.16.202610240946</span></div></body></html>

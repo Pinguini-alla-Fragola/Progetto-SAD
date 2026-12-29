@@ -111,12 +111,13 @@ public interface ArchivioComunicazioni {
     Optional&lt;ComunicazioneSalvata&gt; cerca(UUID comunicazioneId, UUID lettoreId);
 
     /**
-     * Restituisce gli account registrati come destinatari al momento dell'invio.
+     * Dice se un account è tra i destinatari registrati al momento dell'invio, senza leggere gli altri.
      *
      * @param comunicazioneId comunicazione
-     * @return gli account destinatari; vuoto se la comunicazione non esiste
+     * @param accountId account da cercare
+     * @return l'account, se è un destinatario; vuoto se non lo è o se la comunicazione non esiste
      */
-    Set&lt;UUID&gt; destinatari(UUID comunicazioneId);
+    Set&lt;UUID&gt; destinatarioTra(UUID comunicazioneId, UUID accountId);
 
     /**
      * Legge lo stato di ricezione di tutti i destinatari registrati all'invio.
@@ -132,7 +133,7 @@ public interface ArchivioComunicazioni {
      * @param destinatarioId identificativo dell'account
      * @param confermataIl istante della prima conferma, oppure {@code null} se in attesa
      */
-<span class="fc" id="L135">    record RicezioneDestinatario(UUID destinatarioId, Instant confermataIl) {}</span>
+<span class="fc" id="L136">    record RicezioneDestinatario(UUID destinatarioId, Instant confermataIl) {}</span>
 
     /**
      * Indica a quale comunicazione appartiene un allegato, senza leggerne il contenuto.
