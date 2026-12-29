@@ -1,6 +1,5 @@
 package it.unina.picus.agenti.web;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.util.EnumSet;
@@ -27,6 +26,7 @@ import it.unina.picus.agenti.interno.applicazione.ServizioCollegamenti;
 import it.unina.picus.agenti.interno.applicazione.ServizioImpostazioniAssistenti;
 import it.unina.picus.agenti.interno.applicazione.StrumentiAssistenti;
 import it.unina.picus.agenti.interno.dominio.Ambito;
+import it.unina.picus.shared.RichiestaInMemoria;
 import it.unina.picus.utenze.api.AccessiAssistentiApi;
 import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
@@ -36,11 +36,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import jakarta.servlet.FilterChain;
-import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletException;
-import jakarta.servlet.ServletInputStream;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletRequestWrapper;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
@@ -55,12 +52,10 @@ import jakarta.servlet.http.HttpServletResponse;
  *   <li>uno strumento di azione richiede il permesso delle azioni, altrimenti {@code 403 insufficient_scope}, così il
  *       client chiede all'utente di concederlo (step-up).</li>
  * </ol>
+ * Una chiamata a uno strumento respinta qui o dal server MCP lascia la sua voce nel registro, senza il testo ricevuto.
  * Superati i controlli, la chiamata verificata passa al server MCP come attributo della richiesta.
  */
 final class FiltroChiamateAssistenti extends OncePerRequestFilter {
-
-    /** Corpo massimo di una richiesta all'endpoint MCP. */
-    static final int DIMENSIONE_MASSIMA = 64 * 1024;
 
     private static final String CHIAMATA_STRUMENTO = "tools/call";
     private static final String PREFISSO_AMBITO = "SCOPE_";
@@ -138,21 +133,31 @@ final class FiltroChiamateAssistenti extends OncePerRequestFilter {
 
     private void inoltra(TokenLetto valido, IdentitaAutenticata identita, HttpServletRequest richiesta,
             HttpServletResponse risposta, FilterChain catena) throws IOException, ServletException {
+        ChiamataAssistente chiamata = new ChiamataAssistente(identita, valido.collegamento(), valido.clientId(),
+                valido.ambiti(), richiesta.getRemoteAddr());
         HttpServletRequest daServire = richiesta;
         if ("POST".equals(richiesta.getMethod())) {
-            byte[] corpo = richiesta.getInputStream().readNBytes(DIMENSIONE_MASSIMA + 1);
-            if (corpo.length > DIMENSIONE_MASSIMA) {
+            byte[] corpo = richiesta.getInputStream().readNBytes(ProtocolloMcp.DIMENSIONE_MASSIMA + 1);
+            if (corpo.length > ProtocolloMcp.DIMENSIONE_MASSIMA) {
                 risposta.sendError(HttpStatus.CONTENT_TOO_LARGE.value());
                 return;
             }
-            if (richiedeAzioni(corpo) && !valido.ambiti().contains(Ambito.AZIONI)) {
-                ambitoInsufficiente(risposta);
-                return;
+            Optional<JsonNode> chiamato = strumentoChiamato(corpo);
+            if (chiamato.isPresent()) {
+                String nome = chiamato.get().asString(null);
+                Optional<Ambito> richiesto = strumenti.ambitoDi(nome);
+                if (richiesto.filter(Ambito.AZIONI::equals).isPresent() && !valido.ambiti().contains(Ambito.AZIONI)) {
+                    strumenti.annotaRifiuto(chiamata, nome, HttpStatus.FORBIDDEN.value());
+                    ambitoInsufficiente(risposta);
+                    return;
+                }
+                if (respintoDalServer(richiesta, identita.ruolo(), nome, richiesto.isPresent())) {
+                    strumenti.annotaRifiuto(chiamata, null, HttpStatus.NOT_FOUND.value());
+                }
             }
-            daServire = new CorpoGiaLetto(richiesta, corpo);
+            daServire = new RichiestaInMemoria(richiesta, corpo);
         }
-        daServire.setAttribute(ServerMcp.ATTRIBUTO_CHIAMATA, new ChiamataAssistente(identita,
-                valido.collegamento(), valido.clientId(), valido.ambiti(), richiesta.getRemoteAddr()));
+        daServire.setAttribute(ProtocolloMcp.ATTRIBUTO_CHIAMATA, chiamata);
         collegamenti.segnaUso(valido.collegamento());
         catena.doFilter(daServire, risposta);
     }
@@ -172,20 +177,28 @@ final class FiltroChiamateAssistenti extends OncePerRequestFilter {
         }
     }
 
-    /** Un {@code tools/call} di uno strumento che richiede il permesso delle azioni. */
-    private boolean richiedeAzioni(byte[] corpo) {
+    /**
+     * Il server MCP respinge da solo, senza lasciare voci nel registro, uno strumento che non trova. Il server
+     * precedente trova anche gli strumenti degli altri ruoli: lì la voce la lascia l'esecuzione.
+     */
+    private boolean respintoDalServer(HttpServletRequest richiesta, RuoloUtente ruolo, String nome,
+            boolean esistente) {
+        return ServerMcp.moderna(richiesta) ? strumenti.trova(ruolo, nome).isEmpty() : !esistente;
+    }
+
+    /** {@return il nome indicato da un {@code tools/call}, come arriva; vuoto per gli altri messaggi} */
+    private Optional<JsonNode> strumentoChiamato(byte[] corpo) {
         JsonNode messaggio;
         try {
             messaggio = json.readTree(corpo);
         } catch (JacksonException e) {
-            return false;
+            return Optional.empty();
         }
         if (messaggio == null || !messaggio.isObject()
                 || !CHIAMATA_STRUMENTO.equals(messaggio.path("method").asString(null))) {
-            return false;
+            return Optional.empty();
         }
-        String nome = messaggio.path("params").path("name").asString(null);
-        return strumenti.ambitoDi(nome).filter(Ambito.AZIONI::equals).isPresent();
+        return Optional.of(messaggio.path("params").path("name"));
     }
 
     private void nonValido(HttpServletRequest richiesta, HttpServletResponse risposta, String descrizione)
@@ -199,7 +212,7 @@ final class FiltroChiamateAssistenti extends OncePerRequestFilter {
                 + Ambito.LETTURA.valore() + " " + Ambito.AZIONI.valore() + "\", resource_metadata=\""
                 + indirizzi.metadatiRisorsa() + "\", error_description=\"Serve il permesso di preparare azioni.\"");
         errore(risposta, HttpStatus.FORBIDDEN, "insufficient_scope",
-                "Per questo strumento serve il permesso di preparare azioni da confermare in PICUS.");
+                "Per questo strumento serve il permesso di preparare azioni.");
     }
 
     private void errore(HttpServletResponse risposta, HttpStatus stato, String codice, String descrizione)
@@ -234,58 +247,6 @@ final class FiltroChiamateAssistenti extends OncePerRequestFilter {
             } catch (IllegalArgumentException e) {
                 return Optional.empty();
             }
-        }
-    }
-
-    /** Ripropone il corpo già letto al server MCP. */
-    private static final class CorpoGiaLetto extends HttpServletRequestWrapper {
-
-        private final byte[] corpo;
-
-        CorpoGiaLetto(HttpServletRequest richiesta, byte[] corpo) {
-            super(richiesta);
-            this.corpo = corpo;
-        }
-
-        @Override
-        public ServletInputStream getInputStream() {
-            ByteArrayInputStream origine = new ByteArrayInputStream(corpo);
-            return new ServletInputStream() {
-                @Override
-                public int read() {
-                    return origine.read();
-                }
-
-                @Override
-                public int read(byte[] destinazione, int inizio, int lunghezza) {
-                    return origine.read(destinazione, inizio, lunghezza);
-                }
-
-                @Override
-                public boolean isFinished() {
-                    return origine.available() == 0;
-                }
-
-                @Override
-                public boolean isReady() {
-                    return true;
-                }
-
-                @Override
-                public void setReadListener(ReadListener ascoltatore) {
-                    throw new UnsupportedOperationException();
-                }
-            };
-        }
-
-        @Override
-        public int getContentLength() {
-            return corpo.length;
-        }
-
-        @Override
-        public long getContentLengthLong() {
-            return corpo.length;
         }
     }
 }

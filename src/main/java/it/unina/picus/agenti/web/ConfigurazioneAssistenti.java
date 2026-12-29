@@ -80,7 +80,7 @@ class ConfigurazioneAssistenti {
     @Bean
     LimiteCorpo limiteCorpoAssistenti() {
         return new LimiteCorpo(PathPatternRequestMatcher.withDefaults().matcher(IndirizziAssistenti.PERCORSO_MCP),
-                FiltroChiamateAssistenti.DIMENSIONE_MASSIMA);
+                ProtocolloMcp.DIMENSIONE_MASSIMA);
     }
 
     @Bean
@@ -171,8 +171,8 @@ class ConfigurazioneAssistenti {
                 .addFilterAfter(restaConnesso, SecurityContextHolderFilter.class)
                 .addFilterAfter(controlloSessione, SecurityContextHolderFilter.class)
                 // dopo la sessione e prima dell'endpoint di autorizzazione, che rifiuterebbe il client non ammesso
-                .addFilterAfter(new TentativiNonAmmessi(AUTORIZZAZIONE, impostazioni, clientAssistenti, accessi),
-                        SecurityContextHolderFilter.class)
+                .addFilterAfter(new TentativiNonAmmessi(AUTORIZZAZIONE, PAGINA_CONSENSO, impostazioni,
+                        clientAssistenti, accessi), SecurityContextHolderFilter.class)
                 .securityContext(contesto -> contesto.securityContextRepository(contestiDiSicurezza))
                 .authorizeHttpRequests(regole -> regole.anyRequest().authenticated())
                 .exceptionHandling(eccezioni -> eccezioni.defaultAuthenticationEntryPointFor(

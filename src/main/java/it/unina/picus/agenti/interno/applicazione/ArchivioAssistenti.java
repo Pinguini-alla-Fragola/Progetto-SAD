@@ -107,12 +107,32 @@ public interface ArchivioAssistenti {
     /** {@return se c'è già un tentativo in sospeso per il dominio} */
     boolean tentativoInSospeso(String host);
 
+    /** {@return i domini dei tentativi in sospeso dell'account} */
+    List<String> dominiInSospeso(UUID accountId);
+
+    /** Mette in fila, fino alla fine della transazione, le registrazioni di tentativi dello stesso account. */
+    void bloccaTentativi(UUID accountId);
+
     /**
      * Chiude i tentativi in sospeso del dominio: ammesso o ignorato, non compare più in «Da decidere».
      *
      * @return numero di tentativi chiusi
      */
     int decidiTentativi(String host, Instant istante);
+
+    /**
+     * Elimina un lotto di collegamenti revocati o scaduti prima del limite, con le azioni che hanno preparato.
+     *
+     * @return numero di collegamenti eliminati
+     */
+    int eliminaCollegamentiChiusiPrimaDi(Instant limite, int lotto);
+
+    /**
+     * Elimina un lotto di tentativi decisi dal Banco prima del limite. Quelli in sospeso restano.
+     *
+     * @return numero di tentativi eliminati
+     */
+    int eliminaTentativiDecisiPrimaDi(Instant limite, int lotto);
 
     /** {@return dove si confermano le azioni} */
     ImpostazioneConferma conferma();

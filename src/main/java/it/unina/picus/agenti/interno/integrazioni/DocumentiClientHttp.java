@@ -17,17 +17,28 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.SynchronousQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.function.Function;
 
 import javax.net.ssl.SNIHostName;
 import javax.net.ssl.SSLParameters;
 import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import it.unina.picus.agenti.interno.applicazione.DocumentiClient;
 import it.unina.picus.agenti.interno.dominio.DocumentoClient;
+import it.unina.picus.agenti.interno.dominio.DocumentoClientNonLeggibileException;
 import it.unina.picus.agenti.interno.dominio.DocumentoClientNonValidoException;
 import it.unina.picus.agenti.interno.dominio.DominiAmmessi;
 import tools.jackson.core.JacksonException;
@@ -38,7 +49,8 @@ import tools.jackson.databind.json.JsonMapper;
  * Legge i documenti dei client in HTTPS, con le cautele contro le richieste verso la rete interna: solo domini ammessi
  * dal Banco (controllati di nuovo qui), indirizzi risolti una volta sola e tutti pubblici (limiti in ADR-022),
  * connessione proprio all'indirizzo verificato, così un DNS che cambia risposta tra controllo e connessione non porta
- * altrove, certificato verificato sul nome del dominio, nessun reindirizzamento, tempo massimo breve e documento piccolo.
+ * altrove, certificato verificato sul nome del dominio, nessun reindirizzamento, tempo massimo breve, che comprende la
+ * risoluzione del nome, e documento piccolo.
  */
 @Component
 class DocumentiClientHttp implements DocumentiClient {
@@ -48,14 +60,27 @@ class DocumentiClientHttp implements DocumentiClient {
     private static final int INTESTAZIONI_MASSIME = 16 * 1024;
     private static final String TROPPO_LENTO = "documento troppo lento";
 
+    /** Risoluzioni dei nomi insieme: una bloccata tiene il suo thread finché il sistema non rinuncia. */
+    private static final int RISOLUZIONI_MASSIME = 16;
+
     private final Duration attesa;
     private final int dimensioneMassima;
+    private final Function<String, InetAddress> risoluzione;
+    private final ExecutorService risoluzioni = new ThreadPoolExecutor(0, RISOLUZIONI_MASSIME, 30, TimeUnit.SECONDS,
+            new SynchronousQueue<>(), Thread.ofPlatform().daemon().name("agenti-dns-", 0).factory());
     private final JsonMapper json = JsonMapper.builder().build();
 
+    @Autowired
     DocumentiClientHttp(@Value("${picus.agenti.client.attesa:PT3S}") Duration attesa,
             @Value("${picus.agenti.client.dimensione-massima:5120}") int dimensioneMassima) {
+        this(attesa, dimensioneMassima, DocumentiClientHttp::indirizzoPubblico);
+    }
+
+    /** Con un'altra risoluzione dei nomi, per le prove. */
+    DocumentiClientHttp(Duration attesa, int dimensioneMassima, Function<String, InetAddress> risoluzione) {
         this.attesa = attesa;
         this.dimensioneMassima = dimensioneMassima;
+        this.risoluzione = risoluzione;
     }
 
     @Override
@@ -63,12 +88,38 @@ class DocumentiClientHttp implements DocumentiClient {
         if (!ammessi.contains(clientId)) {
             throw new DocumentoClientNonValidoException("dominio non ammesso");
         }
-        InetAddress verificato = indirizzoPubblico(clientId.getHost());
-        byte[] corpo = scarica(clientId, verificato);
+        long scadenza = System.nanoTime() + attesa.toNanos();
+        InetAddress verificato = risolvi(clientId.getHost(), scadenza);
+        byte[] corpo = scarica(clientId, verificato, scadenza);
         try {
             return DocumentoClient.leggi(clientId, json.readValue(corpo, OGGETTO));
         } catch (JacksonException e) {
             throw new DocumentoClientNonValidoException("JSON non leggibile");
+        }
+    }
+
+    /** Risolve e verifica l'host entro la scadenza: la risoluzione di sistema non ha un tempo massimo proprio. */
+    private InetAddress risolvi(String host, long scadenza) {
+        Future<InetAddress> risolto;
+        try {
+            risolto = risoluzioni.submit(() -> risoluzione.apply(host));
+        } catch (RejectedExecutionException e) {
+            throw new DocumentoClientNonLeggibileException("troppe risoluzioni di nomi in corso");
+        }
+        try {
+            return risolto.get(restante(scadenza), TimeUnit.MILLISECONDS);
+        } catch (TimeoutException | SocketTimeoutException e) {
+            risolto.cancel(true);
+            throw new DocumentoClientNonLeggibileException(TROPPO_LENTO);
+        } catch (InterruptedException e) {
+            risolto.cancel(true);
+            Thread.currentThread().interrupt();
+            throw new DocumentoClientNonLeggibileException("lettura interrotta");
+        } catch (ExecutionException e) {
+            if (e.getCause() instanceof DocumentoClientNonValidoException motivo) {
+                throw motivo;
+            }
+            throw new IllegalStateException("Risoluzione del nome non riuscita", e.getCause());
         }
     }
 
@@ -80,9 +131,10 @@ class DocumentiClientHttp implements DocumentiClient {
      */
     byte[] scarica(URI indirizzo) {
         try {
-            return scarica(indirizzo, InetAddress.getByName(indirizzo.getHost()));
+            return scarica(indirizzo, InetAddress.getByName(indirizzo.getHost()),
+                    System.nanoTime() + attesa.toNanos());
         } catch (UnknownHostException e) {
-            throw new DocumentoClientNonValidoException("host sconosciuto");
+            throw new DocumentoClientNonLeggibileException("host sconosciuto");
         }
     }
 
@@ -93,10 +145,10 @@ class DocumentiClientHttp implements DocumentiClient {
      *
      * @param indirizzo indirizzo del documento: nome per l'intestazione Host e il certificato, porta e percorso
      * @param verso indirizzo IP a cui collegarsi
+     * @param scadenza istante di {@link System#nanoTime()} entro cui finire
      * @return corpo JSON entro il limite di byte configurato
      */
-    byte[] scarica(URI indirizzo, InetAddress verso) {
-        long scadenza = System.nanoTime() + attesa.toNanos();
+    private byte[] scarica(URI indirizzo, InetAddress verso, long scadenza) {
         boolean https = "https".equalsIgnoreCase(indirizzo.getScheme());
         int porta = indirizzo.getPort() != -1 ? indirizzo.getPort() : (https ? 443 : 80);
         try (Socket diretta = new Socket()) {
@@ -111,9 +163,9 @@ class DocumentiClientHttp implements DocumentiClient {
                 return scambia(tls, indirizzo, scadenza);
             }
         } catch (SocketTimeoutException e) {
-            throw new DocumentoClientNonValidoException(TROPPO_LENTO);
+            throw new DocumentoClientNonLeggibileException(TROPPO_LENTO);
         } catch (IOException e) {
-            throw new DocumentoClientNonValidoException("lettura non riuscita (limite " + dimensioneMassima
+            throw new DocumentoClientNonLeggibileException("lettura non riuscita (limite " + dimensioneMassima
                     + " byte)");
         }
     }
@@ -154,7 +206,9 @@ class DocumentiClientHttp implements DocumentiClient {
             throw new DocumentoClientNonValidoException("risposta non valida");
         }
         if (!"200".equals(stato[1])) {
-            throw new DocumentoClientNonValidoException("risposta " + stato[1]);
+            String motivo = "risposta " + stato[1];
+            throw provvisorio(stato[1]) ? new DocumentoClientNonLeggibileException(motivo)
+                    : new DocumentoClientNonValidoException(motivo);
         }
         String tipo = "";
         long lunghezza = -1;
@@ -187,13 +241,18 @@ class DocumentiClientHttp implements DocumentiClient {
         return corpo(socket, entrata, scadenza, lunghezza);
     }
 
+    /** Stati che parlano del sito e non del documento: attesa scaduta, troppe richieste, errore del server. */
+    private static boolean provvisorio(String stato) {
+        return stato.equals("408") || stato.equals("429") || stato.startsWith("5");
+    }
+
     private static String intestazioni(Socket socket, InputStream entrata, long scadenza) throws IOException {
         ByteArrayOutputStream letti = new ByteArrayOutputStream();
         int ultimi = 0;
         while (ultimi != 0x0d0a0d0a) {
             int letto = leggiByte(socket, entrata, scadenza);
             if (letto < 0) {
-                throw new DocumentoClientNonValidoException("risposta incompleta");
+                throw new DocumentoClientNonLeggibileException("risposta incompleta");
             }
             letti.write(letto);
             if (letti.size() > INTESTAZIONI_MASSIME) {
@@ -213,7 +272,7 @@ class DocumentiClientHttp implements DocumentiClient {
             int letti = entrata.read(blocco);
             if (letti < 0) {
                 if (lunghezza >= 0) {
-                    throw new DocumentoClientNonValidoException("risposta incompleta");
+                    throw new DocumentoClientNonLeggibileException("risposta incompleta");
                 }
                 break;
             }
@@ -251,7 +310,7 @@ class DocumentiClientHttp implements DocumentiClient {
         try {
             indirizzi = InetAddress.getAllByName(host);
         } catch (UnknownHostException e) {
-            throw new DocumentoClientNonValidoException("host sconosciuto");
+            throw new DocumentoClientNonLeggibileException("host sconosciuto");
         }
         for (InetAddress indirizzo : indirizzi) {
             if (!pubblico(indirizzo)) {

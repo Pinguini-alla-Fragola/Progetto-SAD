@@ -88,18 +88,20 @@ class ArchivioAzioniJdbc implements ArchivioAzioni {
      * consente altre conferme e impedisce uno spegnimento tra la verifica e il commit dell'effetto.
      */
     @Override
-    public boolean avvia(UUID id, UUID accountId, RuoloUtente ruolo, Instant adesso) {
+    public boolean avvia(UUID id, UUID accountId, RuoloUtente ruolo, String host, Instant adesso) {
         return jdbc.sql("""
                 update agenti_azioni a set stato = 'IN_CORSO'
                 where a.id = :id and a.account_id = :account and a.ruolo = :ruolo and a.stato = 'IN_ATTESA'
                     and a.scade_il > :adesso
                     and exists (select 1 from agenti_ruoli r
                         where r.ruolo = a.ruolo and r.attivi for share)
+                    and exists (select 1 from agenti_client_ammessi d
+                        where d.host = :host and d.attivo for share)
                     and exists (select 1 from agenti_collegamenti c
                         where c.id = a.collegamento_id and c.revocato_il is null)
                 """)
                 .param("id", id).param("account", accountId).param("ruolo", ruolo.name())
-                .param("adesso", tempo(adesso)).update() == 1;
+                .param("host", host).param("adesso", tempo(adesso)).update() == 1;
     }
 
     @Override
