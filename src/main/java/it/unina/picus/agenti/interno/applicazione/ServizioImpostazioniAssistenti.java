@@ -12,12 +12,16 @@ import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import it.unina.picus.aggiornamenti.api.Argomento;
 import it.unina.picus.aggiornamenti.api.Destinatari;
@@ -45,12 +49,16 @@ public class ServizioImpostazioniAssistenti {
     private static final Duration VALIDITA_COPIA = Duration.ofSeconds(2);
     /** Tentativi in sospeso mostrati al Banco. */
     private static final int TENTATIVI_MOSTRATI = 50;
+    /** Tentativi in sospeso di un account: gli altri aspettano che il Banco decida i primi. */
+    public static final int TENTATIVI_PER_ACCOUNT = 5;
     private static final int NOME_MASSIMO = 120;
 
     private final ArchivioAssistenti archivio;
     private final SegnalazioniApi segnalazioni;
     private final Clock clock;
     private volatile Copia copia;
+    /** Modifiche salvate da questo processo: una copia letta prima dell'ultima non vale più. */
+    private final AtomicLong modifiche = new AtomicLong();
 
     ServizioImpostazioniAssistenti(ArchivioAssistenti archivio, SegnalazioniApi segnalazioni, Clock clock) {
         this.archivio = archivio;
@@ -190,23 +198,31 @@ public class ServizioImpostazioniAssistenti {
 
     /**
      * Registra il tentativo di collegare un assistente il cui dominio non è ammesso, per il Banco. Un nuovo tentativo
-     * dallo stesso account e dominio aggiorna quello in sospeso.
+     * dallo stesso account e dominio aggiorna quello in sospeso. Il limite dell'account si ricontrolla qui, una
+     * registrazione alla volta: due richieste insieme possono aver superato entrambe {@link #troppiTentativi}.
      *
      * @param attore account che ha provato a collegarlo
      * @param host dominio normalizzato del documento del client
      * @param nome nome dichiarato dal documento; {@code null} se non letto
+     * @return registrato, oppure limite raggiunto se il dominio è nuovo e l'account ne ha già troppi in sospeso
      */
-    @Transactional
-    public void registraTentativo(IdentitaAutenticata attore, String host, String nome) {
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public EsitoTentativo registraTentativo(IdentitaAutenticata attore, String host, String nome) {
         String pulito = nome == null || nome.isBlank() ? null : nome.strip();
         if (pulito != null && pulito.length() > NOME_MASSIMO) {
             pulito = pulito.substring(0, NOME_MASSIMO);
+        }
+        // Prima il blocco, poi il conteggio: così la lettura vede anche i tentativi appena confermati dagli altri.
+        archivio.bloccaTentativi(attore.accountId());
+        if (limiteRaggiunto(attore, host)) {
+            return EsitoTentativo.LIMITE_RAGGIUNTO;
         }
         if (archivio.registraTentativo(host, pulito, attore.accountId(), attore.ruolo(), clock.instant())) {
             segnalazioni.segnala(Argomento.IMPOSTAZIONI, null, Destinatari.ruolo(RuoloUtente.BANCO));
             LOG.info("Tentativo di collegare un assistente dal dominio non ammesso {} dall'account {}", host,
                     attore.accountId());
         }
+        return EsitoTentativo.REGISTRATO;
     }
 
     /**
@@ -218,6 +234,26 @@ public class ServizioImpostazioniAssistenti {
     @Transactional(readOnly = true)
     public boolean tentativoInSospeso(String host) {
         return archivio.tentativoInSospeso(host);
+    }
+
+    /**
+     * Se l'account ha già troppi tentativi in sospeso per aggiungerne uno da un altro dominio: allora non si legge il
+     * documento e non si avvisa il Banco, così un account non riempie «Da decidere» né fa partire letture a volontà.
+     * È un controllo preliminare: decide quello di {@link #registraTentativo}.
+     *
+     * @param attore account che prova a collegare l'assistente
+     * @param host dominio normalizzato
+     * @return vero se il tentativo non va registrato
+     */
+    @Transactional(readOnly = true)
+    public boolean troppiTentativi(IdentitaAutenticata attore, String host) {
+        return limiteRaggiunto(attore, host);
+    }
+
+    /** Un dominio già in sospeso si aggiorna sempre: il limite ferma solo quelli nuovi. */
+    private boolean limiteRaggiunto(IdentitaAutenticata attore, String host) {
+        List<String> inSospeso = archivio.dominiInSospeso(attore.accountId());
+        return inSospeso.size() >= TENTATIVI_PER_ACCOUNT && !inSospeso.contains(host);
     }
 
     /**
@@ -292,8 +328,22 @@ public class ServizioImpostazioniAssistenti {
     }
 
     private void cambiate() {
-        copia = null;
+        invalidaDopoCommit();
         segnalazioni.segnala(Argomento.IMPOSTAZIONI, null, Destinatari.ruolo(RuoloUtente.BANCO));
+    }
+
+    /** La copia si scarta quando la modifica è visibile alle altre transazioni: prima si rileggerebbe quella vecchia. */
+    private void invalidaDopoCommit() {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            modifiche.incrementAndGet();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                modifiche.incrementAndGet();
+            }
+        });
     }
 
     /** Stato di un client rispetto agli assistenti ammessi. */
@@ -343,8 +393,10 @@ public class ServizioImpostazioniAssistenti {
 
     private Copia copiaRecente() {
         Instant adesso = clock.instant();
+        long modifica = modifiche.get();
         Copia attuale = copia;
-        if (attuale == null || !adesso.isBefore(attuale.letta().plus(VALIDITA_COPIA))) {
+        if (attuale == null || attuale.modifica() != modifica
+                || !adesso.isBefore(attuale.letta().plus(VALIDITA_COPIA))) {
             Map<RuoloUtente, Boolean> attivi = new EnumMap<>(RuoloUtente.class);
             archivio.ruoli().forEach(r -> attivi.put(r.ruolo(), r.attivi()));
             List<DominioAmmesso> ammessi = archivio.domini();
@@ -352,7 +404,7 @@ public class ServizioImpostazioniAssistenti {
                     .map(DominioAmmesso::host).collect(Collectors.toSet()));
             Set<String> spenti = ammessi.stream().filter(dominio -> !dominio.attivo()).map(DominioAmmesso::host)
                     .collect(Collectors.toUnmodifiableSet());
-            attuale = new Copia(adesso, Map.copyOf(attivi), domini, spenti, archivio.conferma().modalita());
+            attuale = new Copia(adesso, modifica, Map.copyOf(attivi), domini, spenti, archivio.conferma().modalita());
             copia = attuale;
         }
         return attuale;
@@ -363,6 +415,6 @@ public class ServizioImpostazioniAssistenti {
                 "Impostazioni degli assistenti riservate al Banco");
     }
 
-    private record Copia(Instant letta, Map<RuoloUtente, Boolean> attivi, DominiAmmessi domini, Set<String> spenti,
-            ModalitaConferma conferma) {}
+    private record Copia(Instant letta, long modifica, Map<RuoloUtente, Boolean> attivi, DominiAmmessi domini,
+            Set<String> spenti, ModalitaConferma conferma) {}
 }

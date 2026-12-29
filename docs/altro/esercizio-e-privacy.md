@@ -475,6 +475,14 @@ limite più basso e rifiuta per primo, il client riceve comunque 413, ma con un
 corpo scelto dal proxy (con nginx una pagina HTML): il client deve basarsi solo
 sul codice di stato e mostrare lo stesso messaggio nei due casi.
 
+Una richiesta che arriva a pezzi tiene occupato un thread di Tomcat finché il
+corpo non è completo. Conviene che il proxy riceva prima tutto il corpo e
+chiuda presto le connessioni ferme: con nginx `proxy_request_buffering on`
+(predefinito) e un `client_body_timeout` breve, per esempio 10 secondi; con
+Caddy, che di norma inoltra il corpo mentre arriva, `request_buffers` nella
+direttiva `reverse_proxy` e `read_body_idle` (predefinito 1 minuto) tra i
+`timeouts` del server.
+
 ## Aggiornamenti automatici
 
 `GET /api/eventi` apre il flusso SSE degli aggiornamenti
@@ -675,8 +683,17 @@ dove serve, l'identificativo della risorsa coinvolta (migrazione V55). Le normal
 Ogni chiamata a uno [strumento MCP](../adr/ADR-022-assistenti-ai-mcp.md) lascia
 invece una voce, anche quando l’assistente si limita a leggere dati.
 PICUS annota lo strumento e l’esito, senza salvare argomenti o risultati
-nel registro. Traccia anche i collegamenti, le conferme, gli annullamenti
-e gli scollegamenti disposti dal Banco.
+nel registro. La voce resta anche se manca il permesso (Negata) o se lo
+strumento non esiste o non è del ruolo: in quel caso non riporta il nome
+ricevuto. Le chiamate fermate dal limite di frequenza o perché il Banco ha
+spento gli assistenti del ruolo non si annotano. Il registro traccia anche i
+collegamenti, le conferme, gli annullamenti e gli scollegamenti disposti dal
+Banco.
+
+Fuori dal registro, PICUS elimina ogni giorno le azioni preparate dagli
+assistenti da più di 30 giorni, i collegamenti revocati o scaduti da più di
+30 giorni e i tentativi di collegamento che il Banco ha deciso da più di 30
+giorni. I collegamenti aperti e i tentativi ancora da decidere restano.
 
 Il registro non contiene mai dati degli assistiti, descrizioni, testi,
 password, token, link monouso né l'email digitata in un login non riuscito:

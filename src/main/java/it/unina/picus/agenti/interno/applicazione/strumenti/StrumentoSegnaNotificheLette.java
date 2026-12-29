@@ -34,7 +34,7 @@ class StrumentoSegnaNotificheLette extends StrumentoDiAzione {
     StrumentoSegnaNotificheLette(LettureComunicazioniApi letture, AzioniComunicazioniApi azioni,
             PreparazioneAzioni preparazione, Riferimenti riferimenti) {
         super(TipoAzione.SEGNA_NOTIFICHE_LETTE, "Segnare le notifiche come lette",
-                "Prepara la lettura di tutte le notifiche non lette arrivate fino a ora, per esempio dopo averle "
+                "Segna subito come lette tutte le notifiche non lette arrivate fino a ora, per esempio dopo averle "
                         + "riassunte all'utente con notifiche. Quelle che arrivano dopo restano da leggere.",
                 SchemaArgomenti.oggetto(), EnumSet.allOf(RuoloUtente.class), preparazione, riferimenti);
         this.letture = letture;

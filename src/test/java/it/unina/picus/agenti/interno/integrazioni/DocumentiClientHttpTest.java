@@ -2,6 +2,7 @@ package it.unina.picus.agenti.interno.integrazioni;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import java.io.IOException;
 import java.net.InetAddress;
@@ -21,7 +22,10 @@ import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
+import it.unina.picus.agenti.interno.dominio.DocumentoClientNonLeggibileException;
 import it.unina.picus.agenti.interno.dominio.DocumentoClientNonValidoException;
 import it.unina.picus.agenti.interno.dominio.DominiAmmessi;
 
@@ -30,6 +34,62 @@ import it.unina.picus.agenti.interno.dominio.DominiAmmessi;
 class DocumentiClientHttpTest {
 
     private final DocumentiClientHttp documenti = new DocumentiClientHttp(Duration.ofSeconds(1), 5120);
+
+    @ParameterizedTest
+    @CsvSource({"503, true", "500, true", "429, true", "408, true", "404, false", "410, false", "302, false"})
+    @DisplayName("Un errore del sito è una lettura mancata; un documento tolto o spostato è un rifiuto")
+    void statiDelSito(int stato, boolean provvisorio) throws IOException {
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/", scambio -> {
+            try (scambio) {
+                scambio.sendResponseHeaders(stato, -1);
+            }
+        });
+        server.start();
+        try {
+            URI indirizzo = URI.create("http://127.0.0.1:" + server.getAddress().getPort() + "/");
+            assertThatThrownBy(() -> documenti.scarica(indirizzo)).hasMessage("risposta " + stato)
+                    .isExactlyInstanceOf(provvisorio ? DocumentoClientNonLeggibileException.class
+                            : DocumentoClientNonValidoException.class);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    @DisplayName("La scadenza comprende la risoluzione del nome, anche se il DNS non risponde")
+    void nomeCheNonSiRisolve() {
+        var rilascio = new CountDownLatch(1);
+        var lento = new DocumentiClientHttp(Duration.ofMillis(300), 5120, host -> {
+            try {
+                rilascio.await(20, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return InetAddress.getLoopbackAddress();
+        });
+        URI indirizzo = URI.create("https://assistente.example/client.json");
+        var ammessi = new DominiAmmessi(Set.of("assistente.example"));
+        try {
+            assertThatThrownBy(() -> assertTimeoutPreemptively(Duration.ofSeconds(10),
+                    () -> lento.leggi(indirizzo, ammessi)))
+                    .isInstanceOf(DocumentoClientNonLeggibileException.class).hasMessage("documento troppo lento");
+        } finally {
+            rilascio.countDown();
+        }
+    }
+
+    @Test
+    @DisplayName("Un host non pubblico resta un rifiuto anche con la risoluzione su un altro thread")
+    void hostNonPubblico() {
+        var ammessi = new DominiAmmessi(Set.of("assistente.example"));
+        var privato = new DocumentiClientHttp(Duration.ofSeconds(1), 5120,
+                host -> DocumentiClientHttp.indirizzoPubblico("127.0.0.1"));
+
+        assertThatThrownBy(() -> privato.leggi(URI.create("https://assistente.example/client.json"), ammessi))
+                .isExactlyInstanceOf(DocumentoClientNonValidoException.class)
+                .hasMessage("host con un indirizzo non pubblico");
+    }
 
     @Test
     @DisplayName("La scadenza interrompe anche un corpo fermo dopo il primo byte")

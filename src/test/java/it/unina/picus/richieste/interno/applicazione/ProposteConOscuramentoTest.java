@@ -9,6 +9,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
@@ -190,6 +191,49 @@ class ProposteConOscuramentoTest {
         ordine.verify(servizio).proponi(banco, ID, proposta, scritte, true);
         ordine.verify(riconoscimento).scomponi(PREFERENZE);
         ordine.verify(servizio).proponi(banco, ID, proposta, OSCURATE, false);
+    }
+
+    @Test
+    @DisplayName("La preparazione oscura subito le preferenze e non registra nulla fino alla registrazione")
+    void preparaOscuraPrimaDiRegistrare() {
+        var proposta = proposta(PREFERENZE);
+        when(privacy.oscuramentoAttivo()).thenReturn(true);
+        riconosceUnaPersona();
+
+        var pronta = proposte.prepara(banco, ID, proposta);
+
+        verify(servizio).verificaProposta(banco, ID, proposta);
+        verify(riconoscimento).scomponi(PREFERENZE);
+        verify(servizio, never()).proponi(any(), any(), any(), any(), anyBoolean());
+
+        when(servizio.proponi(banco, ID, proposta, OSCURATE, false)).thenReturn(TRATTATIVA);
+        assertThat(pronta.registra()).isEqualTo(TRATTATIVA);
+        verifyNoMoreInteractions(riconoscimento);
+    }
+
+    @Test
+    @DisplayName("Una proposta preparata in chiaro non si registra se il Banco riattiva l'oscuramento")
+    void preparataERiattivato() {
+        var proposta = proposta(PREFERENZE);
+        when(privacy.oscuramentoAttivo()).thenReturn(false);
+        when(servizio.proponi(banco, ID, proposta, PreferenzeProposta.scritte(PREFERENZE), true))
+                .thenThrow(new OscuramentoRiattivatoException());
+
+        var pronta = proposte.prepara(banco, ID, proposta);
+
+        assertThatThrownBy(pronta::registra).isInstanceOf(OscuramentoNonDisponibileException.class);
+        verifyNoInteractions(riconoscimento);
+    }
+
+    @Test
+    @DisplayName("Una proposta preparata senza preferenze non interroga né l'impostazione né il servizio")
+    void preparataSenzaPreferenze() {
+        var proposta = proposta(null);
+        when(servizio.proponi(banco, ID, proposta, PreferenzeProposta.scritte(null), false)).thenReturn(TRATTATIVA);
+
+        assertThat(proposte.prepara(banco, ID, proposta).registra()).isEqualTo(TRATTATIVA);
+
+        verifyNoInteractions(riconoscimento, privacy);
     }
 
     @Test

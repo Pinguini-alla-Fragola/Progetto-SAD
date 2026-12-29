@@ -28,6 +28,17 @@
         <a class="btn btn-secondary btn-block" th:href="${ritorno}" href="/">Torna all’area di lavoro</a>
     </div>
 
+    <div class="auth-content consenso" th:if="${bloccato == 'limite'}">
+        <p class="etichetta-sezione">Collegamento di un assistente AI</p>
+        <h1>Richiesta non inviata</h1>
+        <p class="auth-intro">
+            <th:block th:text="|Hai già ${tentativiMassimi} richieste in attesa del Banco|">Hai già 5 richieste in attesa del Banco</th:block>,
+            il massimo per un account: questa non è stata inviata. Quando il Banco ne ha decisa una, torna al tuo
+            assistente e ricomincia il collegamento.
+        </p>
+        <a class="btn btn-secondary btn-block" th:href="${ritorno}" href="/">Torna all’area di lavoro</a>
+    </div>
+
     <div class="auth-content consenso" th:if="${bloccato == 'spento'}">
         <p class="etichetta-sezione">Collegamento di un assistente AI</p>
         <h1>Assistente spento dal Banco</h1>
@@ -72,15 +83,17 @@
                         </label>
                         <label class="picus-check interruttore" th:unless="${permesso.obbligatorio}">
                             <input type="checkbox" name="scope" th:value="${permesso.valore}" checked>
-                            <span><th:block th:text="${permesso.descrizione}">Preparare azioni che confermi tu in PICUS</th:block>
-                                <small>Facoltativo. L’assistente prepara l’azione; la fai partire tu da PICUS, entro 10 minuti.</small></span>
+                            <span><th:block th:text="${permesso.descrizione}">Preparare azioni che confermi tu</th:block>
+                                <small>Facoltativo. L’assistente prepara l’azione, che parte solo se la confermi entro 10 minuti, nella sua chat o in PICUS.
+                                    La conferma nella chat passa dall’assistente: concedi questo permesso solo a uno di cui ti fidi.
+                                    Può segnare come lette le tue notifiche senza conferma.</small></span>
                         </label>
                     </th:block>
                 </fieldset>
                 <ul class="consenso-garanzie" aria-label="Cosa resta fuori">
                     <li><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Vede solo quello che vedi tu con il tuo ruolo.</li>
                     <li><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Non riceve nomi, contatti né altri dati delle persone assistite.</li>
-                    <li><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Ogni sua richiesta resta nel registro delle operazioni del Banco.</li>
+                    <li><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Ogni strumento che usa resta nel registro delle operazioni del Banco.</li>
                     <li><svg class="icon" aria-hidden="true"><use href="/img/icons.svg#check"></use></svg>Lo scolleghi quando vuoi da «Assistenti AI», nelle impostazioni o nel profilo.</li>
                 </ul>
                 <div class="consenso-azioni">

@@ -10,7 +10,6 @@ import it.unina.picus.agenti.interno.applicazione.ChiamataAssistente;
 import it.unina.picus.agenti.interno.applicazione.SchemaArgomenti;
 import it.unina.picus.monitoraggio.api.LettureMonitoraggioApi;
 import it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.Avanzamento;
-import it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.OreECosto;
 import it.unina.picus.monitoraggio.api.LettureMonitoraggioApi.Periodo;
 import it.unina.picus.utenze.api.RuoloUtente;
 
@@ -38,7 +37,7 @@ class StrumentoQuadroTrimestre extends StrumentoDiLettura {
     public Object esegui(ChiamataAssistente chiamata, ArgomentiStrumento argomenti) {
         Trimestri.Scelta scelto = Trimestri.sceltoOUltimo(argomenti, clock);
         var quadro = monitoraggio.quadro(chiamata.identita(), scelto.anno(), scelto.numero());
-        return new Quadro(quadro.periodo(), quadro.operatori(), quadro.opt(), null,
+        return new Quadro(quadro.periodo(), quadro.operatori(), quadro.opt(),
                 "Ore e costo sono consultabili in PICUS. I totali possono ancora cambiare per invii e rettifiche.");
     }
 
@@ -46,9 +45,8 @@ class StrumentoQuadroTrimestre extends StrumentoDiLettura {
      * @param periodo trimestre
      * @param operatori schede degli operatori
      * @param opt schede delle OPT
-     * @param oreECosto campo mantenuto per compatibilità, {@code null} in assenza di totali definitivi
      * @param nota perché ore e costo mancano
      */
-    record Quadro(Periodo periodo, Avanzamento operatori, Avanzamento opt, OreECosto oreECosto, String nota) {
+    record Quadro(Periodo periodo, Avanzamento operatori, Avanzamento opt, String nota) {
     }
 }

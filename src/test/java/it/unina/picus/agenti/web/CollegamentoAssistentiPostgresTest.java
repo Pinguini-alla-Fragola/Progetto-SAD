@@ -221,6 +221,8 @@ class CollegamentoAssistentiPostgresTest {
         AssistenteDiProva.Richiesta richiesta = assistente.chiedi(browserOpt, LETTURA + " " + AZIONI);
 
         browserOpt.esegui(get(URI.create(richiesta.consenso())))
+                .andExpect(content().string(containsString("nella sua chat o in PICUS")))
+                .andExpect(content().string(containsString("La conferma nella chat passa dall’assistente")))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Security-Policy",
                         containsString("form-action 'self' https://" + DOMINIO + ";")))
@@ -748,6 +750,10 @@ class CollegamentoAssistentiPostgresTest {
         assistente.strumento(token.accesso(), "non_esiste", "{}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.message").exists());
+
+        assertThat(jdbc.queryForList("""
+                select risorsa from registro_operazioni where operazione = 'ASSISTENTE_STRUMENTO'
+                """, String.class)).as("due voci, senza il nome ricevuto").hasSize(2).containsOnlyNulls();
     }
 
     @Test

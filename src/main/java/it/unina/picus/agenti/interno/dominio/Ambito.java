@@ -5,11 +5,11 @@ import java.util.Optional;
 
 /**
  * Ambiti dei token degli assistenti. La lettura serve a ogni strumento; le azioni servono solo agli strumenti che
- * preparano un'azione da confermare in PICUS e si chiedono a parte, quando servono (step-up).
+ * preparano un'azione che l'utente conferma e si chiedono a parte, quando servono (step-up).
  */
 public enum Ambito {
     LETTURA("picus.lettura", "Leggere i dati di lavoro del tuo ruolo"),
-    AZIONI("picus.azioni", "Preparare azioni che confermi tu in PICUS");
+    AZIONI("picus.azioni", "Preparare azioni che confermi tu");
 
     private final String valore;
     private final String descrizione;

@@ -1,9 +1,6 @@
 package it.unina.picus.shared;
 
-import java.io.BufferedReader;
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.io.InputStreamReader;
 import java.util.List;
 import java.util.Set;
 
@@ -16,11 +13,8 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import jakarta.servlet.FilterChain;
-import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletException;
-import jakarta.servlet.ServletInputStream;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletRequestWrapper;
 import jakarta.servlet.http.HttpServletResponse;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -103,58 +97,5 @@ class LimiteCorpoRichiesteFilter extends OncePerRequestFilter {
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         json.writeValue(response.getOutputStream(),
                 ErroreApi.risposta(HttpStatus.PAYLOAD_TOO_LARGE, MESSAGGIO).getBody());
-    }
-
-    /** Ripropone il corpo già letto, così il resto della catena lo legge normalmente. */
-    private static final class RichiestaInMemoria extends HttpServletRequestWrapper {
-
-        private final byte[] corpo;
-
-        RichiestaInMemoria(HttpServletRequest request, byte[] corpo) {
-            super(request);
-            this.corpo = corpo;
-        }
-
-        @Override
-        public ServletInputStream getInputStream() {
-            ByteArrayInputStream origine = new ByteArrayInputStream(corpo);
-            return new ServletInputStream() {
-                @Override
-                public int read() {
-                    return origine.read();
-                }
-
-                @Override
-                public boolean isFinished() {
-                    return origine.available() == 0;
-                }
-
-                @Override
-                public boolean isReady() {
-                    return true;
-                }
-
-                @Override
-                public void setReadListener(ReadListener listener) {
-                    throw new UnsupportedOperationException();
-                }
-            };
-        }
-
-        @Override
-        public BufferedReader getReader() throws IOException {
-            String codifica = getCharacterEncoding() == null ? "UTF-8" : getCharacterEncoding();
-            return new BufferedReader(new InputStreamReader(getInputStream(), codifica));
-        }
-
-        @Override
-        public int getContentLength() {
-            return corpo.length;
-        }
-
-        @Override
-        public long getContentLengthLong() {
-            return corpo.length;
-        }
     }
 }
