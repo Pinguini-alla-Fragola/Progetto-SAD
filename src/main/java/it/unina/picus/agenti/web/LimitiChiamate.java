@@ -17,7 +17,8 @@ final class LimitiChiamate<K> {
 
     static final int PER_MINUTO = 60;
     static final int IN_PARALLELO = 4;
-    /** Chiamate in corso per tutti gli account insieme: un picco di molti account non ferma il resto di PICUS. */
+    /** Chiamate in corso per tutti gli account insieme, se chi crea i limiti non ne indica altre: un
+     *  picco di molti account non ferma il resto di PICUS. */
     static final int IN_TOTALE = 20;
     private static final Duration FINESTRA = Duration.ofMinutes(1);
     private static final int MASSIMO_ACCOUNT = 10_000;
@@ -29,11 +30,7 @@ final class LimitiChiamate<K> {
     private final Semaphore totali;
 
     LimitiChiamate(Clock clock) {
-        this(clock, PER_MINUTO);
-    }
-
-    LimitiChiamate(Clock clock, int perMinuto) {
-        this(clock, perMinuto, IN_TOTALE);
+        this(clock, PER_MINUTO, IN_TOTALE);
     }
 
     LimitiChiamate(Clock clock, int perMinuto, int inTotale) {
@@ -46,8 +43,8 @@ final class LimitiChiamate<K> {
      * Prenota una chiamata per l'account.
      *
      * @param account account che chiama
-     * @return il permesso da restituire a fine chiamata; vuoto se l'account ha superato un limite o PICUS ha già
-     *         {@value #IN_TOTALE} chiamate in corso
+     * @return il permesso da restituire a fine chiamata; vuoto se l'account ha superato un limite o i posti
+     *         per le chiamate in corso sono finiti
      */
     Optional<Permesso> prenota(K account) {
         if (!totali.tryAcquire()) {

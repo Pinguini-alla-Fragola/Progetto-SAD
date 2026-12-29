@@ -68,10 +68,10 @@ class PagineAssistentiController {
     String consenso(IdentitaAutenticata attore, Principal principale, Model modello, HttpServletResponse risposta,
             @RequestParam(name = "client_id", required = false) String clientId,
             @RequestParam(name = "state", required = false) String stato,
-            @RequestParam(name = "bloccato", required = false) String bloccato) {
+            @RequestParam(name = "bloccato", defaultValue = "") String bloccato) {
         modello.addAttribute("ritorno", "/" + attore.ruolo().name().toLowerCase(Locale.ROOT) + "/dashboard");
-        modello.addAttribute("bloccato", TentativiNonAmmessi.NON_AMMESSO.equals(bloccato)
-                || TentativiNonAmmessi.SPENTO.equals(bloccato) ? bloccato : null);
+        modello.addAttribute("bloccato", TentativiNonAmmessi.MOTIVI.contains(bloccato) ? bloccato : null);
+        modello.addAttribute("tentativiMassimi", ServizioImpostazioniAssistenti.TENTATIVI_PER_ACCOUNT);
         Optional<RichiestaInAttesa> richiesta = autorizzazioni.inAttesaDiConsenso(stato, principale.getName())
                 .filter(inAttesa -> inAttesa.getClientId().equals(clientId))
                 .flatMap(inAttesa -> client.client(clientId).flatMap(documento -> RichiestaInAttesa.da(inAttesa,
