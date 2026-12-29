@@ -8,7 +8,7 @@ import java.util.HexFormat;
 import java.util.Map;
 import java.util.UUID;
 
-import it.unina.picus.utenze.interno.applicazione.ArchivioAnagraficaOpt.AnagraficaAttuale;
+import it.unina.picus.utenze.interno.dominio.ArchivioAnagraficaOpt.AnagraficaAttuale;
 
 /**
  * Rimozioni segnalate al Banco per uno specifico CSV. In sessione rimangono solo impronte,

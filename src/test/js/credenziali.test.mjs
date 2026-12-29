@@ -177,7 +177,7 @@ for (const [caso, risposta, atteso] of [
     ['errore del server (500)', () => Response.json({}, { status: 500 }), NON_INVIATA],
     ['connessione assente', () => { throw new TypeError('Failed to fetch'); }, NON_INVIATA],
     ['troppi link (429)', () => Response.json({ messaggio: 'dal server' }, { status: 429 }),
-        'Richiesta non inviata: hai chiesto troppi link per questo indirizzo. Riprova tra qualche minuto.'],
+        'Richiesta non inviata: hai chiesto troppi link per questo indirizzo. Riprova più tardi.'],
     ['email rifiutata dal server (400)',
         () => Response.json({ messaggio: 'Inserisci un indirizzo email valido.' }, { status: 400 }),
         'Inserisci un indirizzo email valido.']

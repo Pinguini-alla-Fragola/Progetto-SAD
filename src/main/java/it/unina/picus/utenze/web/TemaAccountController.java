@@ -78,11 +78,6 @@ class TemaAccountController {
         return ErroreApi.risposta(HttpStatus.BAD_REQUEST, ex.getMessage(), ex.campi());
     }
 
-    @ExceptionHandler(UtenzaNonTrovataException.class)
-    ResponseEntity<ErroreApi> accountNonTrovato(UtenzaNonTrovataException ex) {
-        return ErroreApi.risposta(HttpStatus.NOT_FOUND, ex.getMessage());
-    }
-
     /**
      * Tema e aspetto dell'account, con i temi e gli aspetti fra cui può scegliere.
      *

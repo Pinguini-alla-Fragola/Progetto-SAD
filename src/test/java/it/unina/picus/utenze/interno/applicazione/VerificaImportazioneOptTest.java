@@ -55,7 +55,7 @@ class VerificaImportazioneOptTest {
                 + "OPT-B,Ente B,napoli,ente-b@picus.test\n"
                 + "OPT-C,Ente C,napoli,non-un-indirizzo\n";
 
-        AnteprimaImportazioneOpt report = importazione.verifica(BANCO, csv(csv));
+        AnteprimaImportazioneOpt report = importazione.verificaConAvvisi(BANCO, csv(csv)).anteprima();
 
         assertThat(report.righe())
                 .extracting(RisultatoRiga::numeroRiga, RisultatoRiga::esito, RisultatoRiga::motivi)
@@ -75,7 +75,7 @@ class VerificaImportazioneOptTest {
         String csv = "codice_struttura,nome_opt,comune,codice_fiscale,email\n"
                 + "OPT-A,Ente A,napoli,12345678903,ente-a@picus.test\n";
 
-        assertThat(importazione.verifica(BANCO, csv(csv)).righe()).extracting(RisultatoRiga::esito)
+        assertThat(importazione.verificaConAvvisi(BANCO, csv(csv)).anteprima().righe()).extracting(RisultatoRiga::esito)
                 .containsExactly(Esito.CREATA);
     }
 
@@ -84,7 +84,7 @@ class VerificaImportazioneOptTest {
     void soloIlBanco() {
         IdentitaAutenticata opt = new IdentitaAutenticata(UUID.randomUUID(), RuoloUtente.OPT);
 
-        assertThatThrownBy(() -> importazione.verifica(opt, csv(INTESTAZIONE)))
+        assertThatThrownBy(() -> importazione.verificaConAvvisi(opt, csv(INTESTAZIONE)))
                 .isInstanceOf(AccessoNegatoException.class);
         verifyNoInteractions(elaborazione);
     }

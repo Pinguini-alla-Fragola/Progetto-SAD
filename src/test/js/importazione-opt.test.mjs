@@ -4,6 +4,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { NodoFinto, OpzioneFinta } from './supporto/dom-finto.mjs';
 import { attendiGiri, rispostaInSospeso, sostituisciGlobali } from './supporto/ambiente.mjs';
 import { initImportazioneOpt, riepilogoVerifica } from '../../main/resources/static/js/importazione-opt.js';
@@ -133,6 +134,15 @@ const PREVISTE = {
 };
 
 const UN_MIB = 1024 * 1024;
+
+test('le istruzioni e il manuale dicono i due limiti del file, per le OPT e per gli operatori', () => {
+    const limiti = /1 MB e 1\.000 righe/g;
+    for (const pagina of ['banco/dashboard.html', 'aiuto/manuale-banco.html']) {
+        const testo = readFileSync(new URL('../../main/resources/templates/' + pagina, import.meta.url), 'utf8')
+            .replace(/\s+/g, ' ');
+        assert.equal(testo.match(limiti)?.length, 2, pagina);
+    }
+});
 
 test('#672 · un CSV da 1 MiB arriva al controllo del Banco', async t => {
     const ui = prepara(t, { '/api/opt/importazioni/verifica': Response.json(PREVISTE) });

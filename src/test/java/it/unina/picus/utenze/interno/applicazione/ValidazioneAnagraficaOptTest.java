@@ -24,7 +24,7 @@ class ValidazioneAnagraficaOptTest {
     @Test
     @DisplayName("Spazi esterni tolti, codice struttura in maiuscolo, comune ed email in minuscolo")
     void normalizza() {
-        DatiOpt dati = ValidazioneAnagraficaOpt.valida(new ComandoRegistrazioneOpt(
+        DatiOpt dati = DatiOpt.valida(new ComandoRegistrazioneOpt(
                 "  opt-1 ", " Ente di prova ", " NAPOLI ", " Ente@Picus.Test "));
 
         assertThat(dati).isEqualTo(new DatiOpt("OPT-1", "Ente di prova", "napoli", "ente@picus.test"));
@@ -54,7 +54,7 @@ class ValidazioneAnagraficaOptTest {
     @Test
     @DisplayName("Le lunghezze massime valgono sul testo ripulito")
     void lunghezzaMassimaSulTestoRipulito() {
-        DatiOpt dati = ValidazioneAnagraficaOpt.valida(
+        DatiOpt dati = DatiOpt.valida(
                 comando(" " + CODICE_MASSIMO + " ", NOME_MASSIMO, COMUNE_MASSIMO, EMAIL));
 
         assertThat(dati.codiceStruttura()).isEqualTo(CODICE_MASSIMO.toUpperCase());
@@ -96,7 +96,7 @@ class ValidazioneAnagraficaOptTest {
     @ValueSource(strings = {"senza-chiocciola", "a@b", "a@@picus.test", "Nome <ente@picus.test>"})
     @DisplayName("Un'email senza il formato di un singolo indirizzo è rifiutata")
     void emailNonValida(String email) {
-        assertThatThrownBy(() -> ValidazioneAnagraficaOpt.valida(
+        assertThatThrownBy(() -> DatiOpt.valida(
                 comando("OPT-1", "Ente", "napoli", email)))
                 .isInstanceOfSatisfying(DatiOptNonValidiException.class,
                         ex -> assertThat(ex.getCampo()).isEqualTo("email"));
@@ -107,7 +107,7 @@ class ValidazioneAnagraficaOptTest {
     }
 
     private static void assertErrore(ComandoRegistrazioneOpt comando, String campo, String messaggio) {
-        assertThatThrownBy(() -> ValidazioneAnagraficaOpt.valida(comando))
+        assertThatThrownBy(() -> DatiOpt.valida(comando))
                 .isInstanceOfSatisfying(DatiOptNonValidiException.class, ex -> assertThat(ex)
                         .extracting(DatiOptNonValidiException::getCampo, DatiOptNonValidiException::getMessage)
                         .containsExactly(campo, messaggio));

@@ -23,6 +23,8 @@ import it.unina.picus.utenze.api.IdentitaAutenticata;
 import it.unina.picus.utenze.api.RuoloUtente;
 import it.unina.picus.utenze.api.UtenzaRevocata;
 import it.unina.picus.utenze.interno.applicazione.AutenticazioneUtenze.AccessoVerificato;
+import it.unina.picus.utenze.interno.dominio.ArchivioDispositivi;
+import it.unina.picus.utenze.interno.dominio.DispositivoConnesso;
 
 /*
 Regole del dispositivo connesso (#533) senza database: archivio in memoria e account sempre attivi con la versione 3.

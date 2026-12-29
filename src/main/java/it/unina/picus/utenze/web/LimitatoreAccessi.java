@@ -27,11 +27,11 @@ import org.springframework.stereotype.Component;
  * dimenticano mai finché hanno tentativi nella finestra, così il criterio della #25 vale per ogni account anche
  * sotto un'ondata di indirizzi inventati. Sono limitati dal numero degli account, e le coppie di un account dalla
  * soglia larga, che ferma chi cambia origine a ogni tentativo; quelli fuori dalla finestra si liberano quando ne
- * superano {@value #MAX_CHIAVI}. Le email che non appartengono a un account restano invece al massimo
- * {@value #MAX_CHIAVI}: a mappa piena si dimenticano prima le scadute, poi la meno usata di recente, e una chiave
- * nuova è sempre ammessa, perché nessuna ondata deve bloccare il login di tutti. Dimenticare il contatore di
- * un'email senza account non protegge meno nessun account; chi prova molte email dallo stesso indirizzo è fermato
- * prima, dal limite per IP ({@link LimitatoreIngressiFilter}).</p>
+ * superano {@value ContatoriTentativi#MAX_CHIAVI}. Le email che non appartengono a un account restano invece al
+ * massimo {@value ContatoriTentativi#MAX_CHIAVI}: a mappa piena si dimenticano prima le scadute, poi la meno usata
+ * di recente, e una chiave nuova è sempre ammessa, perché nessuna ondata deve bloccare il login di tutti.
+ * Dimenticare il contatore di un'email senza account non protegge meno nessun account; chi prova molte email dallo
+ * stesso indirizzo è fermato prima, dal limite per IP ({@link LimitatoreIngressiFilter}).</p>
  *
  * <p>Conteggio, pulizia e rimozione avvengono sotto un unico lock: una pulizia non può togliere la
  * coda di una chiave mentre un tentativo sta per registrarvisi. La verifica BCrypt avviene
@@ -46,7 +46,6 @@ class LimitatoreAccessi {
     static final int SOGLIA_LARGA = 50;
     static final Duration FINESTRA_LARGA = Duration.ofHours(1);
     static final Duration ATTESA_LARGA_MASSIMA = Duration.ofSeconds(30);
-    static final int MAX_CHIAVI = 10_000;
     private static final int LUNGHEZZA_MAX_CHIAVE = 254;
     // Oltre la soglia larga bastano gli ultimi tentativi per l'attesa: la coda di un'email resta corta.
     private static final int MAX_TENTATIVI_LARGHI = SOGLIA_LARGA + 6;

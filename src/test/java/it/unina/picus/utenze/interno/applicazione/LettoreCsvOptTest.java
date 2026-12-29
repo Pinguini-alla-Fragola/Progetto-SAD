@@ -52,6 +52,17 @@ class LettoreCsvOptTest {
                 .hasMessage("L'intestazione del file è troppo lunga.");
     }
 
+    @Test
+    void accettaMilleRigheERifiutaLaSuccessiva() {
+        String mille = "codice_struttura,nome_opt,comune,email\n"
+                + "OPT,Organizzazione di prova,napoli,opt@example.invalid\n".repeat(TracciatoCsv.MASSIMO_RIGHE);
+
+        assertThat(LettoreCsvOpt.leggi(csv(mille))).hasSize(1000);
+        ByteArrayInputStream unaInPiu = csv(mille + "OPT,Organizzazione di prova,napoli,opt@example.invalid\n");
+        assertThatThrownBy(() -> LettoreCsvOpt.leggi(unaInPiu)).isInstanceOf(CsvOptNonValidoException.class)
+                .hasMessage("Il file ha più di 1.000 righe: dividilo in più file.");
+    }
+
     private static ByteArrayInputStream csv(String testo) {
         return new ByteArrayInputStream(testo.getBytes(StandardCharsets.UTF_8));
     }

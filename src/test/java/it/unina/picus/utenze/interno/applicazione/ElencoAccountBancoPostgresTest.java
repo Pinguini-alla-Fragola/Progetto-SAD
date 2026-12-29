@@ -172,6 +172,25 @@ class ElencoAccountBancoPostgresTest {
     }
 
     @Test
+    @DisplayName("Oltre cinque anni dalla revoca il referente non si legge né si cerca; entro i cinque anni sì")
+    void referenteConLaConservazione() {
+        profilo(mensa, "Maria", "Bianchini", "081 555 0123");
+        profilo(caritas, "Marta", "Bianchini", null);
+        revocatoDa(mensa, 6);
+        revocatoDa(caritas, 4);
+
+        assertThat(id(cerca("bianchini"))).containsExactly(caritas);
+        assertThat(cerca("bianchini").totale()).isEqualTo(1);
+        assertThat(id(cerca("maria"))).isEmpty();
+        assertThat(id(cerca("bianchini napoli"))).as("più parole insieme").containsExactly(caritas);
+        AccountAmministrativo scaduta = cerca("gennaro portici").elementi().getFirst();
+        assertThat(scaduta.id()).as("i dati scelti dal Banco restano cercabili").isEqualTo(mensa);
+        assertThat(scaduta.referente()).isNull();
+        assertThat(cerca("caritas").elementi().getFirst().referente())
+                .isEqualTo(new ReferenteOpt("Marta", "Bianchini", null));
+    }
+
+    @Test
     @DisplayName("Ogni parola deve comparire in un campo della riga, anche in campi diversi, senza maiuscole né accenti")
     void piuParoleSenzaAccenti() {
         UUID giulia = dati.operatore("Giulia Róssi", "INTERNO_BANCO", "napoli", false);

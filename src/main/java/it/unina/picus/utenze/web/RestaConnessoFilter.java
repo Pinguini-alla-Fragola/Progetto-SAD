@@ -165,7 +165,9 @@ class RestaConnessoFilter extends OncePerRequestFilter implements RestaConnesso 
      */
     void dopoAccesso(HttpServletRequest request, HttpServletResponse response, AccessoVerificato accesso) {
         // Il login con password cambia solo l'identificativo della sessione e ne conserva gli attributi: il legame
-        // con il dispositivo di prima va tolto qui, o la nuova sessione si chiuderebbe con lui.
+        // con il dispositivo di prima va tolto qui, o la nuova sessione si chiuderebbe con lui. Lo stesso vale per la
+        // durata: senza ripartire, la nuova sessione avrebbe solo il tempo rimasto a quella di prima.
+        VerificaSessioneFilter.ricomincia(request);
         dopoAccesso(request, response, accesso, staccaDalDispositivo(request));
     }
 

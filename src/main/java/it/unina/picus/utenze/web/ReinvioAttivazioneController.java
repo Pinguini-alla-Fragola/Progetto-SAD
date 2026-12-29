@@ -13,7 +13,9 @@ import org.springframework.web.bind.annotation.RestController;
 import it.unina.picus.shared.ErroreApi;
 import it.unina.picus.shared.FormatoJson;
 import it.unina.picus.shared.JsonRigoroso;
+import it.unina.picus.shared.OrigineRichiesta;
 import it.unina.picus.utenze.interno.applicazione.ReinvioLinkSuRichiesta;
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * Nuovo link di attivazione chiesto da chi possiede l'indirizzo, senza sessione (link scaduto o già usato).
@@ -29,7 +31,7 @@ class ReinvioAttivazioneController {
 
     static final String MESSAGGIO_CONFERMA = "Se l'email è registrata, ti arriva un nuovo link.";
     static final String MESSAGGIO_TROPPE_RICHIESTE =
-            "Hai chiesto troppi link per questo indirizzo. Riprova tra qualche minuto.";
+            "Hai chiesto troppi link per questo indirizzo. Riprova più tardi.";
     static final String MESSAGGIO_SERVIZIO_OCCUPATO =
             "Il servizio è momentaneamente occupato. Riprova tra qualche minuto.";
 
@@ -47,19 +49,21 @@ class ReinvioAttivazioneController {
     ReinvioAttivazioneController(ReinvioLinkSuRichiesta reinvio,
             @Qualifier(ConfigurazioneLimitatori.REINVIO_ATTIVAZIONE) LimitatoreRichieste limitatore,
             @Qualifier(ConfigurazioneLimitatori.EMAIL_SENZA_SESSIONE_GIORNALIERE)
-            LimitatoreRichieste limitatoreGiornaliero) {
+            LimitatoreRichieste limitatoreGiornaliero,
+            @Qualifier(ConfigurazioneLimitatori.EMAIL_SENZA_SESSIONE_TOTALE) LimitatoreRichieste limitatoreTotale) {
         this.reinvio = reinvio;
-        this.limitatore = new LimitiPerEmail(limitatore, limitatoreGiornaliero);
+        this.limitatore = new LimitiPerEmail(limitatore, limitatoreGiornaliero, limitatoreTotale);
     }
 
     @PostMapping("/api/auth/attiva/reinvio")
-    ResponseEntity<?> richiediNuovoLink(@RequestBody RichiestaReinvio corpo) {
+    ResponseEntity<?> richiediNuovoLink(@RequestBody RichiestaReinvio corpo, HttpServletRequest richiestaHttp) {
         Optional<String> indirizzo = EmailDigitata.leggi(corpo.email());
         if (indirizzo.isEmpty()) {
             return emailNonValida();
         }
         String email = indirizzo.orElseThrow();
-        Optional<LimitiPerEmail.Ammissioni> ammissione = limitatore.ammetti(email);
+        Optional<LimitiPerEmail.Ammissioni> ammissione = limitatore.ammetti(email,
+                OrigineRichiesta.di(richiestaHttp.getRemoteAddr()));
         if (ammissione.isEmpty()) {
             return ErroreApi.risposta(HttpStatus.TOO_MANY_REQUESTS, MESSAGGIO_TROPPE_RICHIESTE);
         }

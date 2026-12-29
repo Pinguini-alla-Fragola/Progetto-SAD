@@ -92,8 +92,11 @@ final class CellaMisure {
                     .sorted().toList();
         }
 
+        /** Ogni virgola fra due pezzi è una virgola del codice: non serve unire più pezzi di quante ne contiene. */
         private boolean scrittoSenzaProtezione(String codice) {
-            return IntStream.range(0, pezzi.size()).anyMatch(inizio -> IntStream.range(inizio + 1, pezzi.size())
+            int virgole = (int) codice.chars().filter(carattere -> carattere == SEPARATORE).count();
+            return IntStream.range(0, pezzi.size()).anyMatch(inizio -> IntStream
+                    .range(inizio + 1, Math.min(inizio + virgole + 1, pezzi.size()))
                     .anyMatch(fine -> String.join(String.valueOf(SEPARATORE), pezzi.subList(inizio, fine + 1))
                             .strip().equals(codice)));
         }

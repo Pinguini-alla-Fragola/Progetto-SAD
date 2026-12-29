@@ -1,7 +1,6 @@
 package it.unina.picus.utenze.interno.dominio;
 
 import java.time.Instant;
-import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -20,13 +19,4 @@ public interface ArchivioConsensi {
      * @param istante istante della scelta
      */
     void registra(UUID accountId, TipoConsenso tipo, boolean accettato, String versione, Instant istante);
-
-    /**
-     * Ultima scelta dell'account sul testo.
-     *
-     * @param accountId account
-     * @param tipo testo e scelta
-     * @return la scelta, vuota se l'account non ha mai scelto
-     */
-    Optional<SceltaConsenso> ultima(UUID accountId, TipoConsenso tipo);
 }

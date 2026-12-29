@@ -54,7 +54,7 @@ attive, attivazione con il token ricevuto. I link di recupero si emettono con Re
 come farebbe l'elaborazione asincrona di /api/auth/recupera, così il test non dipende dai tempi
 dell'esecutore.
 
-Un link "invalidato" si controlla sulla colonna usato e non solo con isTokenValido/isLinkValido:
+Un link "invalidato" si controlla sulla colonna usato e non solo con daAttivare/isLinkValido:
 quei metodi rifiutano già qualunque account non nello stato atteso, quindi da soli non dimostrerebbero
 che la revoca ha chiuso davvero i link.
 
@@ -132,7 +132,7 @@ class RevocaManualeOptPostgresTest {
         // Pagina HTML: rimando al login e sessione invalidata.
         mvc.perform(get("/opt/dashboard").session(secondaSessione))
                 .andExpect(status().isFound())
-                .andExpect(redirectedUrl("/login?error"));
+                .andExpect(redirectedUrl("/login?sessione"));
         assertThat(secondaSessione.isInvalid()).isTrue();
     }
 
@@ -158,7 +158,7 @@ class RevocaManualeOptPostgresTest {
     void revocaOptInAttesa_invalidaILinkDiAttivazione() throws Exception {
         Opt opt = optInAttesa();
         assertThat(statoAccount(opt.id())).isEqualTo("IN_ATTESA_DI_ATTIVAZIONE");
-        assertThat(attivazione.isTokenValido(opt.tokenAttivazione())).isTrue();
+        assertThat(attivazione.daAttivare(opt.tokenAttivazione()).isPresent()).isTrue();
         assertThat(linkDiAttivazioneAperti(opt.id())).isEqualTo(1);
 
         revocaDalBanco(opt.id())
@@ -167,7 +167,7 @@ class RevocaManualeOptPostgresTest {
 
         assertThat(statoAccount(opt.id())).isEqualTo("REVOCATO");
         assertThat(linkDiAttivazioneAperti(opt.id())).isEqualTo(0);
-        assertThat(attivazione.isTokenValido(opt.tokenAttivazione())).isFalse();
+        assertThat(attivazione.daAttivare(opt.tokenAttivazione()).isPresent()).isFalse();
     }
 
     //AC2 – nessun accesso e nessuna riattivazione dopo la revoca
@@ -409,7 +409,7 @@ class RevocaManualeOptPostgresTest {
         assertThat(statoDi(get("/api/richieste/mie"), sessioneBersaglio)).isEqualTo(200);
         assertThat(sessioneBersaglio.isInvalid()).isFalse();
         assertThat(recupero.isLinkValido(link.tokenInChiaro())).isTrue();
-        assertThat(attivazione.isTokenValido(inAttesa.tokenAttivazione())).isTrue();
+        assertThat(attivazione.daAttivare(inAttesa.tokenAttivazione()).isPresent()).isTrue();
         assertThat(login(bersaglio.email(), PASSWORD).getResponse().getStatus()).isEqualTo(204);
     }
 

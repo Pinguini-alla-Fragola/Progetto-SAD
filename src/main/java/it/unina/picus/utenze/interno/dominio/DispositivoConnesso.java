@@ -1,4 +1,4 @@
-package it.unina.picus.utenze.interno.applicazione;
+package it.unina.picus.utenze.interno.dominio;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -6,7 +6,8 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Dispositivo su cui l'utente ha scelto di restare connesso (#532), come lo conserva l'{@link ArchivioDispositivi}:
+ * Dispositivo connesso (#532), come lo conserva l'{@link ArchivioDispositivi}. Ogni accesso riuscito registra il
+ * proprio, senza una scelta dell'utente:
  * solo l'impronta del segreto del cookie, mai il segreto. Dopo una rotazione l'impronta di prima resta in
  * {@code improntaPrecedente}, con l'istante della rotazione.
  *
@@ -33,25 +34,25 @@ public record DispositivoConnesso(UUID id, UUID accountId, String impronta, Stri
     }
 
     /** Un dispositivo appena registrato, senza rotazioni. */
-    static DispositivoConnesso nuovo(UUID accountId, String impronta, long versioneCredenziali, Instant ora,
+    public static DispositivoConnesso nuovo(UUID accountId, String impronta, long versioneCredenziali, Instant ora,
             Duration durata) {
         return new DispositivoConnesso(UUID.randomUUID(), accountId, impronta, null, null, versioneCredenziali, ora,
                 ora, ora.plus(durata));
     }
 
     /** Lo stesso dispositivo con un nuovo segreto e la scadenza spostata in avanti. */
-    DispositivoConnesso ruotato(String nuovaImpronta, Instant ora, Duration durata) {
+    public DispositivoConnesso ruotato(String nuovaImpronta, Instant ora, Duration durata) {
         return new DispositivoConnesso(id, accountId, nuovaImpronta, impronta, ora, versioneCredenziali, creatoIl, ora,
                 ora.plus(durata));
     }
 
     /** Lo stesso dispositivo valido con la nuova versione delle credenziali. */
-    DispositivoConnesso riallineato(long nuovaVersione) {
+    public DispositivoConnesso riallineato(long nuovaVersione) {
         return new DispositivoConnesso(id, accountId, impronta, improntaPrecedente, ruotatoIl, nuovaVersione, creatoIl,
                 usatoIl, scadenza);
     }
 
-    boolean scaduto(Instant ora) {
+    public boolean scaduto(Instant ora) {
         return !scadenza.isAfter(ora);
     }
 

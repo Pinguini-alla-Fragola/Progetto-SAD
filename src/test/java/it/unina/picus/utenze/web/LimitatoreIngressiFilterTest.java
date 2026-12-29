@@ -106,6 +106,16 @@ class LimitatoreIngressiFilterTest {
         assertThat(prosegue(post("/api/auth/login", "192.0.2.5"))).isTrue();
     }
 
+    @Test
+    @DisplayName("Cambiare indirizzo nella stessa rete IPv6 /64 non aggira la soglia; un'altra rete ha la sua")
+    void stessaReteIpv6() throws Exception {
+        assertThat(prosegue(post("/api/auth/login", "2001:db8:1:2::1"))).isTrue();
+        assertThat(prosegue(post("/api/auth/login", "2001:db8:1:2::2"))).isTrue();
+
+        assertThat(prosegue(post("/api/auth/login", "2001:db8:1:2::3"))).isFalse();
+        assertThat(prosegue(post("/api/auth/login", "2001:db8:1:3::1"))).isTrue();
+    }
+
     @ParameterizedTest(name = "{0} {1}")
     @CsvSource({
             "GET, /api/auth/csrf",
