@@ -26,13 +26,13 @@ final class NormalizzatoreFiltro {
     static final String CAMPO_RICEZIONE = "ricezione";
     static final String CAMPO_GENERE = "genere";
 
-    private static final Map<String, TipoDestinatari> DESTINATARI = Arrays.stream(TipoDestinatari.values())
+    static final Map<String, TipoDestinatari> DESTINATARI = Arrays.stream(TipoDestinatari.values())
             .collect(Collectors.toUnmodifiableMap(tipo -> tipo.name().toLowerCase(Locale.ROOT), Function.identity()));
     private static final Map<String, FiltroAllegati> ALLEGATI =
             Map.of("con", FiltroAllegati.CON, "senza", FiltroAllegati.SENZA);
     private static final Map<String, FiltroRicezione> RICEZIONE =
             Map.of("confermata", FiltroRicezione.CONFERMATA, "da-confermare", FiltroRicezione.DA_CONFERMARE);
-    private static final Map<String, GenereComunicazione> GENERE =
+    static final Map<String, GenereComunicazione> GENERE =
             Map.of("comunicazioni", GenereComunicazione.COMUNICAZIONE, "promemoria", GenereComunicazione.PROMEMORIA);
 
     /**

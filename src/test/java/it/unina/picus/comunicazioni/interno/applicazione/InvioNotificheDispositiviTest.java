@@ -168,7 +168,7 @@ class InvioNotificheDispositiviTest {
         when(dispositivi.destinatario(altro)).thenReturn(Optional.empty());
         when(coda.prendi(InvioNotificheDispositivi.NOTIFICHE_PER_GIRO)).thenReturn(List.of(
                 new NotificaDaInviare(UUID.randomUUID(), altro, TipoAvviso.COMUNICAZIONE_RICEVUTA, ORA, false, null,
-                        null, UUID.randomUUID(), null, null)));
+                        null, UUID.randomUUID(), null, null, Dettagli.NESSUNO)));
 
         invio.inviaNuove();
 
@@ -207,6 +207,6 @@ class InvioNotificheDispositiviTest {
 
     private NotificaDaInviare notifica(TipoAvviso tipo, boolean letta, Instant registrata) {
         return new NotificaDaInviare(UUID.randomUUID(), destinatario, tipo, registrata, letta, UUID.randomUUID(),
-                null, null, null, null);
+                null, null, null, null, Dettagli.NESSUNO);
     }
 }

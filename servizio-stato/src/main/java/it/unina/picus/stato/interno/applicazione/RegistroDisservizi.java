@@ -202,14 +202,40 @@ class RegistroDisservizi {
     }
 
     private static boolean valido(Incidente e) {
-        return e != null && e.id() != null && e.titolo() != null && e.impatto() != null && IMPATTI.contains(e.impatto()) && e.iniziatoIl() != null
-                && (e.risoltoIl() == null || !e.risoltoIl().isBefore(e.iniziatoIl()))
-                && e.componenti() != null && e.componenti().size() == 1 && e.componenti().getFirst() != null
-                && e.aggiornamenti() != null && !e.aggiornamenti().isEmpty()
-                && e.aggiornamenti().stream().allMatch(a -> a != null && a.pubblicatoIl() != null && a.testo() != null)
-                && (e.intervalli() == null || !e.intervalli().isEmpty() && e.intervalli().stream()
-                        .allMatch(i -> i != null && i.da() != null && (i.a() == null || !i.a().isBefore(i.da()))
-                                && (i.impatto() == null || IMPATTI.contains(i.impatto()))));
+        return e != null && datiPrincipali(e) && periodoCoerente(e) && unSoloComponente(e)
+                && aggiornamentiCompleti(e) && intervalliCoerenti(e);
+    }
+
+    private static boolean datiPrincipali(Incidente e) {
+        return e.id() != null && e.titolo() != null && impattoNoto(e.impatto());
+    }
+
+    private static boolean impattoNoto(String impatto) {
+        return impatto != null && IMPATTI.contains(impatto);
+    }
+
+    private static boolean periodoCoerente(Incidente e) {
+        return e.iniziatoIl() != null && (e.risoltoIl() == null || !e.risoltoIl().isBefore(e.iniziatoIl()));
+    }
+
+    private static boolean unSoloComponente(Incidente e) {
+        return e.componenti() != null && e.componenti().size() == 1 && e.componenti().getFirst() != null;
+    }
+
+    private static boolean aggiornamentiCompleti(Incidente e) {
+        return e.aggiornamenti() != null && !e.aggiornamenti().isEmpty() && e.aggiornamenti().stream()
+                .allMatch(a -> a != null && a.pubblicatoIl() != null && a.testo() != null);
+    }
+
+    /** Gli intervalli mancano negli archivi scritti prima che esistessero, ma se ci sono devono essere completi. */
+    private static boolean intervalliCoerenti(Incidente e) {
+        return e.intervalli() == null
+                || !e.intervalli().isEmpty() && e.intervalli().stream().allMatch(RegistroDisservizi::intervalloCoerente);
+    }
+
+    private static boolean intervalloCoerente(Intervallo i) {
+        return i != null && i.da() != null && (i.a() == null || !i.a().isBefore(i.da()))
+                && (i.impatto() == null || impattoNoto(i.impatto()));
     }
 
     void rileva(ComponenteMonitorato servizio, Esito esito, Instant quando) {

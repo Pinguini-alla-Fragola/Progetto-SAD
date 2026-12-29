@@ -8,6 +8,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
@@ -98,7 +99,7 @@ class RelayOutboxRabbitTest {
         connessione.setPublisherConfirmType(CachingConnectionFactory.ConfirmType.SIMPLE);
         rabbit = new RabbitTemplate(connessione);
         amministrazione = new RabbitAdmin(connessione);
-        TopicExchange exchange = new TopicExchange(ConfigurazioneBroker.EXCHANGE, true, false);
+        TopicExchange exchange = new TopicExchange(RelayOutbox.EXCHANGE, true, false);
         amministrazione.declareExchange(exchange);
         coda = new Queue("prova-" + UUID.randomUUID(), true, false, false);
         amministrazione.declareQueue(coda);
@@ -237,6 +238,43 @@ class RelayOutboxRabbitTest {
             conRipresa.chiudi();
             variabile.destroy();
         }
+    }
+
+    @Test
+    @DisplayName("Pulizia: toglie gli eventi inviati da oltre il periodo di conservazione, mai l'ultimo di una chiave")
+    void pulizia() {
+        TipoEvento altro = new TipoEvento("utenze", "AltroEvento");
+        EventoScritto vecchio = scrivi(PROVA, "a");
+        EventoScritto recente = scrivi(PROVA, "a");
+        EventoScritto ultimo = scrivi(PROVA, "a");
+        EventoScritto unico = scrivi(PROVA, "b");
+        EventoScritto altroTipo = scrivi(altro, "a");
+        EventoScritto daInviare = scrivi(PROVA, "c");
+        EventoScritto dopoDaInviare = scrivi(PROVA, "c");
+        Instant scaduto = Instant.now(orologio).minus(RelayOutbox.CONSERVAZIONE).minusSeconds(60);
+        for (EventoScritto evento : List.of(vecchio, ultimo, unico, altroTipo, dopoDaInviare)) {
+            segnaInviato(evento, scaduto);
+        }
+        segnaInviato(recente, scaduto.plusSeconds(3600));
+        var primaPerChiave = outbox.ultimeSequenze(PROVA, List.of("a", "b", "c"));
+        long prima = outbox.ultimaSequenza();
+
+        relay.pulisci();
+
+        assertThat(jdbc.queryForList("select id from outbox_eventi", UUID.class)).containsExactlyInAnyOrder(
+                recente.id(), ultimo.id(), unico.id(), altroTipo.id(), daInviare.id(), dopoDaInviare.id());
+        assertThat(outbox.ultimeSequenze(PROVA, List.of("a", "b", "c")))
+                .containsExactlyInAnyOrderElementsOf(primaPerChiave);
+        assertThat(outbox.ultimaSequenza()).isEqualTo(prima);
+    }
+
+    private EventoScritto scrivi(TipoEvento tipo, String chiave) {
+        return transazione.execute(stato -> outbox.scrivi(tipo, chiave, Map.of("x", 1)));
+    }
+
+    private void segnaInviato(EventoScritto evento, Instant quando) {
+        jdbc.update("update outbox_eventi set inviato_il = ? where id = ?", quando.atOffset(ZoneOffset.UTC),
+                evento.id());
     }
 
     private int tentativi(UUID id) {

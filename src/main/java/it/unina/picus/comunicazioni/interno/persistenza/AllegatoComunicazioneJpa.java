@@ -33,8 +33,6 @@ class AllegatoComunicazioneJpa {
         this.contenuto = contenuto;
     }
 
-    UUID getComunicazioneId() { return comunicazioneId; }
-    String getNomeFile() { return nomeFile; }
     String getTipoMime() { return tipoMime; }
 
     /** Array gestito dall'entità, senza copia: chi lo legge ne fa una copia propria e non lo modifica. */

@@ -1,5 +1,8 @@
 """Controlli di doctor.py: configurazione di Compose e variabili dello stack di esercizio."""
 
+import base64
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -108,8 +111,18 @@ class VariabiliObbligatorieDeiFileCompose(unittest.TestCase):
                     self.assertEqual(rimedio, f"Manca {mancante}: impostala in .env come in .env.example.")
 
 
-def configurazione_json(**variabili):
-    return json.dumps({"services": {"picus-webapp": {"environment": variabili}}})
+def configurazione_json(rendicontazione=None, **variabili):
+    return json.dumps({"services": {"picus-webapp": {"environment": variabili},
+                                    "picus-rendicontazione": {"environment": rendicontazione}}})
+
+
+CHIAVI_ED25519 = ("PICUS_CHIAVE_INTERNA", "RENDICONTAZIONE_CHIAVE", "PICUS_RENDICONTAZIONE_CHIAVE_PUBBLICA")
+
+
+def chiave_pem(prefisso_der, tipo, a_capo="\n"):
+    """Una chiave fittizia: la struttura è quella vera, i 32 byte della chiave sono tutti uguali."""
+    corpo = base64.b64encode(prefisso_der + b"\x01" * doctor.CHIAVE_ED25519_BYTE).decode()
+    return a_capo.join((f"-----BEGIN {tipo}-----", corpo, f"-----END {tipo}-----", ""))
 
 
 class ControlliEsercizio(unittest.TestCase):
@@ -167,6 +180,70 @@ class ControlliEsercizio(unittest.TestCase):
             self.assertEqual(self.esiti(demo=True, **{nome: valore}), {})
         self.assertEqual(self.esiti(demo=True, **{nome: "x" * 31}), {nome: False})
         self.assertEqual(self.esiti(demo=True, **{nome: "x" * 32}), {nome: True})
+
+    def test_rendicontazione_remota_senza_chiavi_stabili(self):
+        esiti = self.esiti(PICUS_RENDICONTAZIONE_REMOTA="true")
+        self.assertEqual({nome: esiti.get(nome) for nome in CHIAVI_ED25519}, dict.fromkeys(CHIAVI_ED25519, False))
+
+    def test_rendicontazione_remota_con_le_chiavi(self):
+        # Una riga con gli a capo scritti come \n, come in .env.example, oppure un PEM su più righe.
+        for a_capo in ("\\n", "\n"):
+            with self.subTest(a_capo=a_capo):
+                privata = chiave_pem(doctor.ED25519_PRIVATA_DER, "PRIVATE KEY", a_capo)
+                pubblica = chiave_pem(doctor.ED25519_PUBBLICA_DER, "PUBLIC KEY", a_capo)
+                esiti = self.esiti(PICUS_RENDICONTAZIONE_REMOTA="true", PICUS_CHIAVE_INTERNA=privata,
+                                   PICUS_RENDICONTAZIONE_CHIAVE_PUBBLICA=pubblica,
+                                   rendicontazione={"RENDICONTAZIONE_CHIAVE": privata})
+                self.assertEqual({nome: esiti[nome] for nome in CHIAVI_ED25519}, dict.fromkeys(CHIAVI_ED25519, True))
+
+    def test_rendicontazione_remota_con_chiavi_scambiate_o_illeggibili(self):
+        privata = chiave_pem(doctor.ED25519_PRIVATA_DER, "PRIVATE KEY")
+        pubblica = chiave_pem(doctor.ED25519_PUBBLICA_DER, "PUBLIC KEY")
+        esiti = self.esiti(PICUS_RENDICONTAZIONE_REMOTA="true", PICUS_CHIAVE_INTERNA=pubblica,
+                           PICUS_RENDICONTAZIONE_CHIAVE_PUBBLICA=privata,
+                           rendicontazione={"RENDICONTAZIONE_CHIAVE": "non-una-chiave"})
+        self.assertEqual({nome: esiti[nome] for nome in CHIAVI_ED25519}, dict.fromkeys(CHIAVI_ED25519, False))
+
+    def test_le_chiavi_della_rendicontazione_non_si_stampano(self):
+        segreto = "chiave-fittizia-da-non-mostrare"
+        configurazione = doctor.ConfigurazioneCompose()
+        risposta = configurazione_json(PICUS_RENDICONTAZIONE_REMOTA="true", PICUS_CHIAVE_INTERNA=segreto,
+                                       PICUS_RENDICONTAZIONE_CHIAVE_PUBBLICA=segreto,
+                                       rendicontazione={"RENDICONTAZIONE_CHIAVE": segreto})
+        with mock.patch.object(doctor, "esegui", return_value=risposta):
+            controlli = doctor.controlli_variabili(configurazione, True)
+        uscita = io.StringIO()
+        with contextlib.redirect_stdout(uscita):
+            doctor.stampa_esiti(controlli)
+        self.assertIn("PICUS_CHIAVE_INTERNA", uscita.getvalue())
+        self.assertNotIn(segreto, uscita.getvalue())
+
+    def test_rendicontazione_locale_o_demo_non_controlla_le_chiavi(self):
+        for demo, remota in ((False, "false"), (False, None), (True, "true")):
+            with self.subTest(demo=demo, remota=remota):
+                esiti = self.esiti(demo=demo, PICUS_RENDICONTAZIONE_REMOTA=remota)
+                self.assertTrue(set(CHIAVI_ED25519).isdisjoint(esiti))
+
+    def avviso_stato(self, base, stato, demo=False):
+        uscita = io.StringIO()
+        risposta = configurazione_json(PICUS_APP_BASE_URL=base, PICUS_STATO_URL=stato)
+        with mock.patch.object(doctor, "esegui", return_value=risposta), contextlib.redirect_stdout(uscita):
+            doctor.segnala_pagina_stato(doctor.ConfigurazioneCompose(demo=demo))
+        return uscita.getvalue()
+
+    def test_pagina_di_stato_su_localhost_con_un_indirizzo_pubblico(self):
+        testo = self.avviso_stato("https://picus.esempio.it", "http://localhost:8090/stato/")
+        self.assertIn("AVVISO", testo)
+        self.assertIn("PICUS_STATO_URL", testo)
+
+    def test_pagina_di_stato_senza_avviso(self):
+        locale = "http://localhost:8090/stato/"
+        for base, stato, demo in (("https://picus.esempio.it", "https://stato.esempio.it/", False),
+                                  ("https://picus.esempio.it", "/stato/", False),
+                                  ("http://localhost:8080", locale, False), (None, locale, False),
+                                  ("https://picus.esempio.it", locale, True)):
+            with self.subTest(base=base, stato=stato, demo=demo):
+                self.assertEqual(self.avviso_stato(base, stato, demo), "")
 
     def test_compose_non_configurata_non_controlla_le_variabili(self):
         configurazione = doctor.ConfigurazioneCompose(demo=False)

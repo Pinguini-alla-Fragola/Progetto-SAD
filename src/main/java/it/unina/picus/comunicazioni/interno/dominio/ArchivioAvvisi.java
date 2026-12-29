@@ -142,7 +142,6 @@ public interface ArchivioAvvisi {
      */
     void segnaLettaComunicazione(UUID comunicazioneId, UUID destinatarioId, Instant istante);
 
-    /** Avvisi restituiti al massimo da {@link #elencoPer(UUID)}: i più recenti. */
     /**
      * Registra la notifica di un'azione preparata da un assistente; una seconda per la stessa azione non si registra.
      *
@@ -161,6 +160,7 @@ public interface ArchivioAvvisi {
      */
     UUID concludiAzione(UUID azioneId, EsitoAzioneNotificata esito, Instant istante);
 
+    /** Avvisi restituiti al massimo da {@link #elencoPer(UUID)}: i più recenti. */
     int MASSIMO_ELENCO = 500;
 
     /**

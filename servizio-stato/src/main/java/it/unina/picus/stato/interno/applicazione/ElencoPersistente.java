@@ -35,6 +35,7 @@ final class ElencoPersistente<T extends ConId> {
     private final Supplier<RuntimeException> nonDisponibile;
     /** Assente finché il file non è leggibile. */
     private volatile List<T> elementi;
+    private boolean causaRegistrata;
 
     /**
      * @param nome           complemento per i messaggi di log, per esempio «incidenti»
@@ -81,11 +82,17 @@ final class ElencoPersistente<T extends ConId> {
         return modificato;
     }
 
+    /** La causa va nel log solo al primo tentativo: finché l'archivio resta illeggibile si ripete il solo messaggio. */
     private List<T> carica() {
         try {
             return archivio.carica().stream().sorted(ordine).toList();
         } catch (IllegalStateException e) {
-            LOG.warn("Archivio {} non disponibile: {}", nome, e.getMessage());
+            if (causaRegistrata) {
+                LOG.warn("Archivio {} non disponibile: {}", nome, e.getMessage());
+            } else {
+                LOG.warn("Archivio {} non disponibile", nome, e);
+                causaRegistrata = true;
+            }
             return null;
         }
     }

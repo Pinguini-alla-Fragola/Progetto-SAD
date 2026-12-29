@@ -4,8 +4,12 @@
 #   docker compose stop picus-webapp picus-rendicontazione
 #   scripts/db/ripristina.sh [--solo-picus] ISTANTE [cartella]
 # ISTANTE è quello del backup (per esempio 20261212T010000Z); la cartella è quella data a backup.sh (predefinita
-# ./backup). I due database tornano allo stesso momento: ripristinarne uno solo lascerebbe schede e avvisi della
-# Rendicontazione disallineati dagli account di PICUS.
+# ./backup). I due database tornano allo stesso backup, con i dump fatti a pochi secondi di distanza: ripristinarne uno
+# solo lascerebbe schede e avvisi della Rendicontazione disallineati dagli account di PICUS.
+# Con la Rendicontazione si svuotano anche le sue code su picus-broker, che descrivono uno stato successivo al backup,
+# e la replica degli account, che il servizio ricarica da PICUS al riavvio. Conviene quindi lasciare avviato anche
+# picus-broker: se una coda non si svuota i database restano ripristinati, ma lo script dice quali code svuotare a mano
+# ed esce con 1. Lo stack si riavvia solo dopo un'uscita con 0: ogni altro codice richiede prima un intervento.
 # Un backup è la cartella backup-ISTANTE/ che backup.sh pubblica intera con un solo rename. Prima di toccare il primo
 # database si controlla il suo manifest: una riga per PICUS e una per la Rendicontazione, ogni dump elencato presente
 # con la stessa impronta SHA-256 e leggibile da pg_restore, nient'altro nella cartella. Se il manifest dichiara assente la
@@ -192,5 +196,44 @@ if [ -n "$database_servizio" ]; then
     $compose exec -T picus-db pg_restore --username=picus --dbname="$database_servizio" --role="$ruolo" --clean \
         --if-exists --single-transaction --no-owner --exit-on-error < "$dump_servizio"
     echo "Database $database_servizio della Rendicontazione ripristinato."
+
+    # La replica degli account scarta gli eventi con una sequenza non maggiore della propria, e quella di PICUS è
+    # tornata indietro: si svuota, così al riavvio il servizio la ricarica intera da PICUS. In un backup preso prima
+    # delle migrazioni del servizio le tabelle possono mancare.
+    $compose exec -T picus-db psql -Xq --username=picus --dbname="$database_servizio" --set=ON_ERROR_STOP=1 <<'SQL' \
+        || { echo "Replica degli account non svuotata: rilancia il ripristino prima di riavviare lo stack." >&2; exit 1; }
+do $$
+begin
+    if to_regclass('public.compilatori') is not null then
+        delete from compilatori;
+    end if;
+    if to_regclass('public.fotografia_compilatori') is not null then
+        delete from fotografia_compilatori;
+    end if;
+end
+$$;
+SQL
+
+    # Un messaggio rimasto in coda porterebbe nei database ripristinati dati successivi al backup. Una coda che il
+    # broker non ha ancora (volume nuovo) non è da svuotare.
+    code=$($compose exec -T picus-broker rabbitmqctl --quiet list_queues -p picus name) || code=sconosciute
+    in_sospeso=
+    for coda in rendicontazione.utenze picus.rendicontazione; do
+        if [ "$code" != sconosciute ] && ! printf '%s\n' "$code" | grep -qxF "$coda"; then
+            continue
+        fi
+        if $compose exec -T picus-broker rabbitmqctl --quiet purge_queue -p picus "$coda"; then
+            echo "Coda $coda svuotata."
+        else
+            in_sospeso="$in_sospeso $coda"
+            echo "Coda $coda non svuotata: prima di riavviare lo stack avvia solo picus-broker ed esegui" \
+                "$compose exec -T picus-broker rabbitmqctl purge_queue -p picus $coda" >&2
+        fi
+    done
+    if [ -n "$in_sospeso" ]; then
+        echo "I database sono stati ripristinati, ma restano code da svuotare:$in_sospeso. Non riavviare webapp e" \
+            "servizio prima di averlo fatto: riceverebbero eventi successivi al backup." >&2
+        exit 1
+    fi
 fi
 echo "Riavvia lo stack: docker compose up -d"

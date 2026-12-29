@@ -117,16 +117,15 @@ public class EsportazioneSchede {
      * @param uscita flusso della risposta; non viene chiuso
      */
     private void scriviZip(SchedeLette lette, OutputStream uscita) throws IOException {
-        ZipOutputStream zip = new ZipOutputStream(new FlussoNonChiudibile(uscita));
-        Set<String> usati = new HashSet<>();
-        for (Scheda scheda : lette.schede()) {
-            Nominativo nominativo = lette.nominativi().get(scheda.sintesi().autoreId());
-            String cartella = scheda.sintesi().tipo() == TipoScheda.OPERATORE ? "operatori/" : "opt/";
-            aggiungi(zip, unico(cartella, intestatario(scheda, nominativo), usati),
-                    excel(scheda, nominativo, lette.figure()));
+        try (ZipOutputStream zip = new ZipOutputStream(new FlussoNonChiudibile(uscita))) {
+            Set<String> usati = new HashSet<>();
+            for (Scheda scheda : lette.schede()) {
+                Nominativo nominativo = lette.nominativi().get(scheda.sintesi().autoreId());
+                String cartella = scheda.sintesi().tipo() == TipoScheda.OPERATORE ? "operatori/" : "opt/";
+                aggiungi(zip, unico(cartella, intestatario(scheda, nominativo), usati),
+                        excel(scheda, nominativo, lette.figure()));
+            }
         }
-        zip.finish();
-        zip.flush();
     }
 
     /**

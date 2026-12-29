@@ -203,7 +203,7 @@ public class InoltroRendicontazione {
         return restituite;
     }
 
-    /** Richiude subito l'interruttore e ne dimentica le chiamate: dopo un intervento sul servizio e nei test. */
+    /** Richiude subito l'interruttore e ne dimentica le chiamate: serve ai test, in esercizio si richiude da solo. */
     public void richiudiInterruttore() {
         interruttore.reset();
     }

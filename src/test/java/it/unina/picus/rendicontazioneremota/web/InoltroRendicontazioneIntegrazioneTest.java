@@ -446,6 +446,28 @@ class InoltroRendicontazioneIntegrazioneTest {
                 .andExpect(status().isServiceUnavailable());
     }
 
+    @Test
+    @DisplayName("Moduli e caricamenti ricevono 415 e non arrivano al servizio: l'interruttore resta chiuso per tutti")
+    void soloScrittureJson() throws Exception {
+        SERVIZIO.stubFor(get(urlEqualTo(MODULO)).willReturn(aResponse().withStatus(200)
+                .withHeader("Content-Type", "application/json").withBody("{}")));
+        var chi = user(operatore.toString()).roles("OPERATORE");
+        for (int i = 0; i < 20; i++) {
+            mvc.perform(MockMvcRequestBuilders.put(SCHEDE + "/" + UUID.randomUUID()).with(chi).with(csrf())
+                            .contentType(MediaType.APPLICATION_FORM_URLENCODED).content("campo=valore"))
+                    .andExpect(status().isUnsupportedMediaType())
+                    .andExpect(jsonPath("$.codice").value("UNSUPPORTED_MEDIA_TYPE"));
+            mvc.perform(MockMvcRequestBuilders.multipart(SCHEDE).file("file", new byte[] {1, 2, 3})
+                            .with(chi).with(csrf().asHeader()))
+                    .andExpect(status().isUnsupportedMediaType());
+        }
+
+        assertThat(SERVIZIO.getAllServeEvents()).isEmpty();
+        assertThat(inoltro.statoInterruttore()).isEqualTo(CircuitBreaker.State.CLOSED);
+        mvc.perform(MockMvcRequestBuilders.get(MODULO).with(chi))
+                .andExpect(status().isOk());
+    }
+
     private void nonDisponibile(UUID account, String ruolo, String percorso) throws Exception {
         mvc.perform(MockMvcRequestBuilders.get(percorso).with(user(account.toString()).roles(ruolo)))
                 .andExpect(status().isServiceUnavailable())
