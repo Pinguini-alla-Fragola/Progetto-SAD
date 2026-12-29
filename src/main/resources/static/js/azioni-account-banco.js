@@ -6,6 +6,7 @@
 import { api } from './area-client.js';
 import { el } from './dom.js';
 import { mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
+import { alGiorno, ilGiorno } from './formato-data.js';
 
 const FORMATO_GIORNO = new Intl.DateTimeFormat('it-IT', { dateStyle: 'long', timeZone: 'Europe/Rome' });
 /** Nome di un errore del modulo che non riguarda un campo: compare accanto ai pulsanti. */
@@ -28,15 +29,15 @@ export function descriviConservazione({ ruolo, conservatoFino, profiloConservato
     const fine = giorno(conservatoFino);
     if (ruolo !== 'OPT') {
         return profiloConservato === false
-            ? `La conservazione dei dati è finita${fine ? ' il ' + fine : ''}: riattivato, l’operatore tornerà `
+            ? `La conservazione dei dati è finita${fine ? ' ' + ilGiorno(fine) : ''}: riattivato, l’operatore tornerà `
                 + 'a entrare con un nuovo accesso e ripartirà dal solo comune scelto dal Banco.'
             : 'L’operatore tornerà a entrare con un nuovo accesso.';
     }
     if (profiloConservato === false) {
-        return `La conservazione del profilo è finita${fine ? ' il ' + fine : ''}: `
+        return `La conservazione del profilo è finita${fine ? ' ' + ilGiorno(fine) : ''}: `
             + 'riattivata, l’organizzazione ripartirà con sede, foto e referente vuoti.';
     }
-    return fine ? `Profilo conservato fino al ${fine}: riattivata, l’organizzazione lo ritroverà.`
+    return fine ? `Profilo conservato fino ${alGiorno(fine)}: riattivata, l’organizzazione lo ritroverà.`
         : 'Riattivata, l’organizzazione ritroverà il suo profilo.';
 }
 

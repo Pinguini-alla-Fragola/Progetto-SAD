@@ -42,7 +42,12 @@ function precaricati(frammento) {
 for (const [frammento, entry, pagine] of [
     ['dashboard', 'area.js', ['banco/dashboard.html', 'opt/dashboard.html', 'operatore/dashboard.html']],
     ['richiesta', 'pagina-richiesta.js', ['richieste/dettaglio.html']],
-    ['comunicazione', 'pagina-comunicazione.js', ['comunicazioni/dettaglio.html']]
+    ['comunicazione', 'pagina-comunicazione.js', ['comunicazioni/dettaglio.html']],
+    ['disponibilita', 'pagina-disponibilita.js', ['richieste/rispondi.html', 'richieste/contatti.html']],
+    ['nuova-richiesta', 'pagina-nuova-richiesta.js', ['richieste/nuova.html']],
+    ['accesso', 'pagina-login.js', ['login.html']],
+    ['credenziali', 'pagina-credenziali.js', ['credenziali.html']],
+    ['recupero', 'pagina-recupero.js', ['recupero.html']]
 ]) {
     test(`il frammento ${frammento} precarica esattamente gli import statici di ${entry}`, () => {
         const attesi = grafoStatico(entry);
@@ -86,7 +91,8 @@ test('il frammento testata precarica le entry del menu dell’account e del cent
     const attesi = new Set([...entry, ...entry.flatMap(grafoStatico)]);
     assert.deepEqual(precaricati('testata'), [...attesi].sort());
     for (const pagina of ['banco/dashboard.html', 'opt/dashboard.html', 'operatore/dashboard.html', 'richieste/dettaglio.html',
-        'richieste/dettaglio-titolare.html', 'comunicazioni/dettaglio.html']) {
+        'richieste/dettaglio-titolare.html', 'richieste/rispondi.html', 'richieste/contatti.html', 'richieste/nuova.html',
+        'comunicazioni/dettaglio.html']) {
         const html = readFileSync(new URL(pagina, TEMPLATE), 'utf8');
         assert.match(html, /<th:block th:replace="~\{fragments\/precarica :: testata\}"><\/th:block>/, pagina);
     }

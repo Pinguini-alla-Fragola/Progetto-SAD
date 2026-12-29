@@ -816,6 +816,35 @@ test('lato OPT: confermando il ritiro la misura esce dall’offerta corrente', a
         'la misura ritirata si può dichiarare di nuovo');
 });
 
+test('lato OPT: il menu della riga non lascia ascoltatori sul documento, comunque si chiuda', async t => {
+    const ui = await preparaVistaOpt(t, serverFinto({ offerte: offerteIniziali() }));
+    const attivi = new Set();
+    ui.doc.addEventListener = (tipo, gestore, { signal } = {}) => {
+        if (tipo !== 'pointerdown') return;
+        attivi.add(gestore);
+        signal?.addEventListener('abort', () => attivi.delete(gestore));
+    };
+    const apri = ui.riga(1).querySelector('.offerta-menu').querySelector('button');
+    const voci = ui.riga(1).querySelector('.offerta-menu-voci');
+
+    for (const chiudi of [() => voci.dispatch('keydown', { key: 'Escape' }), () => voci.dispatch('keydown', { key: 'Tab' }),
+        () => apri.dispatch('click')]) {
+        await apri.dispatch('click');
+        assert.equal(attivi.size, 1);
+        await chiudi();
+        assert.equal(voci.hidden, true);
+        assert.equal(attivi.size, 0);
+    }
+
+    await apri.dispatch('click');
+    const [fuori] = attivi;
+    fuori({ target: voci });
+    assert.equal(voci.hidden, false, 'un clic nel menu non lo chiude');
+    fuori({ target: ui.body });
+    assert.equal(voci.hidden, true);
+    assert.equal(attivi.size, 0);
+});
+
 test('lato OPT: una misura disattivata non offre il cambio di modalità ma si può ritirare', async t => {
     const server = serverFinto({ offerte: offerteIniziali() });
     const ui = await preparaVistaOpt(t, server);

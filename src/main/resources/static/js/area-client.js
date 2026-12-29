@@ -89,6 +89,9 @@ export function numeroUltimaRichiesta() {
 /** Intestazione delle richieste che la pagina fa da sola: il server non le conta come attività dell'utente (ADR-011). */
 export const INTESTAZIONE_LETTURA_AUTOMATICA = 'X-Lettura-Automatica';
 
+/** Attesa massima di una lettura, in millisecondi: con la connessione appesa la pagina può dire di riprovare. */
+export const ATTESA_LETTURA = 30_000;
+
 /**
  * Chiama l'API. Una lettura uguale a una già in corso ne riceve il risultato; con `condividi: false` va comunque al
  * server, per esempio dopo una modifica che la lettura in corso potrebbe non vedere.
@@ -103,11 +106,13 @@ export const INTESTAZIONE_LETTURA_AUTOMATICA = 'X-Lettura-Automatica';
  *
  * Con `signal` la chiamata si annulla quando il segnale scatta, per esempio perché una lettura più recente ha preso il
  * suo posto ({@link LetturaRecente}): non si unisce a letture già partite, che altri moduli potrebbero ancora aspettare.
- * Con `timeout` (millisecondi) si annulla anche se il server non risponde in tempo.
+ * Con `timeout` (millisecondi) si annulla anche se il server non risponde in tempo. Senza, una lettura aspetta al
+ * massimo {@link ATTESA_LETTURA}, anche quando è condivisa; una modifica non ha limite, perché interromperla
+ * lascerebbe incerto il suo esito.
  */
 export async function api(url, opzioniChiamata = {}) {
     const numero = ++ultimoNumero;
-    const { automatica = false, sblocco = false, timeout = 0, ...richiesta } = opzioniChiamata;
+    const { automatica = false, sblocco = false, timeout, ...richiesta } = opzioniChiamata;
     const opzioni = {
         ...richiesta,
         ...(automatica ? { headers: { ...richiesta.headers, [INTESTAZIONE_LETTURA_AUTOMATICA]: '1' } } : {}),
@@ -115,7 +120,11 @@ export async function api(url, opzioniChiamata = {}) {
     };
     const { method = 'GET', body, headers, decodificaJson, signal, condividi = true } = opzioni;
     // La richiesta resta legata all'apertura delle impostazioni in cui parte, anche se poi ne comincia un'altra.
-    const contesto = { ritentato: false, numero, apertura: sblocco ? chiaveSblocco : null };
+    const contesto = {
+        ritentato: false, numero, apertura: sblocco ? chiaveSblocco : null,
+        // Il limite predefinito si aggiunge alla partenza, così la lettura resta condivisibile.
+        attesa: timeout === undefined && method === 'GET' ? ATTESA_LETTURA : 0
+    };
     const condivisibile = condividi && method === 'GET' && body === undefined && !decodificaJson && !headers && !signal;
     if (!condivisibile) return eseguiRichiesta(url, opzioni, contesto);
     const chiave = contesto.apertura ? `${url}\n${contesto.apertura}` : url;
@@ -129,8 +138,11 @@ export async function api(url, opzioniChiamata = {}) {
     return lettura.then(dati => dati === null ? null : structuredClone(dati));
 }
 
-/** {@return il segnale di chi chiama unito a una scadenza} */
+/**
+ * {@return il segnale di chi chiama unito a una scadenza; un browser che non sa unirli conserva quello di chi chiama}
+ */
 function conScadenza(signal, timeout) {
+    if (!AbortSignal.timeout || (signal && !AbortSignal.any)) return signal;
     const scadenza = AbortSignal.timeout(timeout);
     return signal ? AbortSignal.any([signal, scadenza]) : scadenza;
 }
@@ -181,8 +193,9 @@ async function preparaIntestazioni({ aggiuntive, apertura, protetta, csrf, conCo
 async function eseguiRichiesta(url, opzioni, contesto) {
     const {
         method = 'GET', body, bodyJson = false, contentType = 'application/json', headers: aggiuntive = {}, csrf,
-        keepalive = false, signal
+        keepalive = false
     } = opzioni;
+    const signal = contesto.attesa > 0 ? conScadenza(opzioni.signal, contesto.attesa) : opzioni.signal;
     const protetta = !METODI_SICURI.includes(method);
     const multipart = typeof FormData !== 'undefined' && body instanceof FormData;
     const conCorpo = body !== undefined && !multipart;
@@ -192,7 +205,7 @@ async function eseguiRichiesta(url, opzioni, contesto) {
     if (keepalive) inizio.keepalive = true;
     if (signal) inizio.signal = signal;
     const res = await fetch(url, inizio);
-    return interpretaRisposta(url, res, { ...opzioni, aggiuntive, protetta }, contesto);
+    return interpretaRisposta(url, res, { ...opzioni, signal, aggiuntive, protetta }, contesto);
 }
 
 /**
@@ -220,11 +233,30 @@ async function interpretaRisposta(url, res, opzioni, contesto) {
     return dati;
 }
 
+/** Inizio della chiave di ogni bozza di comunicazione nel browser; segue l'account. */
+export const PREFISSO_BOZZA = 'picus:bozza-comunicazione:';
+
+/** Toglie dal browser le bozze delle comunicazioni, di qualunque account: su un computer condiviso non devono restare. */
+function dimenticaBozze() {
+    try {
+        const memoria = globalThis.localStorage;
+        for (const chiave of Object.keys(memoria ?? {})) {
+            if (chiave.startsWith(PREFISSO_BOZZA)) memoria.removeItem(chiave);
+        }
+    } catch {
+        // Memoria negata dal browser: non c'è nulla da togliere.
+    }
+}
+
+/** Chiude la sessione, toglie le bozze dal browser e porta alla pagina di accesso. */
 export async function esci() {
     try {
         await api('/api/auth/logout', { method: 'POST' });
     } catch (err) {
         if (err.stato !== 401) throw err;
     }
+    dimenticaBozze();
+    // L'editor può salvare ancora mentre la pagina si chiude: si ripulisce anche all'ultimo momento.
+    globalThis.addEventListener?.('pagehide', dimenticaBozze, { once: true });
     location.assign('/login?logout');
 }

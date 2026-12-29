@@ -3,7 +3,7 @@ import { api } from './area-client.js';
 import { mostraFatto } from './attesa-pulsante.js';
 import { collegaLevaImpostazione, leggiAOgniApertura, seguiImpostazioni } from './apertura-impostazioni.js';
 import { confermaOperazione } from './conferma.js';
-import { el, elSvg, pulsante } from './dom.js';
+import { el, icona, pulsante } from './dom.js';
 import { EVENTI, pubblica } from './eventi-area.js';
 import { messaggioErrore, mostraEsito, mostraErroriForm, pulisciErroriForm } from './esiti-form.js';
 import { quandoAParole } from './formato-data.js';
@@ -43,12 +43,10 @@ export function descriviAmmesso({ host, nome, collegati }) {
 /** {@return il nome con cui mostrare un assistente: quello del suo documento o, se manca, il sito} */
 export const nomeAssistente = ({ nome, host }) => nome || host;
 
-function icona(nome) {
-    const svg = elSvg('svg', { class: 'icon' });
-    svg.append(elSvg('use', { href: '/img/icons.svg#' + nome }));
+function segnoAssistente(nome) {
     const segno = el('span', null, 'assistente-segno');
     segno.setAttribute('aria-hidden', 'true');
-    segno.append(svg);
+    segno.append(icona(nome));
     return segno;
 }
 
@@ -196,7 +194,7 @@ class SchedaAssistenti {
         const ignora = pulsante('Ignora', () => this.decidiTentativo(tentativo, 'rifiuto', comandi), 'btn btn-ghost btn-sm');
         ignora.setAttribute('aria-label', `Ignora ${nome}`);
         comandi.append(ammetti, ignora);
-        riga.append(icona('shield'), testo, comandi);
+        riga.append(segnoAssistente('shield'), testo, comandi);
         return riga;
     }
 
@@ -244,7 +242,7 @@ class SchedaAssistenti {
         leva.setAttribute('aria-checked', String(Boolean(ammesso.attivo)));
         leva.setAttribute('aria-labelledby', id);
         leva.addEventListener('click', () => this.cambiaAmmesso(ammesso, riga, leva));
-        riga.append(icona('assistente'), testo, leva);
+        riga.append(segnoAssistente('assistente'), testo, leva);
         return riga;
     }
 

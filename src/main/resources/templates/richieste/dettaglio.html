@@ -40,7 +40,7 @@
             <span class="passo-nota" th:if="${attesaInCoda != null}" th:text="${attesaInCoda}"></span>
             <span class="passo-nota" th:if="${stato == 'CONFERMATA'}" th:text="${banco ? 'L’OPT e l’erogatore hanno il tagliando.'
                     : (dettaglio.tipoDestinatario.name() == 'NUCLEO' ? 'Accogli il nucleo familiare all’incontro.' : 'Accogli la persona all’incontro.')}"></span>
-            <span class="passo-nota" th:if="${dataEsito != null and stato != 'CONFERMATA'}">Il <time th:datetime="${dettaglio.esitoIl}" th:text="${dataEsito}"></time></span>
+            <span class="passo-nota" th:if="${dataEsito != null and stato != 'CONFERMATA'}"><th:block th:text="${#strings.capitalize(articoloEsito)}">Il </th:block><time th:datetime="${dettaglio.esitoIl}" th:text="${dataEsito}"></time></span>
         </p>
         <div id="coordinamento-azioni" class="picus-actions" th:if="${banco}"></div>
     </section>

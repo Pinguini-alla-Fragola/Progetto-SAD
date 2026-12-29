@@ -118,7 +118,7 @@ test('con il pulsante la data si legge «Hai confermato la lettura il» e la tap
     avviaComunicazione();
 
     await pagina.pulsante.dispatch('click');
-    assert.equal(pagina.frase.textContent, 'Hai confermato la lettura il');
+    assert.equal(pagina.frase.textContent, 'Hai confermato la lettura il ');
     assert.equal(pagina.quando.textContent, '12 lug 2026, 07:00');
     assert.equal(pagina.tappaQuando.textContent, pagina.quando.textContent);
     assert.equal(pagina.tappa.dataset.fatta, '');
@@ -133,11 +133,19 @@ test('con la conferma all’apertura la pagina conferma da sola, una volta, senz
         [CONFERMA_ALL_APERTURA], 'la richiesta dice che arriva dall’apertura');
     assert.equal(pagina.richiesta.hidden, true);
     assert.equal(pagina.fatta.hidden, false);
-    assert.equal(pagina.frase.textContent, 'Lettura confermata il');
+    assert.equal(pagina.frase.textContent, 'Lettura confermata il ');
     assert.equal(pagina.quando.textContent, '12 luglio 2026, 07:00', 'la frase dice il mese per esteso');
     assert.equal(pagina.tappaQuando.textContent, '12 lug 2026, 07:00', 'le tappe restano nel formato breve');
     assert.equal(pagina.documento.activeElement, null, 'all’apertura il fuoco resta all’inizio della pagina');
     assert.equal(pagina.avvisi(), 1, 'il contatore del menu si aggiorna');
+});
+
+test('l’8 e l’11 l’articolo della frase si elide davanti alla data', async t => {
+    const pagina = prepara(t, () => riscontro('2026-12-08T05:00:00Z', true), { allApertura: true });
+
+    await avviaComunicazione();
+
+    assert.equal(pagina.frase.textContent + pagina.quando.textContent, 'Lettura confermata l’8 dicembre 2026, 06:00');
 });
 
 test('se la conferma all’apertura non riesce compare «Riprova», che la ripete', async t => {
@@ -156,7 +164,7 @@ test('se la conferma all’apertura non riesce compare «Riprova», che la ripet
 
     await pagina.pulsante.dispatch('click');
     assert.equal(pagina.fatta.hidden, false);
-    assert.equal(pagina.frase.textContent, 'Lettura confermata il');
+    assert.equal(pagina.frase.textContent, 'Lettura confermata il ');
     assert.equal(pagina.avvisi(), 1);
     assert.deepEqual(pagina.chiamate.filter(({ metodo }) => metodo === 'POST').map(({ url }) => url),
         [CONFERMA_ALL_APERTURA, CONFERMA_ALL_APERTURA], '«Riprova» ripete la conferma all’apertura');
@@ -187,11 +195,11 @@ test('la frase segue il riscontro salvato, anche se la conferma era già arrivat
     avviaComunicazione();
 
     await pagina.pulsante.dispatch('click');
-    assert.equal(pagina.frase.textContent, 'Lettura confermata il');
+    assert.equal(pagina.frase.textContent, 'Lettura confermata il ');
     assert.equal(pagina.quando.textContent, '12 luglio 2026, 07:00');
 
     const apertura = prepara(t, () => riscontro('2026-07-12T05:00:00Z', false), { allApertura: true });
     await avviaComunicazione();
-    assert.equal(apertura.frase.textContent, 'Hai confermato la lettura il');
+    assert.equal(apertura.frase.textContent, 'Hai confermato la lettura il ');
     assert.equal(apertura.quando.textContent, '12 lug 2026, 07:00');
 });

@@ -672,3 +672,19 @@ test('con la sessione terminata l’avviso delle novità non compare', async t =
     aggiornamenti.segnalaIndietro();
     assert.equal(avviso.hidden, true);
 });
+
+test('un’iscrizione senza riallineamento legge solo dopo un segnale', async t => {
+    const { aggiornamenti, ultimo } = prepara(t);
+    aggiornamenti.avvia();
+    const letture = [];
+    aggiornamenti.iscrivi('richieste', async ({ automatica }) => { letture.push(automatica); }, { riallinea: false });
+    ultimo().invia('pronto');
+    await avanza(t, ACCORPAMENTO);
+    aggiornamenti.ricarica();
+    await avanza(t, ACCORPAMENTO);
+    assert.deepEqual(letture, [], 'né il pronto né «Ricarica» la fanno leggere');
+
+    ultimo().invia('richieste');
+    await avanza(t, ACCORPAMENTO);
+    assert.deepEqual(letture, [true], 'il segnale sì, e non conta come attività di chi usa la pagina');
+});

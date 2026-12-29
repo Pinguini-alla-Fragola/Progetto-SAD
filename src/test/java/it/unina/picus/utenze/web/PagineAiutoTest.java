@@ -118,7 +118,7 @@ class PagineAiutoTest {
         assertThat(DocumentoHtml.dentro(dettagli, "code")).containsExactlyElementsOf(pagina.tutti("code"));
         assertThat(DocumentoHtml.testo(dettagli)).contains("localStorage", "sessionStorage", "picus.sidebar",
             "picus.lista.", "picus:invio-pendente:", "picus:invio-da-verificare:", "picus.pagina-aggiornata",
-            "picus.ricaricaVersione", "30 giorni");
+            "picus.ricaricaVersione", "30 giorni", "picus:bozza-comunicazione:", "7 giorni");
         assertThat(DocumentoHtml.testo(pagina.tutti("article").getFirst()))
             .contains("scegli Esci", "30 minuti", "8 ore", "senza chiedertelo prima", "il primo clic",
                 "non aggiunge cookie", "direttamente in PICUS")

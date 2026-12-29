@@ -16,8 +16,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { attendiChe, attendiGiri, rispostaInSospeso } from './supporto/ambiente.mjs';
+import { attendiChe, attendiGiri, rispostaInSospeso, seguiSubito } from './supporto/ambiente.mjs';
 import { preparaPaginaComunicazione } from './supporto/pagina-comunicazione.mjs';
+import { PRIMA_LETTURA_ENTRO } from '../../main/resources/static/js/aggiornamenti.js';
 import { avviaComunicazione } from '../../main/resources/static/js/dettaglio-comunicazione.js';
 
 const TEMPLATE = new URL('../../main/resources/templates/comunicazioni/dettaglio.html', import.meta.url);
@@ -75,7 +76,7 @@ function attivaComeUtente(pulsante) {
     return true;
 }
 
-const senzaAggiornamenti = { segui: () => {} };
+const senzaAggiornamenti = { segui: seguiSubito() };
 const comandi = parti => parti.chiamate.filter(({ metodo }) => metodo !== 'GET');
 const letture = (parti, url) => parti.chiamate.filter(chiamata => chiamata.metodo === 'GET' && chiamata.url === url);
 const righe = parti => (parti.righe?.children ?? []).map(riga => ({
@@ -95,8 +96,12 @@ test('il modulo d’ingresso della pagina, eseguito, legge gli avvisi email e mo
     assert.match(html, /<section th:if="\$\{banco\}"[^>]*data-conferme/, 'conferme ed esiti email solo al Banco');
     const parti = prepara(t, serverConEmailNonPartita());
 
+    t.mock.timers.enable({ apis: ['setTimeout'] });
     // Una nuova istanza del modulo d'ingresso: il suo codice di primo livello avvia la pagina come nel browser.
     await import(`${MODULO_PAGINA.href}?avvio=${Date.now()}-${Math.random()}`);
+    // Senza flusso la prima lettura parte da sola dopo un secondo.
+    await attendiGiri();
+    t.mock.timers.tick(PRIMA_LETTURA_ENTRO);
 
     await attendiChe(() => letture(parti, AVVISI).length === 1, 'richiesta degli avvisi email');
     await attendiChe(() => parti.numero.textContent === '0 di 2' && rigaDi(parti, OPT)?.sotto.length === 2,

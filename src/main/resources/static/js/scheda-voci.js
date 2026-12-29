@@ -42,7 +42,6 @@ export const GRUPPI = Object.freeze([
 /** Nome del controllo di una voce dell'attività nel modulo, senza punti: i selettori CSS non li ammettono. */
 export const nomeVoce = (gruppo, campo) => `${gruppo}-${campo}`;
 
-const MESI_BREVI = ['gennaio–marzo', 'aprile–giugno', 'luglio–settembre', 'ottobre–dicembre'];
 const MESI = ['Gennaio, febbraio e marzo', 'Aprile, maggio e giugno', 'Luglio, agosto e settembre',
     'Ottobre, novembre e dicembre'];
 
@@ -55,14 +54,7 @@ const GIORNO = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long',
 /** @param {{anno: number, numero: number}} trimestre */
 export const nomeTrimestre = ({ anno, numero }) => `${numero}º trimestre ${anno}`;
 export const mesiTrimestre = ({ numero }) => MESI[numero - 1] ?? '';
-export const opzioneTrimestre = trimestre => `${nomeTrimestre(trimestre)} · ${MESI_BREVI[trimestre.numero - 1]}`;
 export const chiaveTrimestre = ({ anno, numero }) => `${anno}-${numero}`;
-
-/** @returns {{anno: number, numero: number}|null} il trimestre di una chiave «2026-3», se valida */
-export function leggiChiaveTrimestre(chiave) {
-    const trovata = /^(\d{4})-([1-4])$/.exec(chiave ?? '');
-    return trovata ? { anno: Number(trovata[1]), numero: Number(trovata[2]) } : null;
-}
 
 /**
  * Periodi che chi compila può aprire: l'ultimo trimestre concluso, il solo che si invia per la prima volta, e quelli già
@@ -137,7 +129,8 @@ const somma = valori => valori.reduce((totale, valore) => totale + valore, 0);
 const noti = valori => valori.every(Number.isInteger);
 
 /**
- * Le quadrature del modello sui numeri letti finora, per gli avvisi accanto ai campi.
+ * Le quadrature del modello sui numeri letti finora, per gli avvisi accanto ai campi. Decide il server, in
+ * {@code RegoleScheda}: se la regola cambia lì, cambia anche qui.
  *
  * @param {Record<string, Record<string, number|null>>} attivita numeri per gruppo e campo
  * @returns {{destinatari: number|null, eta: number|null}} totale dei destinatari e somma delle fasce, se noti

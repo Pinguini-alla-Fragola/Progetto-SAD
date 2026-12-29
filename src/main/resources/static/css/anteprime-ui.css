@@ -1,3 +1,0 @@
-/* Anteprima di una funzione non ancora attiva nella dashboard del Banco («Aperture email»): i campi spenti hanno il
-   bordo tratteggiato. */
-.anteprima .form-control:disabled { border-style: dashed; }

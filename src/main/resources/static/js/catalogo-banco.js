@@ -2,7 +2,7 @@ import { iscrivi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { renderList, listRow } from './list-view.js';
 import { leggiElenco, ricordaElenco } from './catalogo-condiviso.js';
-import { el } from './dom.js';
+import { el, icona } from './dom.js';
 import {
     messaggioErrore, messaggioRete, mostraAttesa, mostraEsito as mostraEsitoNodo, mostraErroriForm, pulisciErroriForm
 } from './esiti-form.js';
@@ -42,16 +42,6 @@ function creaCampoInput(etichetta, nome, valore, maxLength, tipo = 'text', estes
     return { label, control };
 }
 
-function icona(nome) {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('class', 'icon');
-    svg.setAttribute('aria-hidden', 'true');
-    const uso = document.createElementNS('http://www.w3.org/2000/svg', 'use');
-    uso.setAttribute('href', '/img/icons.svg#' + nome);
-    svg.append(uso);
-    return svg;
-}
-
 /** Una scelta sì/no del pannello: titolo e spiegazione a sinistra, interruttore a destra. */
 function creaInterruttore(etichetta, spiegazione, nome, checked) {
     const label = el('label', null, 'scelta-pannello');
@@ -77,38 +67,6 @@ function confermaDisattivazione(codice) {
     });
 }
 
-/** Il codice resta entro i 10 caratteri che il server ammette: la M e al massimo nove cifre. */
-const NUMERO_MASSIMO = 999_999_999;
-
-/**
- * Il codice dopo il più alto della serie M01, M02…, contando anche le misure disattivate. Se il più alto è già
- * M999999999, il primo della serie ancora libero (#488).
- */
-export function prossimoCodice(misure) {
-    const numeri = misure.map(misura => /^M(\d+)$/i.exec(misura.dati.codice)?.[1]).filter(Boolean).map(Number);
-    const codice = numero => 'M' + String(numero).padStart(2, '0');
-    const successivo = Math.max(0, ...numeri) + 1;
-    if (successivo <= NUMERO_MASSIMO) return codice(successivo);
-    const usati = new Set(misure.map(misura => String(misura.dati.codice).toUpperCase()));
-    let libero = 1;
-    while (usati.has(codice(libero))) libero++;
-    return codice(libero);
-}
-
-const TENTATIVI_CODICE = 3;
-
-/** Crea la misura con il prossimo codice. Se un altro utente lo ha appena usato, rilegge il catalogo e riprova. */
-export async function creaMisuraConCodice(dati, chiama = api) {
-    for (let tentativo = 1; ; tentativo++) {
-        const codice = prossimoCodice(await chiama('/api/catalogo/misure/tutte'));
-        try {
-            return await chiama('/api/catalogo/misure', { method: 'POST', body: { codice, ...dati } });
-        } catch (causa) {
-            if (causa?.stato !== 409 || tentativo === TENTATIVI_CODICE) throw causa;
-        }
-    }
-}
-
 /** Codice, titolo, descrizione, modalità e stato di una misura, nella riga dell'elenco. */
 function intestazioneMisura(misura) {
     const codice = el('span', misura.dati.codice, 'misura-codice');
@@ -121,7 +79,7 @@ function intestazioneMisura(misura) {
     const badge = el(
         'span',
         misura.attiva ? 'Attiva' : 'Disattivata',
-        'badge-stato ' + (misura.attiva ? 'badge-confermata' : 'badge-annullata')
+        'badge-stato ' + (misura.attiva ? 'badge-ok' : 'badge-spento')
     );
     return { codice, identita, modalita, badge };
 }
@@ -138,11 +96,10 @@ function pulsanteAzione(testo, classe, tipo, azione) {
  * resta visibile dietro. Il pannello è un dialog modale, quindi Esc e il focus intrappolato li gestisce il browser;
  * un clic sul velo lo chiude come «Annulla».
  */
-function editorMisura(misura, bozza, aperto) {
+function editorMisura(misura, bozza) {
     const pannello = el('dialog', null, 'pannello-laterale');
     const idTitolo = `pannello-misura-${misura.id}`;
     pannello.setAttribute('aria-labelledby', idTitolo);
-    pannello.dataset.aperto = String(Boolean(aperto));
     const testa = el('header', null, 'pannello-laterale-testa');
     const titoli = el('div');
     const titolo = el('h2', 'Modifica la misura');
@@ -412,6 +369,15 @@ class CatalogoBanco {
         return btnDisattiva;
     }
 
+    /** Il pannello esiste solo per la misura in modifica: la bozza e l'errore dell'ultimo salvataggio lo riempiono. */
+    pannelloModifica(misura) {
+        const parti = editorMisura(misura, this.bozzaDi(misura));
+        this.collegaEditor(misura, parti);
+        const errore = this.erroriEditor.get(misura.id);
+        if (errore) mostraErroreEditor(parti.editor, parti.esitoEditor, errore);
+        return parti.pannello;
+    }
+
     riga(misura) {
         const nodo = el('article', null, 'record');
         nodo.dataset.misuraId = String(misura.id);
@@ -419,10 +385,6 @@ class CatalogoBanco {
         const { codice, identita, modalita, badge } = intestazioneMisura(misura);
         const btnModifica = pulsanteAzione('Modifica', 'btn btn-secondary btn-sm', 'button', 'modifica');
         btnModifica.setAttribute('aria-haspopup', 'dialog');
-        const parti = editorMisura(misura, this.bozzaDi(misura), aperta);
-        this.collegaEditor(misura, parti);
-        const errore = this.erroriEditor.get(misura.id);
-        if (errore) mostraErroreEditor(parti.editor, parti.esitoEditor, errore);
         btnModifica.addEventListener('click', () => {
             this.modificaApertaId = misura.id;
             this.mostra({ misuraId: misura.id, campo: 'codice' });
@@ -434,7 +396,8 @@ class CatalogoBanco {
         const heading = el('div', null, 'record-heading');
         heading.classList.add('misura-riga');
         heading.append(codice, identita, modalita, badge, azioni);
-        nodo.append(heading, parti.pannello);
+        nodo.append(heading);
+        if (aperta) nodo.append(this.pannelloModifica(misura));
         const statoEtichetta = misura.attiva ? 'Attiva' : 'Disattivata';
         return listRow(nodo, {
             text: [misura.dati.codice, misura.dati.nome, misura.dati.descrizione, statoEtichetta, String(misura.id)].join(' '),
@@ -463,7 +426,7 @@ class CatalogoBanco {
     /** Dopo ogni disegno dell'elenco riapre il pannello della misura in modifica, se c'è ed è nell'elenco. */
     apriPannello() {
         if (this.modificaApertaId == null) return;
-        const pannello = this.lista.querySelector('dialog.pannello-laterale[data-aperto="true"]');
+        const pannello = this.lista.querySelector('dialog.pannello-laterale');
         if (pannello && !pannello.open) pannello.showModal?.();
     }
 
@@ -560,7 +523,7 @@ class CatalogoBanco {
             erogabileADistanza: Boolean(formNuova.elements.remoto.checked)
         };
         try {
-            const creata = await creaMisuraConCodice(payload);
+            const creata = await api('/api/catalogo/misure', { method: 'POST', body: payload });
             formNuova.reset();
             this.applicaAggiornamento(creata);
             // Il codice lo assegna PICUS: la conferma lo dice, una volta sola, accanto al modulo.

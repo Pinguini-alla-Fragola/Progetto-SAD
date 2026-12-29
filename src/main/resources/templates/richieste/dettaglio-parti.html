@@ -43,7 +43,7 @@
     <li th:replace="~{richieste/dettaglio-parti :: fatto('pin', ${comuneConProvincia})}"></li>
     <th:block th:if="${nomeOptRichiedente != null}"><li th:replace="~{richieste/dettaglio-parti :: fatto('building', ${nomeOptRichiedente})}"></li></th:block>
     <li th:replace="~{richieste/dettaglio-parti :: fatto('people', ${destinatario})}"></li>
-    <li th:replace="~{richieste/dettaglio-parti :: fatto('calendar', ${'Inviata il ' + dataInvio})}"></li>
+    <li th:replace="~{richieste/dettaglio-parti :: fatto('calendar', ${'Inviata ' + (dataInvio matches '(8|11) .*' ? 'l’' : 'il ') + dataInvio})}"></li>
 </th:block>
 
 <!--/* Voci del menu «Altre azioni» per chi coordina o eroga: le azioni a rischio stanno sotto la riga. La pagina

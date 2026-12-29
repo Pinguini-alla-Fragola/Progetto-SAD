@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     GRUPPI, campoDelModulo, chiaveTrimestre, descriviScheda, formattaData, formattaEuro, formattaImporto,
-    leggiChiaveTrimestre, leggiDecimale, leggiIntero, mesiTrimestre, nomeTrimestre, nomeVoce, opzioneTrimestre,
+    leggiDecimale, leggiIntero, mesiTrimestre, nomeTrimestre, nomeVoce,
     periodiApribili, quadrature, scriviDecimale, verificaEta
 } from '../../main/resources/static/js/scheda-voci.js';
 
@@ -20,10 +20,7 @@ test('un trimestre ha il nome, i mesi e la chiave della scelta', () => {
     const terzo = { anno: 2026, numero: 3 };
     assert.equal(nomeTrimestre(terzo), '3º trimestre 2026');
     assert.equal(mesiTrimestre(terzo), 'Luglio, agosto e settembre');
-    assert.equal(opzioneTrimestre(terzo), '3º trimestre 2026 · luglio–settembre');
     assert.equal(chiaveTrimestre(terzo), '2026-3');
-    assert.deepEqual(leggiChiaveTrimestre('2026-3'), terzo);
-    for (const sbagliata of ['2026-5', '26-3', '', null, '2026-3; drop']) assert.equal(leggiChiaveTrimestre(sbagliata), null);
 });
 
 test('si aprono solo l’ultimo trimestre concluso e quelli già inviati, raggruppati per anno', () => {

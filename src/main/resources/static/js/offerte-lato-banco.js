@@ -52,7 +52,7 @@ function rigaOfferta(voce, catalogo) {
     const dettaglio = el('div', null, 'misura-identita');
     dettaglio.append(misura, riepilogoOrari(voce.fasce, { vuoto: 'Orari da completare' }));
     nodo.append(dettaglio, cella('Modalità dichiarata', el('span', modalita)),
-        cella('Stato in catalogo', el('span', stato, 'badge-stato ' + (info.attiva ? 'badge-confermata' : 'badge-annullata'))));
+        cella('Stato in catalogo', el('span', stato, 'badge-stato ' + (info.attiva ? 'badge-ok' : 'badge-spento'))));
     return listRow(nodo, { text: `${info.titolo} ${modalita} ${stato}`, data: voce });
 }
 

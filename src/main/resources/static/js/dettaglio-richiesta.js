@@ -3,7 +3,6 @@ import { avviaCoordinamento } from './coordinamento-richiesta.js';
 import { avviaEsitoRichiesta } from './accordo.js';
 import { messaggioErrore, mostraAttesa, mostraEsito } from './esiti-form.js';
 
-const LIMITE_MOTIVO = 500;
 /** Codice del 503 di un motivo che il server non ha potuto controllare: la richiesta non è stata annullata. */
 const MOTIVO_NON_REGISTRABILE = 'MOTIVO_NON_REGISTRABILE';
 const SENZA_MOTIVO = 'Puoi anche annullare senza motivo: svuota il campo e riprova.';
@@ -108,8 +107,8 @@ export function avviaAnnullamentoRichiesta(pagina) {
             segnalaMotivo('Motivo obbligatorio');
             return;
         }
-        if (motivo.length > LIMITE_MOTIVO) {
-            segnalaMotivo(`Il motivo può contenere al massimo ${LIMITE_MOTIVO} caratteri`);
+        if (motivo.length > textarea.maxLength) {
+            segnalaMotivo(`Il motivo può contenere al massimo ${textarea.maxLength} caratteri`);
             return;
         }
 

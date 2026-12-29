@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    dalGiorno, formattaDataOra, formattaDataOraEstesa, ilGiorno
+    alGiorno, articoloGiorno, dalGiorno, delGiorno, formattaDataOra, formattaDataOraEstesa, ilGiorno
 } from '../../main/resources/static/js/formato-data.js';
 
 test('usa un unico formato con giorno, mese breve, anno e ora di Roma', () => {
@@ -22,6 +22,12 @@ test('davanti a 8 e 11 l’articolo si elide, negli altri giorni no', () => {
     assert.equal(ilGiorno('8 dic 2026, 09:00'), 'l’8 dic 2026, 09:00');
     assert.equal(ilGiorno('12 dic 2026, 09:00'), 'il 12 dic 2026, 09:00');
     assert.equal(ilGiorno('110'), 'il 110', 'solo il giorno intero');
+    assert.equal(alGiorno('8 dic 2026'), 'all’8 dic 2026');
+    assert.equal(alGiorno('18 dic 2026'), 'al 18 dic 2026');
+    assert.equal(delGiorno('11 dic 2026'), 'dell’11 dic 2026');
+    assert.equal(delGiorno('1 dic 2026'), 'del 1 dic 2026');
+    assert.equal(articoloGiorno('8 dicembre 2026, 07:00'), 'l’');
+    assert.equal(articoloGiorno('28 dicembre 2026, 07:00'), 'il ');
 });
 
 test('la data per esteso ha il mese intero e l’ora dopo la virgola, senza «alle ore»', () => {

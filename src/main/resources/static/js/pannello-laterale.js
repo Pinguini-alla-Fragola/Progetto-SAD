@@ -1,6 +1,5 @@
-import { el } from './dom.js';
+import { el, icona } from './dom.js';
 import { chiudiTrascinando } from './foglio-trascinabile.js';
-import { icona } from './pannello-contenuti.js';
 
 /** Da questa larghezza il pannello affianca l'elenco invece di coprirlo: è la colonna più larga della scrivania. */
 export const SCHERMO_AFFIANCATO = '(min-width: 1251px)';

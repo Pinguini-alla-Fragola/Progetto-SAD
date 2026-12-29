@@ -5,12 +5,12 @@
  * chi l'ha ricevuta: la conferma all'apertura, predefinita, oppure «Confermo la lettura» se il Banco ha scelto la
  * conferma esplicita.
  */
-import { iscrivi } from './aggiornamenti.js';
+import { iscrivi, iscriviELeggi } from './aggiornamenti.js';
 import { api } from './area-client.js';
 import { avvisiEmail } from './avvisi-email.js';
 import { el } from './dom.js';
 import { DESTINATARI_PER_PAGINA, ElencoDestinatari, descriviDestinatario } from './elenco-destinatari.js';
-import { formattaDataOra, formattaDataOraEstesa } from './formato-data.js';
+import { articoloGiorno, formattaDataOra, formattaDataOraEstesa, ilGiorno } from './formato-data.js';
 import { mostraAttesa, mostraEsito } from './esiti-form.js';
 
 export { DESTINATARI_PER_PAGINA };
@@ -73,7 +73,7 @@ export function rigaDestinatario(riscontro, { omonimo = false, avviso } = {}) {
     stato.dataset.letta = String(Boolean(riscontro.confermataIl));
     const punto = el('span', null, 'punto');
     punto.setAttribute('aria-hidden', 'true');
-    stato.append(punto, riscontro.confermataIl ? 'Letta il ' + formattaDataOra(riscontro.confermataIl) : 'Non ancora');
+    stato.append(punto, riscontro.confermataIl ? 'Letta ' + ilGiorno(formattaDataOra(riscontro.confermataIl)) : 'Non ancora');
     riga.append(chi, stato);
     return riga;
 }
@@ -223,13 +223,15 @@ function avviaComunicazioneInviata(pagina, id, segui) {
         elenco.disegna();
     };
     sollecito.addEventListener('click', () => void sollecita());
-    segui('comunicazioni', aggiornaRiscontri, { id });
-    return carica();
+    return iscriviELeggi(segui, 'comunicazioni', aggiornaRiscontri, carica, { id });
 }
 
-/** {@return la frase della conferma: chi ha usato il pulsante l'ha confermata lui, all'apertura è confermata e basta} */
-export function testoConferma(allApertura) {
-    return allApertura ? 'Lettura confermata il' : 'Hai confermato la lettura il';
+/**
+ * {@return la frase della conferma fino all'articolo, perché la data la segue in un elemento a parte: chi ha usato il
+ * pulsante l'ha confermata lui, all'apertura è confermata e basta}
+ */
+export function testoConferma(allApertura, data) {
+    return (allApertura ? 'Lettura confermata ' : 'Hai confermato la lettura ') + articoloGiorno(data);
 }
 
 /** Codice del 409 con cui il server rifiuta la conferma all'apertura dopo che il Banco ha scelto il pulsante. */
@@ -269,7 +271,7 @@ function collegaConfermaLettura(pagina, id, ricarica) {
             // All'apertura la frase dice la data per intero: «Lettura confermata il 12 luglio 2026, 07:00».
             quando.textContent = confermataAllApertura ? formattaDataOraEstesa(confermataIl) : data;
             quando.dateTime = confermataIl;
-            if (frase) frase.textContent = testoConferma(confermataAllApertura);
+            if (frase) frase.textContent = testoConferma(confermataAllApertura, quando.textContent);
             if (tappa) {
                 tappa.dataset.fatta = '';
                 tappa.querySelector('[data-tappa-quando]').textContent = data;

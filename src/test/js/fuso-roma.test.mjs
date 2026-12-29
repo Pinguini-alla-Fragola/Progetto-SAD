@@ -4,7 +4,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { daIsoAOraDiRoma, descriviOraDiRoma, istanteDaOraDiRoma } from '../../main/resources/static/js/fuso-roma.js';
+import { daIsoAOraDiRoma, istanteDaOraDiRoma } from '../../main/resources/static/js/fuso-roma.js';
 
 const iso = locale => istanteDaOraDiRoma(locale)?.toISOString() ?? null;
 
@@ -60,11 +60,4 @@ test('andata e ritorno tra campo e istante conservano il valore scritto, anche p
     for (const locale of ['2026-03-14T10:30', '2026-08-15T00:00', '2030-06-15T12:30', '0099-05-01T12:00']) {
         assert.equal(daIsoAOraDiRoma(istanteDaOraDiRoma(locale).toISOString()), locale);
     }
-});
-
-test('la descrizione estesa riporta l\'ora di Roma, e nulla se il valore non è valido', () => {
-    assert.equal(descriviOraDiRoma('2026-03-14T10:30'), '14 marzo 2026 alle ore 10:30');
-    assert.equal(descriviOraDiRoma('2026-07-01T10:30'), '1 luglio 2026 alle ore 10:30');
-    assert.equal(descriviOraDiRoma('2026-03-29T02:30'), '');
-    assert.equal(descriviOraDiRoma(''), '');
 });
